@@ -85,10 +85,6 @@ describe("buildWallOpeningVolume", () => {
       offset: 1.5, width: 0.5, sillHeight: 0, height: 2.1,
     };
 
-    expect(() => buildWallOpeningVolume(
-      regions, walls, [nearJunctionDoor], 0, 3, tolerance,
-    )).toThrow(/too close/);
-
     const result = buildWallOpeningVolume(
       regions, walls, [nearJunctionDoor], 0, 3, tolerance, offsets.panels,
     );
@@ -97,6 +93,36 @@ describe("buildWallOpeningVolume", () => {
     expect(result.layers[0].regions.regions.reduce((sum, region) => sum + region.area, 0))
       .toBeCloseTo(1.08, 6);
     expect(result.layers[0].regions.regions.some(region => region.sourceWallIds.includes("branch"))).toBe(true);
+  });
+
+
+  it("preserves a crossing wall where a host-only opening footprint overlaps the junction", () => {
+    const host: WallElement = {
+      id: "host", storeyId: "ground", start: [-2, 0], end: [2, 0], thickness: 0.2, height: 3,
+    };
+    const crossing: WallElement = {
+      id: "crossing", storeyId: "ground", start: [0, -2], end: [0, 2], thickness: 0.2, height: 3,
+    };
+    const baselines: WallBaseline[] = [
+      { id: "host", a: { x: -2, y: 0 }, b: { x: 2, y: 0 } },
+      { id: "crossing", a: { x: 0, y: -2 }, b: { x: 0, y: 2 } },
+    ];
+    const walls = [host, crossing];
+    const network = buildWallNetwork(baselines, tolerance);
+    const offsets = buildWallOffsetPanels(network, walls);
+    const regions = unionWallOffsetPanels(offsets.panels, tolerance);
+    const door: HostedOpening = {
+      id: "cross-door", kind: "door", hostWallId: "host",
+      offset: 1.5, width: 0.5, sillHeight: 0, height: 2.1,
+    };
+    const result = buildWallOpeningVolume(
+      regions, walls, [door], 0, 3, tolerance, offsets.panels,
+    );
+    // The 0.1 m² door footprint overlaps the crossing wall by 0.02 m².
+    // Only the host wall is cut, so the crossing-wall material remains.
+    expect(result.removedVolume).toBeCloseTo(0.168, 6);
+    expect(result.remainingVolume).toBeCloseTo(4.512, 6);
+    expect(result.layers[0].regions.regions.some(region => region.sourceWallIds.includes("crossing"))).toBe(true);
   });
 
   it("returns an empty volume result for an empty region set with no openings", () => {
