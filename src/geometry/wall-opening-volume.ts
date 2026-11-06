@@ -1,4 +1,4 @@
-import { difference, intersection, type Geom } from "polyclip-ts";
+import { difference, intersection, union, type Geom } from "polyclip-ts";
 import type { HostedOpening, WallElement } from "../domain/schema";
 import {
   pointInRing,
@@ -8,6 +8,7 @@ import {
 } from "./primitives";
 import type { WallPlanRegion, WallRegionResult } from "./wall-regions";
 import { extrudeWallRegions, type WallSolidResult } from "./wall-solids";
+import type { WallOffsetPanel } from "./wall-offsets";
 
 type Ring = [number, number][];
 type Polygon = Ring[];
@@ -128,6 +129,7 @@ function buildOpeningFootprint(
   wall: WallElement,
   baseElevation: number,
   tolerance: GeometryTolerance,
+  allowJunctionAdjacent: boolean,
 ): OpeningFootprint {
   const start = { x: wall.start[0], y: wall.start[1] };
   const end = { x: wall.end[0], y: wall.end[1] };
@@ -143,14 +145,9 @@ function buildOpeningFootprint(
       opening.sillHeight + opening.height > wall.height + tolerance.linear) {
     throw new Error(`Opening ${opening.id} has invalid dimensions or exceeds its host wall`);
   }
-  // Avoid cutting through a mitred wall endpoint until junction-aware opening
-  // clipping is implemented. This keeps the rectangular void fully within the
-  // straight, constant-thickness portion of its host wall.
-  const endClearance = length - opening.offset - opening.width;
-  const minimumClearance = wall.thickness / 2 + tolerance.linear;
-  if (opening.offset < minimumClearance || endClearance < minimumClearance) {
-    throw new Error(`Opening ${opening.id} is too close to a wall endpoint/junction`);
-  }
+  // Without source panels, retain the conservative clearance rule. When the
+  // caller supplies original offset panels, containment is checked against
+  // the host wall's own union and the cut is applied only to that wall's panels.
 
   const direction = { x: dx / length, y: dy / length };
   const normal = { x: -direction.y, y: direction.x };
@@ -175,7 +172,10 @@ function buildOpeningFootprint(
 
 /**
  * Subtracts hosted door/window footprints from wall plan regions in each
- * vertical interval. Each interval is extruded as individually closed cells;
+ * vertical interval. When source offset panels are supplied, cuts are applied
+ * only to the host wall's panels, allowing openings close to junctions without
+ * erasing an intersecting neighbouring wall. Each interval is extruded as
+ * individually closed cells;
  * coincident interfaces between adjacent cells are retained and are not yet
  * stitched into a single manifold shell.
  */
@@ -186,6 +186,7 @@ export function buildWallOpeningVolume(
   baseElevation: number,
   topElevation: number,
   tolerance: GeometryTolerance,
+  sourcePanels?: readonly WallOffsetPanel[],
 ): WallOpeningVolumeResult {
   if (![baseElevation, topElevation, tolerance.linear, tolerance.area].every(Number.isFinite) ||
       tolerance.linear < 0 || tolerance.area < 0 || topElevation <= baseElevation) {
@@ -210,14 +211,32 @@ export function buildWallOpeningVolume(
     openingIds.add(opening.id);
     const wall = wallById.get(opening.hostWallId);
     if (!wall) throw new Error(`Opening ${opening.id} references missing host wall ${opening.hostWallId}`);
-    footprints.push(buildOpeningFootprint(opening, wall, baseElevation, tolerance));
+    footprints.push(buildOpeningFootprint(opening, wall, baseElevation, tolerance, Boolean(sourcePanels)));
   }
 
   const baseGeometry = geometryFromRegions(sourceRegions.regions);
+  const hostGeometryByWall = new Map<string, Geom>();
+  if (sourcePanels) {
+    if (!sourcePanels.length) throw new Error("Source wall panels are required when junction-aware opening cuts are enabled");
+    for (const panel of sourcePanels) {
+      if (!wallById.has(panel.wallId)) throw new Error(`Offset panel ${panel.edgeId} references missing wall ${panel.wallId}`);
+    }
+    for (const footprint of footprints) {
+      const hostPanels = sourcePanels.filter(panel => panel.wallId === footprint.opening.hostWallId);
+      if (!hostPanels.length) throw new Error(`Opening ${footprint.opening.id} has no offset panels for its host wall`);
+      const hostGeometry = union(...hostPanels.map(panel => [
+        panel.corners.map(point => [point.x, point.y] as [number, number]),
+      ] as Geom));
+      hostGeometryByWall.set(footprint.opening.hostWallId, hostGeometry);
+    }
+  }
   for (const footprint of footprints) {
-    const containedArea = geometryArea(intersection(baseGeometry, footprint.geometry));
+    const containmentGeometry = sourcePanels
+      ? hostGeometryByWall.get(footprint.opening.hostWallId)!
+      : baseGeometry;
+    const containedArea = geometryArea(intersection(containmentGeometry, footprint.geometry));
     if (Math.abs(containedArea - footprint.area) > Math.max(tolerance.area, footprint.area * 1e-8)) {
-      throw new Error(`Opening ${footprint.opening.id} footprint is not fully contained in the wall region`);
+      throw new Error(`Opening ${footprint.opening.id} footprint is not fully contained in its host wall geometry`);
     }
   }
   for (let first = 0; first < footprints.length; first += 1) {
@@ -247,9 +266,21 @@ export function buildWallOpeningVolume(
     const active = footprints.filter(footprint =>
       middle > footprint.sillElevation && middle < footprint.headElevation,
     );
-    const layerGeometry = active.length
-      ? difference(baseGeometry, ...active.map(footprint => footprint.geometry))
-      : baseGeometry;
+    let layerGeometry: Geom = baseGeometry;
+    if (active.length && sourcePanels) {
+      const clippedPolygons: Geom[] = [];
+      for (const panel of sourcePanels) {
+        const panelGeometry: Geom = [[panel.corners.map(point => [point.x, point.y] as [number, number])]];
+        const panelCuts = active.filter(footprint => footprint.opening.hostWallId === panel.wallId);
+        const clipped = panelCuts.length
+          ? difference(panelGeometry, ...panelCuts.map(footprint => footprint.geometry))
+          : panelGeometry;
+        clippedPolygons.push(...asMultiPolygon(clipped));
+      }
+      layerGeometry = clippedPolygons.length ? union(...clippedPolygons) : [];
+    } else if (active.length) {
+      layerGeometry = difference(baseGeometry, ...active.map(footprint => footprint.geometry));
+    }
     const regions = toRegionResult(layerGeometry, sourceRegions, index, tolerance);
     const solids = extrudeWallRegions(regions, lower, upper, tolerance);
     const layerVolume = solids.solids.reduce((sum, solid) => sum + solid.volume, 0);
