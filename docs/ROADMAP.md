@@ -15,10 +15,13 @@
 - [ ] Stable IDs, units, provenance and schema migrations.
 
 ## Stage 2 — Deterministic geometry core
+- [x] Initial centreline offsets and deterministic shared-endpoint L/T/cross join foundation (not yet fully noded or manifold).
 - [ ] Robust predicates, scale-aware tolerances and topology diagnostics.
-- [ ] Wall joins, offsets, intersections and room boundary extraction.
+- [ ] Interior segment intersection detection and graph noding.
+- [ ] Unified wall boundary topology, vertical faces and watertight solid generation.
 - [ ] Real opening subtraction and watertight solid generation.
-- [ ] Property/metamorphic tests and golden fixtures.
+- [ ] Room boundary extraction with holes and multiple polygons.
+- [ ] Property/metamorphic tests and golden fixtures; execute in CI.
 
 ## Stage 3 — Design studio
 - [ ] 2D plan editor with calibration, constraints, dimensions and undo/redo.
