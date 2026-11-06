@@ -18,7 +18,7 @@ All plan coordinates and thicknesses use metres. The graph's explicit `GeometryT
 - Input is a validated `WallNetworkResult` plus canonical wall IDs and positive thicknesses.
 - Each graph edge becomes a wall panel with four plan corners offset by half the source wall thickness.
 - Split edges retain the source `wallId`, while `edgeId` uniquely identifies each panel.
-- At each graph node, incident rays are sorted by angle. Adjacent offset boundary lines are intersected to produce deterministic miter joins.
+- At each graph node, incident rays are sorted by angle. L/generic corners use deterministic miter joins; T junctions preserve the continuous host strip and terminate the branch on the host face; four-way crossings preserve both continuous strips so the shared footprint is connected.
 - Near-parallel or over-limit joins use a deterministic midpoint/bevel fallback to avoid unbounded spikes.
 - Junction diagnostics classify endpoint, L, T, cross, generic corner, straight and complex nodes.
 - An invalid wall graph or missing/invalid thickness is rejected rather than silently repaired.
