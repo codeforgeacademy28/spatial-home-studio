@@ -1,0 +1,51 @@
+# Architecture
+
+## Layer boundaries
+
+```
+React application / tools / panels
+            |
+Viewport adapter (React Three Fiber / Three.js)
+            |
+Application services (commands, selection, history, persistence)
+            |
+Canonical building domain (IDs, levels, elements, relationships, units)
+            |
+Deterministic geometry core (predicates, topology, solids, quantities)
+            |
+Optional adapters (IFC, CAD, CAD kernel, analysis engines)
+```
+
+The canonical building model owns physical meaning. Meshes, buffers, helpers and scene objects are derived views and may be rebuilt at any time.
+
+## Coordinate and unit contract
+
+- Canonical length: metres.
+- Plan coordinates: right-handed X/Z plane.
+- Elevation: world Y.
+- Three.js mapping: plan X → world X; plan Y → world Z; elevation → world Y.
+- Angles: radians in algorithms; degrees only at UI boundaries.
+- Every imported file declares source units and transform. No implicit scale guesses.
+- Levels carry explicit elevation datums and floor-to-floor heights.
+
+## Domain entities (target)
+
+Building → Site → Levels → Spaces, walls, slabs, ceilings, roofs, hosted openings, stairs, railings, structural elements, MEP systems and component instances.
+
+Every element has a stable ID, type, level/host references, physical parameters, material/specification references and provenance. Design options are versioned non-destructive alternatives.
+
+## Geometry flow
+
+1. Preserve source file and metadata.
+2. Calibrate scale from a user-confirmed known dimension.
+3. Parse into canonical primitives and record provenance/uncertainty.
+4. Validate finite values, degeneracy, intersections and graph topology.
+5. Resolve wall joins and boundaries using declared conventions/tolerances.
+6. Generate room boundaries, slabs and true opening voids.
+7. Generate stair geometry from explicit rise/run/width/landing data.
+8. Validate invariants and emit diagnostics.
+9. Derive render meshes, drawings and supported exchange representations.
+
+## Current implementation
+
+The initial app has a demo-only building fixture and a simple wall-prism renderer adapter. It is deliberately not yet the target domain schema or robust geometry pipeline. See implementation status for exact gates.
