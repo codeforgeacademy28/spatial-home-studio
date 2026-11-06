@@ -1,7 +1,6 @@
 import {
   classifySegmentIntersection,
   pointInRing,
-  signedRingArea,
   validateSimpleRing,
   type GeometryTolerance,
   type Point2,
