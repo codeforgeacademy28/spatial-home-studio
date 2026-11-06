@@ -73,6 +73,10 @@ function geometryFromRegions(regions: readonly WallPlanRegion[]): Geom {
   ]) as MultiPolygon;
 }
 
+function panelGeometry(panel: WallOffsetPanel): Geom {
+  return [[panel.corners.map(point => [point.x, point.y] as [number, number])]];
+}
+
 function regionKey(ring: readonly Point2[]): string {
   const min = ring.reduce((best, point) =>
     point.x < best.x || (point.x === best.x && point.y < best.y) ? point : best, ring[0]);
@@ -95,6 +99,7 @@ function toRegionResult(
   source: WallRegionResult,
   layerIndex: number,
   tolerance: GeometryTolerance,
+  sourcePanels?: readonly WallOffsetPanel[],
 ): WallRegionResult {
   const polygons = asMultiPolygon(geometry).map((polygon, index) => {
     if (!polygon.length) throw new Error("Opening subtraction returned a polygon without an outer ring");
@@ -104,14 +109,25 @@ function toRegionResult(
     if (!Number.isFinite(area) || area <= tolerance.area) {
       throw new Error(`Opening subtraction generated a degenerate region at layer ${layerIndex + 1}`);
     }
+    const regionGeometry: Geom = [[
+      outer.map(point => [point.x, point.y] as [number, number]),
+      ...holes.map(ring => ring.map(point => [point.x, point.y] as [number, number])),
+    ]];
     const sourceRegion = sourceRegionFor(outer[0], source.regions, tolerance);
+    const overlappingPanels = sourcePanels?.filter(panel =>
+      geometryArea(intersection(regionGeometry, panelGeometry(panel))) > tolerance.area,
+    ) ?? [];
     return {
       id: `wall-layer:${layerIndex + 1}:region:${index + 1}`,
       outer,
       holes,
       area,
-      sourceEdgeIds: sourceRegion?.sourceEdgeIds ?? [],
-      sourceWallIds: sourceRegion?.sourceWallIds ?? [],
+      sourceEdgeIds: sourcePanels
+        ? overlappingPanels.map(panel => panel.edgeId).sort()
+        : sourceRegion?.sourceEdgeIds ?? [],
+      sourceWallIds: sourcePanels
+        ? [...new Set(overlappingPanels.map(panel => panel.wallId))].sort()
+        : sourceRegion?.sourceWallIds ?? [],
       key: regionKey(outer),
     };
   }).sort((a, b) => a.key.localeCompare(b.key));
@@ -228,12 +244,19 @@ export function buildWallOpeningVolume(
     for (const panel of sourcePanels) {
       if (!wallById.has(panel.wallId)) throw new Error(`Offset panel ${panel.edgeId} references missing wall ${panel.wallId}`);
     }
+    const allPanelGeometry = union(...sourcePanels.map(panelGeometry));
+    const sourceArea = geometryArea(baseGeometry);
+    const panelArea = geometryArea(allPanelGeometry);
+    const mismatch = geometryArea(difference(baseGeometry, allPanelGeometry)) +
+      geometryArea(difference(allPanelGeometry, baseGeometry));
+    if (Math.abs(sourceArea - panelArea) > Math.max(tolerance.area, sourceArea * 1e-8) ||
+        mismatch > Math.max(tolerance.area, sourceArea * 1e-8)) {
+      throw new Error("Source offset panels do not match the supplied unioned wall regions");
+    }
     for (const footprint of footprints) {
       const hostPanels = sourcePanels.filter(panel => panel.wallId === footprint.opening.hostWallId);
       if (!hostPanels.length) throw new Error(`Opening ${footprint.opening.id} has no offset panels for its host wall`);
-      const hostGeometry = union(...hostPanels.map(panel => [
-        panel.corners.map(point => [point.x, point.y] as [number, number]),
-      ] as Geom));
+      const hostGeometry = union(...hostPanels.map(panelGeometry));
       hostGeometryByWall.set(footprint.opening.hostWallId, hostGeometry);
     }
   }
@@ -277,18 +300,18 @@ export function buildWallOpeningVolume(
     if (active.length && sourcePanels) {
       const clippedPolygons: Geom[] = [];
       for (const panel of sourcePanels) {
-        const panelGeometry: Geom = [[panel.corners.map(point => [point.x, point.y] as [number, number])]];
+        const sourcePanelGeometry = panelGeometry(panel);
         const panelCuts = active.filter(footprint => footprint.opening.hostWallId === panel.wallId);
         const clipped = panelCuts.length
-          ? difference(panelGeometry, ...panelCuts.map(footprint => footprint.geometry))
-          : panelGeometry;
+          ? difference(sourcePanelGeometry, ...panelCuts.map(footprint => footprint.geometry))
+          : sourcePanelGeometry;
         clippedPolygons.push(...asMultiPolygon(clipped));
       }
       layerGeometry = clippedPolygons.length ? union(...clippedPolygons) : [];
     } else if (active.length) {
       layerGeometry = difference(baseGeometry, ...active.map(footprint => footprint.geometry));
     }
-    const regions = toRegionResult(layerGeometry, sourceRegions, index, tolerance);
+    const regions = toRegionResult(layerGeometry, sourceRegions, index, tolerance, sourcePanels);
     const solids = extrudeWallRegions(regions, lower, upper, tolerance);
     const layerVolume = solids.solids.reduce((sum, solid) => sum + solid.volume, 0);
     remainingVolume += layerVolume;
