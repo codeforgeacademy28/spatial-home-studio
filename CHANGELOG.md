@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — wall geometry viewport preview
+
+- Added an opt-in viewport mode that renders deterministic wall-side and opening-reveal faces from the geometry core.
+- Added ground/first-storey demo door and window fixtures so actual opening omissions are visible in the preview.
+- Added a prominent warning that the preview is an open surface set, not a closed solid; standard wall-box rendering remains the default.
+
 ## Unreleased — vertical wall surfaces and hosted openings
 
 - Added vertical wall-side quads using canonical wall height and storey elevation.
