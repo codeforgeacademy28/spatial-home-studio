@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — canonical building model
+
+- Added a renderer-independent multi-storey building document schema with storeys, walls, hosted doors/windows and stair connections.
+- Added deterministic model validation for identity, references, opening extents and supplied stair geometry.
+- Added tests for valid models and invalid host/stair constraints.
+
 ## Unreleased — geometry primitives
 
 - Added renderer-independent planar geometry operations for signed ring area, segment intersection classification, simple-ring validation and point-in-ring classification.
