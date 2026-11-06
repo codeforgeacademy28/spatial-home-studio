@@ -4,6 +4,7 @@
 
 - Added an npm audit report to CI and a blocking gate for high/critical dependency vulnerabilities.
 - Upgraded Vitest from the vulnerable 3.x line to pinned 5.1.0 after the audit identified critical issues in Vitest and its transitive worker pool.
+- The updated dependency tree reports zero npm audit vulnerabilities; CI now fails on any high/critical advisory.
 
 ## Unreleased — wall plan-region boolean union
 
