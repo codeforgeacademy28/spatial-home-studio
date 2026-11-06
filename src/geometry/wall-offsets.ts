@@ -82,17 +82,36 @@ function lineIntersection(
   return add(pointA, scale(directionA, t));
 }
 
+function directionDot(a: Point2, b: Point2): number {
+  return a.x * b.x + a.y * b.y;
+}
+
+function oppositeRays(a: Ray, b: Ray): boolean {
+  return directionDot(a.direction, b.direction) <= -0.965925826 &&
+    Math.abs(cross(a.direction, b.direction)) <= 0.258819045;
+}
+
 function classify(rays: readonly Ray[]): WallJunctionKind {
   if (rays.length === 1) return "endpoint";
-  if (rays.length === 3) return "T";
-  if (rays.length === 4) return "cross";
+  if (rays.length === 3) {
+    return rays.some((ray, index) =>
+      rays.slice(index + 1).some(other => oppositeRays(ray, other)),
+    ) ? "T" : "complex";
+  }
+  if (rays.length === 4) {
+    const pairings = [
+      [[0, 1], [2, 3]],
+      [[0, 2], [1, 3]],
+      [[0, 3], [1, 2]],
+    ] as const;
+    return pairings.some(([[a, b], [c, d]]) =>
+      oppositeRays(rays[a], rays[b]) && oppositeRays(rays[c], rays[d]),
+    ) ? "cross" : "complex";
+  }
   if (rays.length > 4) return "complex";
   if (rays.length !== 2) return "complex";
   const perpendicular = Math.abs(cross(rays[0].direction, rays[1].direction));
-  const alignment = Math.abs(
-    rays[0].direction.x * rays[1].direction.x +
-    rays[0].direction.y * rays[1].direction.y,
-  );
+  const alignment = Math.abs(directionDot(rays[0].direction, rays[1].direction));
   if (perpendicular > 0.965925826 && alignment < 0.258819045) return "L";
   if (perpendicular < 0.017452406) return "straight";
   return "corner";
