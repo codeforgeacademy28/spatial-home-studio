@@ -35,7 +35,7 @@ Last updated: 2026-11-07
 
 - Earlier planar geometry/schema increment: GitHub Actions typecheck, unit tests and production build passed on commit `d254110`.
 - Wall-network topology increment: GitHub Actions typecheck, unit tests and production build passed on commit `e59d33a`, as recorded in PR #2.
-- Wall-offset panel increment: tests are authored but have not yet run in this execution. CI is required before treating them as passed.
+- Wall-offset panel increment: GitHub Actions passed TypeScript typecheck, Vitest unit tests and production build on commit `f533e04`.
 - Browser/manual acceptance and geometry fuzz/property testing remain outstanding.
 - Dependency lockfile and licence inventory status must be checked before release.
 
