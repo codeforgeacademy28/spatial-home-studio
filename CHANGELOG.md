@@ -6,6 +6,11 @@
 - Added an opt-in Three.js Solid preview that triangulates cap polygons (including holes) at the renderer boundary and renders actual opening voids/reveals.
 - Kept the legacy box model as default and clearly labeled the experimental shell as not construction-certified.
 
+## Unreleased — wall shell vertex-link validation
+
+- Extended shell validation beyond edge incidence to verify each vertex link is one connected degree-two cycle.
+- Added a regression fixture proving that two closed shells touching at only one vertex are rejected as non-manifold.
+
 ## Unreleased — unified wall boundary shell
 
 - Added stitching of vertical opening-volume cells into one boundary face set.
