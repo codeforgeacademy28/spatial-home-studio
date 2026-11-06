@@ -148,6 +148,13 @@ function buildOpeningFootprint(
   // Without source panels, retain the conservative clearance rule. When the
   // caller supplies original offset panels, containment is checked against
   // the host wall's own union and the cut is applied only to that wall's panels.
+  if (!allowJunctionAdjacent) {
+    const endClearance = length - opening.offset - opening.width;
+    const minimumClearance = wall.thickness / 2 + tolerance.linear;
+    if (opening.offset < minimumClearance || endClearance < minimumClearance) {
+      throw new Error(`Opening ${opening.id} is too close to a wall endpoint/junction`);
+    }
+  }
 
   const direction = { x: dx / length, y: dy / length };
   const normal = { x: -direction.y, y: direction.x };
