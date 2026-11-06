@@ -69,7 +69,14 @@ function capRegions(geometry: Geom): CapRegion[] {
   return (geometry as MultiPolygon).map(polygon => ({
     outer: orient(openRing(polygon[0]), true),
     holes: polygon.slice(1).map(ring => orient(openRing(ring), false)),
-  }));
+  })).sort((a, b) => {
+    const first = a.outer.reduce((best, point) =>
+      point.x < best.x || (point.x === best.x && point.y < best.y) ? point : best, a.outer[0]);
+    const second = b.outer.reduce((best, point) =>
+      point.x < best.x || (point.x === best.x && point.y < best.y) ? point : best, b.outer[0]);
+    return first.x - second.x || first.y - second.y ||
+      Math.abs(signedRingArea(a.outer)) - Math.abs(signedRingArea(b.outer));
+  });
 }
 
 function pointKey(point: Point2): string {
