@@ -21,7 +21,8 @@
 - [x] Initial two-sided wall offset panels with deterministic shared-node L/T/cross mitres.
 - [x] Boolean union of offset panels into non-overlapping plan regions with preserved holes.
 - [x] Vertical wall-side faces with actual hosted door/window voids and jamb/head/sill reveal surfaces.
-- [ ] Extrude unioned plan regions into closed wall solids with top/bottom/end faces and watertight manifold validation.
+- [x] Extrude unioned plan regions into closed prismatic shells with top/bottom caps and edge-incidence-two closure validation.
+- [ ] Subtract hosted door/window voids from the extruded volumes and revalidate watertight manifold topology.
 - [ ] Room-boundary holes, nested rings and multiple polygon regions.
 - [ ] Property/metamorphic/fuzz tests and golden geometry fixtures.
 
