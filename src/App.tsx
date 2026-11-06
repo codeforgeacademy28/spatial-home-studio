@@ -1,8 +1,7 @@
 import { useMemo, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { Environment, Grid, OrbitControls, Text } from "@react-three/drei";
-import { ArrowDownToLine, ArrowLeft, Box, Check, ChevronDown, CircleHelp, Eye, FileText, Layers3, Lightbulb, Maximize2, MousePointer2, Plus, Ruler, Settings2, Share2, Sofa, Sparkles, Sun, Undo2, Redo2, Walls, ZoomIn } from "lucide-react";
-import * as THREE from "three";
+import { ArrowDownToLine, Box, Check, ChevronDown, CircleHelp, Eye, FileText, Layers3, Lightbulb, Maximize2, MousePointer2, Plus, Ruler, Settings2, Share2, Sofa, Sparkles, Sun, Undo2, Redo2, PanelsTopLeft, ZoomIn } from "lucide-react";
 import { demoBuilding, wallPrism, type LevelId, type Wall } from "./domain/building";
 
 function WallMesh({ wall, elevation }: { wall: Wall; elevation: number }) {
@@ -64,7 +63,7 @@ function HouseScene({ activeLevel, showBoth }: { activeLevel: LevelId; showBoth:
 
 const tools = [
   { icon: MousePointer2, label: "Select", active: true },
-  { icon: Walls, label: "Walls" },
+  { icon: PanelsTopLeft, label: "Walls" },
   { icon: Layers3, label: "Levels" },
   { icon: Sofa, label: "Furniture" },
   { icon: Lightbulb, label: "Lighting" },
