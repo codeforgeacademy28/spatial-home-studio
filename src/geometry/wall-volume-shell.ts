@@ -4,7 +4,7 @@ import {
   type GeometryTolerance,
   type Point2,
 } from "./primitives";
-import type { WallPlanRegion, WallRegionResult } from "./wall-regions";
+import type { WallPlanRegion } from "./wall-regions";
 import type { WallOpeningVolumeResult } from "./wall-opening-volume";
 import type { WallSolidPoint3 } from "./wall-solids";
 
