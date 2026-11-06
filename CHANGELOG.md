@@ -4,6 +4,7 @@
 
 - Added a renderer-independent boolean union adapter for offset wall panels using pinned MIT-licensed `polyclip-ts@0.16.8`.
 - Added input/output ring validation, deterministic sorting, normalized outer/hole winding, room-hole preservation and source wall/edge attribution.
+- Corrected T/cross offset-panel junction construction so T branches terminate on the host face and four-way crossings retain connected strip footprints.
 - Added tests for L/T/cross junctions, disconnected wall runs, closed-room voids, input-order determinism and invalid polygons.
 - Recorded the dependency decision, provenance, license and maintenance risks in ADR 0004.
 
