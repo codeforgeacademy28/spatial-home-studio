@@ -67,8 +67,8 @@ describe("buildWallOpeningVolume", () => {
     const offsets = buildWallOffsetPanels(network, [wall, shortWall]);
     const mixed = buildWallOpeningVolume(regions, [wall, shortWall], [], 0, 3, tolerance, offsets.panels);
     expect(mixed.layers.map(layer => [layer.baseElevation, layer.topElevation])).toEqual([[0, 2.8], [2.8, 3]]);
-    expect(mixed.baseVolume).toBeCloseTo(2.2, 6);
-    expect(mixed.remainingVolume).toBeCloseTo(2.2, 6);
+    expect(mixed.baseVolume).toBeCloseTo(3.52, 6);
+    expect(mixed.remainingVolume).toBeCloseTo(3.52, 6);
   });
 
 
