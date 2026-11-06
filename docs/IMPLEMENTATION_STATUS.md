@@ -17,6 +17,7 @@ Last updated: 2026-11-07
 - Three.js / React Three Fiber viewport with orbit navigation.
 - Explicit two-level demo building model and metre-based wall data.
 - Degenerate wall-baseline guard in the renderer-neutral wall descriptor.
+- Explicit plan-to-world/world-to-plan transform adapter with finite-input checks and round-trip/yaw tests.
 - Initial adoption decision: reuse patterns and evaluate libraries; do not copy whole applications.
 
 ## Not implemented / not verified
@@ -31,7 +32,7 @@ Last updated: 2026-11-07
 
 ## Next engineering gates
 
-1. Add pure geometry tests for wall descriptor invariants and coordinate transforms.
+1. Expand pure geometry tests for wall joins, openings, topology and multi-level constraints.
 2. Replace illustrative wall boxes with a tested joined-wall and opening pipeline.
 3. Introduce a canonical building schema with stable IDs, hosted openings, slabs, stairs, roofs and component instances.
 4. Add a real 2D plan editor bound to the same canonical model.
