@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { BufferGeometry, DoubleSide, Float32BufferAttribute } from "three";
+import { BufferGeometry, DoubleSide, Float32BufferAttribute, ShapeUtils, Vector2 } from "three";
 import { Canvas } from "@react-three/fiber";
 import { Environment, Grid, OrbitControls, Text } from "@react-three/drei";
 import { ArrowDownToLine, Box, Check, ChevronDown, CircleHelp, Eye, FileText, Layers3, Lightbulb, Maximize2, MousePointer2, Plus, Ruler, Settings2, Share2, Sofa, Sparkles, Sun, Undo2, Redo2, PanelsTopLeft, ZoomIn } from "lucide-react";
 import { demoBuilding, wallPrism, type LevelId, type Wall } from "./domain/building";
-import { buildDemoWallSurfaceModels } from "./geometry/demo-wall-surfaces";
-import type { WallSurfaceFace, WallSurfaceResult } from "./geometry/wall-surfaces";
+import { buildDemoWallVolumeShells } from "./geometry/demo-wall-volume-shells";
+import type { WallBoundaryFace, WallUnifiedBoundaryShell } from "./geometry/wall-volume-shell";
 
 function WallMesh({ wall, elevation }: { wall: Wall; elevation: number }) {
   const p = wallPrism(wall);
@@ -18,17 +18,29 @@ function WallMesh({ wall, elevation }: { wall: Wall; elevation: number }) {
   );
 }
 
-function WallSurfaceMesh({ face }: { face: WallSurfaceFace }) {
+function WallBoundaryMesh({ face }: { face: WallBoundaryFace }) {
   const geometry = useMemo(() => {
     const result = new BufferGeometry();
-    const positions = face.vertices.flatMap(vertex => [vertex.x, vertex.z, vertex.y]);
+    const positions: number[] = [];
+    const indices: number[] = [];
+    if (face.kind === "side") {
+      for (const vertex of face.vertices) positions.push(vertex.x, vertex.z, vertex.y);
+      indices.push(0, 1, 2, 0, 2, 3);
+    } else {
+      const contour = face.outer.map(point => new Vector2(point.x, point.y));
+      const holes = face.holes.map(ring => ring.map(point => new Vector2(point.x, point.y)));
+      const allPoints = [...face.outer, ...face.holes.flat()];
+      for (const point of allPoints) positions.push(point.x, face.elevation, point.y);
+      const triangles = ShapeUtils.triangulateShape(contour, holes);
+      for (const triangle of triangles) indices.push(...triangle);
+    }
     result.setAttribute("position", new Float32BufferAttribute(positions, 3));
-    result.setIndex([0, 1, 2, 0, 2, 3]);
+    result.setIndex(indices);
     result.computeVertexNormals();
     return result;
   }, [face]);
   useEffect(() => () => geometry.dispose(), [geometry]);
-  const color = face.kind === "side" ? "#ded8cb" : "#b8a992";
+  const color = face.kind === "side" ? "#ded8cb" : face.surface === "interface" ? "#b8a992" : "#d5d0c5";
   return (
     <mesh geometry={geometry} castShadow receiveShadow>
       <meshStandardMaterial color={color} roughness={0.82} side={DoubleSide} />
@@ -37,12 +49,12 @@ function WallSurfaceMesh({ face }: { face: WallSurfaceFace }) {
 }
 
 function HouseScene({
-  activeLevel, showBoth, showGeometryPreview, surfacesByLevel,
+  activeLevel, showBoth, showGeometryPreview, shellsByLevel,
 }: {
   activeLevel: LevelId;
   showBoth: boolean;
   showGeometryPreview: boolean;
-  surfacesByLevel: Record<LevelId, WallSurfaceResult>;
+  shellsByLevel: Record<LevelId, WallUnifiedBoundaryShell>;
 }) {
   const levels = showBoth ? demoBuilding.levels : demoBuilding.levels.filter((l) => l.id === activeLevel);
   return (
@@ -58,7 +70,7 @@ function HouseScene({
               <meshStandardMaterial color={level.id === "ground" ? "#d7d0c2" : "#c7d2c7"} />
             </mesh>
             {showGeometryPreview
-              ? surfacesByLevel[level.id].faces.map(face => <WallSurfaceMesh key={face.id} face={face} />)
+              ? shellsByLevel[level.id].faces.map(face => <WallBoundaryMesh key={face.id} face={face} />)
               : demoBuilding.walls.filter((w) => w.levelId === level.id).map((wall) => (
                 <WallMesh key={wall.id} wall={wall} elevation={level.elevation} />
               ))}
@@ -105,7 +117,7 @@ export default function App() {
   const [showBoth, setShowBoth] = useState(true);
   const [selected, setSelected] = useState("Exterior wall");
   const [showGeometryPreview, setShowGeometryPreview] = useState(false);
-  const surfacesByLevel = useMemo(() => buildDemoWallSurfaceModels(), []);
+  const shellsByLevel = useMemo(() => buildDemoWallVolumeShells(), []);
   const active = useMemo(() => demoBuilding.levels.find((l) => l.id === activeLevel)!, [activeLevel]);
 
   return (
@@ -130,14 +142,14 @@ export default function App() {
         <section className="viewport-column">
           <div className="canvas-toolbar">
             <div className="view-tabs"><button className="view-tab">2D Plan</button><button className="view-tab active-tab"><Box size={14}/> 3D Model</button><button className="view-tab">Walkthrough <span className="soon">SOON</span></button></div>
-            <div className="canvas-actions"><button className={`soft-button preview-toggle ${showGeometryPreview ? "preview-active" : ""}`} onClick={() => setShowGeometryPreview(value => !value)}><Layers3 size={14}/> {showGeometryPreview ? "Standard model" : "Surface preview"}</button><button className="soft-button"><Eye size={15}/> View options <ChevronDown size={13}/></button><button className="square-button"><Maximize2 size={15}/></button></div>
+            <div className="canvas-actions"><button className={`soft-button preview-toggle ${showGeometryPreview ? "preview-active" : ""}`} onClick={() => setShowGeometryPreview(value => !value)}><Layers3 size={14}/> {showGeometryPreview ? "Standard model" : "Solid preview"}</button><button className="soft-button"><Eye size={15}/> View options <ChevronDown size={13}/></button><button className="square-button"><Maximize2 size={15}/></button></div>
           </div>
           <div className="viewport">
             <div className="viewport-caption"><span className="live-dot"/> LIVE MODEL <span className="caption-separator">/</span> {showBoth ? "ALL LEVELS" : active.name.toUpperCase()}</div>
             <Canvas shadows camera={{ position: [13, 11, 14], fov: 38 }} dpr={[1, 1.7]}>
-              <HouseScene activeLevel={activeLevel} showBoth={showBoth} showGeometryPreview={showGeometryPreview} surfacesByLevel={surfacesByLevel} />
+              <HouseScene activeLevel={activeLevel} showBoth={showBoth} showGeometryPreview={showGeometryPreview} shellsByLevel={shellsByLevel} />
             </Canvas>
-            {showGeometryPreview && <div className="geometry-warning">ENGINEERING PREVIEW · OPEN SURFACE SET · NOT A CLOSED SOLID</div>}
+            {showGeometryPreview && <div className="geometry-warning">EXPERIMENTAL CLOSED WALL SHELL · NOT CONSTRUCTION CERTIFIED</div>}
             <div className="view-compass"><span>N</span><div className="compass-ring"><div className="compass-needle"/></div></div>
             <div className="canvas-zoom"><button><Plus size={15}/></button><button><ZoomIn size={15}/></button></div>
             <div className="model-status"><span className="status-check"><Check size={12}/></span> Concept model <span className="status-divider"/> Dimensions in metres</div>
