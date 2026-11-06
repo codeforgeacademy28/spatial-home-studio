@@ -64,6 +64,41 @@ describe("buildWallOpeningVolume", () => {
     expect(() => buildWallOpeningVolume(regions, [wall, shortWall], [], 0, 3, tolerance)).toThrow(/share the requested extrusion height/);
   });
 
+
+  it("supports a host-wall opening ending at a T junction without cutting the branch wall", () => {
+    const host: WallElement = {
+      id: "host", storeyId: "ground", start: [-2, 0], end: [2, 0], thickness: 0.2, height: 3,
+    };
+    const branch: WallElement = {
+      id: "branch", storeyId: "ground", start: [0, -2], end: [0, 0], thickness: 0.2, height: 3,
+    };
+    const baselines: WallBaseline[] = [
+      { id: "host", a: { x: -2, y: 0 }, b: { x: 2, y: 0 } },
+      { id: "branch", a: { x: 0, y: -2 }, b: { x: 0, y: 0 } },
+    ];
+    const walls = [host, branch];
+    const network = buildWallNetwork(baselines, tolerance);
+    const offsets = buildWallOffsetPanels(network, walls);
+    const regions = unionWallOffsetPanels(offsets.panels, tolerance);
+    const nearJunctionDoor: HostedOpening = {
+      id: "junction-door", kind: "door", hostWallId: "host",
+      offset: 1.5, width: 0.5, sillHeight: 0, height: 2.1,
+    };
+
+    expect(() => buildWallOpeningVolume(
+      regions, walls, [nearJunctionDoor], 0, 3, tolerance,
+    )).toThrow(/too close/);
+
+    const result = buildWallOpeningVolume(
+      regions, walls, [nearJunctionDoor], 0, 3, tolerance, offsets.panels,
+    );
+    expect(result.removedVolume).toBeCloseTo(0.21, 6);
+    expect(result.remainingVolume).toBeCloseTo(3.33, 6);
+    expect(result.layers[0].regions.regions.reduce((sum, region) => sum + region.area, 0))
+      .toBeCloseTo(1.08, 6);
+    expect(result.layers[0].regions.regions.some(region => region.sourceWallIds.includes("branch"))).toBe(true);
+  });
+
   it("returns an empty volume result for an empty region set with no openings", () => {
     expect(buildWallOpeningVolume({ regions: [], sourcePanelCount: 0 }, [], [], 0, 3, tolerance))
       .toEqual({ layers: [], baseVolume: 0, removedVolume: 0, remainingVolume: 0 });
