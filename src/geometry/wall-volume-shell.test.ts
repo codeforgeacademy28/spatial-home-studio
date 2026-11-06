@@ -4,7 +4,7 @@ import { buildWallNetwork, type WallBaseline } from "./wall-network";
 import { buildWallOffsetPanels } from "./wall-offsets";
 import { unionWallOffsetPanels } from "./wall-regions";
 import { buildWallOpeningVolume } from "./wall-opening-volume";
-import { stitchWallOpeningVolume } from "./wall-volume-shell";
+import { stitchWallOpeningVolume, validateWallBoundaryShell, type WallBoundaryFace } from "./wall-volume-shell";
 
 const tolerance = { linear: 1e-8, area: 1e-10 };
 const wall: WallElement = {
@@ -65,5 +65,47 @@ describe("stitchWallOpeningVolume", () => {
       })),
     };
     expect(() => stitchWallOpeningVolume(malformed, tolerance)).toThrow(/contiguous/);
+  });
+});
+
+
+function cubeFaces(id: string, x0: number, y0: number, x1: number, y1: number, z0: number, z1: number): WallBoundaryFace[] {
+  const ring = [
+    { x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 },
+  ];
+  const point = (p: { x: number; y: number }, z: number) => ({ x: p.x, y: p.y, z });
+  const faces: WallBoundaryFace[] = [];
+  for (let index = 0; index < ring.length; index += 1) {
+    const a = ring[index];
+    const b = ring[(index + 1) % ring.length];
+    faces.push({
+      id: `${id}:side:${index}`, kind: "side", layerIndex: 0,
+      regionId: id, ringIndex: 0, edgeIndex: index,
+      vertices: [point(a, z0), point(b, z0), point(b, z1), point(a, z1)],
+    });
+  }
+  faces.push({
+    id: `${id}:bottom`, kind: "cap", surface: "bottom", facing: "down", elevation: z0,
+    outer: [...ring].reverse().map(p => point(p, z0)), holes: [],
+  });
+  faces.push({
+    id: `${id}:top`, kind: "cap", surface: "top", facing: "up", elevation: z1,
+    outer: ring.map(p => point(p, z1)), holes: [],
+  });
+  return faces;
+}
+
+describe("validateWallBoundaryShell vertex links", () => {
+  it("accepts a single closed cube shell", () => {
+    const result = validateWallBoundaryShell(cubeFaces("cube", 0, 0, 1, 1, 0, 1));
+    expect(result).toEqual({ edgeCount: 12, vertexCount: 8 });
+  });
+
+  it("rejects two individually closed shells that touch only at one vertex", () => {
+    const touching = [
+      ...cubeFaces("lower", 0, 0, 1, 1, 0, 1),
+      ...cubeFaces("upper", 1, 1, 2, 2, 1, 2),
+    ];
+    expect(() => validateWallBoundaryShell(touching)).toThrow(/disconnected vertex link/);
   });
 });
