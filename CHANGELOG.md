@@ -6,6 +6,7 @@
 - Added deterministic L/T/cross junction mitres with bounded midpoint/bevel fallback for near-parallel or over-limit joins.
 - Added tests for isolated offsets, shared L corners, graph-noded T/cross junctions, mixed thicknesses, input-order determinism and invalid input.
 - Documented the distinction between offset panels and completed manifold wall solids/opening booleans.
+- GitHub Actions passed typecheck, unit tests and production build on commit `f533e04`.
 
 ## Unreleased — wall-network topology
 
