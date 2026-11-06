@@ -72,7 +72,7 @@ function geometryArea(geometry: Geom): number {
 }
 
 function geometryFromRegions(regions: readonly WallPlanRegion[]): Geom {
-  return regions.map(region => [
+  return [...regions].sort((a, b) => a.id.localeCompare(b.id)).map(region => [
     region.outer.map(point => [point.x, point.y] as [number, number]),
     ...region.holes.map(ring => ring.map(point => [point.x, point.y] as [number, number])),
   ]) as MultiPolygon;
@@ -93,7 +93,7 @@ function sourceRegionFor(
   regions: readonly WallPlanRegion[],
   tolerance: GeometryTolerance,
 ): WallPlanRegion | undefined {
-  return regions.find(region =>
+  return [...regions].sort((a, b) => a.id.localeCompare(b.id)).find(region =>
     pointInRing(point, region.outer, tolerance) !== "outside" &&
     region.holes.every(hole => pointInRing(point, hole, tolerance) === "outside"),
   );
@@ -234,6 +234,9 @@ export function buildWallOpeningVolume(
   }
   const openingIds = new Set<string>();
   const footprints: OpeningFootprint[] = [];
+  const orderedPanels = sourcePanels
+    ? [...sourcePanels].sort((a, b) => a.wallId.localeCompare(b.wallId) || a.edgeId.localeCompare(b.edgeId))
+    : undefined;
   for (const opening of openings) {
     if (!opening.id || openingIds.has(opening.id)) throw new Error(`Missing or duplicate opening ID: ${opening.id}`);
     openingIds.add(opening.id);
@@ -242,14 +245,15 @@ export function buildWallOpeningVolume(
     footprints.push(buildOpeningFootprint(opening, wall, baseElevation, tolerance, Boolean(sourcePanels)));
   }
 
+  footprints.sort((a, b) => a.opening.id.localeCompare(b.opening.id));
   const baseGeometry = geometryFromRegions(sourceRegions.regions);
   const hostGeometryByWall = new Map<string, Geom>();
-  if (sourcePanels) {
-    if (!sourcePanels.length) throw new Error("Source wall panels are required when junction-aware opening cuts are enabled");
-    for (const panel of sourcePanels) {
+  if (orderedPanels) {
+    if (!orderedPanels.length) throw new Error("Source wall panels are required when junction-aware opening cuts are enabled");
+    for (const panel of orderedPanels) {
       if (!wallById.has(panel.wallId)) throw new Error(`Offset panel ${panel.edgeId} references missing wall ${panel.wallId}`);
     }
-    const allPanelGeometry = unionGeometries(sourcePanels.map(panelGeometry));
+    const allPanelGeometry = unionGeometries(orderedPanels.map(panelGeometry));
     const sourceArea = geometryArea(baseGeometry);
     const panelArea = geometryArea(allPanelGeometry);
     const mismatch = geometryArea(difference(baseGeometry, allPanelGeometry)) +
@@ -259,14 +263,14 @@ export function buildWallOpeningVolume(
       throw new Error("Source offset panels do not match the supplied unioned wall regions");
     }
     for (const footprint of footprints) {
-      const hostPanels = sourcePanels.filter(panel => panel.wallId === footprint.opening.hostWallId);
+      const hostPanels = orderedPanels.filter(panel => panel.wallId === footprint.opening.hostWallId);
       if (!hostPanels.length) throw new Error(`Opening ${footprint.opening.id} has no offset panels for its host wall`);
       const hostGeometry = unionGeometries(hostPanels.map(panelGeometry));
       hostGeometryByWall.set(footprint.opening.hostWallId, hostGeometry);
     }
   }
   for (const footprint of footprints) {
-    const containmentGeometry = sourcePanels
+    const containmentGeometry = orderedPanels
       ? hostGeometryByWall.get(footprint.opening.hostWallId)!
       : baseGeometry;
     const containedArea = geometryArea(intersection(containmentGeometry, footprint.geometry));
@@ -300,11 +304,11 @@ export function buildWallOpeningVolume(
     const middle = (lower + upper) / 2;
     const active = footprints.filter(footprint =>
       middle > footprint.sillElevation && middle < footprint.headElevation,
-    );
+    ).sort((a, b) => a.opening.id.localeCompare(b.opening.id));
     let layerGeometry: Geom = baseGeometry;
-    if (active.length && sourcePanels) {
+    if (active.length && orderedPanels) {
       const clippedPolygons: Geom[] = [];
-      for (const panel of sourcePanels) {
+      for (const panel of orderedPanels) {
         const sourcePanelGeometry = panelGeometry(panel);
         const panelCuts = active.filter(footprint => footprint.opening.hostWallId === panel.wallId);
         const clipped = panelCuts.length
@@ -316,7 +320,7 @@ export function buildWallOpeningVolume(
     } else if (active.length) {
       layerGeometry = difference(baseGeometry, ...active.map(footprint => footprint.geometry));
     }
-    const regions = toRegionResult(layerGeometry, sourceRegions, index, tolerance, sourcePanels);
+    const regions = toRegionResult(layerGeometry, sourceRegions, index, tolerance, orderedPanels);
     const solids = extrudeWallRegions(regions, lower, upper, tolerance);
     const layerVolume = solids.solids.reduce((sum, solid) => sum + solid.volume, 0);
     remainingVolume += layerVolume;
