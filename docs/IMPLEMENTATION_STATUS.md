@@ -10,7 +10,9 @@ Last updated: 2026-11-07
 - Plan/world coordinate adapters with explicit yaw convention and round-trip tests.
 - Renderer-independent planar geometry primitives: signed ring area, segment intersection classification, simple-ring validation, and point-in-ring with explicit boundary result.
 - Explicit linear and area tolerances; degenerate segments and malformed rings are reported instead of silently repaired.
-- Starter unit tests for wall descriptors, coordinate transforms and planar geometry edge cases.
+- Canonical multi-storey document schema v1 with stable IDs for storeys, walls, hosted openings and stair connections.
+- Deterministic model-consistency diagnostics for duplicate IDs, invalid wall dimensions, missing opening hosts, opening bounds, storey references and supplied stair rise/tread/headroom constraints.
+- Starter unit tests for wall descriptors, coordinate transforms, planar geometry and canonical building-model validation.
 - Architecture, engineering, roadmap, provenance and change-governance documentation.
 
 ## Not implemented
