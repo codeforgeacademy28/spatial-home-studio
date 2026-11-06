@@ -141,6 +141,11 @@ export function buildWallSurfaces(
     edgeById.set(edge.id, edge);
   }
 
+  for (const opening of openings) {
+    if (!network.edges.some(edge => edge.wallId === opening.hostWallId)) {
+      throw new Error(`Opening ${opening.id} host wall is absent from the wall graph`);
+    }
+  }
   const faces: WallSurfaceFace[] = [];
   for (const panel of [...offsets.panels].sort((a, b) => a.edgeId.localeCompare(b.edgeId))) {
     const edge = edgeById.get(panel.edgeId);
@@ -157,9 +162,19 @@ export function buildWallSurfaces(
     const wallStart: Point2 = { x: wall.start[0], y: wall.start[1] };
     const wallEnd: Point2 = { x: wall.end[0], y: wall.end[1] };
     const wallLength = distance(wallStart, wallEnd);
+    if (!Number.isFinite(wallLength) || wallLength <= EPSILON) {
+      throw new Error(`Wall ${wall.id} has a degenerate baseline`);
+    }
     const direction = { x: (wallEnd.x - wallStart.x) / wallLength, y: (wallEnd.y - wallStart.y) / wallLength };
     const edgeStart = projectDistance(edge.start, wallStart, direction);
     const edgeEnd = projectDistance(edge.end, wallStart, direction);
+    const normal = { x: -direction.y, y: direction.x };
+    const startOffset = Math.abs((edge.start.x - wallStart.x) * normal.x + (edge.start.y - wallStart.y) * normal.y);
+    const endOffset = Math.abs((edge.end.x - wallStart.x) * normal.x + (edge.end.y - wallStart.y) * normal.y);
+    if (startOffset > 1e-6 || endOffset > 1e-6 ||
+        edgeStart < -1e-6 || edgeEnd > wallLength + 1e-6) {
+      throw new Error(`Graph edge ${edge.id} is not aligned with canonical wall ${wall.id}`);
+    }
     const edgeMin = Math.min(edgeStart, edgeEnd);
     const edgeMax = Math.max(edgeStart, edgeEnd);
     const edgeLength = edgeMax - edgeMin;
