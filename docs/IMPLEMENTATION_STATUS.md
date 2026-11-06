@@ -21,11 +21,12 @@ Last updated: 2026-11-07
 - Wall-surface tests for solid wall sides, door voids, window sill/head/jambs, openings crossing graph splits and invalid/overlapping openings.
 - Added canonical door/window examples to the two-storey starter building and a viewport toggle that renders deterministic wall-side/reveal surfaces instead of legacy wall boxes.
 - Added an explicit on-screen warning that the preview is an open surface set, not a closed wall solid; standard box rendering remains available.
+- Added a boolean wall-plan region adapter using pinned MIT-licensed `polyclip-ts@0.16.8`; validates input panels and output rings, preserves holes, normalizes winding and restores source panel identity.
 - Architecture, engineering, roadmap, provenance and change-governance documentation.
 
 ## Not implemented
 
-- Boolean union of offset panels into one consistent wall region and manifold solid topology.
+- Extrusion of unioned wall plan regions into closed manifold solid topology.
 - Closed top/bottom/end surfaces, robust junction union and watertightness/manifold validation.
 - Wall-side and reveal faces exist, but a fully closed wall solid is not yet generated.
 - Room boundary holes, nested rings and multiple polygon regions.
@@ -42,7 +43,8 @@ Last updated: 2026-11-07
 - Wall-network topology increment: GitHub Actions typecheck, unit tests and production build passed on commit `e59d33a`, as recorded in PR #2.
 - Wall-offset panel increment: GitHub Actions passed TypeScript typecheck, Vitest unit tests and production build on commit `f533e04`.
 - Wall-side/opening surface increment: GitHub Actions run `42309448327` passed typecheck, unit tests and production build.
-- Viewport wall-surface preview increment: CI verification is pending; the preview is explicitly marked as non-solid and the original standard renderer remains available.
+- Viewport wall-surface preview increment: GitHub Actions run `42309877759` passed typecheck, unit tests and production build.
+- Wall plan-region union increment: CI verification is pending; tests cover L/T/cross unions, disconnected runs, room holes, determinism and invalid rings.
 - Browser/manual acceptance and geometry fuzz/property testing remain outstanding.
 - Dependency lockfile and licence inventory status must be checked before release.
 
