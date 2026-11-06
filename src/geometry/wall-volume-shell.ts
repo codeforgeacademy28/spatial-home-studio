@@ -139,11 +139,6 @@ function edgeVertexKey(point: WallSolidPoint3): string {
   return `${x},${y},${z}`;
 }
 
-function edgeKey(a: WallSolidPoint3, b: WallSolidPoint3): string {
-  const first = edgeVertexKey(a);
-  const second = edgeVertexKey(b);
-  return first < second ? `${first}|${second}` : `${second}|${first}`;
-}
 
 function addRingPoints(target: Point2[], region: WallPlanRegion): void {
   target.push(...region.outer);
