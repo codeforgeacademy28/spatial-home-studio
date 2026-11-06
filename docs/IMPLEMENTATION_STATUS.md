@@ -26,7 +26,7 @@ Last updated: 2026-11-07
 - The two-level sample is a visual fixture, not an architecturally complete house.
 - No persistence, undo/redo state, component editing, first-person controller or exports.
 - No structural, MEP, fire, accessibility or jurisdiction-specific code calculations.
-- No unit tests have been added yet.
+- A starter Vitest suite covers horizontal/diagonal wall-prism descriptors and degenerate baseline rejection; it has not been executed in this environment.
 - Build, typecheck and real-browser interaction have not been run in this execution environment. Do not treat the UI as browser-accepted.
 
 ## Next engineering gates
