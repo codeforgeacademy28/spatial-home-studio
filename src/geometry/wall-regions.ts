@@ -90,7 +90,7 @@ export function unionWallOffsetPanels(
   const polygons = sortedPanels.map(panel => panelPolygon(panel, tolerance));
   // polyclip-ts returns a MultiPolygon for non-empty boolean results. It uses
   // BigNumber-backed sweep predicates and exposes built-in TypeScript types.
-  const clipped = union(polygons[0], ...polygons.slice(1)) as [ [number, number][][] ][];
+  const clipped = union(polygons[0], ...polygons.slice(1)) as [number, number][][][];
   const normalized = clipped.map((polygon, index) => {
     if (!polygon.length) throw new Error("Polygon union returned a polygon without an outer ring");
     const outerRaw = openRing(polygon[0] as [number, number][]);
