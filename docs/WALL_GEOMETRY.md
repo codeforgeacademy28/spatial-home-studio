@@ -10,7 +10,7 @@ The geometry pipeline is layered and renderer-independent:
 4. `extrudeWallRegions` in `src/geometry/wall-solids.ts` extrudes each region into a closed prismatic shell with top/bottom caps and outer/inner vertical faces, validating that every shell edge has incidence two.
 5. `buildWallOpeningVolume` in `src/geometry/wall-opening-volume.ts` subtracts hosted opening footprints from the wall plan region only across each opening's vertical sill-to-head interval, then extrudes each interval into closed volume cells.
 6. `buildWallSurfaces` in `src/geometry/wall-surfaces.ts` remains the opening-aware side-surface preview and reveal generator.
-7. `stitchWallOpeningVolume` in `src/geometry/wall-volume-shell.ts` removes coincident internal caps, creates only exposed sill/head interface caps, subdivides side edges consistently across bands and verifies edge incidence two for the unified boundary shell.
+7. `stitchWallOpeningVolume` in `src/geometry/wall-volume-shell.ts` removes coincident internal caps, creates only exposed sill/head interface caps, subdivides side edges consistently across bands and verifies edge incidence two plus a single-cycle vertex link at every shell vertex.
 8. The studio's opt-in Solid preview now triangulates those boundary faces for Three.js; the geometry core remains renderer-independent.
 8. Three.js will consume derived faces only; it must not own dimensions, wall identity or topology.
 
@@ -34,7 +34,7 @@ All plan coordinates and thicknesses use metres. The graph's explicit `GeometryT
 - Door/window openings are represented in the canonical schema and validated for host bounds, but no wall solid is yet cut. A decal or transparent plane is not an opening.
 - Unioned plan regions can now be extruded into closed prismatic shells with top/bottom caps, inner/outer vertical faces and an exact edge-incidence-two closure check.
 - Hosted door/window footprints are now subtracted from plan regions within their vertical intervals, producing genuine full-thickness voids. Each vertical band is extruded into individually closed cells.
-- The layered cells can now be stitched into a single boundary face set with internal caps removed and exposed sill/head faces retained. Edge-incidence-two closure is checked after stitching; a full vertex-link manifold proof is not yet implemented.
+- The layered cells can now be stitched into a single boundary face set with internal caps removed and exposed sill/head faces retained. Edge-incidence-two closure is checked after stitching; the edge and vertex-link checks are topology guards, not a structural or construction-code approval.
 - Junction-adjacent openings are conservatively rejected, and one operation requires equal wall heights.
 - The demo app can display the unified opening-aware shell for both storeys in its opt-in Solid preview. It remains an experimental prototype, not a construction-certified deliverable.
 - Openings that overlap on the same host wall are rejected. Opening spans are clipped across graph-split edges; jamb ownership is assigned only at the actual opening boundaries.
@@ -44,9 +44,9 @@ All plan coordinates and thicknesses use metres. The graph's explicit `GeometryT
 
 ## Next engineering gates
 
-1. Add vertex-link/manifold checks and fuzz/metamorphic tests for post-opening shells.
+1. Add fuzz/metamorphic geometry tests and broader vertex-link fixtures for post-opening shells.
 2. Support openings near mitred junctions and walls with different heights.
-3. Connect the unified opening-aware shell to the default 3D viewport and add golden visual fixtures.
+3. Make the unified opening-aware shell the default 3D viewport representation after browser acceptance.
 4. Run property/metamorphic tests, browser acceptance and CI on all supported runtimes.
 
 This remains an engineering prototype. It is not construction-certified output.
