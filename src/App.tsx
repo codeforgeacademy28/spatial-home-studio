@@ -1,0 +1,133 @@
+import { useMemo, useState } from "react";
+import { Canvas } from "@react-three/fiber";
+import { Environment, Grid, OrbitControls, Text } from "@react-three/drei";
+import { ArrowDownToLine, ArrowLeft, Box, Check, ChevronDown, CircleHelp, Eye, FileText, Layers3, Lightbulb, Maximize2, MousePointer2, Plus, Ruler, Settings2, Share2, Sofa, Sparkles, Sun, Undo2, Redo2, Walls, ZoomIn } from "lucide-react";
+import * as THREE from "three";
+import { demoBuilding, wallPrism, type LevelId, type Wall } from "./domain/building";
+
+function WallMesh({ wall, elevation }: { wall: Wall; elevation: number }) {
+  const p = wallPrism(wall);
+  const external = wall.role === "external";
+  return (
+    <mesh position={[p.centerX, elevation + p.height / 2, p.centerZ]} rotation={[0, p.angleY, 0]} castShadow receiveShadow>
+      <boxGeometry args={[p.length, p.height, p.thickness]} />
+      <meshStandardMaterial color={external ? "#e5e0d4" : "#b8c2b6"} roughness={0.82} />
+    </mesh>
+  );
+}
+
+function HouseScene({ activeLevel, showBoth }: { activeLevel: LevelId; showBoth: boolean }) {
+  const levels = showBoth ? demoBuilding.levels : demoBuilding.levels.filter((l) => l.id === activeLevel);
+  return (
+    <>
+      <color attach="background" args={["#e8e9e2"]} />
+      <ambientLight intensity={1.1} />
+      <directionalLight position={[8, 14, 7]} intensity={2.1} castShadow shadow-mapSize={[2048, 2048]} />
+      <group>
+        {levels.map((level) => (
+          <group key={level.id} position={[0, 0, 0]}>
+            <mesh position={[5, level.elevation - 0.09, 4]} receiveShadow>
+              <boxGeometry args={[10, 0.18, 8]} />
+              <meshStandardMaterial color={level.id === "ground" ? "#d7d0c2" : "#c7d2c7"} />
+            </mesh>
+            {demoBuilding.walls.filter((w) => w.levelId === level.id).map((wall) => (
+              <WallMesh key={wall.id} wall={wall} elevation={level.elevation} />
+            ))}
+            <mesh position={[5, level.elevation + 0.025, 4]} rotation={[-Math.PI / 2, 0, 0]}>
+              <planeGeometry args={[9.55, 7.55]} />
+              <meshStandardMaterial color="#d8d5c9" roughness={1} />
+            </mesh>
+            {level.id === "ground" && (
+              <>
+                <mesh position={[2.2, 0.42, 2.1]} castShadow>
+                  <boxGeometry args={[2.4, 0.8, 1.1]} />
+                  <meshStandardMaterial color="#b4a18a" />
+                </mesh>
+                <mesh position={[7.3, 0.45, 5.7]} castShadow>
+                  <boxGeometry args={[2.3, 0.9, 1.2]} />
+                  <meshStandardMaterial color="#829887" />
+                </mesh>
+              </>
+            )}
+            <Text position={[0.25, level.elevation + 0.12, 0.25]} rotation={[-Math.PI / 2, 0, 0]} fontSize={0.22} color="#536258" anchorX="left">
+              {level.name.toUpperCase()}
+            </Text>
+          </group>
+        ))}
+      </group>
+      <Grid position={[5, -0.12, 4]} args={[30, 30]} cellSize={1} cellThickness={0.5} cellColor="#c5c9c0" sectionSize={5} sectionThickness={1} sectionColor="#aeb8ac" fadeDistance={30} infiniteGrid />
+      <Environment preset="city" />
+      <OrbitControls makeDefault target={[5, 1.7, 4]} minDistance={5} maxDistance={28} maxPolarAngle={Math.PI / 2.05} />
+    </>
+  );
+}
+
+const tools = [
+  { icon: MousePointer2, label: "Select", active: true },
+  { icon: Walls, label: "Walls" },
+  { icon: Layers3, label: "Levels" },
+  { icon: Sofa, label: "Furniture" },
+  { icon: Lightbulb, label: "Lighting" },
+  { icon: Ruler, label: "Measure" },
+];
+
+export default function App() {
+  const [activeLevel, setActiveLevel] = useState<LevelId>("ground");
+  const [showBoth, setShowBoth] = useState(true);
+  const [selected, setSelected] = useState("Exterior wall");
+  const active = useMemo(() => demoBuilding.levels.find((l) => l.id === activeLevel)!, [activeLevel]);
+
+  return (
+    <main className="studio-shell">
+      <header className="topbar">
+        <div className="brand"><div className="brand-mark"><Box size={19} /></div><span>spatial<span className="brand-light">studio</span></span><span className="beta">EARLY ACCESS</span></div>
+        <div className="project-title"><span className="crumb">Projects</span><span className="slash">/</span><strong>Courtyard House</strong><ChevronDown size={14} /></div>
+        <div className="top-actions"><span className="save-state"><span className="save-dot" /> All changes saved</span><button className="icon-button" title="Undo"><Undo2 size={17}/></button><button className="icon-button" title="Redo"><Redo2 size={17}/></button><button className="share-button"><Share2 size={15}/> Share</button><button className="export-button"><ArrowDownToLine size={15}/> Export</button><div className="avatar">M</div></div>
+      </header>
+
+      <section className="workspace">
+        <aside className="left-rail">
+          <div className="rail-heading">DESIGN</div>
+          {tools.map(({ icon: Icon, label, active: isActive }) => <button key={label} className={`tool-item ${isActive ? "tool-active" : ""}`} onClick={() => setSelected(label)}><Icon size={18}/><span>{label}</span></button>)}
+          <div className="rail-divider" />
+          <div className="rail-heading">PROJECT</div>
+          <button className="tool-item"><FileText size={18}/><span>Drawings</span></button>
+          <button className="tool-item"><Settings2 size={18}/><span>Settings</span></button>
+          <div className="rail-bottom"><button className="tool-item"><CircleHelp size={18}/><span>Help centre</span></button></div>
+        </aside>
+
+        <section className="viewport-column">
+          <div className="canvas-toolbar">
+            <div className="view-tabs"><button className="view-tab">2D Plan</button><button className="view-tab active-tab"><Box size={14}/> 3D Model</button><button className="view-tab">Walkthrough <span className="soon">SOON</span></button></div>
+            <div className="canvas-actions"><button className="soft-button"><Eye size={15}/> View options <ChevronDown size={13}/></button><button className="square-button"><Maximize2 size={15}/></button></div>
+          </div>
+          <div className="viewport">
+            <div className="viewport-caption"><span className="live-dot"/> LIVE MODEL <span className="caption-separator">/</span> {showBoth ? "ALL LEVELS" : active.name.toUpperCase()}</div>
+            <Canvas shadows camera={{ position: [13, 11, 14], fov: 38 }} dpr={[1, 1.7]}>
+              <HouseScene activeLevel={activeLevel} showBoth={showBoth} />
+            </Canvas>
+            <div className="view-compass"><span>N</span><div className="compass-ring"><div className="compass-needle"/></div></div>
+            <div className="canvas-zoom"><button><Plus size={15}/></button><button><ZoomIn size={15}/></button></div>
+            <div className="model-status"><span className="status-check"><Check size={12}/></span> Concept model <span className="status-divider"/> Dimensions in metres</div>
+          </div>
+          <div className="bottom-strip"><div><span className="strip-label">MODEL</span><strong>Courtyard House</strong></div><div className="strip-metrics"><span><b>2</b> levels</span><span><b>18</b> walls</span><span><b>80 m²</b> footprint</span></div><button className="strip-expand"><Maximize2 size={14}/></button></div>
+        </section>
+
+        <aside className="right-panel">
+          <div className="panel-head"><div><span className="eyebrow">BUILDING MODEL</span><h2>Project explorer</h2></div><button className="icon-button"><Plus size={17}/></button></div>
+          <div className="level-switch"><button className={showBoth ? "level-choice selected" : "level-choice"} onClick={() => setShowBoth(true)}>All levels</button><button className={!showBoth && activeLevel === "ground" ? "level-choice selected" : "level-choice"} onClick={() => {setShowBoth(false);setActiveLevel("ground");}}>Ground</button><button className={!showBoth && activeLevel === "first" ? "level-choice selected" : "level-choice"} onClick={() => {setShowBoth(false);setActiveLevel("first");}}>First</button></div>
+          <div className="tree-list">
+            <div className="tree-row tree-root"><ChevronDown size={14}/><Layers3 size={16}/><strong>Courtyard House</strong><span className="tree-count">2</span></div>
+            {demoBuilding.levels.map((level, i) => <div key={level.id} className="level-group"><button className={`tree-row level-row ${activeLevel === level.id ? "tree-selected" : ""}`} onClick={() => {setActiveLevel(level.id);setShowBoth(false);}}><ChevronDown size={13}/><Layers3 size={15}/><span>{level.name}</span><span className="tree-count">{i === 0 ? "12" : "6"}</span></button><div className="tree-children"><button className="tree-row child-row" onClick={() => setSelected("Walls")}><span className="tree-bullet wall-bullet"/>Walls <span className="tree-count">{i === 0 ? "5" : "5"}</span></button><button className="tree-row child-row" onClick={() => setSelected("Doors & windows")}><span className="tree-bullet opening-bullet"/>Doors & windows <span className="tree-count">3</span></button><button className="tree-row child-row" onClick={() => setSelected("Furniture")}><span className="tree-bullet furniture-bullet"/>Furniture <span className="tree-count">{i === 0 ? "2" : "0"}</span></button></div></div>)}
+            <button className="add-level"><Plus size={14}/> Add a level</button>
+          </div>
+          <div className="panel-divider"/>
+          <div className="properties-head"><div><span className="eyebrow">SELECTION</span><h2>{selected}</h2></div><span className="selection-icon"><Box size={15}/></span></div>
+          <div className="property-card"><div className="property-label">ELEMENT TYPE</div><div className="property-value">Architectural element <ChevronDown size={14}/></div><div className="property-grid"><div><span>LEVEL</span><strong>{active.name}</strong></div><div><span>STATUS</span><strong className="verified"><Check size={12}/> Concept</strong></div></div><div className="property-note"><Sparkles size={14}/> Select any element in the model to inspect its properties.</div></div>
+          <div className="inspector-footer"><Sun size={15}/><span>Design clarity, built on precision.</span></div>
+        </aside>
+      </section>
+      <footer className="statusbar"><span><span className="online-dot"/> Workspace ready</span><span>METRIC · METRES</span><span>SPATIAL HOME STUDIO <b>0.1.0</b></span></footer>
+    </main>
+  );
+}
