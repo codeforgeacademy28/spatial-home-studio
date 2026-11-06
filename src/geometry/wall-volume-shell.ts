@@ -70,12 +70,16 @@ function capRegions(geometry: Geom): CapRegion[] {
     outer: orient(openRing(polygon[0]), true),
     holes: polygon.slice(1).map(ring => orient(openRing(ring), false)),
   })).sort((a, b) => {
-    const first = a.outer.reduce((best, point) =>
-      point.x < best.x || (point.x === best.x && point.y < best.y) ? point : best, a.outer[0]);
-    const second = b.outer.reduce((best, point) =>
-      point.x < best.x || (point.x === best.x && point.y < best.y) ? point : best, b.outer[0]);
-    return first.x - second.x || first.y - second.y ||
-      Math.abs(signedRingArea(a.outer)) - Math.abs(signedRingArea(b.outer));
+    const key = (ring: readonly Point2[]) => {
+      let minIndex = 0;
+      for (let index = 1; index < ring.length; index += 1) {
+        if (ring[index].x < ring[minIndex].x ||
+            (ring[index].x === ring[minIndex].x && ring[index].y < ring[minIndex].y)) minIndex = index;
+      }
+      const canonical = [...ring.slice(minIndex), ...ring.slice(0, minIndex)];
+      return `${canonical[0].x},${canonical[0].y},${Math.abs(signedRingArea(ring))},${canonical.map(point => `${point.x}:${point.y}`).join(";")}`;
+    };
+    return key(a.outer).localeCompare(key(b.outer));
   });
 }
 
