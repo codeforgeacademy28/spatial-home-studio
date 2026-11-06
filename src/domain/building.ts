@@ -1,0 +1,78 @@
+/**
+ * Canonical starter building model.
+ * All lengths are metres. Plan X/Z map to Three.js world X/Z; elevation is Y.
+ * This is a small, explicit demo model—not a construction-ready design.
+ */
+export type LevelId = "ground" | "first";
+
+export interface Level {
+  id: LevelId;
+  name: string;
+  elevation: number;
+  floorToFloor: number;
+}
+
+export interface Wall {
+  id: string;
+  levelId: LevelId;
+  start: readonly [number, number];
+  end: readonly [number, number];
+  thickness: number;
+  height: number;
+  role: "external" | "internal";
+}
+
+export interface BuildingModel {
+  id: string;
+  name: string;
+  units: "m";
+  levels: readonly Level[];
+  walls: readonly Wall[];
+}
+
+export const demoBuilding: BuildingModel = {
+  id: "studio-house-01",
+  name: "Courtyard House",
+  units: "m",
+  levels: [
+    { id: "ground", name: "Ground floor", elevation: 0, floorToFloor: 3.2 },
+    { id: "first", name: "First floor", elevation: 3.2, floorToFloor: 3.0 },
+  ],
+  walls: [
+    ...rectangularWalls("g", "ground", 10, 8, 0.2, 3.0),
+    ...rectangularWalls("u", "first", 8, 6, 0.18, 2.8),
+    { id: "g-int-1", levelId: "ground", start: [5, 0], end: [5, 8], thickness: 0.12, height: 3, role: "internal" },
+    { id: "u-int-1", levelId: "first", start: [4, 0], end: [4, 6], thickness: 0.12, height: 2.8, role: "internal" },
+  ],
+};
+
+function rectangularWalls(prefix: string, levelId: LevelId, width: number, depth: number, thickness: number, height: number): Wall[] {
+  const points = [[0, 0], [width, 0], [width, depth], [0, depth]] as const;
+  return points.map((start, i) => ({
+    id: `${prefix}-ext-${i + 1}`,
+    levelId,
+    start,
+    end: points[(i + 1) % points.length],
+    thickness,
+    height,
+    role: "external" as const,
+  }));
+}
+
+/** Convert a wall centreline to a renderer-neutral rectangular prism descriptor. */
+export function wallPrism(wall: Wall) {
+  const dx = wall.end[0] - wall.start[0];
+  const dz = wall.end[1] - wall.start[1];
+  const length = Math.hypot(dx, dz);
+  if (!Number.isFinite(length) || length <= 1e-9) {
+    throw new Error(`Wall ${wall.id} has a degenerate baseline`);
+  }
+  return {
+    length,
+    centerX: (wall.start[0] + wall.end[0]) / 2,
+    centerZ: (wall.start[1] + wall.end[1]) / 2,
+    angleY: -Math.atan2(dz, dx),
+    thickness: wall.thickness,
+    height: wall.height,
+  };
+}
