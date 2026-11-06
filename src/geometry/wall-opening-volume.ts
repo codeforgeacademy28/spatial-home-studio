@@ -57,6 +57,11 @@ function orient(ring: Point2[], counterClockwise: boolean): Point2[] {
   return (counterClockwise ? area > 0 : area < 0) ? ring : [...ring].reverse();
 }
 
+function unionGeometries(geometries: readonly Geom[]): Geom {
+  if (geometries.length === 0) return [];
+  return union(geometries[0], ...geometries.slice(1));
+}
+
 function geometryArea(geometry: Geom): number {
   return asMultiPolygon(geometry).reduce((sum, polygon) => {
     if (!polygon.length) return sum;
@@ -244,7 +249,7 @@ export function buildWallOpeningVolume(
     for (const panel of sourcePanels) {
       if (!wallById.has(panel.wallId)) throw new Error(`Offset panel ${panel.edgeId} references missing wall ${panel.wallId}`);
     }
-    const allPanelGeometry = union(...sourcePanels.map(panelGeometry));
+    const allPanelGeometry = unionGeometries(sourcePanels.map(panelGeometry));
     const sourceArea = geometryArea(baseGeometry);
     const panelArea = geometryArea(allPanelGeometry);
     const mismatch = geometryArea(difference(baseGeometry, allPanelGeometry)) +
@@ -256,7 +261,7 @@ export function buildWallOpeningVolume(
     for (const footprint of footprints) {
       const hostPanels = sourcePanels.filter(panel => panel.wallId === footprint.opening.hostWallId);
       if (!hostPanels.length) throw new Error(`Opening ${footprint.opening.id} has no offset panels for its host wall`);
-      const hostGeometry = union(...hostPanels.map(panelGeometry));
+      const hostGeometry = unionGeometries(hostPanels.map(panelGeometry));
       hostGeometryByWall.set(footprint.opening.hostWallId, hostGeometry);
     }
   }
@@ -307,7 +312,7 @@ export function buildWallOpeningVolume(
           : sourcePanelGeometry;
         clippedPolygons.push(...asMultiPolygon(clipped));
       }
-      layerGeometry = clippedPolygons.length ? union(...clippedPolygons) : [];
+      layerGeometry = clippedPolygons.length ? unionGeometries(clippedPolygons) : [];
     } else if (active.length) {
       layerGeometry = difference(baseGeometry, ...active.map(footprint => footprint.geometry));
     }
