@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — volumetric hosted openings
+
+- Subtract hosted door/window plan footprints from wall regions only between each opening's sill and head elevations.
+- Extrude each vertical band into individually closed volume cells; openings remove the full wall thickness rather than merely hiding side-face pixels.
+- Add opening footprint containment/overlap validation, conservative junction-end clearance, volume accounting and door/window tests.
+- Adjacent vertical cells still retain coincident interface caps; stitching them into one boundary shell and post-cut manifold validation remain pending.
+
 ## Unreleased — closed wall-region extrusion
 
 - Added prismatic extrusion of unioned plan regions into closed shells with top/bottom polygon caps, outer and inner vertical faces, and volume calculation.
