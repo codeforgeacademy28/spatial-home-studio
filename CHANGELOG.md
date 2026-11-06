@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased — wall offset panels
+
+- Added renderer-independent two-sided wall offset panels derived from the already-noded wall graph.
+- Added deterministic L/T/cross junction mitres with bounded midpoint/bevel fallback for near-parallel or over-limit joins.
+- Added tests for isolated offsets, shared L corners, graph-noded T/cross junctions, mixed thicknesses, input-order determinism and invalid input.
+- Documented the distinction between offset panels and completed manifold wall solids/opening booleans.
+
+## Unreleased — wall-network topology
+
+- Added a renderer-independent planar wall graph with proper-crossing and endpoint-on-baseline T-junction splitting.
+- Added bounded simple-face room-boundary candidates and diagnostics for dangling endpoints, overlaps and invalid faces.
+- Added deterministic wall-network tests and updated implementation status.
+
 ## Unreleased — canonical building model
 
 - Added a renderer-independent multi-storey building document schema with storeys, walls, hosted doors/windows and stair connections.
@@ -10,7 +23,6 @@
 
 - Added renderer-independent planar geometry operations for signed ring area, segment intersection classification, simple-ring validation and point-in-ring classification.
 - Added explicit linear/area tolerance contracts and tests for crossing, touching, overlap, degeneracy, self-intersection and boundary cases.
-- Updated implementation status to distinguish implemented geometry primitives from the larger wall-network and building-engine work still outstanding.
 
 ## 0.1.0 — 2026-11-07
 
