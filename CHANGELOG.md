@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — unified wall boundary shell
+
+- Added stitching of vertical opening-volume cells into one boundary face set.
+- Removed coincident internal caps and retained only exposed bottom/top and sill/head interface faces.
+- Split collinear side/cap edges consistently across adjacent height bands and validate edge incidence exactly two.
+- Added door/window shell tests for head/sill caps, no-opening shells, contiguous bands and empty volumes.
+- Full vertex-link manifold proof, junction-adjacent openings and per-wall height variation remain outstanding.
+
 ## Unreleased — volumetric hosted openings
 
 - Subtract hosted door/window plan footprints from wall regions only between each opening's sill and head elevations.
