@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — deterministic wall geometry foundation
+
+- Added a renderer-independent wall-network module for two-sided centreline offsets and deterministic endpoint mitres.
+- Added endpoint junction classification for L, T, cross, straight, generic corner and complex nodes.
+- Added input validation and deterministic tests for offsets, joins, ordering and invalid geometry.
+- Documented current limitations and the remaining topology, wall-face, opening and room-boundary gates.
+- Tests, typecheck and production build have not yet been executed in this environment.
+
 ## 0.1.0 — 2026-11-07
 
 - Established React, TypeScript and Vite application foundation.
