@@ -140,8 +140,6 @@ export function buildWallSurfaces(
     if (edgeById.has(edge.id)) throw new Error(`Duplicate graph edge ID: ${edge.id}`);
     edgeById.set(edge.id, edge);
   }
-  const panelByEdge = new Map(offsets.panels.map(panel => [panel.edgeId, panel]));
-  if (panelByEdge.size !== offsets.panels.length) throw new Error("Duplicate offset panel edge IDs");
 
   const faces: WallSurfaceFace[] = [];
   for (const panel of [...offsets.panels].sort((a, b) => a.edgeId.localeCompare(b.edgeId))) {
@@ -182,7 +180,6 @@ export function buildWallSurfaces(
     const rightAt = (t: number) => interpolate(startRight, endRight, t);
     const elevation = storey.elevation;
     const base = elevation;
-    const top = elevation + wall.height;
     const breaks = [...new Set([0, 1, ...spans.flatMap(span => [span.start, span.end])])]
       .sort((a, b) => a - b);
 
@@ -216,8 +213,8 @@ export function buildWallSurfaces(
       const opening = span.opening;
       const openingStartAlong = opening.offset;
       const openingEndAlong = opening.offset + opening.width;
-      const ownsStart = openingStartAlong >= edgeMin - EPSILON && openingStartAlong <= edgeMax + EPSILON;
-      const ownsEnd = openingEndAlong >= edgeMin - EPSILON && openingEndAlong <= edgeMax + EPSILON;
+      const ownsStart = openingStartAlong >= edgeMin - EPSILON && openingStartAlong < edgeMax - EPSILON;
+      const ownsEnd = openingEndAlong > edgeMin + EPSILON && openingEndAlong <= edgeMax + EPSILON;
       const acrossThickness = (t: number) => [leftAt(t), rightAt(t)] as const;
       const tStart = span.start;
       const tEnd = span.end;
@@ -243,7 +240,7 @@ export function buildWallSurfaces(
         const [startLeft, startRight] = acrossThickness(tStart);
         const [endLeft, endRight] = acrossThickness(tEnd);
         addFace(faces, {
-          id: `${opening.id}:sill`, wallId: wall.id, edgeId: panel.edgeId,
+          id: `${opening.id}:sill:${panel.edgeId}`, wallId: wall.id, edgeId: panel.edgeId,
           kind: "sill", openingId: opening.id,
           vertices: [point3(startLeft, base + span.bottom), point3(endLeft, base + span.bottom),
             point3(endRight, base + span.bottom), point3(startRight, base + span.bottom)],
@@ -252,7 +249,7 @@ export function buildWallSurfaces(
       const [headStartLeft, headStartRight] = acrossThickness(tStart);
       const [headEndLeft, headEndRight] = acrossThickness(tEnd);
       addFace(faces, {
-        id: `${opening.id}:head`, wallId: wall.id, edgeId: panel.edgeId,
+        id: `${opening.id}:head:${panel.edgeId}`, wallId: wall.id, edgeId: panel.edgeId,
         kind: "head", openingId: opening.id,
         vertices: [point3(headStartRight, base + span.top), point3(headEndRight, base + span.top),
           point3(headEndLeft, base + span.top), point3(headStartLeft, base + span.top)],
