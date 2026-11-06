@@ -232,10 +232,23 @@ export function buildWallOpeningVolume(
   const wallById = new Map<string, WallElement>();
   for (const wall of walls) {
     if (!wall.id || wallById.has(wall.id)) throw new Error(`Missing or duplicate wall ID: ${wall.id}`);
-    if (Math.abs(wall.height - (topElevation - baseElevation)) > Math.max(tolerance.linear, 1e-8)) {
-      throw new Error("All walls in one volume operation must share the requested extrusion height");
+    if (!Number.isFinite(wall.height) || wall.height <= tolerance.linear) {
+      throw new Error(`Wall ${wall.id} must have a finite positive height`);
     }
     wallById.set(wall.id, wall);
+  }
+  const wallTopById = new Map([...wallById.entries()].map(([id, wall]) => [id, baseElevation + wall.height]));
+  const maximumWallTop = Math.max(...wallTopById.values());
+  if (Math.abs(maximumWallTop - topElevation) > Math.max(tolerance.linear, 1e-8)) {
+    throw new Error("Top elevation must match the tallest wall in the volume operation");
+  }
+  const effectiveTopElevation = maximumWallTop;
+  const wallHeights = [...wallById.values()].map(wall => wall.height);
+  const hasMixedHeights = wallHeights.some(height =>
+    Math.abs(height - wallHeights[0]) > Math.max(tolerance.linear, 1e-8),
+  );
+  if (hasMixedHeights && !sourcePanels) {
+    throw new Error("Per-wall height variation requires original offset panels");
   }
   const openingIds = new Set<string>();
   const footprints: OpeningFootprint[] = [];
@@ -294,26 +307,39 @@ export function buildWallOpeningVolume(
 
   const levels = [...new Set([
     baseElevation,
-    topElevation,
+    effectiveTopElevation,
+    ...wallTopById.values(),
     ...footprints.flatMap(footprint => [footprint.sillElevation, footprint.headElevation]),
   ])].sort((a, b) => a - b);
   const layers: WallVolumeLayer[] = [];
   let baseVolume = 0;
   let remainingVolume = 0;
-  for (const region of sourceRegions.regions) baseVolume += region.area * (topElevation - baseElevation);
 
   for (let index = 0; index < levels.length - 1; index += 1) {
     const lower = levels[index];
     const upper = levels[index + 1];
     if (upper - lower <= tolerance.linear) continue;
     const middle = (lower + upper) / 2;
+    const activePanels = orderedPanels?.filter(panel =>
+      middle < (wallTopById.get(panel.wallId) ?? baseElevation),
+    );
     const active = footprints.filter(footprint =>
-      middle > footprint.sillElevation && middle < footprint.headElevation,
+      middle > footprint.sillElevation && middle < footprint.headElevation &&
+      middle < (wallTopById.get(footprint.opening.hostWallId) ?? baseElevation),
     ).sort((a, b) => a.opening.id.localeCompare(b.opening.id));
-    let layerGeometry: Geom = baseGeometry;
-    if (active.length && orderedPanels) {
+
+    let baseLayerGeometry: Geom = baseGeometry;
+    if (activePanels) {
+      baseLayerGeometry = activePanels.length
+        ? unionGeometries(activePanels.map(panelGeometry))
+        : [];
+    }
+    baseVolume += geometryArea(baseLayerGeometry) * (upper - lower);
+
+    let layerGeometry: Geom = baseLayerGeometry;
+    if (active.length && activePanels) {
       const clippedPolygons: Geom[] = [];
-      for (const panel of orderedPanels) {
+      for (const panel of activePanels) {
         const sourcePanelGeometry = panelGeometry(panel);
         const panelCuts = active.filter(footprint => footprint.opening.hostWallId === panel.wallId);
         const clipped = panelCuts.length
@@ -323,9 +349,12 @@ export function buildWallOpeningVolume(
       }
       layerGeometry = clippedPolygons.length ? unionGeometries(clippedPolygons) : [];
     } else if (active.length) {
-      layerGeometry = difference(baseGeometry, ...active.map(footprint => footprint.geometry));
+      layerGeometry = difference(baseLayerGeometry, ...active.map(footprint => footprint.geometry));
     }
-    const regions = toRegionResult(layerGeometry, sourceRegions, index, tolerance, orderedPanels);
+    const layerSource = activePanels
+      ? { ...sourceRegions, sourcePanelCount: activePanels.length }
+      : sourceRegions;
+    const regions = toRegionResult(layerGeometry, layerSource, index, tolerance, activePanels);
     const solids = extrudeWallRegions(regions, lower, upper, tolerance);
     const layerVolume = solids.solids.reduce((sum, solid) => sum + solid.volume, 0);
     remainingVolume += layerVolume;

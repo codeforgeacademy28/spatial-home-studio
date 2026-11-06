@@ -19,6 +19,13 @@
 - Added door/window shell tests for head/sill caps, no-opening shells, contiguous bands and empty volumes.
 - Full vertex-link manifold proof, junction-adjacent openings and per-wall height variation remain outstanding.
 
+## Unreleased — per-wall height volume bands
+
+- Partitioned wall volumes at each wall-top, sill and head elevation so walls can have different top heights within one storey operation.
+- Recomputed the active wall-panel union for each band and preserved opening cuts only while the host wall exists.
+- Added mixed-height volume and stitched-shell tests, including a window in a shorter wall beside a taller wall.
+- All walls in one operation still share a base elevation; varying base elevations remain separate operations.
+
 ## Unreleased — deterministic opening volume geometry
 
 - Canonicalized source region, panel and opening order before boolean operations.

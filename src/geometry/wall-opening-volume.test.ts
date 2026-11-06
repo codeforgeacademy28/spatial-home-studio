@@ -62,7 +62,13 @@ describe("buildWallOpeningVolume", () => {
     };
     const secondBaseline: WallBaseline = { id: shortWall.id, a: { x: 5, y: 0 }, b: { x: 7, y: 0 } };
     const regions = sourceRegions([wall, shortWall], [baseline, secondBaseline]);
-    expect(() => buildWallOpeningVolume(regions, [wall, shortWall], [], 0, 3, tolerance)).toThrow(/share the requested extrusion height/);
+    expect(() => buildWallOpeningVolume(regions, [wall, shortWall], [], 0, 3, tolerance)).toThrow(/requires original offset panels/);
+    const network = buildWallNetwork([baseline, secondBaseline], tolerance);
+    const offsets = buildWallOffsetPanels(network, [wall, shortWall]);
+    const mixed = buildWallOpeningVolume(regions, [wall, shortWall], [], 0, 3, tolerance, offsets.panels);
+    expect(mixed.layers.map(layer => [layer.baseElevation, layer.topElevation])).toEqual([[0, 2.8], [2.8, 3]]);
+    expect(mixed.baseVolume).toBeCloseTo(3.52, 6);
+    expect(mixed.remainingVolume).toBeCloseTo(3.52, 6);
   });
 
 
@@ -189,6 +195,38 @@ describe("buildWallOpeningVolume", () => {
     );
     expect(JSON.stringify(stitchWallOpeningVolume(permuted, tolerance)))
       .toBe(JSON.stringify(stitchWallOpeningVolume(first, tolerance)));
+  });
+
+
+  it("supports a window on a shorter wall while taller walls continue above it", () => {
+    const shortWall: WallElement = {
+      id: "short", storeyId: "ground", start: [0, 0], end: [2, 0], thickness: 0.2, height: 2.5,
+    };
+    const tallWall: WallElement = {
+      id: "tall", storeyId: "ground", start: [5, 0], end: [7, 0], thickness: 0.2, height: 3,
+    };
+    const baselines: WallBaseline[] = [
+      { id: "short", a: { x: 0, y: 0 }, b: { x: 2, y: 0 } },
+      { id: "tall", a: { x: 5, y: 0 }, b: { x: 7, y: 0 } },
+    ];
+    const walls = [shortWall, tallWall];
+    const network = buildWallNetwork(baselines, tolerance);
+    const offsets = buildWallOffsetPanels(network, walls);
+    const regions = unionWallOffsetPanels(offsets.panels, tolerance);
+    const window: HostedOpening = {
+      id: "short-window", kind: "window", hostWallId: "short",
+      offset: 0.5, width: 0.5, sillHeight: 0.5, height: 1.5,
+    };
+    const result = buildWallOpeningVolume(regions, walls, [window], 0, 3, tolerance, offsets.panels);
+    expect(result.layers.map(layer => [layer.baseElevation, layer.topElevation])).toEqual([
+      [0, 0.5], [0.5, 2], [2, 2.5], [2.5, 3],
+    ]);
+    expect(result.layers.map(layer => layer.activeOpeningIds)).toEqual([
+      [], ["short-window"], [], [],
+    ]);
+    expect(result.baseVolume).toBeCloseTo(2.2, 6);
+    expect(result.removedVolume).toBeCloseTo(0.15, 6);
+    expect(result.remainingVolume).toBeCloseTo(2.05, 6);
   });
 
   it("returns an empty volume result for an empty region set with no openings", () => {
