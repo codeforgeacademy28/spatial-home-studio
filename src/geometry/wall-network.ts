@@ -105,7 +105,7 @@ function addSplit(wall: WorkingWall, point: Point2): void {
 }
 
 function coordinateKey(point: Point2): string {
-  return `${point.x.toPrecision(15)},${point.y.toPrecision(15)}`;
+  return `${point.x},${point.y}`;
 }
 
 /**
@@ -206,12 +206,9 @@ export function buildWallNetwork(
     return { id, point, incidentWallIds: [...(incident.get(id) ?? [])].sort() };
   });
   const degree = new Map<string, number>();
-  const outgoing = new Map<string, WallNetworkEdge[]>();
   for (const edge of edges) {
     degree.set(edge.startNodeId, (degree.get(edge.startNodeId) ?? 0) + 1);
     degree.set(edge.endNodeId, (degree.get(edge.endNodeId) ?? 0) + 1);
-    outgoing.set(edge.startNodeId, [...(outgoing.get(edge.startNodeId) ?? []), edge]);
-    outgoing.set(edge.endNodeId, [...(outgoing.get(edge.endNodeId) ?? []), edge]);
   }
   for (const node of nodes) {
     if ((degree.get(node.id) ?? 0) === 1) {
@@ -240,7 +237,8 @@ export function buildWallNetwork(
 
   const visited = new Set<string>();
   const rooms: RoomBoundary[] = [];
-  for (const edge of edges) {
+  const hasOverlappingWalls = issues.some(issue => issue.code === "OVERLAPPING_WALLS");
+  for (const edge of hasOverlappingWalls ? [] : edges) {
     for (const direction of [0, 1] as const) {
       const startNode = direction === 0 ? edge.startNodeId : edge.endNodeId;
       const nextNode = direction === 0 ? edge.endNodeId : edge.startNodeId;
