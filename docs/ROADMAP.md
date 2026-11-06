@@ -20,8 +20,8 @@
 - [x] Bounded simple-face room-boundary candidates for supported planar graphs.
 - [x] Initial two-sided wall offset panels with deterministic shared-node L/T/cross mitres.
 - [ ] Robust boolean union into consistent wall regions and manifold topology.
-- [ ] Vertical wall faces and closed end/top/bottom surfaces.
-- [ ] Hosted door/window subtraction producing real voids and jamb/head/sill surfaces.
+- [x] Vertical wall-side faces with actual hosted door/window voids and jamb/head/sill reveal surfaces.
+- [ ] Closed wall end/top/bottom surfaces, robust junction union and watertight manifold validation.
 - [ ] Room-boundary holes, nested rings and multiple polygon regions.
 - [ ] Property/metamorphic/fuzz tests and golden geometry fixtures.
 
