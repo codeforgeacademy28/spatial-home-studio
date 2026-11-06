@@ -1,3 +1,5 @@
+import type { HostedOpening } from "./schema";
+
 /**
  * Canonical starter building model.
  * All lengths are metres. Plan X/Z map to Three.js world X/Z; elevation is Y.
@@ -28,6 +30,7 @@ export interface BuildingModel {
   units: "m";
   levels: readonly Level[];
   walls: readonly Wall[];
+  openings: readonly HostedOpening[];
 }
 
 export const demoBuilding: BuildingModel = {
@@ -43,6 +46,11 @@ export const demoBuilding: BuildingModel = {
     ...rectangularWalls("u", "first", 8, 6, 0.18, 2.8),
     { id: "g-int-1", levelId: "ground", start: [5, 0], end: [5, 8], thickness: 0.12, height: 3, role: "internal" },
     { id: "u-int-1", levelId: "first", start: [4, 0], end: [4, 6], thickness: 0.12, height: 2.8, role: "internal" },
+  ],
+  openings: [
+    { id: "g-door-main", kind: "door", hostWallId: "g-ext-1", offset: 4.2, width: 0.9, sillHeight: 0, height: 2.1 },
+    { id: "g-window-north", kind: "window", hostWallId: "g-ext-3", offset: 2.0, width: 1.6, sillHeight: 0.9, height: 1.2 },
+    { id: "u-window-north", kind: "window", hostWallId: "u-ext-3", offset: 2.0, width: 1.4, sillHeight: 0.9, height: 1.2 },
   ],
 };
 
