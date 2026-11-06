@@ -11,6 +11,7 @@ The geometry pipeline is layered and renderer-independent:
 5. `buildWallOpeningVolume` in `src/geometry/wall-opening-volume.ts` subtracts hosted opening footprints from the wall plan region only across each opening's vertical sill-to-head interval, then extrudes each interval into closed volume cells.
 6. `buildWallSurfaces` in `src/geometry/wall-surfaces.ts` remains the opening-aware side-surface preview and reveal generator.
 7. `stitchWallOpeningVolume` in `src/geometry/wall-volume-shell.ts` removes coincident internal caps, creates only exposed sill/head interface caps, subdivides side edges consistently across bands and verifies edge incidence two for the unified boundary shell.
+8. The studio's opt-in Solid preview now triangulates those boundary faces for Three.js; the geometry core remains renderer-independent.
 8. Three.js will consume derived faces only; it must not own dimensions, wall identity or topology.
 
 All plan coordinates and thicknesses use metres. The graph's explicit `GeometryTolerance` governs baseline intersection classification. Wall offsetting uses a separate angular denominator guard and a miter reach limit; these are not interchangeable tolerances.
@@ -35,6 +36,7 @@ All plan coordinates and thicknesses use metres. The graph's explicit `GeometryT
 - Hosted door/window footprints are now subtracted from plan regions within their vertical intervals, producing genuine full-thickness voids. Each vertical band is extruded into individually closed cells.
 - The layered cells can now be stitched into a single boundary face set with internal caps removed and exposed sill/head faces retained. Edge-incidence-two closure is checked after stitching; a full vertex-link manifold proof is not yet implemented.
 - Junction-adjacent openings are conservatively rejected, and one operation requires equal wall heights.
+- The demo app can display the unified opening-aware shell for both storeys in its opt-in Solid preview. It remains an experimental prototype, not a construction-certified deliverable.
 - Openings that overlap on the same host wall are rejected. Opening spans are clipped across graph-split edges; jamb ownership is assigned only at the actual opening boundaries.
 - Holes and multi-polygon room topology are not delivered by this increment.
 - The studio now has an opt-in surface-preview mode using the same deterministic core output. It is a diagnostic view only; the standard wall-box renderer remains the default.
