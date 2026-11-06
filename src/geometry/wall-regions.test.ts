@@ -36,8 +36,8 @@ describe("unionWallOffsetPanels", () => {
     ]);
     expect(tee.regions).toHaveLength(1);
     expect(cross.regions).toHaveLength(1);
-    expect(tee.regions[0].area).toBeGreaterThan(0);
-    expect(cross.regions[0].area).toBeGreaterThan(tee.regions[0].area);
+    expect(tee.regions[0].area).toBeCloseTo(1.18, 6);
+    expect(cross.regions[0].area).toBeCloseTo(1.56, 6);
   });
 
   it("preserves the central room void as a polygon hole", () => {
