@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — vertical wall surfaces and hosted openings
+
+- Added vertical wall-side quads using canonical wall height and storey elevation.
+- Cut hosted rectangular door/window openings as real omissions from wall-side faces.
+- Added thickness-spanning jamb, head and sill reveal faces; opening spans can cross graph-noded wall edges without creating false jambs at split points.
+- Reject overlapping openings and invalid host extents.
+- Added tests for solid wall surfaces, door voids, window reveals, graph-split openings and invalid input.
+- Closed wall caps, junction union and manifold-solid validation remain outstanding.
+
 ## Unreleased — wall offset panels
 
 - Added renderer-independent two-sided wall offset panels derived from the already-noded wall graph.
