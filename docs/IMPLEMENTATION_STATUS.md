@@ -9,7 +9,7 @@ Last updated: 2026-11-07
 - Explicit metre-based two-level demo fixture and renderer-neutral wall-prism descriptor.
 - Plan/world coordinate adapters with explicit yaw convention and round-trip tests.
 - Renderer-independent planar geometry primitives: signed ring area, segment intersection classification, simple-ring validation, and point-in-ring with explicit boundary result.
-- Explicit linear and area tolerances; degenerate segments and malformed rings are reported instead of silently repaired.
+- Explicit linear and area tolerances; degenerate segments and malformed rings are reported instead of silently repaired.\n- Wall-network topology prototype: deterministic wall-ID ordering, intersection splitting for proper crossings and endpoint-on-baseline T-junctions, graph node/edge generation, dangling-endpoint diagnostics, overlap rejection and bounded simple-face (room) extraction.\n- Wall-network tests for rectangular rooms, T-junction partitioning, crossing nodes, overlap diagnostics, dangling/degenerate walls and input-order determinism.
 - Canonical multi-storey document schema v1 with stable IDs for storeys, walls, hosted openings and stair connections.
 - Deterministic model-consistency diagnostics for duplicate IDs, invalid wall dimensions, missing opening hosts, opening bounds, storey references and supplied stair rise/tread/headroom constraints.
 - Starter unit tests for wall descriptors, coordinate transforms, planar geometry and canonical building-model validation.
@@ -28,7 +28,7 @@ Last updated: 2026-11-07
 
 ## Verification status
 
-The new geometry functions include automated Vitest cases, but this remote editing session cannot execute npm install, typecheck, tests, production build or browser acceptance. These checks remain **not run**, not passed. A lockfile and dependency licence inventory are also outstanding.
+The preceding geometry/schema increment was verified by GitHub Actions on 2026-11-06: typecheck, unit tests and production build passed on commit `d254110`. The wall-network topology increment adds Vitest coverage; its GitHub Actions runs are **pending** at the time of this update. Browser acceptance is not run. A lockfile and dependency licence inventory are also outstanding.
 
 ## Engineering boundary
 
