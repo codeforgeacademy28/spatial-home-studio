@@ -232,23 +232,30 @@ export function buildWallOpeningVolume(
   const wallById = new Map<string, WallElement>();
   for (const wall of walls) {
     if (!wall.id || wallById.has(wall.id)) throw new Error(`Missing or duplicate wall ID: ${wall.id}`);
-    if (!Number.isFinite(wall.height) || wall.height <= tolerance.linear) {
-      throw new Error(`Wall ${wall.id} must have a finite positive height`);
+    if (!Number.isFinite(wall.height) || wall.height <= tolerance.linear ||
+        !Number.isFinite(wall.baseOffset ?? 0) || (wall.baseOffset ?? 0) < 0) {
+      throw new Error(`Wall ${wall.id} must have a finite positive height and non-negative base offset`);
     }
     wallById.set(wall.id, wall);
   }
-  const wallTopById = new Map([...wallById.entries()].map(([id, wall]) => [id, baseElevation + wall.height]));
+  const wallBaseById = new Map([...wallById.entries()].map(([id, wall]) => [id, baseElevation + (wall.baseOffset ?? 0)]));
+  const wallTopById = new Map([...wallById.entries()].map(([id, wall]) => [id, wallBaseById.get(id)! + wall.height]));
   const maximumWallTop = Math.max(...wallTopById.values());
   if (Math.abs(maximumWallTop - topElevation) > Math.max(tolerance.linear, 1e-8)) {
     throw new Error("Top elevation must match the tallest wall in the volume operation");
   }
+  const effectiveBaseElevation = Math.min(...wallBaseById.values());
   const effectiveTopElevation = maximumWallTop;
   const wallHeights = [...wallById.values()].map(wall => wall.height);
+  const wallBaseOffsets = [...wallById.values()].map(wall => wall.baseOffset ?? 0);
   const hasMixedHeights = wallHeights.some(height =>
     Math.abs(height - wallHeights[0]) > Math.max(tolerance.linear, 1e-8),
   );
-  if (hasMixedHeights && !sourcePanels) {
-    throw new Error("Per-wall height variation requires original offset panels");
+  const hasMixedBaseOffsets = wallBaseOffsets.some(offset =>
+    Math.abs(offset - wallBaseOffsets[0]) > Math.max(tolerance.linear, 1e-8),
+  );
+  if ((hasMixedHeights || hasMixedBaseOffsets) && !sourcePanels) {
+    throw new Error("Per-wall height/base-offset variation requires original offset panels");
   }
   const openingIds = new Set<string>();
   const footprints: OpeningFootprint[] = [];
@@ -260,7 +267,7 @@ export function buildWallOpeningVolume(
     openingIds.add(opening.id);
     const wall = wallById.get(opening.hostWallId);
     if (!wall) throw new Error(`Opening ${opening.id} references missing host wall ${opening.hostWallId}`);
-    footprints.push(buildOpeningFootprint(opening, wall, baseElevation, tolerance, Boolean(sourcePanels)));
+    footprints.push(buildOpeningFootprint(opening, wall, wallBaseById.get(wall.id)!, tolerance, Boolean(sourcePanels)));
   }
 
   footprints.sort((a, b) => a.opening.id.localeCompare(b.opening.id));
@@ -306,7 +313,7 @@ export function buildWallOpeningVolume(
   }
 
   const levels = [...new Set([
-    baseElevation,
+    effectiveBaseElevation,
     effectiveTopElevation,
     ...wallTopById.values(),
     ...footprints.flatMap(footprint => [footprint.sillElevation, footprint.headElevation]),
@@ -321,7 +328,8 @@ export function buildWallOpeningVolume(
     if (upper - lower <= tolerance.linear) continue;
     const middle = (lower + upper) / 2;
     const activePanels = orderedPanels?.filter(panel =>
-      middle < (wallTopById.get(panel.wallId) ?? baseElevation),
+      middle >= (wallBaseById.get(panel.wallId) ?? effectiveTopElevation) &&
+      middle < (wallTopById.get(panel.wallId) ?? effectiveBaseElevation),
     );
     const active = footprints.filter(footprint =>
       middle > footprint.sillElevation && middle < footprint.headElevation &&
