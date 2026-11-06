@@ -242,6 +242,7 @@ export function buildWallOpeningVolume(
   if (Math.abs(maximumWallTop - topElevation) > Math.max(tolerance.linear, 1e-8)) {
     throw new Error("Top elevation must match the tallest wall in the volume operation");
   }
+  const effectiveTopElevation = maximumWallTop;
   const wallHeights = [...wallById.values()].map(wall => wall.height);
   const hasMixedHeights = wallHeights.some(height =>
     Math.abs(height - wallHeights[0]) > Math.max(tolerance.linear, 1e-8),
@@ -306,7 +307,7 @@ export function buildWallOpeningVolume(
 
   const levels = [...new Set([
     baseElevation,
-    topElevation,
+    effectiveTopElevation,
     ...wallTopById.values(),
     ...footprints.flatMap(footprint => [footprint.sillElevation, footprint.headElevation]),
   ])].sort((a, b) => a - b);
@@ -320,11 +321,11 @@ export function buildWallOpeningVolume(
     if (upper - lower <= tolerance.linear) continue;
     const middle = (lower + upper) / 2;
     const activePanels = orderedPanels?.filter(panel =>
-      middle < (wallTopById.get(panel.wallId) ?? baseElevation) - tolerance.linear,
+      middle < (wallTopById.get(panel.wallId) ?? baseElevation),
     );
     const active = footprints.filter(footprint =>
       middle > footprint.sillElevation && middle < footprint.headElevation &&
-      middle < (wallTopById.get(footprint.opening.hostWallId) ?? baseElevation) - tolerance.linear,
+      middle < (wallTopById.get(footprint.opening.hostWallId) ?? baseElevation),
     ).sort((a, b) => a.opening.id.localeCompare(b.opening.id));
 
     let baseLayerGeometry: Geom = baseGeometry;
