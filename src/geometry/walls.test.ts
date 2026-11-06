@@ -22,7 +22,7 @@ describe("buildWallNetwork", () => {
     const east = result.footprints.find((item) => item.wallId === "east")!;
     const north = result.footprints.find((item) => item.wallId === "north")!;
     expect(east.outline[1]).toEqual([3.9, 0.1]);
-    expect(north.outline[3]).toEqual([3.9, 0.1]);
+    expect(north.outline[0]).toEqual([3.9, 0.1]);
     expect(result.junctions.find((item) => item.point[0] === 4 && item.point[1] === 0)?.kind).toBe("L");
   });
 
