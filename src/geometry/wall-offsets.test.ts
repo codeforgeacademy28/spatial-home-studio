@@ -48,6 +48,10 @@ describe("buildWallOffsetPanels", () => {
     expect(junction?.degree).toBe(3);
     expect(junction?.incidentWallIds).toEqual(["stem", "top"]);
     expect(result.panels.filter(item => item.wallId === "top")).toHaveLength(2);
+    const stem = result.panels.find(item => item.wallId === "stem")!;
+    expect([stem.corners[1], stem.corners[2]]).toEqual([
+      { x: -0.1, y: -0.1 }, { x: 0.1, y: -0.1 },
+    ]);
   });
 
   it("resolves a four-way crossing using the noded graph", () => {
