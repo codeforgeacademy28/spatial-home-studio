@@ -214,6 +214,43 @@ export function buildWallOffsetPanels(
     });
 
     if (rays.length < 2) continue;
+
+    // A four-way crossing is the union of two continuous wall strips. Keep
+    // their centreline cross-sections intact so the four half-panels overlap
+    // in the shared junction footprint instead of meeting at a single point.
+    if (rays.length === 4 && classify(rays) === "cross") continue;
+
+    // At a T, preserve the opposing host-wall strip and terminate the branch
+    // on the host face. Generic pairwise mitres leave three panels point-
+    // touching, which is not a connected wall region.
+    if (rays.length === 3 && classify(rays) === "T") {
+      let hostPair: readonly [Ray, Ray] | undefined;
+      for (let first = 0; first < rays.length && !hostPair; first += 1) {
+        for (let second = first + 1; second < rays.length; second += 1) {
+          if (oppositeRays(rays[first], rays[second])) {
+            hostPair = [rays[first], rays[second]];
+            break;
+          }
+        }
+      }
+      if (hostPair &&
+          hostPair[0].edge.wallId === hostPair[1].edge.wallId &&
+          Math.abs(hostPair[0].halfThickness - hostPair[1].halfThickness) <= CROSS_EPSILON) {
+        const branch = rays.find(ray => ray !== hostPair![0] && ray !== hostPair![1])!;
+        const hostDirection = hostPair[0].direction;
+        const hostNormal = leftNormal(hostDirection);
+        const branchSide = cross(hostDirection, branch.direction) >= 0 ? 1 : -1;
+        const hostFace = add(point, scale(hostNormal, branchSide * hostPair[0].halfThickness));
+        const branchLeft = subtract(hostFace, scale(hostDirection, branch.halfThickness));
+        const branchRight = add(hostFace, scale(hostDirection, branch.halfThickness));
+        const branchJoin: SideJoin = branch.endpoint === "start"
+          ? { left: branchLeft, right: branchRight }
+          : { left: branchRight, right: branchLeft };
+        joins.set(endpointKey(branch.edge.id, branch.endpoint), branchJoin);
+        continue;
+      }
+    }
+
     for (let index = 0; index < rays.length; index += 1) {
       const current = rays[index];
       const next = rays[(index + 1) % rays.length];
