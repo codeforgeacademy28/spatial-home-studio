@@ -61,6 +61,15 @@ describe("buildWallOffsetPanels", () => {
     expect(result.panels).toHaveLength(4);
   });
 
+  it("does not mislabel a three-way Y node as a T-junction", () => {
+    const result = build([
+      baseline("north-east", 0, 0, 2, 2),
+      baseline("north-west", 0, 0, -2, 2),
+      baseline("south", 0, 0, 0, -2),
+    ]);
+    expect(result.junctions.find(item => item.degree === 3)?.kind).toBe("complex");
+  });
+
   it("is deterministic when source wall order changes", () => {
     const input = [
       baseline("a", 0, 0, 3, 0),
