@@ -169,31 +169,86 @@ function capFace(
   return { id, kind: "cap", surface, facing, elevation, outer: splitOuter, holes: splitHoles };
 }
 
-function assertClosedBoundary(faces: readonly WallBoundaryFace[]): number {
+export interface WallBoundaryValidation {
+  edgeCount: number;
+  vertexCount: number;
+}
+
+/** Validate both edge incidence and the single-cycle link around every vertex. */
+export function validateWallBoundaryShell(
+  faces: readonly WallBoundaryFace[],
+): WallBoundaryValidation {
   const incidence = new Map<string, number>();
-  const add = (a: WallSolidPoint3, b: WallSolidPoint3) => {
-    if (edgeVertexKey(a) === edgeVertexKey(b)) throw new Error("Unified wall shell contains a degenerate edge");
-    const key = edgeKey(a, b);
+  const vertexLinks = new Map<string, Map<string, Set<string>>>();
+  const addEdge = (a: WallSolidPoint3, b: WallSolidPoint3) => {
+    const first = edgeVertexKey(a);
+    const second = edgeVertexKey(b);
+    if (first === second) throw new Error("Unified wall shell contains a degenerate edge");
+    const key = first < second ? `${first}|${second}` : `${second}|${first}`;
     incidence.set(key, (incidence.get(key) ?? 0) + 1);
   };
-  for (const face of faces) {
-    if (face.kind === "side") {
-      for (let index = 0; index < 4; index += 1) {
-        add(face.vertices[index], face.vertices[(index + 1) % 4]);
+  const addRing = (ring: readonly WallSolidPoint3[]) => {
+    if (ring.length < 3) throw new Error("Unified wall shell contains a face ring with fewer than three vertices");
+    for (let index = 0; index < ring.length; index += 1) {
+      const current = edgeVertexKey(ring[index]);
+      const previous = edgeVertexKey(ring[(index + ring.length - 1) % ring.length]);
+      const next = edgeVertexKey(ring[(index + 1) % ring.length]);
+      if (previous === next) throw new Error("Unified wall shell contains a degenerate vertex link");
+      let graph = vertexLinks.get(current);
+      if (!graph) {
+        graph = new Map<string, Set<string>>();
+        vertexLinks.set(current, graph);
       }
-    } else {
-      for (const ring of [face.outer, ...face.holes]) {
-        for (let index = 0; index < ring.length; index += 1) {
-          add(ring[index], ring[(index + 1) % ring.length]);
+      const previousNeighbors = graph.get(previous) ?? new Set<string>();
+      const nextNeighbors = graph.get(next) ?? new Set<string>();
+      previousNeighbors.add(next);
+      nextNeighbors.add(previous);
+      graph.set(previous, previousNeighbors);
+      graph.set(next, nextNeighbors);
+    }
+    for (let index = 0; index < ring.length; index += 1) {
+      addEdge(ring[index], ring[(index + 1) % ring.length]);
+    }
+  };
+
+  for (const face of faces) {
+    if (face.kind === "side") addRing(face.vertices);
+    else {
+      addRing(face.outer);
+      for (const hole of face.holes) addRing(hole);
+    }
+  }
+  const invalidEdges = [...incidence.entries()].filter(([, count]) => count !== 2);
+  if (invalidEdges.length) {
+    throw new Error(`Unified wall shell is not edge-closed: ${invalidEdges.length} edges do not have incidence two`);
+  }
+
+  for (const [vertex, graph] of vertexLinks) {
+    if (graph.size < 3 || [...graph.values()].some(neighbors => neighbors.size !== 2)) {
+      throw new Error(`Unified wall shell has a non-manifold vertex link at ${vertex}`);
+    }
+    const first = graph.keys().next().value as string | undefined;
+    if (!first) throw new Error(`Unified wall shell has an empty vertex link at ${vertex}`);
+    const visited = new Set<string>([first]);
+    const queue = [first];
+    while (queue.length) {
+      const current = queue.shift()!;
+      for (const neighbor of graph.get(current) ?? []) {
+        if (!visited.has(neighbor)) {
+          visited.add(neighbor);
+          queue.push(neighbor);
         }
       }
     }
+    if (visited.size !== graph.size) {
+      throw new Error(`Unified wall shell has a disconnected vertex link at ${vertex}`);
+    }
   }
-  const invalid = [...incidence.entries()].filter(([, count]) => count !== 2);
-  if (invalid.length) {
-    throw new Error(`Unified wall shell is not edge-closed: ${invalid.length} edges do not have incidence two`);
-  }
-  return incidence.size;
+  return { edgeCount: incidence.size, vertexCount: vertexLinks.size };
+}
+
+function assertClosedBoundary(faces: readonly WallBoundaryFace[]): number {
+  return validateWallBoundaryShell(faces).edgeCount;
 }
 
 /**
