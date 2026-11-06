@@ -19,6 +19,10 @@
 - Added door/window shell tests for head/sill caps, no-opening shells, contiguous bands and empty volumes.
 - Full vertex-link manifold proof, junction-adjacent openings and per-wall height variation remain outstanding.
 
+## Unreleased — opening across graph-split host edges
+
+- Added a four-way crossing fixture where one door spans two noded host panels; verified host-only subtraction retains the crossing wall and removes only the exposed host-wall volume.
+
 ## Unreleased — junction-adjacent hosted openings
 
 - Added host-specific clipping from original offset panels, so door/window cuts remove only the host wall's material and preserve intersecting branch/cross walls.
