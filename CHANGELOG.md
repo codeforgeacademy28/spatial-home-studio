@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — closed wall-region extrusion
+
+- Added prismatic extrusion of unioned plan regions into closed shells with top/bottom polygon caps, outer and inner vertical faces, and volume calculation.
+- Preserved room holes through the caps and generated inner boundary faces around each hole.
+- Added exact edge-incidence-two shell closure validation and tests for ring holes, disconnected solids, volume and invalid inputs.
+- Hosted openings are not yet subtracted from these extruded solids; the opening-aware surface preview remains a separate stage.
+
 ## Unreleased — dependency security gate
 
 - Added an npm audit report to CI and a blocking gate for high/critical dependency vulnerabilities.
