@@ -31,7 +31,8 @@ All plan coordinates and thicknesses use metres. The graph's explicit `GeometryT
 - The current surface builder emits vertical side quads and hosted opening reveals, but it does not yet close wall ends, tops or bottoms, boolean-union junctions, triangulate a watertight solid or validate manifoldness.
 - Openings that overlap on the same host wall are rejected. Opening spans are clipped across graph-split edges; jamb ownership is assigned only at the actual opening boundaries.
 - Holes and multi-polygon room topology are not delivered by this increment.
-- Browser viewport integration and manual visual acceptance are not part of this core-only increment.
+- The studio now has an opt-in surface-preview mode using the same deterministic core output. It is a diagnostic view only; the standard wall-box renderer remains the default.
+- Browser/manual visual acceptance of the preview is still outstanding.
 
 ## Next engineering gates
 
