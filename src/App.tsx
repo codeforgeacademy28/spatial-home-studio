@@ -65,17 +65,17 @@ function HouseScene({
       <group>
         {levels.map((level) => (
           <group key={level.id} position={[0, 0, 0]}>
-            <mesh position={[5, level.elevation - 0.09, 4]} receiveShadow>
-              <boxGeometry args={[10, 0.18, 8]} />
+            <mesh position={[level.id === "ground" ? 5 : 4, level.elevation - 0.09, level.id === "ground" ? 4 : 3]} receiveShadow>
+              <boxGeometry args={[level.id === "ground" ? 10 : 8, 0.18, level.id === "ground" ? 8 : 6]} />
               <meshStandardMaterial color={level.id === "ground" ? "#d7d0c2" : "#c7d2c7"} />
             </mesh>
             {showGeometryPreview
-              ? shellsByLevel[level.id].faces.map(face => <WallBoundaryMesh key={face.id} face={face} />)
+              ? shellsByLevel[level.id].faces.filter(face => !(face.kind === "cap" && face.surface === "bottom")).map(face => <WallBoundaryMesh key={face.id} face={face} />)
               : demoBuilding.walls.filter((w) => w.levelId === level.id).map((wall) => (
                 <WallMesh key={wall.id} wall={wall} elevation={level.elevation} />
               ))}
-            <mesh position={[5, level.elevation + 0.025, 4]} rotation={[-Math.PI / 2, 0, 0]}>
-              <planeGeometry args={[9.55, 7.55]} />
+            <mesh position={[level.id === "ground" ? 5 : 4, level.elevation + 0.025, level.id === "ground" ? 4 : 3]} rotation={[-Math.PI / 2, 0, 0]}>
+              <planeGeometry args={[level.id === "ground" ? 9.55 : 7.55, level.id === "ground" ? 7.55 : 5.55]} />
               <meshStandardMaterial color="#d8d5c9" roughness={1} />
             </mesh>
             {level.id === "ground" && (
