@@ -5,20 +5,25 @@
 - [x] Create an interactive two-level 3D concept workspace.
 - [x] Record open-source references and adoption rules.
 - [ ] Pin dependencies and run first clean install/build/typecheck.
-- [ ] Add geometry test harness and CI.
+- [x] Add geometry test harness and CI.
 
 ## Stage 1 — Canonical building model
-- [ ] Building, site, storeys, levels and elevation datums.
-- [ ] Spaces, wall baselines, wall types and material layers.
-- [ ] Hosted doors/windows, slabs, ceilings and roofs.
-- [ ] Stair flights, landings, rise/run and floor connectivity.
-- [ ] Stable IDs, units, provenance and schema migrations.
+- [x] Initial multi-storey schema with storeys, walls, hosted opening metadata and stair connections.
+- [ ] Spaces, wall types, material layers and full canonical component relationships.
+- [ ] Slabs, ceilings and roofs.
+- [ ] Detailed stair flights, landings, railings and validated floor connectivity.
+- [ ] Schema migrations, provenance and persistence.
 
 ## Stage 2 — Deterministic geometry core
-- [ ] Robust predicates, scale-aware tolerances and topology diagnostics.
-- [ ] Wall joins, offsets, intersections and room boundary extraction.
-- [ ] Real opening subtraction and watertight solid generation.
-- [ ] Property/metamorphic tests and golden fixtures.
+- [x] Planar predicates, explicit linear/area tolerances and ring validation.
+- [x] Wall baseline graph with proper-crossing and endpoint-on-baseline T-junction noding.
+- [x] Bounded simple-face room-boundary candidates for supported planar graphs.
+- [x] Initial two-sided wall offset panels with deterministic shared-node L/T/cross mitres.
+- [ ] Robust boolean union into consistent wall regions and manifold topology.
+- [ ] Vertical wall faces and closed end/top/bottom surfaces.
+- [ ] Hosted door/window subtraction producing real voids and jamb/head/sill surfaces.
+- [ ] Room-boundary holes, nested rings and multiple polygon regions.
+- [ ] Property/metamorphic/fuzz tests and golden geometry fixtures.
 
 ## Stage 3 — Design studio
 - [ ] 2D plan editor with calibration, constraints, dimensions and undo/redo.
