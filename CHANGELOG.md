@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — opening-aware solid viewport preview
+
+- Added deterministic two-storey demo shell generation from canonical walls, hosted openings and the unified boundary-shell builder.
+- Added an opt-in Three.js Solid preview that triangulates cap polygons (including holes) at the renderer boundary and renders actual opening voids/reveals.
+- Kept the legacy box model as default and clearly labeled the experimental shell as not construction-certified.
+
 ## Unreleased — unified wall boundary shell
 
 - Added stitching of vertical opening-volume cells into one boundary face set.
