@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — dependency security gate
+
+- Added an npm audit report to CI and a blocking gate for high/critical dependency vulnerabilities.
+- Upgraded Vitest from the vulnerable 3.x line to pinned 5.1.0 after the audit identified critical issues in Vitest and its transitive worker pool.
+
 ## Unreleased — wall plan-region boolean union
 
 - Added a renderer-independent boolean union adapter for offset wall panels using pinned MIT-licensed `polyclip-ts@0.16.8`.
