@@ -36,7 +36,7 @@ export function buildDemoWallVolumeShells(): Record<LevelId, WallUnifiedBoundary
     const hostIds = new Set(walls.map(wall => wall.id));
     const openings = demoBuilding.openings.filter(opening => hostIds.has(opening.hostWallId));
     const topElevation = level.elevation + walls[0].height;
-    const volume = buildWallOpeningVolume(regions, walls, openings, level.elevation, topElevation, tolerance);
+    const volume = buildWallOpeningVolume(regions, walls, openings, level.elevation, topElevation, tolerance, offsets.panels);
     result[level.id] = stitchWallOpeningVolume(volume, tolerance);
   }
   return result;
