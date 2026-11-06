@@ -83,9 +83,14 @@ function panelGeometry(panel: WallOffsetPanel): Geom {
 }
 
 function regionKey(ring: readonly Point2[]): string {
-  const min = ring.reduce((best, point) =>
-    point.x < best.x || (point.x === best.x && point.y < best.y) ? point : best, ring[0]);
-  return `${min.x},${min.y},${Math.abs(signedRingArea(ring))}`;
+  let minIndex = 0;
+  for (let index = 1; index < ring.length; index += 1) {
+    if (ring[index].x < ring[minIndex].x ||
+        (ring[index].x === ring[minIndex].x && ring[index].y < ring[minIndex].y)) minIndex = index;
+  }
+  const canonical = [...ring.slice(minIndex), ...ring.slice(0, minIndex)];
+  const min = canonical[0];
+  return `${min.x},${min.y},${Math.abs(signedRingArea(ring))},${canonical.map(point => `${point.x}:${point.y}`).join(";")}`;
 }
 
 function sourceRegionFor(
