@@ -60,7 +60,7 @@ The previous monorepo contains useful reference code, but its single-floor schem
 
 ## Development
 
-The application toolchain will be selected and pinned in the first implementation milestone. The repository currently has no runnable application. Do not add unverified dependency versions or claim a local build until the build has actually been run.
+The first application scaffold is present. Dependency ranges are declared; a generated lockfile and full dependency licence inventory are still required. Do not claim a local build until the build has actually been run.
 
 Every code-change milestone must update [Implementation status](docs/IMPLEMENTATION_STATUS.md) and [CHANGELOG](CHANGELOG.md), and must include the verification evidence required by [Change policy](docs/CHANGE_POLICY.md).
 
