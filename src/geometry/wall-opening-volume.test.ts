@@ -4,6 +4,7 @@ import { buildWallNetwork, type WallBaseline } from "./wall-network";
 import { buildWallOffsetPanels } from "./wall-offsets";
 import { unionWallOffsetPanels } from "./wall-regions";
 import { buildWallOpeningVolume } from "./wall-opening-volume";
+import { stitchWallOpeningVolume } from "./wall-volume-shell";
 
 const tolerance = { linear: 1e-8, area: 1e-10 };
 const wall: WallElement = {
@@ -156,6 +157,38 @@ describe("buildWallOpeningVolume", () => {
     expect(result.layers[0].regions.regions.reduce((sum, region) => sum + region.area, 0))
       .toBeCloseTo(1.3, 6);
     expect(result.layers[0].regions.regions.some(region => region.sourceWallIds.includes("crossing"))).toBe(true);
+  });
+
+
+  it("produces byte-stable volume shells when wall, panel and opening input order changes", () => {
+    const host: WallElement = {
+      id: "host", storeyId: "ground", start: [-2, 0], end: [2, 0], thickness: 0.2, height: 3,
+    };
+    const crossing: WallElement = {
+      id: "crossing", storeyId: "ground", start: [0, -2], end: [0, 2], thickness: 0.2, height: 3,
+    };
+    const walls = [host, crossing];
+    const baselines: WallBaseline[] = [
+      { id: "host", a: { x: -2, y: 0 }, b: { x: 2, y: 0 } },
+      { id: "crossing", a: { x: 0, y: -2 }, b: { x: 0, y: 2 } },
+    ];
+    const network = buildWallNetwork(baselines, tolerance);
+    const offsets = buildWallOffsetPanels(network, walls);
+    const regions = unionWallOffsetPanels(offsets.panels, tolerance);
+    const openings: HostedOpening[] = [
+      { id: "door-host", kind: "door", hostWallId: "host", offset: 0.5, width: 0.6, sillHeight: 0, height: 2.1 },
+      { id: "window-cross", kind: "window", hostWallId: "crossing", offset: 2.5, width: 0.6, sillHeight: 0.9, height: 1.2 },
+    ];
+    const first = buildWallOpeningVolume(regions, walls, openings, 0, 3, tolerance, offsets.panels);
+    const permuted = buildWallOpeningVolume(
+      { ...regions, regions: [...regions.regions].reverse() },
+      [...walls].reverse(),
+      [...openings].reverse(),
+      0, 3, tolerance,
+      [...offsets.panels].reverse(),
+    );
+    expect(JSON.stringify(stitchWallOpeningVolume(permuted, tolerance)))
+      .toBe(JSON.stringify(stitchWallOpeningVolume(first, tolerance)));
   });
 
   it("returns an empty volume result for an empty region set with no openings", () => {
