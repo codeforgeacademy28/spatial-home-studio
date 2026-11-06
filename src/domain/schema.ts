@@ -16,6 +16,8 @@ export interface WallElement {
   start: readonly [number, number];
   end: readonly [number, number];
   thickness: number;
+  /** Vertical offset above the host storey's elevation; defaults to zero. */
+  baseOffset?: number;
   height: number;
 }
 export interface HostedOpening {
@@ -117,8 +119,9 @@ export function validateBuildingDocument(
       issues.push({ code: "UNKNOWN_WALL_STOREY", elementId: wall.id, message: `Unknown storey: ${wall.storeyId}` });
     }
     const length = distance(wall.start, wall.end);
-    if (![...wall.start, ...wall.end, wall.thickness, wall.height].every(finite) ||
-        length <= options.linearTolerance || wall.thickness <= 0 || wall.height <= 0) {
+    if (![...wall.start, ...wall.end, wall.thickness, wall.height, wall.baseOffset ?? 0].every(finite) ||
+        length <= options.linearTolerance || wall.thickness <= 0 || wall.height <= 0 ||
+        (wall.baseOffset ?? 0) < 0) {
       issues.push({ code: "INVALID_WALL_GEOMETRY", elementId: wall.id, message: "Wall coordinates must be finite, baseline non-degenerate, and thickness/height positive" });
     }
   }
