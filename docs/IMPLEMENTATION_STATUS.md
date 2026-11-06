@@ -46,7 +46,8 @@ Last updated: 2026-11-07
 - Wall-offset panel increment: GitHub Actions passed TypeScript typecheck, Vitest unit tests and production build on commit `f533e04`.
 - Wall-side/opening surface increment: GitHub Actions run `42309448327` passed typecheck, unit tests and production build.
 - Viewport wall-surface preview increment: GitHub Actions run `42309877759` passed typecheck, unit tests and production build.
-- Wall plan-region union increment: CI verification is pending; tests cover L/T/cross unions, disconnected runs, room holes, determinism and invalid rings.
+- Wall plan-region union increment: GitHub Actions run `42310460021` passed dependency audit (0 vulnerabilities), TypeScript typecheck, all 47 unit tests and production build.
+- Production build currently emits a 1.34 MB minified JavaScript chunk (389.7 kB gzip); code splitting is a performance follow-up, not a correctness failure.
 - Browser/manual acceptance and geometry fuzz/property testing remain outstanding.
 - Dependency lockfile and licence inventory status must be checked before release.
 
