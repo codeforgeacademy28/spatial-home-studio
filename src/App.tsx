@@ -20,19 +20,21 @@ function WallMesh({ wall, elevation }: { wall: Wall; elevation: number }) {
 }
 
 function UpperFloorSlab({ elevation }: { elevation: number }) {
+  const opening = demoBuilding.stairs[0].openingBounds;
   const geometry = useMemo(() => {
     const shape = new Shape();
     shape.moveTo(0, 0); shape.lineTo(8, 0); shape.lineTo(8, 6); shape.lineTo(0, 6); shape.closePath();
-    const opening = new Path();
-    opening.moveTo(5.15, 2.2); opening.lineTo(5.15, 5.7); opening.lineTo(7.45, 5.7); opening.lineTo(7.45, 2.2); opening.closePath();
-    shape.holes.push(opening);
+    const voidPath = new Path();
+    voidPath.moveTo(opening[0], opening[1]); voidPath.lineTo(opening[0], opening[3]); voidPath.lineTo(opening[2], opening[3]); voidPath.lineTo(opening[2], opening[1]); voidPath.closePath();
+    shape.holes.push(voidPath);
     return new ExtrudeGeometry(shape, { depth: 0.18, bevelEnabled: false, curveSegments: 1 });
-  }, []);
+  }, [opening]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   return <mesh geometry={geometry} position={[0, elevation, 0]} rotation={[Math.PI / 2, 0, 0]} receiveShadow>
     <meshStandardMaterial color="#c7d2c7" side={DoubleSide} roughness={1} />
   </mesh>;
 }
+
 function StairMesh() {
   return <group>
     {demoBuilding.stairs.flatMap(stair => {
