@@ -11,6 +11,12 @@ describe("wall-aware walkthrough collision", () => {
     expect(first.y).toBeCloseTo(4.8, 10);
   });
 
+  it("uses finite rectangular wall footprints instead of rounded baseline capsules", () => {
+    const wall = { id: "test-wall", levelId: "ground" as const, start: [2, 2] as const, end: [4, 2] as const, thickness: 0.2, height: 3, role: "internal" as const };
+    const fixture = { ...demoBuilding, walls: [wall], openings: [] };
+    expect(isWalkPositionClear(1.8, 1.8, fixture, "ground")).toBe(true);
+    expect(isWalkPositionClear(1.9, 1.9, fixture, "ground")).toBe(false);
+  });
   it("blocks the camera capsule at an internal wall", () => {
     expect(isWalkPositionClear(4.75, 4, demoBuilding, "ground")).toBe(false);
     expect(isWalkPositionClear(4.6, 4, demoBuilding, "ground")).toBe(true);
