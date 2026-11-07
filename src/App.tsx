@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BufferGeometry, DoubleSide, Float32BufferAttribute, ShapeUtils, Vector2 } from "three";
+import { BufferGeometry, DoubleSide, Float32BufferAttribute, Path, Shape, ShapeGeometry, ShapeUtils, Vector2 } from "three";
 import { Canvas } from "@react-three/fiber";
 import { Environment, Grid, OrbitControls, Text } from "@react-three/drei";
 import { ArrowDownToLine, Box, Check, ChevronDown, CircleHelp, Eye, FileText, Layers3, Lightbulb, Maximize2, MousePointer2, Plus, Ruler, Settings2, Share2, Sofa, Sparkles, Sun, Undo2, Redo2, PanelsTopLeft, ZoomIn } from "lucide-react";
@@ -19,6 +19,20 @@ function WallMesh({ wall, elevation }: { wall: Wall; elevation: number }) {
   );
 }
 
+function UpperFloorSlab({ elevation }: { elevation: number }) {
+  const geometry = useMemo(() => {
+    const shape = new Shape();
+    shape.moveTo(0, 0); shape.lineTo(8, 0); shape.lineTo(8, 6); shape.lineTo(0, 6); shape.closePath();
+    const opening = new Path();
+    opening.moveTo(5.38, 0.35); opening.lineTo(7.02, 0.35); opening.lineTo(7.02, 5.35); opening.lineTo(5.38, 5.35); opening.closePath();
+    shape.holes.push(opening);
+    return new ShapeGeometry(shape);
+  }, []);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return <mesh geometry={geometry} position={[0, elevation - 0.09, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+    <meshStandardMaterial color="#c7d2c7" side={DoubleSide} roughness={1} />
+  </mesh>;
+}
 function StairMesh() {
   return <group>
     {demoBuilding.stairs.flatMap(stair => {
@@ -109,19 +123,18 @@ function HouseScene({
       <group>
         {levels.map((level) => (
           <group key={level.id} position={[0, 0, 0]}>
-            <mesh position={[level.id === "ground" ? 5 : 4, level.elevation - 0.09, level.id === "ground" ? 4 : 3]} receiveShadow>
-              <boxGeometry args={[level.id === "ground" ? 10 : 8, 0.18, level.id === "ground" ? 8 : 6]} />
-              <meshStandardMaterial color={level.id === "ground" ? "#d7d0c2" : "#c7d2c7"} />
-            </mesh>
+            {level.id === "first" ? <UpperFloorSlab elevation={level.elevation} /> : (
+              <mesh position={[5, level.elevation - 0.09, 4]} receiveShadow>
+                <boxGeometry args={[10, 0.18, 8]} />
+                <meshStandardMaterial color="#d7d0c2" />
+              </mesh>
+            )}
             {showGeometryPreview
               ? shellsByLevel[level.id].faces.filter(face => !(face.kind === "cap" && face.surface === "bottom")).map(face => <WallBoundaryMesh key={face.id} face={face} />)
               : demoBuilding.walls.filter((w) => w.levelId === level.id).map((wall) => (
                 <WallMesh key={wall.id} wall={wall} elevation={level.elevation} />
               ))}
-            <mesh position={[level.id === "ground" ? 5 : 4, level.elevation + 0.025, level.id === "ground" ? 4 : 3]} rotation={[-Math.PI / 2, 0, 0]}>
-              <planeGeometry args={[level.id === "ground" ? 9.55 : 7.55, level.id === "ground" ? 7.55 : 5.55]} />
-              <meshStandardMaterial color="#d8d5c9" roughness={1} />
-            </mesh>
+            {level.id === "ground" && <mesh position={[5, level.elevation + 0.025, 4]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[9.55, 7.55]} /><meshStandardMaterial color="#d8d5c9" roughness={1} /></mesh>}
             {level.id === "ground" && (
               <>
                 <mesh position={[2.2, 0.42, 2.1]} castShadow>
