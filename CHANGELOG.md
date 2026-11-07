@@ -132,3 +132,10 @@
 - Replaced free movement through the demo floor with deterministic camera-disc collision against canonical wall baselines and thickness.
 - Allowed explicit hosted door intervals while keeping windows blocking; substepped movement to reduce tunnelling.
 - Added automated collision tests and updated implementation status, architecture and roadmap. Exact solid-mesh collision, interior room connectivity, stairs and exterior egress remain open.
+
+
+## 2026-11-07 — Deterministic walkthrough wall sliding
+- Updated substepped first-person movement to resolve blocked diagonal steps along independent axes, allowing movement to continue along an unobstructed wall instead of stopping completely.
+- Added regression coverage for wall sliding and clear-axis continuation; the existing hosted-door passage and window blocking checks remain in place.
+- Corrected the walkthrough HUD so it describes the implemented wall collision and door behaviour while keeping stair/room-transition limitations visible.
+- Exact offset-solid collision, room connectivity, exterior egress and stair traversal remain outstanding.
