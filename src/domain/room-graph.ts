@@ -1,0 +1,60 @@
+import type { BuildingModel, LevelId, RoomSpace, Wall } from "./building";
+
+export interface RoomConnection { id: string; fromRoomId: string; toRoomId: string; kind: "door" | "stair"; elementId: string }
+export interface RoomGraph { roomIds: string[]; connections: RoomConnection[]; adjacency: Map<string, string[]> }
+
+function roomAt(x: number, z: number, levelId: LevelId, rooms: readonly RoomSpace[]): RoomSpace | undefined {
+  return rooms.find(room => room.levelId === levelId && x > room.bounds[0] && x < room.bounds[2] && z > room.bounds[1] && z < room.bounds[3]);
+}
+
+function wallById(building: BuildingModel, id: string): Wall | undefined {
+  return building.walls.find(wall => wall.id === id);
+}
+
+/** Build deterministic room connectivity from explicitly hosted doors and stair endpoints. */
+export function buildRoomGraph(building: BuildingModel): RoomGraph {
+  const connections: RoomConnection[] = [];
+  for (const opening of building.openings) {
+    if (opening.kind !== "door") continue;
+    const wall = wallById(building, opening.hostWallId);
+    if (!wall) continue;
+    const dx = wall.end[0] - wall.start[0], dz = wall.end[1] - wall.start[1];
+    const length = Math.hypot(dx, dz);
+    if (length <= 1e-9) continue;
+    const along = opening.offset + opening.width / 2;
+    const cx = wall.start[0] + dx / length * along;
+    const cz = wall.start[1] + dz / length * along;
+    const nx = -dz / length, nz = dx / length;
+    const clearance = wall.thickness / 2 + 0.08;
+    const a = roomAt(cx + nx * clearance, cz + nz * clearance, wall.levelId, building.rooms);
+    const b = roomAt(cx - nx * clearance, cz - nz * clearance, wall.levelId, building.rooms);
+    if (a && b && a.id !== b.id) connections.push({ id: "door:" + opening.id, fromRoomId: a.id, toRoomId: b.id, kind: "door", elementId: opening.id });
+  }
+  for (const stair of building.stairs) {
+    const from = roomAt(stair.start[0], stair.start[1], stair.fromLevelId, building.rooms);
+    const to = roomAt(stair.end[0], stair.end[1], stair.toLevelId, building.rooms);
+    if (from && to && from.id !== to.id) connections.push({ id: "stair:" + stair.id, fromRoomId: from.id, toRoomId: to.id, kind: "stair", elementId: stair.id });
+  }
+  connections.sort((a, b) => a.id.localeCompare(b.id));
+  const adjacency = new Map<string, string[]>(building.rooms.map(room => [room.id, []]));
+  for (const edge of connections) {
+    adjacency.get(edge.fromRoomId)?.push(edge.toRoomId);
+    adjacency.get(edge.toRoomId)?.push(edge.fromRoomId);
+  }
+  for (const neighbors of adjacency.values()) neighbors.sort();
+  return { roomIds: building.rooms.map(room => room.id).sort(), connections, adjacency };
+}
+
+export function reachableRooms(graph: RoomGraph, startRoomId: string): string[] {
+  if (!graph.adjacency.has(startRoomId)) return [];
+  const visited = new Set<string>([startRoomId]);
+  const queue = [startRoomId];
+  for (let cursor = 0; cursor < queue.length; cursor += 1) {
+    for (const next of graph.adjacency.get(queue[cursor]) ?? []) {
+      if (visited.has(next)) continue;
+      visited.add(next);
+      queue.push(next);
+    }
+  }
+  return [...visited].sort();
+}
