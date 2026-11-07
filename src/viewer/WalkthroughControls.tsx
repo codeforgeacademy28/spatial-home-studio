@@ -15,10 +15,12 @@ export function WalkthroughControls({ levelId, onLevelChange }: { levelId: Level
   const forward = useRef(new Vector3());
   const right = useRef(new Vector3());
   const up = useRef(new Vector3(0, 1, 0));
+  const bobTime = useRef(0);
 
   useEffect(() => {
     const initial = clampWalkPosition(6.2, initialLevel.current === "ground" ? 6.8 : 0.35, demoBuilding, initialLevel.current);
     camera.position.set(initial.x, initial.y, initial.z);
+    bobTime.current = 0;
     camera.rotation.set(0, 0, 0);
     pressed.current.clear();
   }, [camera]);
@@ -31,6 +33,7 @@ export function WalkthroughControls({ levelId, onLevelChange }: { levelId: Level
     currentLevel.current = levelId;
     const spawn = clampWalkPosition(6.2, levelId === "ground" ? 6.8 : 0.35, demoBuilding, levelId);
     camera.position.set(spawn.x, spawn.y, spawn.z);
+    bobTime.current = 0;
     pressed.current.clear();
   }, [camera, levelId]);
 
@@ -57,7 +60,7 @@ export function WalkthroughControls({ levelId, onLevelChange }: { levelId: Level
     const keys = pressed.current;
     const longitudinal = Number(keys.has("KeyW") || keys.has("ArrowUp")) - Number(keys.has("KeyS") || keys.has("ArrowDown"));
     const lateral = Number(keys.has("KeyD") || keys.has("ArrowRight")) - Number(keys.has("KeyA") || keys.has("ArrowLeft"));
-    if (longitudinal === 0 && lateral === 0) return;
+    if (longitudinal === 0 && lateral === 0) { bobTime.current = 0; return; }
 
     camera.getWorldDirection(forward.current);
     forward.current.y = 0;
@@ -75,8 +78,10 @@ export function WalkthroughControls({ levelId, onLevelChange }: { levelId: Level
       demoBuilding,
       currentLevel.current,
     );
-    camera.position.set(moved.x, moved.y, moved.z);
     const stair = stairProgressAt(moved.x, moved.z, demoBuilding);
+    bobTime.current += Math.min(delta, 0.05) * WALK_SPEED * 2 * Math.PI;
+    const bob = Math.sin(bobTime.current * (stair ? 1.6 : 2)) * (stair ? 0.012 : 0.022);
+    camera.position.set(moved.x, moved.y + bob, moved.z);
     if (stair && stair.progress >= 0.985 && currentLevel.current !== stair.toLevelId) {
       currentLevel.current = stair.toLevelId;
       onLevelChange(stair.toLevelId);
