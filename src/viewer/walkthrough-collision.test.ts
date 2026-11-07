@@ -51,4 +51,19 @@ describe("wall-aware walkthrough collision", () => {
     expect(moved.z).toBeGreaterThan(start.z);
   });
 
+  it("walks continuously from the lower stair landing to the upper storey", () => {
+    const stair = demoBuilding.stairs[0];
+    const start = { x: stair.start[0], z: stair.start[1], y: 1.6 };
+    const moved = moveWalkPosition(start, 0, stair.end[1] - stair.start[1], demoBuilding, "ground");
+    expect(moved.z).toBeCloseTo(stair.end[1], 6);
+    expect(moved.y).toBeCloseTo(4.8, 6);
+  });
+
+  it("walks back down the same flight to the ground-storey datum", () => {
+    const stair = demoBuilding.stairs[0];
+    const start = { x: stair.end[0], z: stair.end[1], y: 4.8 };
+    const moved = moveWalkPosition(start, 0, stair.start[1] - stair.end[1], demoBuilding, "first");
+    expect(moved.z).toBeCloseTo(stair.start[1], 6);
+    expect(moved.y).toBeCloseTo(1.6, 6);
+  });
 });
