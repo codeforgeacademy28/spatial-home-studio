@@ -35,7 +35,7 @@ export function buildRoomGraph(building: BuildingModel): RoomGraph {
     const to = roomAt(stair.end[0], stair.end[1], stair.toLevelId, building.rooms);
     if (from && to && from.id !== to.id) connections.push({ id: "stair:" + stair.id, fromRoomId: from.id, toRoomId: to.id, kind: "stair", elementId: stair.id });
   }
-  connections.sort((a, b) => a.id.localeCompare(b.id));
+  connections.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
   const adjacency = new Map<string, string[]>(building.rooms.map(room => [room.id, []]));
   for (const edge of connections) {
     adjacency.get(edge.fromRoomId)?.push(edge.toRoomId);
