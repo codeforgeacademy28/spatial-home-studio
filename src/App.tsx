@@ -26,7 +26,7 @@ function StairMesh() {
       const dx = stair.end[0] - stair.start[0];
       const dz = stair.end[1] - stair.start[1];
       const angle = Math.atan2(dx, dz);
-      return Array.from({ length: stair.riserCount }, (_, index) => {
+      const length = Math.hypot(dx, dz);\n      const ux = dx / length;\n      const uz = dz / length;\n      const angle = Math.atan2(dx, dz);\n      return [\n        <mesh key={stair.id + "-lower-landing"} position={[stair.start[0] - ux * 0.3, from.elevation + 0.04, stair.start[1] - uz * 0.3]} rotation={[0, angle, 0]} receiveShadow>\n          <boxGeometry args={[stair.width + 0.1, 0.08, 0.6]} />\n          <meshStandardMaterial color="#b9aa91" roughness={0.82} />\n        </mesh>,\n        <mesh key={stair.id + "-upper-landing"} position={[stair.end[0] + ux * 0.3, from.elevation + stair.riserCount * stair.riserHeight + 0.04, stair.end[1] + uz * 0.3]} rotation={[0, angle, 0]} receiveShadow>\n          <boxGeometry args={[stair.width + 0.1, 0.08, 0.6]} />\n          <meshStandardMaterial color="#b9aa91" roughness={0.82} />\n        </mesh>,\n        ...Array.from({ length: stair.riserCount }, (_, index) => {
         const fraction = (index + 0.5) / stair.riserCount;
         const y = from.elevation + (index + 1) * stair.riserHeight;
         const x = stair.start[0] + dx * fraction;
