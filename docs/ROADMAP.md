@@ -34,7 +34,8 @@
 - [ ] Synchronized multi-storey 3D editor.
 - [ ] Parametric component catalogue and material system.
 - [ ] Design alternatives and non-destructive history.
-- [ ] First-person walkthrough with tested transforms, stairs and collision.
+- [x] Experimental first-person free-movement preview with explicit floor datums, fixed eye height and bounded ground/first-floor navigation.
+- [ ] Wall/opening-aware collision, room-constrained movement, stair traversal, floor transitions and validated navigation.
 
 ## Stage 4 — Construction information
 - [ ] Plans, sections, elevations, dimensions and schedules.
@@ -51,4 +52,10 @@
 ## Stage 6 — Collaboration and presentation
 - [ ] Versioned project storage and sharing.
 - [ ] Browser performance and accessibility.
-- [ ] AR/VR presentation only after core model and navigation acceptance.
+- [ ] Guided viewpoints, room/floor navigation, annotations and presentation controls.
+- [ ] AR/VR presentation only after core model and navigation acceptance; reuse the same canonical model and validated navigation adapter.
+
+
+## Current increment notes
+- The walkthrough preview is deliberately limited to the rectangular demo extents. It is not collision-aware and does not yet use actual room polygons, hosted door clearances or stair geometry.
+- Before calling walkthrough navigation production-ready, add deterministic collision tests against wall solids/openings, floor-aware stair transitions, spawn-point reachability checks, pointer-lock/browser fallback handling and manual device acceptance.
