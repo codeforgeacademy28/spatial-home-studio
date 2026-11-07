@@ -115,3 +115,11 @@ The application remains a design/visualization prototype. No generated geometry 
 - The walkthrough tracks the current room or exterior node and displays it in the HUD, including the correct destination room during a floor handoff.
 - Added concave L-shaped room point-in-polygon regression coverage.
 - Room polygon authoring/import and automatic polygon extraction from wall-network faces remain outstanding; current demo polygons are explicit fixtures.
+## Current increment — generic multi-storey navigation
+
+- Generalized `LevelId` from the two hard-coded demo values to arbitrary string identifiers.
+- Added deterministic collision-free spawn discovery using each storey's declared room polygons/bounds, with a bounded grid fallback when room centroids are obstructed.
+- Walkthrough floor selection now uses the same spawn resolver rather than hard-coded ground/first-floor coordinates.
+- Replaced ground/first-specific floor slab rendering with per-storey slab generation from that storey's wall extents and any stair connections terminating on it; stairwell voids come from canonical opening bounds.
+- Added a third-storey fixture test proving spawn selection and eye elevation work without a hard-coded floor ID.
+- This is navigation/rendering support, not yet a complete multi-storey authoring workflow or automatic level generation.
