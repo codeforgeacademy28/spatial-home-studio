@@ -38,7 +38,7 @@
 - [x] Experimental camera-disc collision against canonical wall baselines; hosted doors are passable intervals and windows remain blocking.
 - [x] Deterministic substepped wall sliding along unobstructed axes using canonical wall collision checks.
 - [ ] Exact offset-solid collision, refined corner contact, interior door/room graph navigation and exterior egress.
-- [ ] Stair traversal, floor transitions, reachability validation, mobile controls and browser/device acceptance.
+- [x] Experimental explicit stair-flight traversal with continuous eye-elevation interpolation and automatic ground/first-storey handoff in the demo fixture.\n- [ ] Landing/flight/landing stair assemblies, headroom/handrail/edge collision, arbitrary stair placement, room graph reachability, mobile controls and browser/device acceptance.
 
 ## Stage 4 — Construction information
 - [ ] Plans, sections, elevations, dimensions and schedules.
@@ -72,3 +72,4 @@
 ## Walkthrough wall-sliding increment
 - Added deterministic axis-resolved sliding when diagonal movement is blocked, while retaining substep tunnelling protection and hosted-door-only passage.
 - The solver still uses wall-baseline capsules rather than the exact offset/boolean wall shell; it is not navigation-complete.
+\n\n## Stair walkthrough increment\n- Added one explicit metre-based stair connection to the demo building, rendered as deterministic tread/riser geometry.\n- Walkthrough movement interpolates camera elevation continuously along the stair flight and switches the active storey at the upper/lower endpoints.\n- This is a controlled straight-flight demonstration only; it does not yet model landings, railings, stairwell openings, headroom collision or code-compliant stair design.\n
