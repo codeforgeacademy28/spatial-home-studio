@@ -53,6 +53,7 @@ export interface BuildingModel {
   openings: readonly HostedOpening[];
   stairs: readonly StairConnection[];
   rooms: readonly RoomSpace[];
+  siteBounds: readonly [number, number, number, number];
 }
 
 export const demoBuilding: BuildingModel = {
@@ -69,6 +70,7 @@ export const demoBuilding: BuildingModel = {
     { id: "g-int-1", levelId: "ground", start: [5, 0], end: [5, 8], thickness: 0.12, height: 3, role: "internal" },
     { id: "u-int-1", levelId: "first", start: [4, 0], end: [4, 6], thickness: 0.12, height: 2.8, role: "internal" },
   ],
+  siteBounds: [-2, -2, 12, 10],
   rooms: [
     { id: "g-room-west", levelId: "ground", name: "Ground west room", bounds: [0, 0, 5, 8] },
     { id: "g-room-east", levelId: "ground", name: "Ground east room", bounds: [5, 0, 10, 8] },
