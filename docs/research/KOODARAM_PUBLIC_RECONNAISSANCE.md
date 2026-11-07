@@ -141,3 +141,102 @@ Request an authorized screen recording or demo that captures:
 9. Establishing whether the headset scene is a 360 panorama, real-time 3D, or spatially anchored mixed reality.
 
 Use known dimensions and repeatable inputs for any accuracy claims. Preserve this as observational research only; do not infer hidden capabilities from the marketing/demo presentation.
+
+
+## User-provided open-source reference repositories (2026-11-07)
+
+The user supplied three GitHub repositories as references for the presentation, virtual-tour and VR portions of Spatial Home Studio. They are evaluated as architectural/product references, not as permission to copy code or assets.
+
+### 1. Browser-based 3D home tour
+
+**Repository:** [mindfiredigital/Virtual-Home-Tour-3D-Web](https://github.com/mindfiredigital/Virtual-Home-Tour-3D-Web)
+
+Observed from its public README and package manifest:
+- Describes an interactive 3D home tour with keyboard and mouse navigation.
+- Uses React 18, Three.js 0.167, React Three Fiber 8, Drei 9, Vite 5 and Cannon-based physics packages.
+- Its README says different 3D models can be integrated to create tours.
+- The README does not describe blueprint import, parametric architectural editing, multi-storey authoring, wall/opening geometry, or a construction-grade model.
+- The repository's visible root listing did not expose a LICENSE file at the time of review. Treat its source as **all rights reserved / license not established** unless a valid license is confirmed. Do not copy its source or assets.
+
+**What we can learn:** the viewer interaction pattern—first-person navigation, camera control, loading a designed scene and presenting a house in the browser—is aligned with our web stack.
+
+**What we should not do:** replace our geometry/domain model with a prebuilt scene viewer. A tour viewer is downstream of the authoring model; it does not solve accurate plan-to-building conversion.
+
+### 2. 360° virtual-tour software catalogue
+
+**Repository:** [gadlol/360-Virtual-Tour-Creator-Softwares](https://github.com/gadlol/360-Virtual-Tour-Creator-Softwares)
+
+Observed:
+- This is a curated comparison/list of commercial and open tools, not a tour-creator implementation.
+- It groups panorama tour builders, hosting platforms, digital-twin tools and offline authoring software.
+- Examples listed include Matterport, Theasys, Kuula, 3DVista, Pano2VR, krpano and Cupix.
+- The repository includes an MIT license. This license applies to this catalogue repository's own content; it does not relicense the third-party products it lists.
+
+**What we can learn:** separate the product capabilities into distinct categories:
+1. 360 panorama capture/viewing and hotspot linking;
+2. real-time 3D scene navigation;
+3. digital-twin / as-built capture;
+4. VR presentation;
+5. authoring, publishing and sharing.
+
+These are not interchangeable technologies. A 360 panorama tour can be useful for marketing and guided presentation, but it is not a metrically editable architectural model. A digital twin may represent captured existing conditions, while our core product must also author proposed buildings.
+
+**Due diligence note:** prices and product availability in the catalogue are third-party claims and can change. Re-check official vendor pages before making procurement or integration decisions.
+
+### 3. Unity house-tour VR application
+
+**Repository:** [utkarshShwetam/house-tour-VR](https://github.com/utkarshShwetam/house-tour-VR)
+
+Observed from its public README and Unity package manifest:
+- Describes a virtual house in which users interact with objects and navigate by teleportation.
+- README describes an interactive virtual character.
+- The project is a Unity project and its package manifest includes the legacy Google VR Android XR package and Unity VR modules.
+- The README indicates an older project (screenshots dated 2020); its manifest should not be treated as a current headset compatibility guide.
+- No LICENSE file was confirmed in the visible root listing. Treat source and assets as **license not established**; do not copy them.
+
+**What we can learn:** teleport locomotion, object interaction, comfort-oriented VR movement and guided/assisted walkthrough concepts.
+
+**What we should not do:** adopt this old Unity project as our production runtime or import its assets/scripts. It is a historical interaction reference, not evidence of current Quest/OpenXR/WebXR compatibility.
+
+## Reference evaluation and architecture decisions
+
+| Reference | Useful capability category | Adopt as a product requirement? | Copy source/assets? |
+|---|---|---|---|
+| Virtual-Home-Tour-3D-Web | Browser 3D viewer and navigation | Yes: browser-first model viewer and first-person navigation | No: license not established |
+| 360-Virtual-Tour-Creator-Softwares | Tour product taxonomy and vendor discovery | Yes: distinguish panoramas, 3D tours, digital twins and VR | Catalogue text only under its MIT terms; third-party tools/assets retain their own licenses |
+| house-tour-VR | Teleport navigation and object interaction | Yes: evaluate comfort locomotion and guided interaction | No: license not established |
+
+### Spatial Home Studio target architecture
+
+Keep a single canonical, editable building model and render it through multiple presentation adapters:
+
+- **Authoring/editor:** deterministic plan, wall, room, floor, opening, stair and component model. Editing must update the canonical model, not a detached presentation scene.
+- **Web 3D viewer:** render the same model using our existing React + React Three Fiber + Three.js stack. Camera navigation and selection must not mutate architectural dimensions.
+- **First-person walkthrough:** navigate the generated building geometry with collision/grounding and explicit floor transitions. Movement is a viewer concern, not a second source of geometry.
+- **VR adapter:** progressively add WebXR-compatible immersive viewing, controller/hand input where supported, teleport and snap-turn options, and a safe exit back to desktop/tablet. VR must consume the same canonical model and scale.
+- **Panorama-tour mode (optional):** a separate presentation mode for linked 360 images/hotspots when users have panorama assets. Clearly label it as panorama content, not editable 3D or engineering geometry.
+- **Interior library:** furniture, fixtures, finishes and lighting are model components with metadata and placement constraints; they should not be baked into a single static tour scene.
+
+### Technology decision
+
+Continue with the current browser stack already present in Spatial Home Studio (React 19, React Three Fiber 9, Three.js 0.179, TypeScript and Vite). The Mindfire repository uses an older compatible-in-concept stack, but there is no demonstrated technical reason to downgrade. The Unity example does not justify moving the core application to Unity/C++; the browser application is the user's deployment priority and must remain deployable on ordinary web hosting.
+
+Use WebXR only as a progressive capability: ordinary desktop/tablet 3D and first-person navigation must continue to work when no headset or WebXR support is available. Do not make VR a prerequisite for viewing or editing.
+
+### Implementation sequence (after the current deterministic geometry foundation)
+
+1. Stabilize the canonical building scene/model contract and ensure generated wall/opening geometry is the single source for editor and viewer.
+2. Build a browser viewer that renders the current model with reliable world axes, scale, floor orientation and camera controls.
+3. Add collision-aware first-person navigation, floor-aware spawn points, and deterministic teleport destinations.
+4. Add presentation controls: guided viewpoints, room/floor navigation, hide/show categories, and optional scene annotations.
+5. Add WebXR as an isolated viewer adapter; test on supported hardware and provide a non-VR fallback.
+6. Add optional 360 panorama scenes/hotspots only as a separate media feature.
+7. Add tests for unit scale, coordinate handedness, floor elevations, collision boundaries, teleport landing, save/reload consistency and visual parity between desktop and VR.
+
+### Explicit non-goals
+
+- Do not replace the architectural model with a collection of panorama images.
+- Do not make a Unity runtime a requirement for the browser product.
+- Do not imply that VR presentation validates structural safety, code compliance or constructability.
+- Do not port code or assets from repositories without confirmed compatible licenses and provenance review.
+- Do not claim live tablet-to-headset synchronization until a single-model update is implemented and tested end-to-end.
