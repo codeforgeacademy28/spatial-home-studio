@@ -45,7 +45,6 @@ export function stairProgressAt(x: number, z: number, building: BuildingModel): 
     const nearestX = stair.start[0] + dx * progress;
     const nearestZ = stair.start[1] + dz * progress;
     const lateral = Math.hypot(x - nearestX, z - nearestZ);
-    const length = Math.sqrt(lengthSquared);
     if (raw >= -EPSILON && raw <= 1 + EPSILON && lateral <= stair.width / 2 - WALK_RADIUS + EPSILON) {
       const from = building.levels.find(level => level.id === stair.fromLevelId);
       const to = building.levels.find(level => level.id === stair.toLevelId);
