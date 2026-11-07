@@ -4,8 +4,31 @@ export const EXTERIOR_ROOM_ID = "exterior";
 export interface RoomConnection { id: string; fromRoomId: string; toRoomId: string; kind: "door" | "stair" | "exterior"; elementId: string }
 export interface RoomGraph { roomIds: string[]; connections: RoomConnection[]; adjacency: Map<string, string[]> }
 
-function roomAt(x: number, z: number, levelId: LevelId, rooms: readonly RoomSpace[]): RoomSpace | undefined {
-  return rooms.find(room => room.levelId === levelId && x > room.bounds[0] && x < room.bounds[2] && z > room.bounds[1] && z < room.bounds[3]);
+function pointOnSegment(x: number, z: number, a: readonly [number, number], b: readonly [number, number]): boolean {
+  const cross = (x - a[0]) * (b[1] - a[1]) - (z - a[1]) * (b[0] - a[0]);
+  if (Math.abs(cross) > 1e-9) return false;
+  const dot = (x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1]);
+  const lengthSquared = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2;
+  return dot >= -1e-9 && dot <= lengthSquared + 1e-9;
+}
+
+export function pointInRoom(x: number, z: number, room: RoomSpace): boolean {
+  if (room.boundary && room.boundary.length >= 3) {
+    let inside = false;
+    for (let i = 0, j = room.boundary.length - 1; i < room.boundary.length; j = i++) {
+      const a = room.boundary[j], b = room.boundary[i];
+      if (pointOnSegment(x, z, a, b)) return true;
+      const crosses = (a[1] > z) !== (b[1] > z);
+      if (crosses && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
+    }
+    return inside;
+  }
+  if (!room.bounds) return false;
+  return x > room.bounds[0] && x < room.bounds[2] && z > room.bounds[1] && z < room.bounds[3];
+}
+
+export function roomContainingPoint(x: number, z: number, levelId: LevelId, rooms: readonly RoomSpace[]): RoomSpace | undefined {
+  return rooms.find(room => room.levelId === levelId && pointInRoom(x, z, room));
 }
 
 function wallById(building: BuildingModel, id: string): Wall | undefined {
@@ -27,8 +50,8 @@ export function buildRoomGraph(building: BuildingModel): RoomGraph {
     const cz = wall.start[1] + dz / length * along;
     const nx = -dz / length, nz = dx / length;
     const clearance = wall.thickness / 2 + 0.08;
-    const a = roomAt(cx + nx * clearance, cz + nz * clearance, wall.levelId, building.rooms);
-    const b = roomAt(cx - nx * clearance, cz - nz * clearance, wall.levelId, building.rooms);
+    const a = roomContainingPoint(cx + nx * clearance, cz + nz * clearance, wall.levelId, building.rooms);
+    const b = roomContainingPoint(cx - nx * clearance, cz - nz * clearance, wall.levelId, building.rooms);
     if (a && b && a.id !== b.id) {
       connections.push({ id: "door:" + opening.id, fromRoomId: a.id, toRoomId: b.id, kind: "door", elementId: opening.id });
     } else if (a || b) {
@@ -37,8 +60,8 @@ export function buildRoomGraph(building: BuildingModel): RoomGraph {
     }
   }
   for (const stair of building.stairs) {
-    const from = roomAt(stair.start[0], stair.start[1], stair.fromLevelId, building.rooms);
-    const to = roomAt(stair.end[0], stair.end[1], stair.toLevelId, building.rooms);
+    const from = roomContainingPoint(stair.start[0], stair.start[1], stair.fromLevelId, building.rooms);
+    const to = roomContainingPoint(stair.end[0], stair.end[1], stair.toLevelId, building.rooms);
     if (from && to && from.id !== to.id) connections.push({ id: "stair:" + stair.id, fromRoomId: from.id, toRoomId: to.id, kind: "stair", elementId: stair.id });
   }
   connections.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
