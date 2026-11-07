@@ -24,7 +24,7 @@ function UpperFloorSlab({ elevation }: { elevation: number }) {
     const shape = new Shape();
     shape.moveTo(0, 0); shape.lineTo(8, 0); shape.lineTo(8, 6); shape.lineTo(0, 6); shape.closePath();
     const opening = new Path();
-    opening.moveTo(5.38, 0.35); opening.lineTo(5.38, 5.35); opening.lineTo(7.02, 5.35); opening.lineTo(7.02, 0.35); opening.closePath();
+    opening.moveTo(5.15, 2.2); opening.lineTo(5.15, 5.7); opening.lineTo(7.45, 5.7); opening.lineTo(7.45, 2.2); opening.closePath();
     shape.holes.push(opening);
     return new ExtrudeGeometry(shape, { depth: 0.18, bevelEnabled: false, curveSegments: 1 });
   }, []);
@@ -38,60 +38,52 @@ function StairMesh() {
     {demoBuilding.stairs.flatMap(stair => {
       const from = demoBuilding.levels.find(level => level.id === stair.fromLevelId)!;
       const to = demoBuilding.levels.find(level => level.id === stair.toLevelId)!;
-      const dx = stair.end[0] - stair.start[0];
-      const dz = stair.end[1] - stair.start[1];
-      const length = Math.hypot(dx, dz);
-      const ux = dx / length;
-      const uz = dz / length;
-      const angle = Math.atan2(dx, dz);
-      const rails = [-1, 1].flatMap(side => {
-        const ox = -uz * side * (stair.width / 2 + 0.04);
-        const oz = ux * side * (stair.width / 2 + 0.04);
-        const sx = stair.start[0] + ox, sz = stair.start[1] + oz;
-        const ex = stair.end[0] + ox, ez = stair.end[1] + oz;
-        const sy = from.elevation + 0.12, ey = to.elevation + 0.12;
-        const railLength = Math.hypot(length, ey - sy);
-        const rotation: [number, number, number] = [Math.atan2(ez - sz, ey - sy), 0, -Math.atan2(ex - sx, Math.hypot(ey - sy, ez - sz))];
-        return [
-          <mesh key={stair.id + "-handrail-" + side} position={[(sx + ex) / 2, (sy + ey) / 2 + 0.82, (sz + ez) / 2]} rotation={rotation}>
-            <cylinderGeometry args={[0.035, 0.035, railLength, 8]} />
-            <meshStandardMaterial color="#626b62" metalness={0.25} roughness={0.55} />
-          </mesh>,
-          ...Array.from({ length: stair.riserCount + 1 }, (_, index) => {
-            const f = index / stair.riserCount;
-            return <mesh key={stair.id + "-rail-post-" + side + "-" + index} position={[sx + (ex - sx) * f, from.elevation + (to.elevation - from.elevation) * f + 0.47, sz + (ez - sz) * f]} castShadow>
-              <cylinderGeometry args={[0.025, 0.025, 0.96, 6]} />
-              <meshStandardMaterial color="#747a70" />
-            </mesh>;
-          }),
-        ];
-      });
-      return [
-        ...rails,
-        <mesh key={stair.id + "-lower-landing"} position={[stair.start[0] - ux * 0.3, from.elevation + 0.04, stair.start[1] - uz * 0.3]} rotation={[0, angle, 0]} receiveShadow>
-          <boxGeometry args={[stair.width + 0.1, 0.08, 0.6]} />
-          <meshStandardMaterial color="#b9aa91" roughness={0.82} />
-        </mesh>,
-        <mesh key={stair.id + "-upper-landing"} position={[stair.end[0] + ux * 0.3, to.elevation + 0.04, stair.end[1] + uz * 0.3]} rotation={[0, angle, 0]} receiveShadow>
-          <boxGeometry args={[stair.width + 0.1, 0.08, 0.6]} />
-          <meshStandardMaterial color="#b9aa91" roughness={0.82} />
-        </mesh>,
-        ...Array.from({ length: stair.riserCount }, (_, index) => {
-          const fraction = (index + 0.5) / stair.riserCount;
-          const y = from.elevation + (index + 1) * stair.riserHeight;
-          const x = stair.start[0] + dx * fraction;
-          const z = stair.start[1] + dz * fraction;
-          return <group key={stair.id + "-" + index}>
-            <mesh position={[x, y - 0.035, z]} rotation={[0, angle, 0]} castShadow receiveShadow>
-              <boxGeometry args={[stair.width, 0.07, stair.treadDepth + 0.015]} />
-              <meshStandardMaterial color="#b9aa91" roughness={0.82} />
-            </mesh>
-            <mesh position={[x, y - stair.riserHeight / 2, z - uz * stair.treadDepth / 2]} rotation={[0, angle, 0]} castShadow>
-              <boxGeometry args={[stair.width, stair.riserHeight, 0.045]} />
-              <meshStandardMaterial color="#a7957b" roughness={0.85} />
-            </mesh>
+      const flights = stair.flights ?? [{ start: stair.start, end: stair.end, riserCount: stair.riserCount, treadDepth: stair.treadDepth, riserHeight: stair.riserHeight }];
+      let accumulatedRise = 0;
+      const flightMeshes = flights.flatMap((flight, flightIndex) => {
+        const dx = flight.end[0] - flight.start[0], dz = flight.end[1] - flight.start[1];
+        const length = Math.hypot(dx, dz);
+        const ux = dx / length, uz = dz / length;
+        const angle = Math.atan2(dx, dz);
+        const baseY = from.elevation + accumulatedRise;
+        const topY = baseY + flight.riserCount * flight.riserHeight;
+        accumulatedRise += flight.riserCount * flight.riserHeight;
+        const rails = [-1, 1].flatMap(side => {
+          const ox = -uz * side * (stair.width / 2 + 0.04), oz = ux * side * (stair.width / 2 + 0.04);
+          const sx = flight.start[0] + ox, sz = flight.start[1] + oz;
+          const ex = flight.end[0] + ox, ez = flight.end[1] + oz;
+          const railLength = Math.hypot(length, topY - baseY);
+          const rotation: [number, number, number] = [Math.atan2(ez - sz, topY - baseY), 0, -Math.atan2(ex - sx, Math.hypot(topY - baseY, ez - sz))];
+          return [
+            <mesh key={stair.id + "-handrail-" + flightIndex + "-" + side} position={[(sx + ex) / 2, (baseY + topY) / 2 + 0.82, (sz + ez) / 2]} rotation={rotation}>
+              <cylinderGeometry args={[0.035, 0.035, railLength, 8]} /><meshStandardMaterial color="#626b62" metalness={0.25} roughness={0.55} />
+            </mesh>,
+            ...Array.from({ length: flight.riserCount + 1 }, (_, index) => {
+              const f = index / flight.riserCount;
+              return <mesh key={stair.id + "-rail-post-" + flightIndex + "-" + side + "-" + index} position={[sx + (ex - sx) * f, baseY + (topY - baseY) * f + 0.47, sz + (ez - sz) * f]} castShadow>
+                <cylinderGeometry args={[0.025, 0.025, 0.96, 6]} /><meshStandardMaterial color="#747a70" />
+              </mesh>;
+            }),
+          ];
+        });
+        const treads = Array.from({ length: flight.riserCount }, (_, index) => {
+          const fraction = (index + 0.5) / flight.riserCount;
+          const y = baseY + (index + 1) * flight.riserHeight;
+          const x = flight.start[0] + dx * fraction, z = flight.start[1] + dz * fraction;
+          return <group key={stair.id + "-flight-" + flightIndex + "-step-" + index}>
+            <mesh position={[x, y - 0.035, z]} rotation={[0, angle, 0]} castShadow receiveShadow><boxGeometry args={[stair.width, 0.07, flight.treadDepth + 0.015]} /><meshStandardMaterial color="#b9aa91" roughness={0.82} /></mesh>
+            <mesh position={[x, y - flight.riserHeight / 2, z - uz * flight.treadDepth / 2]} rotation={[0, angle, 0]} castShadow><boxGeometry args={[stair.width, flight.riserHeight, 0.045]} /><meshStandardMaterial color="#a7957b" roughness={0.85} /></mesh>
           </group>;
-        }),
+        });
+        return [...rails, ...treads];
+      });
+      const landings = (stair.landings ?? []).map((landing, index) => <mesh key={stair.id + "-landing-" + index} position={[landing.center[0], landing.elevation + 0.04, landing.center[1]]} receiveShadow>
+        <boxGeometry args={[landing.width, 0.08, landing.depth]} /><meshStandardMaterial color="#b9aa91" roughness={0.82} />
+      </mesh>);
+      return [
+        <mesh key={stair.id + "-lower-landing"} position={[flights[0].start[0], from.elevation + 0.04, flights[0].start[1]]} receiveShadow><boxGeometry args={[stair.width + 0.1, 0.08, 0.6]} /><meshStandardMaterial color="#b9aa91" roughness={0.82} /></mesh>,
+        <mesh key={stair.id + "-upper-landing"} position={[flights[flights.length - 1].end[0], to.elevation + 0.04, flights[flights.length - 1].end[1]]} receiveShadow><boxGeometry args={[stair.width + 0.1, 0.08, 0.6]} /><meshStandardMaterial color="#b9aa91" roughness={0.82} /></mesh>,
+        ...landings, ...flightMeshes,
       ];
     })}
   </group>;
