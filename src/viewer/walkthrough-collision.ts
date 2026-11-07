@@ -9,6 +9,21 @@ export interface WalkPosition { x: number; z: number; y: number }
 
 export interface StairProgress { stairId: string; fromLevelId: LevelId; toLevelId: LevelId; progress: number; elevation: number }
 
+export function validateStairConnection(stair: BuildingModel["stairs"][number], building: BuildingModel): string[] {
+  const errors: string[] = [];
+  const from = building.levels.find(level => level.id === stair.fromLevelId);
+  const to = building.levels.find(level => level.id === stair.toLevelId);
+  const length = Math.hypot(stair.end[0] - stair.start[0], stair.end[1] - stair.start[1]);
+  if (!from || !to) errors.push("Stair references an unknown storey");
+  if (!(length > EPSILON)) errors.push("Stair flight must have a positive plan length");
+  if (!(stair.width > 2 * WALK_RADIUS)) errors.push("Stair clear width must exceed the walkthrough collision diameter");
+  if (!Number.isInteger(stair.riserCount) || stair.riserCount < 1) errors.push("Stair riser count must be a positive integer");
+  if (!(stair.treadDepth > 0) || !(stair.riserHeight > 0)) errors.push("Stair tread and riser dimensions must be positive");
+  if (!(stair.headroom >= 2.0)) errors.push("Stair headroom is below the configured 2.0 m navigation clearance");
+  if (from && to && Math.abs((to.elevation - from.elevation) - stair.riserCount * stair.riserHeight) > 0.005) errors.push("Stair riser total does not match the connected storey elevation difference");
+  return errors;
+}
+
 export function floorBounds(building: BuildingModel, levelId: LevelId) {
   const walls = building.walls.filter(wall => wall.levelId === levelId);
   if (!walls.length) throw new Error(`No walls found for storey ${levelId}`);
@@ -36,6 +51,7 @@ export function clampWalkPosition(x: number, z: number, building: BuildingModel,
 /** Return the normalized position along a modeled stair flight, if the camera is inside its clear width. */
 export function stairProgressAt(x: number, z: number, building: BuildingModel): StairProgress | null {
   for (const stair of building.stairs) {
+    if (validateStairConnection(stair, building).length > 0) continue;
     const dx = stair.end[0] - stair.start[0];
     const dz = stair.end[1] - stair.start[1];
     const lengthSquared = dx * dx + dz * dz;
