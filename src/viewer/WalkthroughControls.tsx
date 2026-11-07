@@ -3,24 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { PointerLockControls } from "@react-three/drei";
 import { Vector3 } from "three";
 import type { LevelId } from "../domain/building";
-
-const LEVEL_BOUNDS: Record<LevelId, { width: number; depth: number; elevation: number }> = {
-  ground: { width: 10, depth: 8, elevation: 0 },
-  first: { width: 8, depth: 6, elevation: 3.2 },
-};
-
-const EYE_HEIGHT = 1.6;
-const EDGE_MARGIN = 0.35;
-const WALK_SPEED = 2.2;
-
-export function clampWalkPosition(x: number, z: number, levelId: LevelId) {
-  const bounds = LEVEL_BOUNDS[levelId];
-  return {
-    x: Math.max(EDGE_MARGIN, Math.min(bounds.width - EDGE_MARGIN, x)),
-    z: Math.max(EDGE_MARGIN, Math.min(bounds.depth - EDGE_MARGIN, z)),
-    y: bounds.elevation + EYE_HEIGHT,
-  };
-}
+import { clampWalkPosition } from "./walkthrough-bounds";
 
 /**
  * Experimental free-look walkthrough for the current rectangular demo floors.
@@ -34,8 +17,8 @@ export function WalkthroughControls({ levelId }: { levelId: LevelId }) {
   const up = useRef(new Vector3(0, 1, 0));
 
   useEffect(() => {
-    const bounds = LEVEL_BOUNDS[levelId];
-    camera.position.set(bounds.width / 2, bounds.elevation + EYE_HEIGHT, bounds.depth - 1.2);
+    const initial = clampWalkPosition(levelId === "ground" ? 5 : 4, levelId === "ground" ? 6.8 : 4.8, levelId);
+    camera.position.set(initial.x, initial.y, initial.z);
     camera.rotation.set(0, 0, 0);
     pressed.current.clear();
   }, [camera, levelId]);
@@ -60,7 +43,6 @@ export function WalkthroughControls({ levelId }: { levelId: LevelId }) {
   }, []);
 
   useFrame((_, delta) => {
-    const bounds = LEVEL_BOUNDS[levelId];
     const keys = pressed.current;
     const longitudinal = Number(keys.has("KeyW") || keys.has("ArrowUp")) - Number(keys.has("KeyS") || keys.has("ArrowDown"));
     const lateral = Number(keys.has("KeyD") || keys.has("ArrowRight")) - Number(keys.has("KeyA") || keys.has("ArrowLeft"));
