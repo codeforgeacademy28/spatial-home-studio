@@ -4,7 +4,7 @@ import { clampWalkPosition, isWalkPositionClear, moveWalkPosition, stairProgress
 
 describe("wall-aware walkthrough collision", () => {
   it("derives floor extents and camera eye elevation from the selected storey", () => {
-    expect(clampWalkPosition(-5, 50, demoBuilding, "ground")).toEqual({ x: 0.35, z: 7.65, y: 1.6 });
+    expect(clampWalkPosition(-5, 50, demoBuilding, "ground")).toEqual({ x: -2, z: 10, y: 1.6 });
     const first = clampWalkPosition(50, -5, demoBuilding, "first");
     expect(first.x).toBe(7.65);
     expect(first.z).toBe(0.35);
@@ -34,6 +34,14 @@ describe("wall-aware walkthrough collision", () => {
     expect(isWalkPositionClear(3.75, 4.2, demoBuilding, "first")).toBe(false);
   });
 
+  it("allows bounded ground-floor exit only through the hosted exterior door", () => {
+    const start = { x: 4.65, z: 0.5, y: 1.6 };
+    const exited = moveWalkPosition(start, 0, -1, demoBuilding, "ground");
+    expect(exited.z).toBeLessThan(-0.2);
+    expect(isWalkPositionClear(exited.x, exited.z, demoBuilding, "ground")).toBe(true);
+    const blocked = moveWalkPosition({ x: 3.5, z: 0.5, y: 1.6 }, 0, -1, demoBuilding, "ground");
+    expect(blocked.z).toBeGreaterThan(0);
+  });
   it("does not treat a window as a traversable opening", () => {
     expect(isWalkPositionClear(2.5, 7.9, demoBuilding, "ground")).toBe(false);
   });
