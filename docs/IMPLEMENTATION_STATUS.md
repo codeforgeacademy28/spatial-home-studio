@@ -129,3 +129,8 @@ The application remains a design/visualization prototype. No generated geometry 
 - Walkthrough mode uses the same opening-aware wall boundary shell meshes as the solid preview, so modeled door/window voids match the hosted-opening collision rules instead of showing uncut wall boxes.
 - Updated walkthrough HUD to explain the all-storey/opening-aware presentation.
 - The shell preview remains experimental and is not construction-certified; manual visual acceptance is still required.
+## Current increment — per-riser stair movement profile
+
+- Replaced the continuous incline camera-height profile with tread plateaus and eased vertical transitions near each riser, preserving smooth ascent/descent without abrupt camera jumps.
+- The same profile is used in either direction because elevation is derived from normalized flight progress.
+- Added regression coverage for mid-tread elevation and continuity across a riser transition.
