@@ -80,6 +80,7 @@ function HouseScene({
   activeLevel, onLevelChange, showBoth, showGeometryPreview, walkthrough, shellsByLevel,
 }: {
   activeLevel: LevelId;
+  onLevelChange: (level: LevelId) => void;
   showBoth: boolean;
   showGeometryPreview: boolean;
   walkthrough: boolean;
@@ -125,7 +126,8 @@ function HouseScene({
           </group>
         ))}
       </group>
-      <StairMesh />\n      <Grid position={[5, -0.12, 4]} args={[30, 30]} cellSize={1} cellThickness={0.5} cellColor="#c5c9c0" sectionSize={5} sectionThickness={1} sectionColor="#aeb8ac" fadeDistance={30} infiniteGrid />
+      <StairMesh />
+      <Grid position={[5, -0.12, 4]} args={[30, 30]} cellSize={1} cellThickness={0.5} cellColor="#c5c9c0" sectionSize={5} sectionThickness={1} sectionColor="#aeb8ac" fadeDistance={30} infiniteGrid />
       <Environment preset="city" />
       {walkthrough ? <WalkthroughControls levelId={activeLevel} onLevelChange={onLevelChange} /> : <OrbitControls makeDefault target={[5, 1.7, 4]} minDistance={5} maxDistance={28} maxPolarAngle={Math.PI / 2.05} />}
     </>
