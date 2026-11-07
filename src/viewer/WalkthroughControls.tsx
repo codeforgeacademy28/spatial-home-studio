@@ -4,7 +4,7 @@ import { Html, PointerLockControls } from "@react-three/drei";
 import { Vector3 } from "three";
 import { demoBuilding, type LevelId } from "../domain/building";
 import { EXTERIOR_ROOM_ID, roomContainingPoint } from "../domain/room-graph";
-import { clampWalkPosition, moveWalkPosition, stairProgressAt } from "./walkthrough-collision";
+import { findWalkSpawn, moveWalkPosition, stairProgressAt } from "./walkthrough-collision";
 
 const WALK_SPEED = 2.2;
 
@@ -12,7 +12,6 @@ export function WalkthroughControls({ levelId, onLevelChange, onRoomChange }: { 
   const { camera } = useThree();
   const pressed = useRef(new Set<string>());
   const currentLevel = useRef(levelId);
-  const initialLevel = useRef(levelId);
   const forward = useRef(new Vector3());
   const right = useRef(new Vector3());
   const up = useRef(new Vector3(0, 1, 0));
@@ -23,7 +22,7 @@ export function WalkthroughControls({ levelId, onLevelChange, onRoomChange }: { 
   const currentRoomId = useRef<string | null>(null);
 
   useEffect(() => {
-    const initial = clampWalkPosition(6.2, initialLevel.current === "ground" ? 6.8 : 0.35, demoBuilding, initialLevel.current);
+    const initial = findWalkSpawn(demoBuilding, levelId);
     camera.position.set(initial.x, initial.y, initial.z);
     bobTime.current = 0;
     velocity.current.set(0, 0, 0);
@@ -41,7 +40,7 @@ export function WalkthroughControls({ levelId, onLevelChange, onRoomChange }: { 
     // explicit spawn instead of leaving the camera on the previous floor.
     if (currentLevel.current === levelId) return;
     currentLevel.current = levelId;
-    const spawn = clampWalkPosition(6.2, levelId === "ground" ? 6.8 : 0.35, demoBuilding, levelId);
+    const spawn = findWalkSpawn(demoBuilding, levelId);
     camera.position.set(spawn.x, spawn.y, spawn.z);
     const room = roomContainingPoint(spawn.x, spawn.z, levelId, demoBuilding.rooms);
     currentRoomId.current = room?.id ?? EXTERIOR_ROOM_ID;
