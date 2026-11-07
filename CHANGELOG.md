@@ -120,3 +120,9 @@
 - Added starter Vitest coverage for wall descriptors and coordinate transforms.
 - Added architecture, engineering, roadmap, adoption and verification documentation.
 - Build/typecheck/browser acceptance remain unverified in this environment.
+
+
+## 2026-11-07 — First-person walkthrough preview
+- Added a first-person presentation mode over the existing two-storey demo model, with pointer-lock look, WASD/arrow movement, fixed eye height and deterministic per-floor bounds.
+- Added tests for ground/first-floor movement bounds and documented the missing wall collision, room navigation and stair traversal work.
+- CI passed on the implementation commit: run 42360486323 (dependency audit, typecheck, unit tests and production build).
