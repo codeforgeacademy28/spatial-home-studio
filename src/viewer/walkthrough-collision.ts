@@ -7,6 +7,8 @@ const EPSILON = 1e-9;
 
 export interface WalkPosition { x: number; z: number; y: number }
 
+export interface StairProgress { stairId: string; fromLevelId: LevelId; toLevelId: LevelId; progress: number; elevation: number }
+
 export function floorBounds(building: BuildingModel, levelId: LevelId) {
   const walls = building.walls.filter(wall => wall.levelId === levelId);
   if (!walls.length) throw new Error(`No walls found for storey ${levelId}`);
@@ -29,6 +31,29 @@ export function clampWalkPosition(x: number, z: number, building: BuildingModel,
     z: Math.max(bounds.minZ, Math.min(bounds.maxZ, z)),
     y: level.elevation + WALK_EYE_HEIGHT,
   };
+}
+
+/** Return the normalized position along a modeled stair flight, if the camera is inside its clear width. */
+export function stairProgressAt(x: number, z: number, building: BuildingModel): StairProgress | null {
+  for (const stair of building.stairs) {
+    const dx = stair.end[0] - stair.start[0];
+    const dz = stair.end[1] - stair.start[1];
+    const lengthSquared = dx * dx + dz * dz;
+    if (lengthSquared <= EPSILON) continue;
+    const raw = ((x - stair.start[0]) * dx + (z - stair.start[1]) * dz) / lengthSquared;
+    const progress = Math.max(0, Math.min(1, raw));
+    const nearestX = stair.start[0] + dx * progress;
+    const nearestZ = stair.start[1] + dz * progress;
+    const lateral = Math.hypot(x - nearestX, z - nearestZ);
+    const length = Math.sqrt(lengthSquared);
+    if (raw >= -EPSILON && raw <= 1 + EPSILON && lateral <= stair.width / 2 - WALK_RADIUS + EPSILON) {
+      const from = building.levels.find(level => level.id === stair.fromLevelId);
+      const to = building.levels.find(level => level.id === stair.toLevelId);
+      if (!from || !to) continue;
+      return { stairId: stair.id, fromLevelId: stair.fromLevelId, toLevelId: stair.toLevelId, progress, elevation: from.elevation + (to.elevation - from.elevation) * progress };
+    }
+  }
+  return null;
 }
 
 function pointSegmentDistance(point: readonly [number, number], wall: Wall) {
@@ -86,22 +111,28 @@ export function moveWalkPosition(
   const steps = Math.max(1, Math.ceil(distance / (WALK_RADIUS * 0.5)));
   const stepX = dx / steps;
   const stepZ = dz / steps;
-  let current = clampWalkPosition(from.x, from.z, building, levelId);
+  let current = { ...clampWalkPosition(from.x, from.z, building, levelId), y: from.y };
 
   for (let index = 0; index < steps; index += 1) {
     const diagonal = clampWalkPosition(current.x + stepX, current.z + stepZ, building, levelId);
-    if (isWalkPositionClear(diagonal.x, diagonal.z, building, levelId)) {
-      current = diagonal;
+    const currentStair = stairProgressAt(current.x, current.z, building);
+    const nextStair = stairProgressAt(diagonal.x, diagonal.z, building);
+    const mayLeaveStair = !currentStair || currentStair.progress <= 0.015 || currentStair.progress >= 0.985;
+    if (isWalkPositionClear(diagonal.x, diagonal.z, building, levelId) && (mayLeaveStair || nextStair)) {
+      const stair = nextStair;
+      current = { ...diagonal, y: stair ? stair.elevation + WALK_EYE_HEIGHT : (building.levels.find(level => level.id === levelId)?.elevation ?? 0) + WALK_EYE_HEIGHT };
       continue;
     }
 
     // Deterministic axis resolution gives the unobstructed component a chance
     // to advance while preserving the same collision and floor-bound checks.
     const alongX = clampWalkPosition(current.x + stepX, current.z, building, levelId);
-    if (isWalkPositionClear(alongX.x, alongX.z, building, levelId)) current = alongX;
+    const xStair = stairProgressAt(alongX.x, alongX.z, building);
+    if (isWalkPositionClear(alongX.x, alongX.z, building, levelId) && (mayLeaveStair || xStair)) current = { ...alongX, y: xStair ? xStair.elevation + WALK_EYE_HEIGHT : current.y };
 
     const alongZ = clampWalkPosition(current.x, current.z + stepZ, building, levelId);
-    if (isWalkPositionClear(alongZ.x, alongZ.z, building, levelId)) current = alongZ;
+    const zStair = stairProgressAt(alongZ.x, alongZ.z, building);
+    if (isWalkPositionClear(alongZ.x, alongZ.z, building, levelId) && (mayLeaveStair || zStair)) current = { ...alongZ, y: zStair ? zStair.elevation + WALK_EYE_HEIGHT : current.y };
   }
 
   return current;
