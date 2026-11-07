@@ -13,15 +13,25 @@ export function validateStairConnection(stair: BuildingModel["stairs"][number], 
   const errors: string[] = [];
   const from = building.levels.find(level => level.id === stair.fromLevelId);
   const to = building.levels.find(level => level.id === stair.toLevelId);
-  const length = Math.hypot(stair.end[0] - stair.start[0], stair.end[1] - stair.start[1]);
+  const flights = stair.flights ?? [{ start: stair.start, end: stair.end, riserCount: stair.riserCount, treadDepth: stair.treadDepth, riserHeight: stair.riserHeight }];
+  const totalRisers = flights.reduce((sum, flight) => sum + flight.riserCount, 0);
+  const totalRise = flights.reduce((sum, flight) => sum + flight.riserCount * flight.riserHeight, 0);
   if (!from || !to) errors.push("Stair references an unknown storey");
-  if (!(length > EPSILON)) errors.push("Stair flight must have a positive plan length");
+  if (!flights.length) errors.push("Stair must contain at least one flight");
   if (!(stair.width > 2 * WALK_RADIUS)) errors.push("Stair clear width must exceed the walkthrough collision diameter");
-  if (!Number.isInteger(stair.riserCount) || stair.riserCount < 1) errors.push("Stair riser count must be a positive integer");
-  if (!(stair.treadDepth > 0) || !(stair.riserHeight > 0)) errors.push("Stair tread and riser dimensions must be positive");
-  if (length > EPSILON && Math.abs(stair.treadDepth * stair.riserCount - length) > 0.02) errors.push("Stair tread run does not match the modeled flight length");
+  if (!Number.isInteger(stair.riserCount) || stair.riserCount < 1 || totalRisers !== stair.riserCount) errors.push("Stair flight riser counts must sum to the connection riser count");
   if (!(stair.headroom >= 2.0)) errors.push("Stair headroom is below the configured 2.0 m navigation clearance");
-  if (from && to && Math.abs((to.elevation - from.elevation) - stair.riserCount * stair.riserHeight) > 0.005) errors.push("Stair riser total does not match the connected storey elevation difference");
+  for (const flight of flights) {
+    const length = Math.hypot(flight.end[0] - flight.start[0], flight.end[1] - flight.start[1]);
+    if (!(length > EPSILON) || !Number.isInteger(flight.riserCount) || flight.riserCount < 1) errors.push("Each stair flight needs positive length and a positive integer riser count");
+    if (!(flight.treadDepth > 0) || !(flight.riserHeight > 0)) errors.push("Stair tread and riser dimensions must be positive");
+    if (length > EPSILON && Math.abs(flight.treadDepth * flight.riserCount - length) > 0.02) errors.push("Stair tread run does not match its flight length");
+  }
+  for (const landing of stair.landings ?? []) {
+    if (!(landing.width > stair.width) || !(landing.depth > 0)) errors.push("Stair landing must be wider than the flight and have positive depth");
+    if (!Number.isInteger(landing.riserIndex) || landing.riserIndex < 0 || landing.riserIndex > totalRisers) errors.push("Stair landing riser index is outside the connected flight");
+  }
+  if (from && to && Math.abs((to.elevation - from.elevation) - totalRise) > 0.005) errors.push("Stair riser total does not match the connected storey elevation difference");
   return errors;
 }
 
@@ -54,20 +64,30 @@ export function clampWalkPosition(x: number, z: number, building: BuildingModel,
 export function stairProgressAt(x: number, z: number, building: BuildingModel): StairProgress | null {
   for (const stair of building.stairs) {
     if (validateStairConnection(stair, building).length > 0) continue;
-    const dx = stair.end[0] - stair.start[0];
-    const dz = stair.end[1] - stair.start[1];
-    const lengthSquared = dx * dx + dz * dz;
-    if (lengthSquared <= EPSILON) continue;
-    const raw = ((x - stair.start[0]) * dx + (z - stair.start[1]) * dz) / lengthSquared;
-    const progress = Math.max(0, Math.min(1, raw));
-    const nearestX = stair.start[0] + dx * progress;
-    const nearestZ = stair.start[1] + dz * progress;
-    const lateral = Math.hypot(x - nearestX, z - nearestZ);
-    if (raw >= -EPSILON && raw <= 1 + EPSILON && lateral <= stair.width / 2 - WALK_RADIUS + EPSILON) {
-      const from = building.levels.find(level => level.id === stair.fromLevelId);
-      const to = building.levels.find(level => level.id === stair.toLevelId);
-      if (!from || !to) continue;
-      return { stairId: stair.id, fromLevelId: stair.fromLevelId, toLevelId: stair.toLevelId, progress, elevation: from.elevation + (to.elevation - from.elevation) * progress };
+    const from = building.levels.find(level => level.id === stair.fromLevelId);
+    if (!from) continue;
+    const flights = stair.flights ?? [{ start: stair.start, end: stair.end, riserCount: stair.riserCount, treadDepth: stair.treadDepth, riserHeight: stair.riserHeight }];
+    const totalRisers = stair.riserCount;
+    let completedRisers = 0;
+    let completedRise = 0;
+    for (const flight of flights) {
+      const dx = flight.end[0] - flight.start[0], dz = flight.end[1] - flight.start[1];
+      const lengthSquared = dx * dx + dz * dz;
+      const raw = lengthSquared <= EPSILON ? -1 : ((x - flight.start[0]) * dx + (z - flight.start[1]) * dz) / lengthSquared;
+      const progress = Math.max(0, Math.min(1, raw));
+      const nearestX = flight.start[0] + dx * progress, nearestZ = flight.start[1] + dz * progress;
+      const lateral = Math.hypot(x - nearestX, z - nearestZ);
+      if (raw >= -EPSILON && raw <= 1 + EPSILON && lateral <= stair.width / 2 - WALK_RADIUS + EPSILON) {
+        const rise = completedRise + progress * flight.riserCount * flight.riserHeight;
+        return { stairId: stair.id, fromLevelId: stair.fromLevelId, toLevelId: stair.toLevelId, progress: (completedRisers + progress * flight.riserCount) / totalRisers, elevation: from.elevation + rise };
+      }
+      completedRisers += flight.riserCount;
+      completedRise += flight.riserCount * flight.riserHeight;
+    }
+    for (const landing of stair.landings ?? []) {
+      if (Math.abs(x - landing.center[0]) <= landing.width / 2 - WALK_RADIUS && Math.abs(z - landing.center[1]) <= landing.depth / 2 - WALK_RADIUS) {
+        return { stairId: stair.id, fromLevelId: stair.fromLevelId, toLevelId: stair.toLevelId, progress: landing.riserIndex / totalRisers, elevation: landing.elevation };
+      }
     }
   }
   return null;
