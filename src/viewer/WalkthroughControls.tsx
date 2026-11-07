@@ -3,23 +3,27 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { PointerLockControls } from "@react-three/drei";
 import { Vector3 } from "three";
 import { demoBuilding, type LevelId } from "../domain/building";
-import { clampWalkPosition, moveWalkPosition } from "./walkthrough-collision";
+import { clampWalkPosition, moveWalkPosition, stairProgressAt } from "./walkthrough-collision";
 
 const WALK_SPEED = 2.2;
 
-export function WalkthroughControls({ levelId }: { levelId: LevelId }) {
+export function WalkthroughControls({ levelId, onLevelChange }: { levelId: LevelId; onLevelChange: (level: LevelId) => void }) {
   const { camera } = useThree();
   const pressed = useRef(new Set<string>());
+  const currentLevel = useRef(levelId);
+  const initialLevel = useRef(levelId);
   const forward = useRef(new Vector3());
   const right = useRef(new Vector3());
   const up = useRef(new Vector3(0, 1, 0));
 
   useEffect(() => {
-    const initial = clampWalkPosition(levelId === "ground" ? 2.5 : 2, levelId === "ground" ? 6.8 : 4.8, demoBuilding, levelId);
+    const initial = clampWalkPosition(initialLevel.current === "ground" ? 2.5 : 2, initialLevel.current === "ground" ? 6.8 : 4.8, demoBuilding, initialLevel.current);
     camera.position.set(initial.x, initial.y, initial.z);
     camera.rotation.set(0, 0, 0);
     pressed.current.clear();
-  }, [camera, levelId]);
+  }, [camera]);
+
+  useEffect(() => { currentLevel.current = levelId; }, [levelId]);
 
   useEffect(() => {
     const onDown = (event: KeyboardEvent) => {
@@ -60,9 +64,17 @@ export function WalkthroughControls({ levelId }: { levelId: LevelId }) {
       dx,
       dz,
       demoBuilding,
-      levelId,
+      currentLevel.current,
     );
     camera.position.set(moved.x, moved.y, moved.z);
+    const stair = stairProgressAt(moved.x, moved.z, demoBuilding);
+    if (stair && stair.progress >= 0.985 && currentLevel.current !== stair.toLevelId) {
+      currentLevel.current = stair.toLevelId;
+      onLevelChange(stair.toLevelId);
+    } else if (stair && stair.progress <= 0.015 && currentLevel.current !== stair.fromLevelId) {
+      currentLevel.current = stair.fromLevelId;
+      onLevelChange(stair.fromLevelId);
+    }
   });
 
   return <PointerLockControls />;
