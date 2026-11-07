@@ -5,7 +5,7 @@ import type { HostedOpening } from "./schema";
  * All lengths are metres. Plan X/Z map to Three.js world X/Z; elevation is Y.
  * This is a small, explicit demo model—not a construction-ready design.
  */
-export type LevelId = "ground" | "first";
+export type LevelId = string;
 
 export interface Level {
   id: LevelId;
