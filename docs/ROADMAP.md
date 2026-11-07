@@ -39,7 +39,8 @@
 - [x] Deterministic substepped wall sliding along unobstructed axes using canonical wall collision checks.
 - [x] Exact finite wall-footprint collision for walkthrough camera discs, including rounded expansion at finite wall ends.\n- [x] Bounded ground-floor exterior movement through the explicitly hosted exterior door, with other exterior wall spans remaining blocking.\n- [x] Exterior node in the room graph and deterministic route from an interior room through the exterior door.\n- [ ] Exact offset-solid collision against joined wall junctions, generated room/door graph from arbitrary wall topology, and validated egress.
 - [x] Experimental explicit stair-flight traversal with continuous eye-elevation interpolation and automatic ground/first-storey handoff in the demo fixture.
-- [x] Demo stairwell floor opening, upper/lower landing pads, rendered guardrails/handrails and stair dimensional consistency checks.\n- [x] Deterministic room graph from hosted internal doors and stair connections, shortest route and reachability queries.\n- [x] Basic mobile touch movement/look controls in the walkthrough.\n- [ ] Multi-flight/switchback stair authoring, physical rail/headroom/edge collision, arbitrary stair placement and browser/device acceptance.
+- [x] Demo stairwell floor opening, upper/lower landing pads, rendered guardrails/handrails and stair dimensional consistency checks.\n- [x] Deterministic room graph from hosted internal doors and stair connections, shortest route and reachability queries.\n- [x] Basic mobile touch movement/look controls in the walkthrough.\n- [x] Two-flight U-shaped switchback demo stair with intermediate landing, continuous elevation handoff and route connectivity.
+- [ ] Parametric arbitrary multi-flight/switchback authoring, physical rail/headroom/edge collision and browser/device acceptance.
 
 ## Stage 4 — Construction information
 - [ ] Plans, sections, elevations, dimensions and schedules.
