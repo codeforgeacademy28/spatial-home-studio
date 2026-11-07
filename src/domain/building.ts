@@ -37,6 +37,13 @@ export interface StairConnection {
   headroom: number;
 }
 
+export interface RoomSpace {
+  id: string;
+  levelId: LevelId;
+  name: string;
+  bounds: readonly [number, number, number, number];
+}
+
 export interface BuildingModel {
   id: string;
   name: string;
@@ -45,6 +52,7 @@ export interface BuildingModel {
   walls: readonly Wall[];
   openings: readonly HostedOpening[];
   stairs: readonly StairConnection[];
+  rooms: readonly RoomSpace[];
 }
 
 export const demoBuilding: BuildingModel = {
@@ -60,6 +68,12 @@ export const demoBuilding: BuildingModel = {
     ...rectangularWalls("u", "first", 8, 6, 0.18, 2.8),
     { id: "g-int-1", levelId: "ground", start: [5, 0], end: [5, 8], thickness: 0.12, height: 3, role: "internal" },
     { id: "u-int-1", levelId: "first", start: [4, 0], end: [4, 6], thickness: 0.12, height: 2.8, role: "internal" },
+  ],
+  rooms: [
+    { id: "g-room-west", levelId: "ground", name: "Ground west room", bounds: [0, 0, 5, 8] },
+    { id: "g-room-east", levelId: "ground", name: "Ground east room", bounds: [5, 0, 10, 8] },
+    { id: "u-room-west", levelId: "first", name: "First west room", bounds: [0, 0, 4, 6] },
+    { id: "u-room-east", levelId: "first", name: "First east room", bounds: [4, 0, 8, 6] },
   ],
   stairs: [{ id: "g-stair-main", fromLevelId: "ground", toLevelId: "first", start: [6.2, 5.05], end: [6.2, 0.65], width: 1.2, riserCount: 16, treadDepth: 4.4 / 16, riserHeight: 3.2 / 16, headroom: 2.1 }],
   openings: [
