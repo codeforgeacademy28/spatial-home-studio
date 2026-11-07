@@ -20,9 +20,9 @@ function WallMesh({ wall, elevation }: { wall: Wall; elevation: number }) {
 }
 
 function FloorSlab({ levelId, elevation }: { levelId: LevelId; elevation: number }) {
-  const levelWalls = demoBuilding.walls.filter(wall => wall.levelId === levelId);
-  const openings = demoBuilding.stairs.filter(stair => stair.toLevelId === levelId).map(stair => stair.openingBounds);
   const geometry = useMemo(() => {
+    const levelWalls = demoBuilding.walls.filter(wall => wall.levelId === levelId);
+    const openings = demoBuilding.stairs.filter(stair => stair.toLevelId === levelId).map(stair => stair.openingBounds);
     if (!levelWalls.length) return new ExtrudeGeometry(new Shape(), { depth: 0.18, bevelEnabled: false });
     const xs = levelWalls.flatMap(wall => [wall.start[0], wall.end[0]]);
     const zs = levelWalls.flatMap(wall => [wall.start[1], wall.end[1]]);
