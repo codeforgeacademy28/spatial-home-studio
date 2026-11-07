@@ -30,16 +30,25 @@ Last updated: 2026-11-07
 - Corrected T-junction footprint construction so the branch terminates on the continuous host-wall face; four-way crossings preserve both continuous strips. Boolean-union tests verify connected L/T/cross regions and exact T/cross footprint areas.
 - Architecture, engineering, roadmap, provenance and change-governance documentation.
 
+
+## Current increment — first-person walkthrough preview
+
+- Added a separate Walkthrough viewport mode that reuses the same canonical demo-building fixture and the currently selected storey; it does not create a second building model.
+- Added pointer-lock mouse look, WASD/arrow-key translation, a fixed 1.6 m camera eye height, 2.2 m/s nominal movement, delta-time scaling and clamping to the selected rectangular demo-floor bounds.
+- Added renderer-independent floor-bound tests for ground and first-floor extents and elevation datums.
+- Added an on-screen notice that explicitly identifies the preview as free movement without wall collision or stair traversal.
+- This is a presentation/navigation prototype only. The rectangular bounds are demo-fixture extents, not room walkability or architectural collision geometry. The preview must not be used to infer accessible routes or construction conditions.
+
 ## Not implemented
 
-- Stitching of vertical cells to remove coincident internal caps, plus post-opening manifold validation and support for per-wall heights/junction-adjacent openings.
-- Closed top/bottom/end surfaces, robust junction union and watertightness/manifold validation.
-- Wall-side and reveal faces exist, but a fully closed wall solid is not yet generated.
+- The deterministic wall-volume pipeline now includes per-wall top heights, vertical-band opening subtraction, boundary-shell stitching, edge-incidence closure and vertex-link checks for the supported fixtures. Independent geometry review and broader fuzz/property testing remain outstanding.
+- Per-wall base elevations/storey offsets within one wall-volume operation remain unsupported; use separate level operations.
+- Junction-adjacent openings must remain within the supported host-wall offset geometry; arbitrary junction overlap cases still need broader validation.
 - Room boundary holes, nested rings and multiple polygon regions.
 - Blueprint image/PDF/CAD import, calibration and 2D sketch editor.
 - Canonical parametric building schema for slabs, ceilings, roofs, detailed stair solids/landings, MEP and furniture.
 - Multi-floor authoring/editing, constraints, undo/redo, persistence and design-option comparison.
-- First-person controller, collision, stair traversal and navigation validation.
+- Production first-person navigation: internal-wall/opening-aware collision, stair traversal, floor transitions, reachable-space validation and browser/device acceptance. The current branch adds only a bounded free-movement preview.
 - Quantity schedules, drawing sheets, IFC/CAD exchange and engineering analysis.
 - Jurisdiction-specific structural, fire, accessibility, electrical and plumbing compliance.
 
