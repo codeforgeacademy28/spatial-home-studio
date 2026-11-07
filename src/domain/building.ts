@@ -53,6 +53,7 @@ export interface StairConnection {
   headroom: number;
   flights?: readonly StairFlight[];
   landings?: readonly StairLanding[];
+  openingBounds: readonly [number, number, number, number];
 }
 
 export interface RoomSpace {
@@ -95,7 +96,7 @@ export const demoBuilding: BuildingModel = {
     { id: "u-room-west", levelId: "first", name: "First west room", bounds: [0, 0, 4, 6] },
     { id: "u-room-east", levelId: "first", name: "First east room", bounds: [4, 0, 8, 6] },
   ],
-  stairs: [{ id: "g-stair-main", fromLevelId: "ground", toLevelId: "first", start: [5.8, 5.05], end: [6.8, 5.05], width: 1.2, riserCount: 16, treadDepth: 2.2 / 8, riserHeight: 3.2 / 16, headroom: 2.1, flights: [{ start: [5.8, 5.05], end: [5.8, 2.85], riserCount: 8, treadDepth: 2.2 / 8, riserHeight: 0.2 }, { start: [6.8, 2.85], end: [6.8, 5.05], riserCount: 8, treadDepth: 2.2 / 8, riserHeight: 0.2 }], landings: [{ center: [6.3, 2.85], width: 1.8, depth: 1.2, elevation: 1.6, riserIndex: 8 }] }],
+  stairs: [{ id: "g-stair-main", fromLevelId: "ground", toLevelId: "first", start: [5.8, 5.05], end: [6.8, 5.05], width: 1.2, riserCount: 16, treadDepth: 2.2 / 8, riserHeight: 3.2 / 16, headroom: 2.1, openingBounds: [5.15, 2.2, 7.45, 5.7], flights: [{ start: [5.8, 5.05], end: [5.8, 2.85], riserCount: 8, treadDepth: 2.2 / 8, riserHeight: 0.2 }, { start: [6.8, 2.85], end: [6.8, 5.05], riserCount: 8, treadDepth: 2.2 / 8, riserHeight: 0.2 }], landings: [{ center: [6.3, 2.85], width: 1.8, depth: 1.2, elevation: 1.6, riserIndex: 8 }] }],
   openings: [
     { id: "g-door-main", kind: "door", hostWallId: "g-ext-1", offset: 4.2, width: 0.9, sillHeight: 0, height: 2.1 },
     { id: "g-door-internal", kind: "door", hostWallId: "g-int-1", offset: 3.2, width: 0.9, sillHeight: 0, height: 2.1 },
