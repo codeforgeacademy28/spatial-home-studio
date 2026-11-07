@@ -33,7 +33,7 @@ export function WalkthroughControls({ levelId, onLevelChange, onRoomChange }: { 
     const room = roomContainingPoint(initial.x, initial.z, initialLevel.current, demoBuilding.rooms);
     currentRoomId.current = room?.id ?? EXTERIOR_ROOM_ID;
     onRoomChange(currentRoomId.current);
-  }, [camera]);
+  }, [camera, onRoomChange]);
 
   useEffect(() => {
     // A stair handoff updates the ref before notifying React, so it must not
@@ -50,7 +50,7 @@ export function WalkthroughControls({ levelId, onLevelChange, onRoomChange }: { 
     velocity.current.set(0, 0, 0);
     lastBob.current = 0;
     pressed.current.clear();
-  }, [camera, levelId]);
+  }, [camera, levelId, onRoomChange]);
 
   useEffect(() => {
     const onDown = (event: KeyboardEvent) => {
