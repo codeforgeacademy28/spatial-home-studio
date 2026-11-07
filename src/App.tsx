@@ -77,12 +77,12 @@ function StairMesh() {
         });
         return [...rails, ...treads];
       });
-      const landings = (stair.landings ?? []).map((landing, index) => <mesh key={stair.id + "-landing-" + index} position={[landing.center[0], landing.elevation + 0.04, landing.center[1]]} receiveShadow>
+      const landings = (stair.landings ?? []).map((landing, index) => <mesh key={stair.id + "-landing-" + index} position={[landing.center[0], landing.elevation - 0.04, landing.center[1]]} receiveShadow>
         <boxGeometry args={[landing.width, 0.08, landing.depth]} /><meshStandardMaterial color="#b9aa91" roughness={0.82} />
       </mesh>);
       return [
-        <mesh key={stair.id + "-lower-landing"} position={[flights[0].start[0], from.elevation + 0.04, flights[0].start[1]]} receiveShadow><boxGeometry args={[stair.width + 0.1, 0.08, 0.6]} /><meshStandardMaterial color="#b9aa91" roughness={0.82} /></mesh>,
-        <mesh key={stair.id + "-upper-landing"} position={[flights[flights.length - 1].end[0], to.elevation + 0.04, flights[flights.length - 1].end[1]]} receiveShadow><boxGeometry args={[stair.width + 0.1, 0.08, 0.6]} /><meshStandardMaterial color="#b9aa91" roughness={0.82} /></mesh>,
+        <mesh key={stair.id + "-lower-landing"} position={[flights[0].start[0], from.elevation - 0.04, flights[0].start[1]]} receiveShadow><boxGeometry args={[stair.width + 0.1, 0.08, 0.6]} /><meshStandardMaterial color="#b9aa91" roughness={0.82} /></mesh>,
+        <mesh key={stair.id + "-upper-landing"} position={[flights[flights.length - 1].end[0], to.elevation - 0.04, flights[flights.length - 1].end[1]]} receiveShadow><boxGeometry args={[stair.width + 0.1, 0.08, 0.6]} /><meshStandardMaterial color="#b9aa91" roughness={0.82} /></mesh>,
         ...landings, ...flightMeshes,
       ];
     })}
