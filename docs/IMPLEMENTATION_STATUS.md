@@ -108,3 +108,10 @@ The application remains a design/visualization prototype. No generated geometry 
 - Replaced instant constant-speed movement with smoothed acceleration/deceleration, speed-scaled head-bob and reduced stair bob; input state resets cleanly on manual floor selection.
 - Supplied headroom remains a declared model parameter with a conservative minimum check; a full ceiling/overhead-solid intersection solver is still outstanding.
 - CI and browser/device acceptance pending.
+## Current increment — polygonal rooms and live room tracking
+
+- Room spaces may now provide arbitrary polygon boundary rings; point-in-room uses deterministic ray casting with explicit boundary inclusion, while rectangular bounds remain a fallback for legacy fixtures.
+- Room graph door and stair endpoints resolve against polygonal spaces rather than requiring axis-aligned room rectangles.
+- The walkthrough tracks the current room or exterior node and displays it in the HUD, including the correct destination room during a floor handoff.
+- Added concave L-shaped room point-in-polygon regression coverage.
+- Room polygon authoring/import and automatic polygon extraction from wall-network faces remain outstanding; current demo polygons are explicit fixtures.
