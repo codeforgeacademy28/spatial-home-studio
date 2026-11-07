@@ -51,7 +51,7 @@ Last updated: 2026-11-07
 - Blueprint image/PDF/CAD import, calibration and 2D sketch editor.
 - Canonical parametric building schema for slabs, ceilings, roofs, detailed stair solids/landings, MEP and furniture.
 - Multi-floor authoring/editing, constraints, undo/redo, persistence and design-option comparison.
-- Production first-person navigation: collision against exact offset wall solids (rather than baseline capsules), refined corner contact, general room/door graph construction and reachability, exterior egress, stair landings/railings/stairwell openings/headroom collision, arbitrary stair placement, reachable-space validation, mobile controls and browser/device acceptance.
+- Production first-person navigation: collision against exact offset wall solids (rather than baseline capsules), refined corner contact, general room/door graph construction and reachability, exterior egress, multi-flight stair authoring, physical rail/headroom/edge collision, arbitrary stair placement, reachable-space validation, mobile controls and browser/device acceptance.
 - Quantity schedules, drawing sheets, IFC/CAD exchange and engineering analysis.
 - Jurisdiction-specific structural, fire, accessibility, electrical and plumbing compliance.
 
@@ -88,5 +88,5 @@ The application remains a design/visualization prototype. No generated geometry 
 - Rendered individual tread/riser solids from the same stair data used by navigation.
 - Walkthrough movement interpolates eye elevation continuously along the flight; the active storey changes at the upper/lower endpoints so wall collision uses the destination storey after arrival.
 - Added deterministic tests for stair progress and elevation at mid-flight and both endpoints.
-- Known limits: one straight flight, no modeled landings, railing/edge collision, stairwell floor opening, overhead/headroom collision, arbitrary stair authoring, or code validation. The fixture is illustrative and is not evidence of safe stair geometry.
+- Added an upper-storey slab opening around the flight, rendered handrails/guardrails and deterministic stair-connection checks for rise consistency, positive dimensions, clear width and supplied headroom. Added subtle first-person head-bob with reduced amplitude while climbing.\n- Known limits: one straight flight, no multi-flight/switchback authoring, physical rail collision, overhead headroom solids, stair edge/fall physics, or jurisdictional code validation. The fixture is illustrative and is not evidence of safe stair geometry.
 - CI and browser/device acceptance are pending for this increment.
