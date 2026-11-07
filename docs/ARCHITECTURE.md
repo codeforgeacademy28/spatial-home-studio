@@ -48,4 +48,4 @@ Every element has a stable ID, type, level/host references, physical parameters,
 
 ## Current implementation
 
-The initial app has a demo-only building fixture and a simple wall-prism renderer adapter. It is deliberately not yet the target domain schema or robust geometry pipeline. See implementation status for exact gates.
+The current app still uses an explicit demo-only building fixture, but its renderer adapters now include legacy wall prisms, deterministic opening-aware wall boundary shells, and an experimental first-person preview. The walkthrough reads the same selected storey and coordinate contract; its current movement bounds are demo extents only and are not room/collision geometry. The target canonical schema, authoring commands, persistence and validated navigation are not complete. See implementation status for exact gates.
