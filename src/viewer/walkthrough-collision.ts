@@ -133,7 +133,14 @@ export function stairProgressAt(x: number, z: number, building: BuildingModel): 
       const nearestX = flight.start[0] + dx * progress, nearestZ = flight.start[1] + dz * progress;
       const lateral = Math.hypot(x - nearestX, z - nearestZ);
       if (raw >= -EPSILON && raw <= 1 + EPSILON && lateral <= stair.width / 2 - WALK_RADIUS + EPSILON) {
-        const rise = completedRise + progress * flight.riserCount * flight.riserHeight;
+        // Keep the camera level over most of each tread, then ease it through
+        // the riser transition instead of following a continuous ramp.
+        const stepPosition = progress * flight.riserCount;
+        const completedSteps = Math.min(flight.riserCount, Math.floor(stepPosition));
+        const phase = stepPosition - Math.floor(stepPosition);
+        const transition = Math.max(0, Math.min(1, (phase - 0.78) / 0.22));
+        const easedTransition = transition * transition * (3 - 2 * transition);
+        const rise = completedRise + (completedSteps + easedTransition) * flight.riserHeight;
         return { stairId: stair.id, fromLevelId: stair.fromLevelId, toLevelId: stair.toLevelId, progress: (completedRisers + progress * flight.riserCount) / totalRisers, elevation: from.elevation + rise };
       }
       completedRisers += flight.riserCount;
