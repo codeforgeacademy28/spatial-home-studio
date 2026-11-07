@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import { demoBuilding } from "../domain/building";
+import { clampWalkPosition, isWalkPositionClear, moveWalkPosition } from "./walkthrough-collision";
+
+describe("wall-aware walkthrough collision", () => {
+  it("derives floor extents and camera eye elevation from the selected storey", () => {
+    expect(clampWalkPosition(-5, 50, demoBuilding, "ground")).toEqual({ x: 0.35, z: 7.65, y: 1.6 });
+    const first = clampWalkPosition(50, -5, demoBuilding, "first");
+    expect(first.x).toBe(7.65);
+    expect(first.z).toBe(0.35);
+    expect(first.y).toBeCloseTo(4.8, 10);
+  });
+
+  it("blocks the camera capsule at an internal wall", () => {
+    expect(isWalkPositionClear(4.75, 4, demoBuilding, "ground")).toBe(false);
+    expect(isWalkPositionClear(4.6, 4, demoBuilding, "ground")).toBe(true);
+  });
+
+  it("allows clearance only through an explicitly hosted door", () => {
+    expect(isWalkPositionClear(4.6, 0.1, demoBuilding, "ground")).toBe(true);
+    expect(isWalkPositionClear(3.8, 0.1, demoBuilding, "ground")).toBe(false);
+  });
+
+  it("does not treat a window as a traversable opening", () => {
+    expect(isWalkPositionClear(2.5, 7.9, demoBuilding, "ground")).toBe(false);
+  });
+
+  it("prevents movement tunnelling through an internal wall", () => {
+    const start = { x: 4.5, z: 4, y: 1.6 };
+    const moved = moveWalkPosition(start, 1, 0, demoBuilding, "ground");
+    expect(moved.x).toBeLessThan(4.75);
+    expect(moved.z).toBe(4);
+  });
+
+  it("keeps the camera at the storey's fixed eye datum", () => {
+    const moved = moveWalkPosition({ x: 4, z: 4, y: 99 }, 0.1, 0, demoBuilding, "ground");
+    expect(moved.y).toBe(1.6);
+  });
+});
