@@ -30,6 +30,17 @@ export function validateStairConnection(stair: BuildingModel["stairs"][number], 
   for (const landing of stair.landings ?? []) {
     if (!(landing.width > stair.width) || !(landing.depth > 0)) errors.push("Stair landing must be wider than the flight and have positive depth");
     if (!Number.isInteger(landing.riserIndex) || landing.riserIndex < 0 || landing.riserIndex > totalRisers) errors.push("Stair landing riser index is outside the connected flight");
+    if (from && Number.isInteger(landing.riserIndex) && landing.riserIndex >= 0) {
+      let remaining = landing.riserIndex;
+      let riseAtLanding = 0;
+      for (const flight of flights) {
+        const count = Math.min(remaining, flight.riserCount);
+        riseAtLanding += count * flight.riserHeight;
+        remaining -= count;
+        if (remaining <= 0) break;
+      }
+      if (Math.abs(landing.elevation - (from.elevation + riseAtLanding)) > 0.005) errors.push("Stair landing elevation does not match its riser index");
+    }
   }
   if (from && to && Math.abs((to.elevation - from.elevation) - totalRise) > 0.005) errors.push("Stair riser total does not match the connected storey elevation difference");
   return errors;
