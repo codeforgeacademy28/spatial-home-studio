@@ -36,4 +36,19 @@ describe("wall-aware walkthrough collision", () => {
     const moved = moveWalkPosition({ x: 4, z: 4, y: 99 }, 0.1, 0, demoBuilding, "ground");
     expect(moved.y).toBe(1.6);
   });
+  it("slides along an internal wall when diagonal movement is partly blocked", () => {
+    const start = { x: 4.5, z: 3.5, y: 1.6 };
+    const moved = moveWalkPosition(start, 1, 1, demoBuilding, "ground");
+    expect(moved.x).toBeLessThan(4.75);
+    expect(moved.z).toBeGreaterThan(4.3);
+    expect(isWalkPositionClear(moved.x, moved.z, demoBuilding, "ground")).toBe(true);
+  });
+
+  it("continues along a clear axis when the requested diagonal enters a blocked wall", () => {
+    const start = { x: 4.5, z: 3.5, y: 1.6 };
+    const moved = moveWalkPosition(start, 1, 0.6, demoBuilding, "ground");
+    expect(moved.x).toBeLessThan(4.75);
+    expect(moved.z).toBeGreaterThan(start.z);
+  });
+
 });
