@@ -7,7 +7,10 @@ describe("walkthrough floor bounds", () => {
   });
 
   it("uses the first-floor footprint and its explicit level datum", () => {
-    expect(clampWalkPosition(20, -1, "first")).toEqual({ x: 7.65, z: 0.35, y: 4.8 });
+    const position = clampWalkPosition(20, -1, "first");
+    expect(position.x).toBe(7.65);
+    expect(position.z).toBe(0.35);
+    expect(position.y).toBeCloseTo(4.8, 10);
   });
 
   it("does not alter positions already inside the bounds", () => {
