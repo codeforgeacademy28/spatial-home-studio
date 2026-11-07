@@ -21,6 +21,13 @@ describe("wall-aware walkthrough collision", () => {
     expect(isWalkPositionClear(3.8, 0.1, demoBuilding, "ground")).toBe(false);
   });
 
+  it("allows passage through modeled internal doors on each storey", () => {
+    expect(isWalkPositionClear(4.75, 3.6, demoBuilding, "ground")).toBe(true);
+    expect(isWalkPositionClear(4.75, 2.2, demoBuilding, "ground")).toBe(false);
+    expect(isWalkPositionClear(3.75, 2.8, demoBuilding, "first")).toBe(true);
+    expect(isWalkPositionClear(3.75, 4.2, demoBuilding, "first")).toBe(false);
+  });
+
   it("does not treat a window as a traversable opening", () => {
     expect(isWalkPositionClear(2.5, 7.9, demoBuilding, "ground")).toBe(false);
   });
