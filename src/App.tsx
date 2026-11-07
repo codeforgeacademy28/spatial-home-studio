@@ -25,7 +25,7 @@ function StairMesh() {
       const from = demoBuilding.levels.find(level => level.id === stair.fromLevelId)!;
       const dx = stair.end[0] - stair.start[0];
       const dz = stair.end[1] - stair.start[1];
-      const angle = -Math.atan2(dz, dx);
+      const angle = Math.atan2(dx, dz);
       return Array.from({ length: stair.riserCount }, (_, index) => {
         const fraction = (index + 0.5) / stair.riserCount;
         const y = from.elevation + (index + 1) * stair.riserHeight;
