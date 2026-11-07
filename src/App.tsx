@@ -19,6 +19,33 @@ function WallMesh({ wall, elevation }: { wall: Wall; elevation: number }) {
   );
 }
 
+function StairMesh() {
+  return <group>
+    {demoBuilding.stairs.flatMap(stair => {
+      const from = demoBuilding.levels.find(level => level.id === stair.fromLevelId)!;
+      const dx = stair.end[0] - stair.start[0];
+      const dz = stair.end[1] - stair.start[1];
+      const angle = -Math.atan2(dz, dx);
+      return Array.from({ length: stair.riserCount }, (_, index) => {
+        const fraction = (index + 0.5) / stair.riserCount;
+        const y = from.elevation + (index + 1) * stair.riserHeight;
+        const x = stair.start[0] + dx * fraction;
+        const z = stair.start[1] + dz * fraction;
+        return <group key={stair.id + "-" + index}>
+          <mesh position={[x, y - 0.035, z]} rotation={[0, angle, 0]} castShadow receiveShadow>
+            <boxGeometry args={[stair.width, 0.07, stair.treadDepth + 0.015]} />
+            <meshStandardMaterial color="#b9aa91" roughness={0.82} />
+          </mesh>
+          <mesh position={[x, y - stair.riserHeight / 2, z - dz / Math.hypot(dx, dz) * stair.treadDepth / 2]} rotation={[0, angle, 0]} castShadow>
+            <boxGeometry args={[stair.width, stair.riserHeight, 0.045]} />
+            <meshStandardMaterial color="#a7957b" roughness={0.85} />
+          </mesh>
+        </group>;
+      });
+    })}
+  </group>;
+}
+
 function WallBoundaryMesh({ face }: { face: WallBoundaryFace }) {
   const geometry = useMemo(() => {
     const result = new BufferGeometry();
@@ -50,7 +77,7 @@ function WallBoundaryMesh({ face }: { face: WallBoundaryFace }) {
 }
 
 function HouseScene({
-  activeLevel, showBoth, showGeometryPreview, walkthrough, shellsByLevel,
+  activeLevel, onLevelChange, showBoth, showGeometryPreview, walkthrough, shellsByLevel,
 }: {
   activeLevel: LevelId;
   showBoth: boolean;
@@ -98,9 +125,9 @@ function HouseScene({
           </group>
         ))}
       </group>
-      <Grid position={[5, -0.12, 4]} args={[30, 30]} cellSize={1} cellThickness={0.5} cellColor="#c5c9c0" sectionSize={5} sectionThickness={1} sectionColor="#aeb8ac" fadeDistance={30} infiniteGrid />
+      <StairMesh />\n      <Grid position={[5, -0.12, 4]} args={[30, 30]} cellSize={1} cellThickness={0.5} cellColor="#c5c9c0" sectionSize={5} sectionThickness={1} sectionColor="#aeb8ac" fadeDistance={30} infiniteGrid />
       <Environment preset="city" />
-      {walkthrough ? <WalkthroughControls levelId={activeLevel} /> : <OrbitControls makeDefault target={[5, 1.7, 4]} minDistance={5} maxDistance={28} maxPolarAngle={Math.PI / 2.05} />}
+      {walkthrough ? <WalkthroughControls levelId={activeLevel} onLevelChange={onLevelChange} /> : <OrbitControls makeDefault target={[5, 1.7, 4]} minDistance={5} maxDistance={28} maxPolarAngle={Math.PI / 2.05} />}
     </>
   );
 }
@@ -150,10 +177,10 @@ export default function App() {
           <div className="viewport">
             <div className="viewport-caption"><span className="live-dot"/> LIVE MODEL <span className="caption-separator">/</span> {showBoth ? "ALL LEVELS" : active.name.toUpperCase()}</div>
             <Canvas shadows camera={{ position: [13, 11, 14], fov: 38 }} dpr={[1, 1.7]}>
-              <HouseScene activeLevel={activeLevel} showBoth={showBoth && viewMode === "model"} showGeometryPreview={showGeometryPreview} walkthrough={viewMode === "walkthrough"} shellsByLevel={shellsByLevel} />
+              <HouseScene activeLevel={activeLevel} onLevelChange={setActiveLevel} showBoth={showBoth && viewMode === "model"} showGeometryPreview={showGeometryPreview} walkthrough={viewMode === "walkthrough"} shellsByLevel={shellsByLevel} />
             </Canvas>
             {showGeometryPreview && <div className="geometry-warning">EXPERIMENTAL CLOSED WALL SHELL · NOT CONSTRUCTION CERTIFIED</div>}
-            {viewMode === "walkthrough" && <div className="walkthrough-hud"><strong>WALKTHROUGH PREVIEW</strong><span>Click the model to look around · WASD / arrow keys to move · Esc to release mouse</span><small>Walls block movement · hosted doors allow passage · stairs and room transitions are not implemented</small></div>}
+            {viewMode === "walkthrough" && <div className="walkthrough-hud"><strong>WALKTHROUGH PREVIEW</strong><span>Click the model to look around · WASD / arrow keys to move · Esc to release mouse</span><small>Walls block movement · doors allow passage · follow the stair flight to change floors · W/S move forward/back</small></div>}
             <div className="view-compass"><span>N</span><div className="compass-ring"><div className="compass-needle"/></div></div>
             <div className="canvas-zoom"><button><Plus size={15}/></button><button><ZoomIn size={15}/></button></div>
             <div className="model-status"><span className="status-check"><Check size={12}/></span> Concept model <span className="status-divider"/> Dimensions in metres</div>
