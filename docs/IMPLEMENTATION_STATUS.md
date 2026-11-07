@@ -100,3 +100,11 @@ The application remains a design/visualization prototype. No generated geometry 
 - Validation checks total risers, total storey rise, each flight run, landing dimensions and landing elevation against its riser index. Added ascent/descent/landing regression tests.
 - Remaining: arbitrary stair editing, curved/winder stairs, physical rail collision, edge/fall handling, overhead headroom solids and professional code validation.
 - CI and browser acceptance pending; no local build/test result is claimed.
+## Current increment — stairwell clearance and movement smoothing
+
+- Moved the stairwell opening rectangle into the canonical stair connection; the upper slab's extruded void is now derived from that data instead of hard-coded renderer coordinates.
+- Added deterministic envelope checks to ensure every flight and handrail offset plus each intermediate landing fits inside the stairwell opening.
+- Added a regression test for an undersized opening.
+- Replaced instant constant-speed movement with smoothed acceleration/deceleration, speed-scaled head-bob and reduced stair bob; input state resets cleanly on manual floor selection.
+- Supplied headroom remains a declared model parameter with a conservative minimum check; a full ceiling/overhead-solid intersection solver is still outstanding.
+- CI and browser/device acceptance pending.
