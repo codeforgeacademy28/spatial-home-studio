@@ -27,9 +27,24 @@ export function validateStairConnection(stair: BuildingModel["stairs"][number], 
     if (!(flight.treadDepth > 0) || !(flight.riserHeight > 0)) errors.push("Stair tread and riser dimensions must be positive");
     if (length > EPSILON && Math.abs(flight.treadDepth * flight.riserCount - length) > 0.02) errors.push("Stair tread run does not match its flight length");
   }
+  const bounds = stair.openingBounds;
+  for (const flight of flights) {
+    const dx = flight.end[0] - flight.start[0], dz = flight.end[1] - flight.start[1];
+    const length = Math.hypot(dx, dz);
+    if (length <= EPSILON) continue;
+    const nx = -dz / length, nz = dx / length;
+    for (const point of [flight.start, flight.end]) {
+      for (const side of [-1, 1]) {
+        const x = point[0] + nx * side * (stair.width / 2 + 0.04);
+        const z = point[1] + nz * side * (stair.width / 2 + 0.04);
+        if (x < bounds[0] || z < bounds[1] || x > bounds[2] || z > bounds[3]) errors.push("Stair flight and handrail envelope must fit inside the stairwell opening");
+      }
+    }
+  }
   for (const landing of stair.landings ?? []) {
     if (!(landing.width > stair.width) || !(landing.depth > 0)) errors.push("Stair landing must be wider than the flight and have positive depth");
     if (!Number.isInteger(landing.riserIndex) || landing.riserIndex < 0 || landing.riserIndex > totalRisers) errors.push("Stair landing riser index is outside the connected flight");
+    if (landing.center[0] - landing.width / 2 < bounds[0] || landing.center[0] + landing.width / 2 > bounds[2] || landing.center[1] - landing.depth / 2 < bounds[1] || landing.center[1] + landing.depth / 2 > bounds[3]) errors.push("Stair landing must fit inside the stairwell opening");
     if (from && Number.isInteger(landing.riserIndex) && landing.riserIndex >= 0) {
       let remaining = landing.riserIndex;
       let riseAtLanding = 0;
