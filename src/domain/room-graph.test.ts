@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { demoBuilding } from "./building";
-import { buildRoomGraph, reachableRooms } from "./room-graph";
+import { buildRoomGraph, findRoomRoute, reachableRooms } from "./room-graph";
 
 describe("deterministic room connectivity", () => {
   it("connects adjacent rooms only through explicit hosted internal doors", () => {
@@ -19,5 +19,7 @@ describe("deterministic room connectivity", () => {
     const graph = buildRoomGraph(demoBuilding);
     expect(reachableRooms(graph, "g-room-west")).toEqual(["g-room-east", "g-room-west", "u-room-east", "u-room-west"]);
     expect(reachableRooms(graph, "missing-room")).toEqual([]);
+    expect(findRoomRoute(graph, "g-room-west", "u-room-west")).toEqual(["g-room-west", "g-room-east", "u-room-east", "u-room-west"]);
+    expect(findRoomRoute(graph, "g-room-west", "missing-room")).toBeNull();
   });
 });
