@@ -139,7 +139,7 @@ function HouseScene({
   walkthrough: boolean;
   shellsByLevel: Record<LevelId, WallUnifiedBoundaryShell>;
 }) {
-  const levels = showBoth ? demoBuilding.levels : demoBuilding.levels.filter((l) => l.id === activeLevel);
+  const levels = showBoth || walkthrough ? demoBuilding.levels : demoBuilding.levels.filter((l) => l.id === activeLevel);
   return (
     <>
       <color attach="background" args={["#e8e9e2"]} />
@@ -149,7 +149,7 @@ function HouseScene({
         {levels.map((level) => (
           <group key={level.id} position={[0, 0, 0]}>
             <FloorSlab levelId={level.id} elevation={level.elevation} />
-            {showGeometryPreview
+            {showGeometryPreview || walkthrough
               ? shellsByLevel[level.id].faces.filter(face => !(face.kind === "cap" && face.surface === "bottom")).map(face => <WallBoundaryMesh key={face.id} face={face} />)
               : demoBuilding.walls.filter((w) => w.levelId === level.id).map((wall) => (
                 <WallMesh key={wall.id} wall={wall} elevation={level.elevation} />
@@ -230,7 +230,7 @@ export default function App() {
               <HouseScene activeLevel={activeLevel} onLevelChange={setActiveLevel} onRoomChange={setActiveRoomId} showBoth={showBoth && viewMode === "model"} showGeometryPreview={showGeometryPreview} walkthrough={viewMode === "walkthrough"} shellsByLevel={shellsByLevel} />
             </Canvas>
             {showGeometryPreview && <div className="geometry-warning">EXPERIMENTAL CLOSED WALL SHELL · NOT CONSTRUCTION CERTIFIED</div>}
-            {viewMode === "walkthrough" && <div className="walkthrough-hud"><strong>WALKTHROUGH PREVIEW · {activeRoomName.toUpperCase()}</strong><span>Click the model to look around · WASD / arrows or touch pad to move · drag the right pad to look · Esc releases mouse</span><small>Walls block movement · doors connect rooms · follow the stair flight to change floors · mobile touch controls enabled</small></div>}
+            {viewMode === "walkthrough" && <div className="walkthrough-hud"><strong>WALKTHROUGH PREVIEW · {activeRoomName.toUpperCase()}</strong><span>Click the model to look around · WASD / arrows or touch pad to move · drag the right pad to look · Esc releases mouse</span><small>All storeys and real door openings shown · walls block movement · use the switchback stair to change floors · mobile touch controls enabled</small></div>}
             <div className="view-compass"><span>N</span><div className="compass-ring"><div className="compass-needle"/></div></div>
             <div className="canvas-zoom"><button><Plus size={15}/></button><button><ZoomIn size={15}/></button></div>
             <div className="model-status"><span className="status-check"><Check size={12}/></span> Concept model <span className="status-divider"/> Dimensions in metres</div>
