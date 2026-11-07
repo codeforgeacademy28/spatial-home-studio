@@ -19,7 +19,7 @@ export function WalkthroughControls({ levelId }: { levelId: LevelId }) {
   const up = useRef(new Vector3(0, 1, 0));
 
   useEffect(() => {
-    const initial = clampWalkPosition(levelId === "ground" ? 5 : 4, levelId === "ground" ? 6.8 : 4.8, levelId);
+    const initial = clampWalkPosition(levelId === "ground" ? 2.5 : 2, levelId === "ground" ? 6.8 : 4.8, levelId);
     camera.position.set(initial.x, initial.y, initial.z);
     camera.rotation.set(0, 0, 0);
     pressed.current.clear();
