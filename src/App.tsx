@@ -122,10 +122,11 @@ function WallBoundaryMesh({ face }: { face: WallBoundaryFace }) {
 }
 
 function HouseScene({
-  activeLevel, onLevelChange, showBoth, showGeometryPreview, walkthrough, shellsByLevel,
+  activeLevel, onLevelChange, onRoomChange, showBoth, showGeometryPreview, walkthrough, shellsByLevel,
 }: {
   activeLevel: LevelId;
   onLevelChange: (level: LevelId) => void;
+  onRoomChange: (roomId: string) => void;
   showBoth: boolean;
   showGeometryPreview: boolean;
   walkthrough: boolean;
@@ -173,7 +174,7 @@ function HouseScene({
       <StairMesh />
       <Grid position={[5, -0.12, 4]} args={[30, 30]} cellSize={1} cellThickness={0.5} cellColor="#c5c9c0" sectionSize={5} sectionThickness={1} sectionColor="#aeb8ac" fadeDistance={30} infiniteGrid />
       <Environment preset="city" />
-      {walkthrough ? <WalkthroughControls levelId={activeLevel} onLevelChange={onLevelChange} /> : <OrbitControls makeDefault target={[5, 1.7, 4]} minDistance={5} maxDistance={28} maxPolarAngle={Math.PI / 2.05} />}
+      {walkthrough ? <WalkthroughControls levelId={activeLevel} onLevelChange={onLevelChange} onRoomChange={onRoomChange} /> : <OrbitControls makeDefault target={[5, 1.7, 4]} minDistance={5} maxDistance={28} maxPolarAngle={Math.PI / 2.05} />}
     </>
   );
 }
@@ -189,12 +190,14 @@ const tools = [
 
 export default function App() {
   const [activeLevel, setActiveLevel] = useState<LevelId>("ground");
+  const [activeRoomId, setActiveRoomId] = useState("g-room-east");
   const [showBoth, setShowBoth] = useState(true);
   const [viewMode, setViewMode] = useState<"model" | "walkthrough">("model");
   const [selected, setSelected] = useState("Exterior wall");
   const [showGeometryPreview, setShowGeometryPreview] = useState(false);
   const shellsByLevel = useMemo(() => buildDemoWallVolumeShells(), []);
   const active = useMemo(() => demoBuilding.levels.find((l) => l.id === activeLevel)!, [activeLevel]);
+  const activeRoomName = demoBuilding.rooms.find(room => room.id === activeRoomId)?.name ?? "Outside";
 
   return (
     <main className="studio-shell">
@@ -223,10 +226,10 @@ export default function App() {
           <div className="viewport">
             <div className="viewport-caption"><span className="live-dot"/> LIVE MODEL <span className="caption-separator">/</span> {showBoth ? "ALL LEVELS" : active.name.toUpperCase()}</div>
             <Canvas shadows camera={{ position: [13, 11, 14], fov: 38 }} dpr={[1, 1.7]}>
-              <HouseScene activeLevel={activeLevel} onLevelChange={setActiveLevel} showBoth={showBoth && viewMode === "model"} showGeometryPreview={showGeometryPreview} walkthrough={viewMode === "walkthrough"} shellsByLevel={shellsByLevel} />
+              <HouseScene activeLevel={activeLevel} onLevelChange={setActiveLevel} onRoomChange={setActiveRoomId} showBoth={showBoth && viewMode === "model"} showGeometryPreview={showGeometryPreview} walkthrough={viewMode === "walkthrough"} shellsByLevel={shellsByLevel} />
             </Canvas>
             {showGeometryPreview && <div className="geometry-warning">EXPERIMENTAL CLOSED WALL SHELL · NOT CONSTRUCTION CERTIFIED</div>}
-            {viewMode === "walkthrough" && <div className="walkthrough-hud"><strong>WALKTHROUGH PREVIEW</strong><span>Click the model to look around · WASD / arrows or touch pad to move · drag the right pad to look · Esc releases mouse</span><small>Walls block movement · doors connect rooms · follow the stair flight to change floors · mobile touch controls enabled</small></div>}
+            {viewMode === "walkthrough" && <div className="walkthrough-hud"><strong>WALKTHROUGH PREVIEW · {activeRoomName.toUpperCase()}</strong><span>Click the model to look around · WASD / arrows or touch pad to move · drag the right pad to look · Esc releases mouse</span><small>Walls block movement · doors connect rooms · follow the stair flight to change floors · mobile touch controls enabled</small></div>}
             <div className="view-compass"><span>N</span><div className="compass-ring"><div className="compass-needle"/></div></div>
             <div className="canvas-zoom"><button><Plus size={15}/></button><button><ZoomIn size={15}/></button></div>
             <div className="model-status"><span className="status-check"><Check size={12}/></span> Concept model <span className="status-divider"/> Dimensions in metres</div>
