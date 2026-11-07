@@ -147,3 +147,11 @@
 - Added tests for flight progress and elevation; landing, railing, stairwell-opening, headroom and code validation remain outstanding.
 
 - Added hosted internal door openings on both demo storeys and regression tests proving room passage is permitted only through those openings.
+
+
+## 2026-11-07 — Stairwell geometry and walkthrough motion
+- Cut a stairwell opening from the upper-storey slab so the flight is visible through the upper floor.
+- Added rendered guardrails/handrails and deterministic stair rise/width/dimension checks.
+- Added subtle first-person walking head-bob, reduced while climbing.
+- Added regression coverage for stair rise consistency and clear width.
+- Multi-flight stair authoring and physical rail/headroom/edge collision remain outstanding.
