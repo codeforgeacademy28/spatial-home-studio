@@ -74,17 +74,31 @@ describe("wall-aware walkthrough collision", () => {
 
   it("walks continuously from the lower stair landing to the upper storey", () => {
     const stair = demoBuilding.stairs[0];
-    const start = { x: stair.start[0], z: stair.start[1], y: 1.6 };
-    const moved = moveWalkPosition(start, 0, stair.end[1] - stair.start[1], demoBuilding, "ground");
-    expect(moved.z).toBeCloseTo(stair.end[1], 6);
+    const [lower, upper] = stair.flights!;
+    const start = { x: lower.start[0], z: lower.start[1], y: 1.6 };
+    const landing = moveWalkPosition(start, lower.end[0] - lower.start[0], lower.end[1] - lower.start[1], demoBuilding, "ground");
+    expect(landing.z).toBeCloseTo(lower.end[1], 6);
+    expect(landing.y).toBeCloseTo(3.2, 6);
+    const turned = moveWalkPosition(landing, upper.start[0] - lower.end[0], upper.start[1] - lower.end[1], demoBuilding, "ground");
+    expect(turned.x).toBeCloseTo(upper.start[0], 6);
+    expect(turned.y).toBeCloseTo(3.2, 6);
+    const moved = moveWalkPosition(turned, upper.end[0] - upper.start[0], upper.end[1] - upper.start[1], demoBuilding, "ground");
+    expect(moved.z).toBeCloseTo(upper.end[1], 6);
     expect(moved.y).toBeCloseTo(4.8, 6);
   });
 
   it("walks back down the same flight to the ground-storey datum", () => {
     const stair = demoBuilding.stairs[0];
-    const start = { x: stair.end[0], z: stair.end[1], y: 4.8 };
-    const moved = moveWalkPosition(start, 0, stair.start[1] - stair.end[1], demoBuilding, "first");
-    expect(moved.z).toBeCloseTo(stair.start[1], 6);
+    const [lower, upper] = stair.flights!;
+    const start = { x: upper.end[0], z: upper.end[1], y: 4.8 };
+    const landing = moveWalkPosition(start, upper.start[0] - upper.end[0], upper.start[1] - upper.end[1], demoBuilding, "first");
+    expect(landing.z).toBeCloseTo(upper.start[1], 6);
+    expect(landing.y).toBeCloseTo(3.2, 6);
+    const turned = moveWalkPosition(landing, lower.end[0] - upper.start[0], lower.end[1] - upper.start[1], demoBuilding, "first");
+    expect(turned.x).toBeCloseTo(lower.end[0], 6);
+    expect(turned.y).toBeCloseTo(3.2, 6);
+    const moved = moveWalkPosition(turned, lower.start[0] - lower.end[0], lower.start[1] - lower.end[1], demoBuilding, "first");
+    expect(moved.z).toBeCloseTo(lower.start[1], 6);
     expect(moved.y).toBeCloseTo(1.6, 6);
   });
 });
