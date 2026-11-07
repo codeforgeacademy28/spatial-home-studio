@@ -155,3 +155,4 @@
 - Added subtle first-person walking head-bob, reduced while climbing.
 - Added regression coverage for stair rise consistency and clear width.
 - Multi-flight stair authoring and physical rail/headroom/edge collision remain outstanding.
+\n\n## 2026-11-07 — Room graph and mobile walkthrough\n- Added explicit demo room spaces and deterministic door/stair connectivity, reachability and shortest-route queries.\n- Added touch D-pad movement and drag-to-look controls for mobile walkthrough sessions.\n- Extended stair checks to verify modeled tread run matches the plan flight length.\n
