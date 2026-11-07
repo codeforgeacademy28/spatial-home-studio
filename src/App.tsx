@@ -153,7 +153,7 @@ export default function App() {
               <HouseScene activeLevel={activeLevel} showBoth={showBoth && viewMode === "model"} showGeometryPreview={showGeometryPreview} walkthrough={viewMode === "walkthrough"} shellsByLevel={shellsByLevel} />
             </Canvas>
             {showGeometryPreview && <div className="geometry-warning">EXPERIMENTAL CLOSED WALL SHELL · NOT CONSTRUCTION CERTIFIED</div>}
-            {viewMode === "walkthrough" && <div className="walkthrough-hud"><strong>WALKTHROUGH PREVIEW</strong><span>Click the model to look around · WASD / arrow keys to move · Esc to release mouse</span><small>Free movement within floor bounds only — wall collision and stairs are not implemented</small></div>}
+            {viewMode === "walkthrough" && <div className="walkthrough-hud"><strong>WALKTHROUGH PREVIEW</strong><span>Click the model to look around · WASD / arrow keys to move · Esc to release mouse</span><small>Walls block movement · hosted doors allow passage · stairs and room transitions are not implemented</small></div>}
             <div className="view-compass"><span>N</span><div className="compass-ring"><div className="compass-needle"/></div></div>
             <div className="canvas-zoom"><button><Plus size={15}/></button><button><ZoomIn size={15}/></button></div>
             <div className="model-status"><span className="status-check"><Check size={12}/></span> Concept model <span className="status-divider"/> Dimensions in metres</div>
