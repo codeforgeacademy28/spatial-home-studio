@@ -168,3 +168,7 @@
 - Added arbitrary room boundary rings and deterministic point-in-polygon room lookup, retaining rectangular bounds as a fallback.
 - Resolved room-graph door/stair links against polygonal room spaces.
 - Added live room/exterior tracking to the first-person walkthrough HUD, including floor-transition handoff.
+## 2026-11-07 — Generic multi-storey navigation
+- Generalized level identifiers and added room-aware collision-free spawn selection for arbitrary declared storeys.
+- Derived floor slabs and stairwell openings from per-storey walls and stair connections.
+- Added a third-storey navigation/spawn regression fixture.
