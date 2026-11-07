@@ -34,10 +34,13 @@ Last updated: 2026-11-07
 ## Current increment — first-person walkthrough preview
 
 - Added a separate Walkthrough viewport mode that reuses the same canonical demo-building fixture and the currently selected storey; it does not create a second building model.
-- Added pointer-lock mouse look, WASD/arrow-key translation, a fixed 1.6 m camera eye height, 2.2 m/s nominal movement, delta-time scaling and clamping to the selected rectangular demo-floor bounds.
+- Added pointer-lock mouse look, WASD/arrow-key translation, a fixed 1.6 m camera eye height and 2.2 m/s nominal movement.
+- Replaced rectangular-only free movement with deterministic camera-disc collision against canonical wall baselines and thickness; only hosted door openings are treated as traversable wall intervals, while windows remain solid.
+- Movement is subdivided into short deterministic steps to reduce tunnelling through thin walls; floor extents and elevation are derived from the selected storey walls and level datum.
+- Added tests for internal wall blocking, hosted door clearance, window blocking, movement tunnelling and per-storey camera elevation.
 - Added renderer-independent floor-bound tests for ground and first-floor extents and elevation datums.
 - Added an on-screen notice that explicitly identifies the preview as free movement without wall collision or stair traversal.
-- This is a presentation/navigation prototype only. The rectangular bounds are demo-fixture extents, not room walkability or architectural collision geometry. The preview must not be used to infer accessible routes or construction conditions.
+- This is a presentation/navigation prototype only. Collision uses wall-baseline capsules as a conservative navigation approximation, not the generated wall-solid mesh. Current starter data has only one exterior door and no modeled stair connections/interior door network; the outer floor boundary still bounds movement, so this does not yet support exiting the building or navigating between spaces through an interior door graph. The preview must not be used to infer accessible routes or construction conditions.
 
 ## Not implemented
 
@@ -48,7 +51,7 @@ Last updated: 2026-11-07
 - Blueprint image/PDF/CAD import, calibration and 2D sketch editor.
 - Canonical parametric building schema for slabs, ceilings, roofs, detailed stair solids/landings, MEP and furniture.
 - Multi-floor authoring/editing, constraints, undo/redo, persistence and design-option comparison.
-- Production first-person navigation: internal-wall/opening-aware collision, stair traversal, floor transitions, reachable-space validation and browser/device acceptance. The current branch adds only a bounded free-movement preview.
+- Production first-person navigation: collision against exact offset wall solids (rather than baseline capsules), robust corner sliding, interior door connectivity, exterior egress, stair traversal, floor transitions, reachable-space validation, mobile controls and browser/device acceptance.
 - Quantity schedules, drawing sheets, IFC/CAD exchange and engineering analysis.
 - Jurisdiction-specific structural, fire, accessibility, electrical and plumbing compliance.
 
