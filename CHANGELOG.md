@@ -139,4 +139,11 @@
 - Added regression coverage for wall sliding and clear-axis continuation; the existing hosted-door passage and window blocking checks remain in place.
 - Corrected the walkthrough HUD so it describes the implemented wall collision and door behaviour while keeping stair/room-transition limitations visible.
 - Exact offset-solid collision, room connectivity, exterior egress and stair traversal remain outstanding.
-\n\n## 2026-11-07 — Experimental stair traversal\n- Added an explicit two-storey demo stair connection and derived tread/riser meshes.\n- Added continuous camera elevation interpolation while walking the flight and automatic storey handoff at both endpoints.\n- Added tests for flight progress and elevation; landing, railing, stairwell-opening, headroom and code validation remain outstanding.\n\n- Added hosted internal door openings on both demo storeys and regression tests proving room passage is permitted only through those openings.\n
+
+
+## 2026-11-07 — Experimental stair traversal
+- Added an explicit two-storey demo stair connection and derived tread/riser meshes.
+- Added continuous camera elevation interpolation while walking the flight and automatic storey handoff at both endpoints.
+- Added tests for flight progress and elevation; landing, railing, stairwell-opening, headroom and code validation remain outstanding.
+
+- Added hosted internal door openings on both demo storeys and regression tests proving room passage is permitted only through those openings.
