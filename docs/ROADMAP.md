@@ -36,7 +36,8 @@
 - [ ] Design alternatives and non-destructive history.
 - [x] Experimental first-person free-movement preview with explicit floor datums, fixed eye height and bounded ground/first-floor navigation.
 - [x] Experimental camera-disc collision against canonical wall baselines; hosted doors are passable intervals and windows remain blocking.
-- [ ] Exact offset-solid collision, robust wall sliding, interior door/room graph navigation and exterior egress.
+- [x] Deterministic substepped wall sliding along unobstructed axes using canonical wall collision checks.
+- [ ] Exact offset-solid collision, refined corner contact, interior door/room graph navigation and exterior egress.
 - [ ] Stair traversal, floor transitions, reachability validation, mobile controls and browser/device acceptance.
 
 ## Stage 4 — Construction information
@@ -66,3 +67,8 @@
 ## Walkthrough collision increment
 - Added deterministic collision against the canonical demo wall baseline and thickness, with door-only pass-through and window blocking; added substepped movement and automated tests.
 - Known limitation: the capsule-vs-baseline approximation is not the exact wall-solid boundary; the current demo has no interior door or stair network, and the floor perimeter still bounds movement. Do not call this navigation-complete.
+
+
+## Walkthrough wall-sliding increment
+- Added deterministic axis-resolved sliding when diagonal movement is blocked, while retaining substep tunnelling protection and hosted-door-only passage.
+- The solver still uses wall-baseline capsules rather than the exact offset/boolean wall shell; it is not navigation-complete.
