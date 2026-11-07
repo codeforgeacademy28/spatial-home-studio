@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { demoBuilding } from "../domain/building";
-import { clampWalkPosition, isWalkPositionClear, moveWalkPosition, stairProgressAt, validateStairConnection } from "./walkthrough-collision";
+import { clampWalkPosition, findWalkSpawn, isWalkPositionClear, moveWalkPosition, stairProgressAt, validateStairConnection } from "./walkthrough-collision";
 
 describe("wall-aware walkthrough collision", () => {
   it("derives floor extents and camera eye elevation from the selected storey", () => {
@@ -11,6 +11,18 @@ describe("wall-aware walkthrough collision", () => {
     expect(first.y).toBeCloseTo(4.8, 10);
   });
 
+  it("finds a collision-free spawn on an additional storey without hard-coded floor IDs", () => {
+    const thirdWalls = [
+      { id: "v-ext-1", levelId: "attic", start: [0, 0] as const, end: [6, 0] as const, thickness: 0.2, height: 2.8, role: "external" as const },
+      { id: "v-ext-2", levelId: "attic", start: [6, 0] as const, end: [6, 6] as const, thickness: 0.2, height: 2.8, role: "external" as const },
+      { id: "v-ext-3", levelId: "attic", start: [6, 6] as const, end: [0, 6] as const, thickness: 0.2, height: 2.8, role: "external" as const },
+      { id: "v-ext-4", levelId: "attic", start: [0, 6] as const, end: [0, 0] as const, thickness: 0.2, height: 2.8, role: "external" as const },
+    ];
+    const building = { ...demoBuilding, levels: [...demoBuilding.levels, { id: "attic", name: "Attic", elevation: 6.2, floorToFloor: 2.8 }], walls: [...demoBuilding.walls, ...thirdWalls], rooms: [...demoBuilding.rooms, { id: "attic-room", levelId: "attic", name: "Attic room", bounds: [0, 0, 6, 6] as const }] };
+    const spawn = findWalkSpawn(building, "attic");
+    expect(spawn.y).toBeCloseTo(7.8, 8);
+    expect(isWalkPositionClear(spawn.x, spawn.z, building, "attic")).toBe(true);
+  });
   it("uses finite rectangular wall footprints instead of rounded baseline capsules", () => {
     const wall = { id: "test-wall", levelId: "ground" as const, start: [2, 2] as const, end: [4, 2] as const, thickness: 0.2, height: 3, role: "internal" as const };
     const fixture = { ...demoBuilding, walls: [wall], openings: [] };
