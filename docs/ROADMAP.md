@@ -35,7 +35,9 @@
 - [ ] Parametric component catalogue and material system.
 - [ ] Design alternatives and non-destructive history.
 - [x] Experimental first-person free-movement preview with explicit floor datums, fixed eye height and bounded ground/first-floor navigation.
-- [ ] Wall/opening-aware collision, room-constrained movement, stair traversal, floor transitions and validated navigation.
+- [x] Experimental camera-disc collision against canonical wall baselines; hosted doors are passable intervals and windows remain blocking.
+- [ ] Exact offset-solid collision, robust wall sliding, interior door/room graph navigation and exterior egress.
+- [ ] Stair traversal, floor transitions, reachability validation, mobile controls and browser/device acceptance.
 
 ## Stage 4 — Construction information
 - [ ] Plans, sections, elevations, dimensions and schedules.
@@ -59,3 +61,8 @@
 ## Current increment notes
 - The walkthrough preview is deliberately limited to the rectangular demo extents. It is not collision-aware and does not yet use actual room polygons, hosted door clearances or stair geometry.
 - Before calling walkthrough navigation production-ready, add deterministic collision tests against wall solids/openings, floor-aware stair transitions, spawn-point reachability checks, pointer-lock/browser fallback handling and manual device acceptance.
+
+
+## Walkthrough collision increment
+- Added deterministic collision against the canonical demo wall baseline and thickness, with door-only pass-through and window blocking; added substepped movement and automated tests.
+- Known limitation: the capsule-vs-baseline approximation is not the exact wall-solid boundary; the current demo has no interior door or stair network, and the floor perimeter still bounds movement. Do not call this navigation-complete.
