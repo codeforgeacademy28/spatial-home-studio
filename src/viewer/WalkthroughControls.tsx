@@ -5,6 +5,8 @@ import { Vector3 } from "three";
 import type { LevelId } from "../domain/building";
 import { clampWalkPosition } from "./walkthrough-bounds";
 
+const WALK_SPEED = 2.2;
+
 /**
  * Experimental free-look walkthrough for the current rectangular demo floors.
  * It deliberately does not claim wall collision or stair traversal.
