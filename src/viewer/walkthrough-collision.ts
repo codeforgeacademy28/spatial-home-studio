@@ -19,6 +19,7 @@ export function validateStairConnection(stair: BuildingModel["stairs"][number], 
   if (!(stair.width > 2 * WALK_RADIUS)) errors.push("Stair clear width must exceed the walkthrough collision diameter");
   if (!Number.isInteger(stair.riserCount) || stair.riserCount < 1) errors.push("Stair riser count must be a positive integer");
   if (!(stair.treadDepth > 0) || !(stair.riserHeight > 0)) errors.push("Stair tread and riser dimensions must be positive");
+  if (length > EPSILON && Math.abs(stair.treadDepth * stair.riserCount - length) > 0.02) errors.push("Stair tread run does not match the modeled flight length");
   if (!(stair.headroom >= 2.0)) errors.push("Stair headroom is below the configured 2.0 m navigation clearance");
   if (from && to && Math.abs((to.elevation - from.elevation) - stair.riserCount * stair.riserHeight) > 0.005) errors.push("Stair riser total does not match the connected storey elevation difference");
   return errors;
