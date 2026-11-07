@@ -72,6 +72,22 @@ describe("wall-aware walkthrough collision", () => {
     expect(moved.z).toBeGreaterThan(start.z);
   });
 
+  it("validates switchback flight runs, riser totals and intermediate landing elevation", () => {
+    const stair = demoBuilding.stairs[0];
+    expect(validateStairConnection(stair, demoBuilding)).toEqual([]);
+    expect(validateStairConnection({ ...stair, landings: [{ ...stair.landings![0], elevation: 1.8 }] }, demoBuilding)).toContain("Stair landing elevation does not match its riser index");
+    expect(validateStairConnection({ ...stair, flights: [{ ...stair.flights![0], treadDepth: 0.2 }, stair.flights![1]] }, demoBuilding)).toContain("Stair tread run does not match its flight length");
+  });
+
+  it("tracks normalized progress and elevation across the switchback landing", () => {
+    const stair = demoBuilding.stairs[0];
+    const landing = stair.landings![0];
+    const progress = stairProgressAt(landing.center[0], landing.center[1], demoBuilding);
+    expect(progress?.progress).toBeCloseTo(0.5, 8);
+    expect(progress?.elevation).toBeCloseTo(1.6, 8);
+    expect(stairProgressAt(stair.start[0], stair.start[1], demoBuilding)?.progress).toBeCloseTo(0, 8);
+    expect(stairProgressAt(stair.end[0], stair.end[1], demoBuilding)?.progress).toBeCloseTo(1, 8);
+  });
   it("walks continuously from the lower stair landing to the upper storey", () => {
     const stair = demoBuilding.stairs[0];
     const [lower, upper] = stair.flights!;
