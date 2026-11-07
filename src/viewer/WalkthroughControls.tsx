@@ -26,8 +26,6 @@ export function WalkthroughControls({ levelId, onLevelChange }: { levelId: Level
     bobTime.current = 0;
     velocity.current.set(0, 0, 0);
     lastBob.current = 0;
-    velocity.current.set(0, 0, 0);
-    lastBob.current = 0;
     camera.rotation.set(0, 0, 0);
     pressed.current.clear();
   }, [camera]);
@@ -41,6 +39,8 @@ export function WalkthroughControls({ levelId, onLevelChange }: { levelId: Level
     const spawn = clampWalkPosition(6.2, levelId === "ground" ? 6.8 : 0.35, demoBuilding, levelId);
     camera.position.set(spawn.x, spawn.y, spawn.z);
     bobTime.current = 0;
+    velocity.current.set(0, 0, 0);
+    lastBob.current = 0;
     pressed.current.clear();
   }, [camera, levelId]);
 
