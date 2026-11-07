@@ -172,3 +172,6 @@
 - Generalized level identifiers and added room-aware collision-free spawn selection for arbitrary declared storeys.
 - Derived floor slabs and stairwell openings from per-storey walls and stair connections.
 - Added a third-storey navigation/spawn regression fixture.
+## 2026-11-07 — Walkthrough architectural context
+- First-person mode now renders all storeys and destination-floor stairwell openings during stair traversal.
+- Uses opening-aware wall shell meshes so visible door/window openings align with walkthrough collision.
