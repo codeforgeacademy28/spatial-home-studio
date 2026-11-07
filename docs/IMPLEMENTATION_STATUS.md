@@ -70,3 +70,12 @@ Last updated: 2026-11-07
 ## Engineering boundary
 
 The application remains a design/visualization prototype. No generated geometry is certified for construction. Construction use requires project-specific inputs, validated engineering workflows, applicable local standards and qualified professional review.
+
+
+## Current increment — deterministic walkthrough wall sliding
+
+- Improved the renderer-independent movement solver: movement remains substepped, and a blocked diagonal step now attempts its X and Z components independently so the camera can slide along an unobstructed wall face instead of stopping at first contact.
+- Every accepted substep still passes the same canonical wall-baseline/thickness and hosted-door clearance checks; floor bounds and fixed storey eye elevation remain enforced.
+- Added regression tests for diagonal wall sliding and continued movement along a clear axis.
+- This does not upgrade the conservative baseline-capsule approximation into exact offset-solid collision. Corner behaviour remains bounded by the substep resolution; room graph navigation, exterior egress, stairs, floor transitions and browser/device acceptance remain outstanding.
+- Verification for this increment: GitHub Actions pending; no local browser acceptance has been performed.
