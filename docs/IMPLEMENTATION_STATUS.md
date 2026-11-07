@@ -123,3 +123,9 @@ The application remains a design/visualization prototype. No generated geometry 
 - Replaced ground/first-specific floor slab rendering with per-storey slab generation from that storey's wall extents and any stair connections terminating on it; stairwell voids come from canonical opening bounds.
 - Added a third-storey fixture test proving spawn selection and eye elevation work without a hard-coded floor ID.
 - This is navigation/rendering support, not yet a complete multi-storey authoring workflow or automatic level generation.
+## Current increment — walkthrough architectural context
+
+- First-person mode now renders all declared storeys, so the destination-floor slab and stairwell opening remain visible while approaching/climbing the stairs.
+- Walkthrough mode uses the same opening-aware wall boundary shell meshes as the solid preview, so modeled door/window voids match the hosted-opening collision rules instead of showing uncut wall boxes.
+- Updated walkthrough HUD to explain the all-storey/opening-aware presentation.
+- The shell preview remains experimental and is not construction-certified; manual visual acceptance is still required.
