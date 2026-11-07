@@ -16,12 +16,18 @@ export function WalkthroughControls({ levelId, onLevelChange }: { levelId: Level
   const right = useRef(new Vector3());
   const up = useRef(new Vector3(0, 1, 0));
   const bobTime = useRef(0);
+  const velocity = useRef(new Vector3());
+  const lastBob = useRef(0);
   const lookPointer = useRef<{ id: number; x: number; y: number } | null>(null);
 
   useEffect(() => {
     const initial = clampWalkPosition(6.2, initialLevel.current === "ground" ? 6.8 : 0.35, demoBuilding, initialLevel.current);
     camera.position.set(initial.x, initial.y, initial.z);
     bobTime.current = 0;
+    velocity.current.set(0, 0, 0);
+    lastBob.current = 0;
+    velocity.current.set(0, 0, 0);
+    lastBob.current = 0;
     camera.rotation.set(0, 0, 0);
     pressed.current.clear();
   }, [camera]);
@@ -58,31 +64,46 @@ export function WalkthroughControls({ levelId, onLevelChange }: { levelId: Level
   }, []);
 
   useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
     const keys = pressed.current;
     const longitudinal = Number(keys.has("KeyW") || keys.has("ArrowUp")) - Number(keys.has("KeyS") || keys.has("ArrowDown"));
     const lateral = Number(keys.has("KeyD") || keys.has("ArrowRight")) - Number(keys.has("KeyA") || keys.has("ArrowLeft"));
-    if (longitudinal === 0 && lateral === 0) { bobTime.current = 0; return; }
-
-    camera.getWorldDirection(forward.current);
-    forward.current.y = 0;
-    forward.current.normalize();
-    right.current.crossVectors(forward.current, up.current).normalize();
-
-    const distance = Math.min(delta, 0.05) * WALK_SPEED;
-    const scale = distance / Math.hypot(longitudinal, lateral);
-    const dx = (forward.current.x * longitudinal + right.current.x * lateral) * scale;
-    const dz = (forward.current.z * longitudinal + right.current.z * lateral) * scale;
+    const hasInput = longitudinal !== 0 || lateral !== 0;
+    let targetX = 0, targetZ = 0;
+    if (hasInput) {
+      camera.getWorldDirection(forward.current);
+      forward.current.y = 0;
+      forward.current.normalize();
+      right.current.crossVectors(forward.current, up.current).normalize();
+      const scale = WALK_SPEED / Math.hypot(longitudinal, lateral);
+      targetX = (forward.current.x * longitudinal + right.current.x * lateral) * scale;
+      targetZ = (forward.current.z * longitudinal + right.current.z * lateral) * scale;
+    }
+    const response = hasInput ? 13 : 18;
+    const blend = 1 - Math.exp(-response * dt);
+    velocity.current.x += (targetX - velocity.current.x) * blend;
+    velocity.current.z += (targetZ - velocity.current.z) * blend;
+    const speed = Math.hypot(velocity.current.x, velocity.current.z);
+    if (speed < 0.015) {
+      velocity.current.set(0, 0, 0);
+      camera.position.y -= lastBob.current;
+      lastBob.current = 0;
+      if (!hasInput) bobTime.current = 0;
+      return;
+    }
+    const beforeX = camera.position.x, beforeZ = camera.position.z;
     const moved = moveWalkPosition(
-      { x: camera.position.x, y: camera.position.y, z: camera.position.z },
-      dx,
-      dz,
-      demoBuilding,
-      currentLevel.current,
+      { x: beforeX, y: camera.position.y - lastBob.current, z: beforeZ },
+      velocity.current.x * dt, velocity.current.z * dt, demoBuilding, currentLevel.current,
     );
+    if (Math.abs(moved.x - beforeX) < Math.abs(velocity.current.x * dt) * 0.12) velocity.current.x *= 0.25;
+    if (Math.abs(moved.z - beforeZ) < Math.abs(velocity.current.z * dt) * 0.12) velocity.current.z *= 0.25;
     const stair = stairProgressAt(moved.x, moved.z, demoBuilding);
-    bobTime.current += Math.min(delta, 0.05) * WALK_SPEED * 2 * Math.PI;
-    const bob = Math.sin(bobTime.current * (stair ? 1.6 : 2)) * (stair ? 0.012 : 0.022);
+    bobTime.current += dt * speed * 2.4;
+    const amplitude = (stair ? 0.01 : 0.018) * Math.min(1, speed / WALK_SPEED);
+    const bob = Math.sin(bobTime.current) * amplitude;
     camera.position.set(moved.x, moved.y + bob, moved.z);
+    lastBob.current = bob;
     if (stair && stair.progress >= 0.985 && currentLevel.current !== stair.toLevelId) {
       currentLevel.current = stair.toLevelId;
       onLevelChange(stair.toLevelId);
