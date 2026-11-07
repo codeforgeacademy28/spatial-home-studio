@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BufferGeometry, DoubleSide, Float32BufferAttribute, Path, Shape, ShapeGeometry, ShapeUtils, Vector2 } from "three";
+import { BufferGeometry, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, Path, Shape, ShapeUtils, Vector2 } from "three";
 import { Canvas } from "@react-three/fiber";
 import { Environment, Grid, OrbitControls, Text } from "@react-three/drei";
 import { ArrowDownToLine, Box, Check, ChevronDown, CircleHelp, Eye, FileText, Layers3, Lightbulb, Maximize2, MousePointer2, Plus, Ruler, Settings2, Share2, Sofa, Sparkles, Sun, Undo2, Redo2, PanelsTopLeft, ZoomIn } from "lucide-react";
@@ -26,10 +26,10 @@ function UpperFloorSlab({ elevation }: { elevation: number }) {
     const opening = new Path();
     opening.moveTo(5.38, 0.35); opening.lineTo(5.38, 5.35); opening.lineTo(7.02, 5.35); opening.lineTo(7.02, 0.35); opening.closePath();
     shape.holes.push(opening);
-    return new ShapeGeometry(shape);
+    return new ExtrudeGeometry(shape, { depth: 0.18, bevelEnabled: false, curveSegments: 1 });
   }, []);
   useEffect(() => () => geometry.dispose(), [geometry]);
-  return <mesh geometry={geometry} position={[0, elevation - 0.09, 0]} rotation={[Math.PI / 2, 0, 0]} receiveShadow>
+  return <mesh geometry={geometry} position={[0, elevation, 0]} rotation={[Math.PI / 2, 0, 0]} receiveShadow>
     <meshStandardMaterial color="#c7d2c7" side={DoubleSide} roughness={1} />
   </mesh>;
 }
@@ -59,7 +59,7 @@ function StairMesh() {
           </mesh>,
           ...Array.from({ length: stair.riserCount + 1 }, (_, index) => {
             const f = index / stair.riserCount;
-            return <mesh key={stair.id + "-rail-post-" + side + "-" + index} position={[sx + (ex - sx) * f, from.elevation + (to.elevation - from.elevation) * f / 2 + 0.48, sz + (ez - sz) * f]} castShadow>
+            return <mesh key={stair.id + "-rail-post-" + side + "-" + index} position={[sx + (ex - sx) * f, from.elevation + (to.elevation - from.elevation) * f + 0.47, sz + (ez - sz) * f]} castShadow>
               <cylinderGeometry args={[0.025, 0.025, 0.96, 6]} />
               <meshStandardMaterial color="#747a70" />
             </mesh>;
