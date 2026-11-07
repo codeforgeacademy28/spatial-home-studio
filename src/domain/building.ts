@@ -64,6 +64,8 @@ export const demoBuilding: BuildingModel = {
   stairs: [{ id: "g-stair-main", fromLevelId: "ground", toLevelId: "first", start: [6.2, 5.05], end: [6.2, 0.65], width: 1.2, riserCount: 16, treadDepth: 4.4 / 16, riserHeight: 3.2 / 16, headroom: 2.1 }],
   openings: [
     { id: "g-door-main", kind: "door", hostWallId: "g-ext-1", offset: 4.2, width: 0.9, sillHeight: 0, height: 2.1 },
+    { id: "g-door-internal", kind: "door", hostWallId: "g-int-1", offset: 3.2, width: 0.9, sillHeight: 0, height: 2.1 },
+    { id: "u-door-internal", kind: "door", hostWallId: "u-int-1", offset: 2.4, width: 0.9, sillHeight: 0, height: 2.1 },
     { id: "g-window-north", kind: "window", hostWallId: "g-ext-3", offset: 2.0, width: 1.6, sillHeight: 0.9, height: 1.2 },
     { id: "u-window-north", kind: "window", hostWallId: "u-ext-3", offset: 2.0, width: 1.4, sillHeight: 0.9, height: 1.2 },
   ],
