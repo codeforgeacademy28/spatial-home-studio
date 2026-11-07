@@ -175,3 +175,6 @@
 ## 2026-11-07 — Walkthrough architectural context
 - First-person mode now renders all storeys and destination-floor stairwell openings during stair traversal.
 - Uses opening-aware wall shell meshes so visible door/window openings align with walkthrough collision.
+## 2026-11-07 — Natural per-riser stair motion
+- Replaced continuous ramp-like camera elevation with tread plateaus and eased transitions at each riser.
+- Added regression coverage for step height and transition continuity.
