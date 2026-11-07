@@ -1,0 +1,23 @@
+import { describe, expect, it } from "vitest";
+import { demoBuilding } from "./building";
+import { buildRoomGraph, reachableRooms } from "./room-graph";
+
+describe("deterministic room connectivity", () => {
+  it("connects adjacent rooms only through explicit hosted internal doors", () => {
+    const graph = buildRoomGraph(demoBuilding);
+    expect(graph.connections.filter(edge => edge.kind === "door").map(edge => edge.id)).toEqual(["door:g-door-internal", "door:u-door-internal"]);
+    expect(graph.adjacency.get("g-room-west")).toContain("g-room-east");
+    expect(graph.adjacency.get("u-room-west")).toContain("u-room-east");
+  });
+
+  it("connects the two storeys through the modeled stair flight", () => {
+    const graph = buildRoomGraph(demoBuilding);
+    expect(graph.connections).toContainEqual({ id: "stair:g-stair-main", fromRoomId: "g-room-east", toRoomId: "u-room-east", kind: "stair", elementId: "g-stair-main" });
+  });
+
+  it("computes deterministic reachability across doors and stairs", () => {
+    const graph = buildRoomGraph(demoBuilding);
+    expect(reachableRooms(graph, "g-room-west")).toEqual(["g-room-east", "g-room-west", "u-room-east", "u-room-west"]);
+    expect(reachableRooms(graph, "missing-room")).toEqual([]);
+  });
+});
