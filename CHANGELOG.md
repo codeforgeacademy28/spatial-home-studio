@@ -160,3 +160,7 @@
 - Replaced the straight demo stair with two flights and a modeled intermediate landing.
 - Added cumulative stair progress/elevation across flights and landing turns, with matching tread, riser, rail and stairwell geometry.
 - Added validation for flight run, riser totals, landing size and landing elevation, plus full ascent/descent regression coverage.
+## 2026-11-07 — Stairwell clearance and movement smoothing
+- Made stairwell opening bounds canonical and derived the upper slab void from the stair connection.
+- Added flight/handrail/landing envelope validation against the stairwell opening.
+- Added smoothed acceleration/deceleration and speed-scaled camera motion.
