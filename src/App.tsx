@@ -6,6 +6,7 @@ import { ArrowDownToLine, Box, Check, ChevronDown, CircleHelp, Eye, FileText, La
 import { demoBuilding, wallPrism, type LevelId, type Wall } from "./domain/building";
 import { buildDemoWallVolumeShells } from "./geometry/demo-wall-volume-shells";
 import type { WallBoundaryFace, WallUnifiedBoundaryShell } from "./geometry/wall-volume-shell";
+import { WalkthroughControls } from "./viewer/WalkthroughControls";
 
 function WallMesh({ wall, elevation }: { wall: Wall; elevation: number }) {
   const p = wallPrism(wall);
@@ -49,11 +50,12 @@ function WallBoundaryMesh({ face }: { face: WallBoundaryFace }) {
 }
 
 function HouseScene({
-  activeLevel, showBoth, showGeometryPreview, shellsByLevel,
+  activeLevel, showBoth, showGeometryPreview, walkthrough, shellsByLevel,
 }: {
   activeLevel: LevelId;
   showBoth: boolean;
   showGeometryPreview: boolean;
+  walkthrough: boolean;
   shellsByLevel: Record<LevelId, WallUnifiedBoundaryShell>;
 }) {
   const levels = showBoth ? demoBuilding.levels : demoBuilding.levels.filter((l) => l.id === activeLevel);
@@ -98,7 +100,7 @@ function HouseScene({
       </group>
       <Grid position={[5, -0.12, 4]} args={[30, 30]} cellSize={1} cellThickness={0.5} cellColor="#c5c9c0" sectionSize={5} sectionThickness={1} sectionColor="#aeb8ac" fadeDistance={30} infiniteGrid />
       <Environment preset="city" />
-      <OrbitControls makeDefault target={[5, 1.7, 4]} minDistance={5} maxDistance={28} maxPolarAngle={Math.PI / 2.05} />
+      {walkthrough ? <WalkthroughControls levelId={activeLevel} /> : <OrbitControls makeDefault target={[5, 1.7, 4]} minDistance={5} maxDistance={28} maxPolarAngle={Math.PI / 2.05} />}
     </>
   );
 }
@@ -115,6 +117,7 @@ const tools = [
 export default function App() {
   const [activeLevel, setActiveLevel] = useState<LevelId>("ground");
   const [showBoth, setShowBoth] = useState(true);
+  const [viewMode, setViewMode] = useState<"model" | "walkthrough">("model");
   const [selected, setSelected] = useState("Exterior wall");
   const [showGeometryPreview, setShowGeometryPreview] = useState(false);
   const shellsByLevel = useMemo(() => buildDemoWallVolumeShells(), []);
@@ -141,15 +144,16 @@ export default function App() {
 
         <section className="viewport-column">
           <div className="canvas-toolbar">
-            <div className="view-tabs"><button className="view-tab">2D Plan</button><button className="view-tab active-tab"><Box size={14}/> 3D Model</button><button className="view-tab">Walkthrough <span className="soon">SOON</span></button></div>
+            <div className="view-tabs"><button className="view-tab">2D Plan</button><button className={`view-tab ${viewMode === "model" ? "active-tab" : ""}`} onClick={() => setViewMode("model")}><Box size={14}/> 3D Model</button><button className={`view-tab ${viewMode === "walkthrough" ? "active-tab" : ""}`} onClick={() => { setViewMode("walkthrough"); setShowBoth(false); }}>Walkthrough</button></div>
             <div className="canvas-actions"><button className={`soft-button preview-toggle ${showGeometryPreview ? "preview-active" : ""}`} onClick={() => setShowGeometryPreview(value => !value)}><Layers3 size={14}/> {showGeometryPreview ? "Standard model" : "Solid preview"}</button><button className="soft-button"><Eye size={15}/> View options <ChevronDown size={13}/></button><button className="square-button"><Maximize2 size={15}/></button></div>
           </div>
           <div className="viewport">
             <div className="viewport-caption"><span className="live-dot"/> LIVE MODEL <span className="caption-separator">/</span> {showBoth ? "ALL LEVELS" : active.name.toUpperCase()}</div>
             <Canvas shadows camera={{ position: [13, 11, 14], fov: 38 }} dpr={[1, 1.7]}>
-              <HouseScene activeLevel={activeLevel} showBoth={showBoth} showGeometryPreview={showGeometryPreview} shellsByLevel={shellsByLevel} />
+              <HouseScene activeLevel={activeLevel} showBoth={showBoth && viewMode === "model"} showGeometryPreview={showGeometryPreview} walkthrough={viewMode === "walkthrough"} shellsByLevel={shellsByLevel} />
             </Canvas>
             {showGeometryPreview && <div className="geometry-warning">EXPERIMENTAL CLOSED WALL SHELL · NOT CONSTRUCTION CERTIFIED</div>}
+            {viewMode === "walkthrough" && <div className="walkthrough-hud"><strong>WALKTHROUGH PREVIEW</strong><span>Click the model to look around · WASD / arrow keys to move · Esc to release mouse</span><small>Free movement within floor bounds only — wall collision and stairs are not implemented</small></div>}
             <div className="view-compass"><span>N</span><div className="compass-ring"><div className="compass-needle"/></div></div>
             <div className="canvas-zoom"><button><Plus size={15}/></button><button><ZoomIn size={15}/></button></div>
             <div className="model-status"><span className="status-check"><Check size={12}/></span> Concept model <span className="status-divider"/> Dimensions in metres</div>
