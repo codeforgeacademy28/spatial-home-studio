@@ -126,3 +126,9 @@
 - Added a first-person presentation mode over the existing two-storey demo model, with pointer-lock look, WASD/arrow movement, fixed eye height and deterministic per-floor bounds.
 - Added tests for ground/first-floor movement bounds and documented the missing wall collision, room navigation and stair traversal work.
 - CI passed on the implementation commit: run 42360486323 (dependency audit, typecheck, unit tests and production build).
+
+
+## 2026-11-07 — Wall-aware walkthrough collision
+- Replaced free movement through the demo floor with deterministic camera-disc collision against canonical wall baselines and thickness.
+- Allowed explicit hosted door intervals while keeping windows blocking; substepped movement to reduce tunnelling.
+- Added automated collision tests and updated implementation status, architecture and roadmap. Exact solid-mesh collision, interior room connectivity, stairs and exterior egress remain open.
