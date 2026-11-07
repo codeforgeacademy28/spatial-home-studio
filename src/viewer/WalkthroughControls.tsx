@@ -13,6 +13,15 @@ const EYE_HEIGHT = 1.6;
 const EDGE_MARGIN = 0.35;
 const WALK_SPEED = 2.2;
 
+export function clampWalkPosition(x: number, z: number, levelId: LevelId) {
+  const bounds = LEVEL_BOUNDS[levelId];
+  return {
+    x: Math.max(EDGE_MARGIN, Math.min(bounds.width - EDGE_MARGIN, x)),
+    z: Math.max(EDGE_MARGIN, Math.min(bounds.depth - EDGE_MARGIN, z)),
+    y: bounds.elevation + EYE_HEIGHT,
+  };
+}
+
 /**
  * Experimental free-look walkthrough for the current rectangular demo floors.
  * It deliberately does not claim wall collision or stair traversal.
@@ -66,9 +75,8 @@ export function WalkthroughControls({ levelId }: { levelId: LevelId }) {
     const scale = distance / Math.hypot(longitudinal, lateral);
     camera.position.addScaledVector(forward.current, longitudinal * scale);
     camera.position.addScaledVector(right.current, lateral * scale);
-    camera.position.x = Math.max(EDGE_MARGIN, Math.min(bounds.width - EDGE_MARGIN, camera.position.x));
-    camera.position.z = Math.max(EDGE_MARGIN, Math.min(bounds.depth - EDGE_MARGIN, camera.position.z));
-    camera.position.y = bounds.elevation + EYE_HEIGHT;
+    const clamped = clampWalkPosition(camera.position.x, camera.position.z, levelId);
+    camera.position.set(clamped.x, clamped.y, clamped.z);
   });
 
   return <PointerLockControls />;
