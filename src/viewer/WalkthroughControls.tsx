@@ -112,18 +112,21 @@ export function WalkthroughControls({ levelId, onLevelChange, onRoomChange }: { 
     const bob = Math.sin(bobTime.current) * amplitude;
     camera.position.set(moved.x, moved.y + bob, moved.z);
     lastBob.current = bob;
-    const room = roomContainingPoint(moved.x, moved.z, currentLevel.current, demoBuilding.rooms);
+    let navigationLevel = currentLevel.current;
+    if (stair && stair.progress >= 0.985 && currentLevel.current !== stair.toLevelId) {
+      navigationLevel = stair.toLevelId;
+      currentLevel.current = stair.toLevelId;
+      onLevelChange(stair.toLevelId);
+    } else if (stair && stair.progress <= 0.015 && currentLevel.current !== stair.fromLevelId) {
+      navigationLevel = stair.fromLevelId;
+      currentLevel.current = stair.fromLevelId;
+      onLevelChange(stair.fromLevelId);
+    }
+    const room = roomContainingPoint(moved.x, moved.z, navigationLevel, demoBuilding.rooms);
     const nextRoomId = room?.id ?? EXTERIOR_ROOM_ID;
     if (nextRoomId !== currentRoomId.current) {
       currentRoomId.current = nextRoomId;
       onRoomChange(nextRoomId);
-    }
-    if (stair && stair.progress >= 0.985 && currentLevel.current !== stair.toLevelId) {
-      currentLevel.current = stair.toLevelId;
-      onLevelChange(stair.toLevelId);
-    } else if (stair && stair.progress <= 0.015 && currentLevel.current !== stair.fromLevelId) {
-      currentLevel.current = stair.fromLevelId;
-      onLevelChange(stair.fromLevelId);
     }
   });
 
