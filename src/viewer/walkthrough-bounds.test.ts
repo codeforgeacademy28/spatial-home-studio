@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampWalkPosition } from "./WalkthroughControls";
+import { clampWalkPosition } from "./walkthrough-bounds";
 
 describe("walkthrough floor bounds", () => {
   it("keeps the ground-floor camera inside its demo footprint at eye height", () => {
