@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { PointerLockControls } from "@react-three/drei";
+import { Html, PointerLockControls } from "@react-three/drei";
 import { Vector3 } from "three";
 import { demoBuilding, type LevelId } from "../domain/building";
 import { clampWalkPosition, moveWalkPosition, stairProgressAt } from "./walkthrough-collision";
@@ -16,6 +16,7 @@ export function WalkthroughControls({ levelId, onLevelChange }: { levelId: Level
   const right = useRef(new Vector3());
   const up = useRef(new Vector3(0, 1, 0));
   const bobTime = useRef(0);
+  const lookPointer = useRef<{ id: number; x: number; y: number } | null>(null);
 
   useEffect(() => {
     const initial = clampWalkPosition(6.2, initialLevel.current === "ground" ? 6.8 : 0.35, demoBuilding, initialLevel.current);
@@ -91,5 +92,39 @@ export function WalkthroughControls({ levelId, onLevelChange }: { levelId: Level
     }
   });
 
-  return <PointerLockControls />;
+  const moveKey = (code: string, pressedNow: boolean) => {
+    if (pressedNow) pressed.current.add(code); else pressed.current.delete(code);
+  };
+  const padButton = (code: string, label: string) => (
+    <button key={code} aria-label={label}
+      onPointerDown={event => { event.preventDefault(); moveKey(code, true); }}
+      onPointerUp={() => moveKey(code, false)} onPointerCancel={() => moveKey(code, false)} onPointerLeave={() => moveKey(code, false)}
+      style={{ width: 42, height: 42, borderRadius: 10, border: "1px solid rgba(255,255,255,.35)", background: "rgba(25,35,31,.72)", color: "white", fontSize: 18, touchAction: "none" }}
+    >{label}</button>
+  );
+
+  return <>
+    <PointerLockControls />
+    <Html fullscreen>
+      <div style={{ position: "absolute", inset: 0, pointerEvents: "none", userSelect: "none" }}>
+        <div style={{ position: "absolute", left: 18, bottom: 24, display: "grid", gridTemplateColumns: "42px 42px 42px", gridTemplateRows: "42px 42px", gap: 5, pointerEvents: "auto", touchAction: "none" }}>
+          <span />{padButton("KeyW", "▲")}<span />
+          {padButton("KeyA", "◀")}{padButton("KeyS", "▼")}{padButton("KeyD", "▶")}
+        </div>
+        <div aria-label="Touch look area"
+          onPointerDown={event => { event.preventDefault(); lookPointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY }; event.currentTarget.setPointerCapture(event.pointerId); }}
+          onPointerMove={event => {
+            const pointer = lookPointer.current;
+            if (!pointer || pointer.id !== event.pointerId) return;
+            const dx = event.clientX - pointer.x, dy = event.clientY - pointer.y;
+            camera.rotation.y -= dx * 0.004;
+            camera.rotation.x = Math.max(-1.25, Math.min(1.25, camera.rotation.x - dy * 0.004));
+            pointer.x = event.clientX; pointer.y = event.clientY;
+          }}
+          onPointerUp={() => { lookPointer.current = null; }} onPointerCancel={() => { lookPointer.current = null; }}
+          style={{ position: "absolute", right: 18, bottom: 24, width: 112, height: 112, borderRadius: "50%", border: "1px solid rgba(255,255,255,.35)", background: "rgba(25,35,31,.28)", color: "white", display: "grid", placeItems: "center", pointerEvents: "auto", touchAction: "none", fontSize: 11 }}
+        >DRAG TO LOOK</div>
+      </div>
+    </Html>
+  </>;
 }
