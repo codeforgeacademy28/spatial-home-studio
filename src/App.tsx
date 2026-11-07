@@ -24,12 +24,12 @@ function UpperFloorSlab({ elevation }: { elevation: number }) {
     const shape = new Shape();
     shape.moveTo(0, 0); shape.lineTo(8, 0); shape.lineTo(8, 6); shape.lineTo(0, 6); shape.closePath();
     const opening = new Path();
-    opening.moveTo(5.38, 0.35); opening.lineTo(7.02, 0.35); opening.lineTo(7.02, 5.35); opening.lineTo(5.38, 5.35); opening.closePath();
+    opening.moveTo(5.38, 0.35); opening.lineTo(5.38, 5.35); opening.lineTo(7.02, 5.35); opening.lineTo(7.02, 0.35); opening.closePath();
     shape.holes.push(opening);
     return new ShapeGeometry(shape);
   }, []);
   useEffect(() => () => geometry.dispose(), [geometry]);
-  return <mesh geometry={geometry} position={[0, elevation - 0.09, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+  return <mesh geometry={geometry} position={[0, elevation - 0.09, 0]} rotation={[Math.PI / 2, 0, 0]} receiveShadow>
     <meshStandardMaterial color="#c7d2c7" side={DoubleSide} roughness={1} />
   </mesh>;
 }
@@ -44,7 +44,30 @@ function StairMesh() {
       const ux = dx / length;
       const uz = dz / length;
       const angle = Math.atan2(dx, dz);
+      const rails = [-1, 1].flatMap(side => {
+        const ox = -uz * side * (stair.width / 2 + 0.04);
+        const oz = ux * side * (stair.width / 2 + 0.04);
+        const sx = stair.start[0] + ox, sz = stair.start[1] + oz;
+        const ex = stair.end[0] + ox, ez = stair.end[1] + oz;
+        const sy = from.elevation + 0.12, ey = to.elevation + 0.12;
+        const railLength = Math.hypot(length, ey - sy);
+        const rotation: [number, number, number] = [Math.atan2(ez - sz, ey - sy), 0, -Math.atan2(ex - sx, Math.hypot(ey - sy, ez - sz))];
+        return [
+          <mesh key={stair.id + "-handrail-" + side} position={[(sx + ex) / 2, (sy + ey) / 2 + 0.82, (sz + ez) / 2]} rotation={rotation}>
+            <cylinderGeometry args={[0.035, 0.035, railLength, 8]} />
+            <meshStandardMaterial color="#626b62" metalness={0.25} roughness={0.55} />
+          </mesh>,
+          ...Array.from({ length: stair.riserCount + 1 }, (_, index) => {
+            const f = index / stair.riserCount;
+            return <mesh key={stair.id + "-rail-post-" + side + "-" + index} position={[sx + (ex - sx) * f, from.elevation + (to.elevation - from.elevation) * f / 2 + 0.48, sz + (ez - sz) * f]} castShadow>
+              <cylinderGeometry args={[0.025, 0.025, 0.96, 6]} />
+              <meshStandardMaterial color="#747a70" />
+            </mesh>;
+          }),
+        ];
+      });
       return [
+        ...rails,
         <mesh key={stair.id + "-lower-landing"} position={[stair.start[0] - ux * 0.3, from.elevation + 0.04, stair.start[1] - uz * 0.3]} rotation={[0, angle, 0]} receiveShadow>
           <boxGeometry args={[stair.width + 0.1, 0.08, 0.6]} />
           <meshStandardMaterial color="#b9aa91" roughness={0.82} />
