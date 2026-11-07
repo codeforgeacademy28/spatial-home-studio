@@ -2,15 +2,11 @@ import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { PointerLockControls } from "@react-three/drei";
 import { Vector3 } from "three";
-import type { LevelId } from "../domain/building";
-import { clampWalkPosition } from "./walkthrough-bounds";
+import { demoBuilding, type LevelId } from "../domain/building";
+import { clampWalkPosition, moveWalkPosition } from "./walkthrough-collision";
 
 const WALK_SPEED = 2.2;
 
-/**
- * Experimental free-look walkthrough for the current rectangular demo floors.
- * It deliberately does not claim wall collision or stair traversal.
- */
 export function WalkthroughControls({ levelId }: { levelId: LevelId }) {
   const { camera } = useThree();
   const pressed = useRef(new Set<string>());
@@ -19,7 +15,7 @@ export function WalkthroughControls({ levelId }: { levelId: LevelId }) {
   const up = useRef(new Vector3(0, 1, 0));
 
   useEffect(() => {
-    const initial = clampWalkPosition(levelId === "ground" ? 2.5 : 2, levelId === "ground" ? 6.8 : 4.8, levelId);
+    const initial = clampWalkPosition(levelId === "ground" ? 2.5 : 2, levelId === "ground" ? 6.8 : 4.8, demoBuilding, levelId);
     camera.position.set(initial.x, initial.y, initial.z);
     camera.rotation.set(0, 0, 0);
     pressed.current.clear();
@@ -57,10 +53,16 @@ export function WalkthroughControls({ levelId }: { levelId: LevelId }) {
 
     const distance = Math.min(delta, 0.05) * WALK_SPEED;
     const scale = distance / Math.hypot(longitudinal, lateral);
-    camera.position.addScaledVector(forward.current, longitudinal * scale);
-    camera.position.addScaledVector(right.current, lateral * scale);
-    const clamped = clampWalkPosition(camera.position.x, camera.position.z, levelId);
-    camera.position.set(clamped.x, clamped.y, clamped.z);
+    const dx = (forward.current.x * longitudinal + right.current.x * lateral) * scale;
+    const dz = (forward.current.z * longitudinal + right.current.z * lateral) * scale;
+    const moved = moveWalkPosition(
+      { x: camera.position.x, y: camera.position.y, z: camera.position.z },
+      dx,
+      dz,
+      demoBuilding,
+      levelId,
+    );
+    camera.position.set(moved.x, moved.y, moved.z);
   });
 
   return <PointerLockControls />;
