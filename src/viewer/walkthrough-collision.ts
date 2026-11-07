@@ -86,6 +86,35 @@ export function clampWalkPosition(x: number, z: number, building: BuildingModel,
   };
 }
 
+/** Find a deterministic collision-free spawn inside any declared storey. */
+export function findWalkSpawn(building: BuildingModel, levelId: LevelId): WalkPosition {
+  const bounds = floorBounds(building, levelId);
+  const rooms = building.rooms.filter(room => room.levelId === levelId);
+  const candidates: Array<[number, number]> = [];
+  for (const room of rooms) {
+    if (room.boundary && room.boundary.length > 0) {
+      let x = 0, z = 0;
+      for (const point of room.boundary) { x += point[0]; z += point[1]; }
+      candidates.push([x / room.boundary.length, z / room.boundary.length]);
+    } else if (room.bounds) {
+      candidates.push([(room.bounds[0] + room.bounds[2]) / 2, (room.bounds[1] + room.bounds[3]) / 2]);
+    }
+  }
+  const offsets: Array<[number, number]> = [[0, 0], [0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4], [0.4, 0.4], [-0.4, -0.4]];
+  for (const candidate of candidates) {
+    for (const offset of offsets) {
+      const x = candidate[0] + offset[0], z = candidate[1] + offset[1];
+      if (x < bounds.minX || x > bounds.maxX || z < bounds.minZ || z > bounds.maxZ) continue;
+      if (isWalkPositionClear(x, z, building, levelId)) return clampWalkPosition(x, z, building, levelId);
+    }
+  }
+  for (let z = bounds.minZ; z <= bounds.maxZ; z += 0.5) {
+    for (let x = bounds.minX; x <= bounds.maxX; x += 0.5) {
+      if (isWalkPositionClear(x, z, building, levelId)) return clampWalkPosition(x, z, building, levelId);
+    }
+  }
+  throw new Error("No collision-free walkthrough spawn exists on storey " + levelId);
+}
 /** Return the normalized position along a modeled stair flight, if the camera is inside its clear width. */
 export function stairProgressAt(x: number, z: number, building: BuildingModel): StairProgress | null {
   for (const stair of building.stairs) {
