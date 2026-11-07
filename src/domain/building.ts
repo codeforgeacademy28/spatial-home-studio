@@ -60,7 +60,8 @@ export interface RoomSpace {
   id: string;
   levelId: LevelId;
   name: string;
-  bounds: readonly [number, number, number, number];
+  bounds?: readonly [number, number, number, number];
+  boundary?: readonly (readonly [number, number])[];
 }
 
 export interface BuildingModel {
@@ -91,10 +92,10 @@ export const demoBuilding: BuildingModel = {
   ],
   siteBounds: [-2, -2, 12, 10],
   rooms: [
-    { id: "g-room-west", levelId: "ground", name: "Ground west room", bounds: [0, 0, 5, 8] },
-    { id: "g-room-east", levelId: "ground", name: "Ground east room", bounds: [5, 0, 10, 8] },
-    { id: "u-room-west", levelId: "first", name: "First west room", bounds: [0, 0, 4, 6] },
-    { id: "u-room-east", levelId: "first", name: "First east room", bounds: [4, 0, 8, 6] },
+    { id: "g-room-west", levelId: "ground", name: "Ground west room", bounds: [0, 0, 5, 8], boundary: [[0, 0], [5, 0], [5, 8], [0, 8]] },
+    { id: "g-room-east", levelId: "ground", name: "Ground east room", bounds: [5, 0, 10, 8], boundary: [[5, 0], [10, 0], [10, 8], [5, 8]] },
+    { id: "u-room-west", levelId: "first", name: "First west room", bounds: [0, 0, 4, 6], boundary: [[0, 0], [4, 0], [4, 6], [0, 6]] },
+    { id: "u-room-east", levelId: "first", name: "First east room", bounds: [4, 0, 8, 6], boundary: [[4, 0], [8, 0], [8, 6], [4, 6]] },
   ],
   stairs: [{ id: "g-stair-main", fromLevelId: "ground", toLevelId: "first", start: [5.8, 5.05], end: [6.8, 5.05], width: 1.2, riserCount: 16, treadDepth: 2.2 / 8, riserHeight: 3.2 / 16, headroom: 2.1, openingBounds: [5.15, 2.2, 7.45, 5.7], flights: [{ start: [5.8, 5.05], end: [5.8, 2.85], riserCount: 8, treadDepth: 2.2 / 8, riserHeight: 0.2 }, { start: [6.8, 2.85], end: [6.8, 5.05], riserCount: 8, treadDepth: 2.2 / 8, riserHeight: 0.2 }], landings: [{ center: [6.3, 2.85], width: 1.8, depth: 1.2, elevation: 1.6, riserIndex: 8 }] }],
   openings: [
