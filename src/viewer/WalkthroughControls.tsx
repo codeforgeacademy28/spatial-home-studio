@@ -3,11 +3,12 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Html, PointerLockControls } from "@react-three/drei";
 import { Vector3 } from "three";
 import { demoBuilding, type LevelId } from "../domain/building";
+import { EXTERIOR_ROOM_ID, roomContainingPoint } from "../domain/room-graph";
 import { clampWalkPosition, moveWalkPosition, stairProgressAt } from "./walkthrough-collision";
 
 const WALK_SPEED = 2.2;
 
-export function WalkthroughControls({ levelId, onLevelChange }: { levelId: LevelId; onLevelChange: (level: LevelId) => void }) {
+export function WalkthroughControls({ levelId, onLevelChange, onRoomChange }: { levelId: LevelId; onLevelChange: (level: LevelId) => void; onRoomChange: (roomId: string) => void }) {
   const { camera } = useThree();
   const pressed = useRef(new Set<string>());
   const currentLevel = useRef(levelId);
@@ -19,6 +20,7 @@ export function WalkthroughControls({ levelId, onLevelChange }: { levelId: Level
   const velocity = useRef(new Vector3());
   const lastBob = useRef(0);
   const lookPointer = useRef<{ id: number; x: number; y: number } | null>(null);
+  const currentRoomId = useRef<string | null>(null);
 
   useEffect(() => {
     const initial = clampWalkPosition(6.2, initialLevel.current === "ground" ? 6.8 : 0.35, demoBuilding, initialLevel.current);
@@ -28,6 +30,9 @@ export function WalkthroughControls({ levelId, onLevelChange }: { levelId: Level
     lastBob.current = 0;
     camera.rotation.set(0, 0, 0);
     pressed.current.clear();
+    const room = roomContainingPoint(initial.x, initial.z, initialLevel.current, demoBuilding.rooms);
+    currentRoomId.current = room?.id ?? EXTERIOR_ROOM_ID;
+    onRoomChange(currentRoomId.current);
   }, [camera]);
 
   useEffect(() => {
@@ -38,6 +43,9 @@ export function WalkthroughControls({ levelId, onLevelChange }: { levelId: Level
     currentLevel.current = levelId;
     const spawn = clampWalkPosition(6.2, levelId === "ground" ? 6.8 : 0.35, demoBuilding, levelId);
     camera.position.set(spawn.x, spawn.y, spawn.z);
+    const room = roomContainingPoint(spawn.x, spawn.z, levelId, demoBuilding.rooms);
+    currentRoomId.current = room?.id ?? EXTERIOR_ROOM_ID;
+    onRoomChange(currentRoomId.current);
     bobTime.current = 0;
     velocity.current.set(0, 0, 0);
     lastBob.current = 0;
@@ -104,6 +112,12 @@ export function WalkthroughControls({ levelId, onLevelChange }: { levelId: Level
     const bob = Math.sin(bobTime.current) * amplitude;
     camera.position.set(moved.x, moved.y + bob, moved.z);
     lastBob.current = bob;
+    const room = roomContainingPoint(moved.x, moved.z, currentLevel.current, demoBuilding.rooms);
+    const nextRoomId = room?.id ?? EXTERIOR_ROOM_ID;
+    if (nextRoomId !== currentRoomId.current) {
+      currentRoomId.current = nextRoomId;
+      onRoomChange(nextRoomId);
+    }
     if (stair && stair.progress >= 0.985 && currentLevel.current !== stair.toLevelId) {
       currentLevel.current = stair.toLevelId;
       onLevelChange(stair.toLevelId);
