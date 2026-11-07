@@ -23,7 +23,16 @@ export function WalkthroughControls({ levelId, onLevelChange }: { levelId: Level
     pressed.current.clear();
   }, [camera]);
 
-  useEffect(() => { currentLevel.current = levelId; }, [levelId]);
+  useEffect(() => {
+    // A stair handoff updates the ref before notifying React, so it must not
+    // reset the camera. A user-selected storey change starts at that storey's
+    // explicit spawn instead of leaving the camera on the previous floor.
+    if (currentLevel.current === levelId) return;
+    currentLevel.current = levelId;
+    const spawn = clampWalkPosition(6.2, levelId === "ground" ? 6.8 : 0.35, demoBuilding, levelId);
+    camera.position.set(spawn.x, spawn.y, spawn.z);
+    pressed.current.clear();
+  }, [camera, levelId]);
 
   useEffect(() => {
     const onDown = (event: KeyboardEvent) => {
