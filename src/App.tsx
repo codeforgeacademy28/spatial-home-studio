@@ -232,7 +232,7 @@ export default function App() {
               <HouseScene activeLevel={activeLevel} onLevelChange={setActiveLevel} showBoth={showBoth && viewMode === "model"} showGeometryPreview={showGeometryPreview} walkthrough={viewMode === "walkthrough"} shellsByLevel={shellsByLevel} />
             </Canvas>
             {showGeometryPreview && <div className="geometry-warning">EXPERIMENTAL CLOSED WALL SHELL · NOT CONSTRUCTION CERTIFIED</div>}
-            {viewMode === "walkthrough" && <div className="walkthrough-hud"><strong>WALKTHROUGH PREVIEW</strong><span>Click the model to look around · WASD / arrow keys to move · Esc to release mouse</span><small>Walls block movement · doors allow passage · follow the stair flight to change floors · W/S move forward/back</small></div>}
+            {viewMode === "walkthrough" && <div className="walkthrough-hud"><strong>WALKTHROUGH PREVIEW</strong><span>Click the model to look around · WASD / arrows or touch pad to move · drag the right pad to look · Esc releases mouse</span><small>Walls block movement · doors connect rooms · follow the stair flight to change floors · mobile touch controls enabled</small></div>}
             <div className="view-compass"><span>N</span><div className="compass-ring"><div className="compass-needle"/></div></div>
             <div className="canvas-zoom"><button><Plus size={15}/></button><button><ZoomIn size={15}/></button></div>
             <div className="model-status"><span className="status-check"><Check size={12}/></span> Concept model <span className="status-divider"/> Dimensions in metres</div>
