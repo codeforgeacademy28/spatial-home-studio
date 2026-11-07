@@ -76,7 +76,7 @@ export function floorBounds(building: BuildingModel, levelId: LevelId) {
 
 export function clampWalkPosition(x: number, z: number, building: BuildingModel, levelId: LevelId): WalkPosition {
   const floor = floorBounds(building, levelId);
-  const bounds = levelId === "ground" ? { minX: building.siteBounds[0], minZ: building.siteBounds[1], maxX: building.siteBounds[2], maxZ: building.siteBounds[3] } : floor;
+  const bounds = levelId === building.levels[0]?.id ? { minX: building.siteBounds[0], minZ: building.siteBounds[1], maxX: building.siteBounds[2], maxZ: building.siteBounds[3] } : floor;
   const level = building.levels.find(item => item.id === levelId);
   if (!level) throw new Error(`Unknown storey ${levelId}`);
   return {
