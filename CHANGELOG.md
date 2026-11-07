@@ -164,3 +164,7 @@
 - Made stairwell opening bounds canonical and derived the upper slab void from the stair connection.
 - Added flight/handrail/landing envelope validation against the stairwell opening.
 - Added smoothed acceleration/deceleration and speed-scaled camera motion.
+## 2026-11-07 — Polygonal room navigation
+- Added arbitrary room boundary rings and deterministic point-in-polygon room lookup, retaining rectangular bounds as a fallback.
+- Resolved room-graph door/stair links against polygonal room spaces.
+- Added live room/exterior tracking to the first-person walkthrough HUD, including floor-transition handoff.
