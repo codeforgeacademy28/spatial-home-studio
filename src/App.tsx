@@ -19,19 +19,26 @@ function WallMesh({ wall, elevation }: { wall: Wall; elevation: number }) {
   );
 }
 
-function UpperFloorSlab({ elevation }: { elevation: number }) {
-  const opening = demoBuilding.stairs[0].openingBounds;
+function FloorSlab({ levelId, elevation }: { levelId: LevelId; elevation: number }) {
+  const levelWalls = demoBuilding.walls.filter(wall => wall.levelId === levelId);
+  const openings = demoBuilding.stairs.filter(stair => stair.toLevelId === levelId).map(stair => stair.openingBounds);
   const geometry = useMemo(() => {
+    if (!levelWalls.length) return new ExtrudeGeometry(new Shape(), { depth: 0.18, bevelEnabled: false });
+    const xs = levelWalls.flatMap(wall => [wall.start[0], wall.end[0]]);
+    const zs = levelWalls.flatMap(wall => [wall.start[1], wall.end[1]]);
+    const minX = Math.min(...xs), maxX = Math.max(...xs), minZ = Math.min(...zs), maxZ = Math.max(...zs);
     const shape = new Shape();
-    shape.moveTo(0, 0); shape.lineTo(8, 0); shape.lineTo(8, 6); shape.lineTo(0, 6); shape.closePath();
-    const voidPath = new Path();
-    voidPath.moveTo(opening[0], opening[1]); voidPath.lineTo(opening[0], opening[3]); voidPath.lineTo(opening[2], opening[3]); voidPath.lineTo(opening[2], opening[1]); voidPath.closePath();
-    shape.holes.push(voidPath);
+    shape.moveTo(minX, minZ); shape.lineTo(maxX, minZ); shape.lineTo(maxX, maxZ); shape.lineTo(minX, maxZ); shape.closePath();
+    for (const opening of openings) {
+      const hole = new Path();
+      hole.moveTo(opening[0], opening[1]); hole.lineTo(opening[0], opening[3]); hole.lineTo(opening[2], opening[3]); hole.lineTo(opening[2], opening[1]); hole.closePath();
+      shape.holes.push(hole);
+    }
     return new ExtrudeGeometry(shape, { depth: 0.18, bevelEnabled: false, curveSegments: 1 });
-  }, [opening]);
+  }, [levelId]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   return <mesh geometry={geometry} position={[0, elevation, 0]} rotation={[Math.PI / 2, 0, 0]} receiveShadow>
-    <meshStandardMaterial color="#c7d2c7" side={DoubleSide} roughness={1} />
+    <meshStandardMaterial color={levelId === demoBuilding.levels[0]?.id ? "#d7d0c2" : "#c7d2c7"} side={DoubleSide} roughness={1} />
   </mesh>;
 }
 
@@ -141,18 +148,12 @@ function HouseScene({
       <group>
         {levels.map((level) => (
           <group key={level.id} position={[0, 0, 0]}>
-            {level.id === "first" ? <UpperFloorSlab elevation={level.elevation} /> : (
-              <mesh position={[5, level.elevation - 0.09, 4]} receiveShadow>
-                <boxGeometry args={[10, 0.18, 8]} />
-                <meshStandardMaterial color="#d7d0c2" />
-              </mesh>
-            )}
+            <FloorSlab levelId={level.id} elevation={level.elevation} />
             {showGeometryPreview
               ? shellsByLevel[level.id].faces.filter(face => !(face.kind === "cap" && face.surface === "bottom")).map(face => <WallBoundaryMesh key={face.id} face={face} />)
               : demoBuilding.walls.filter((w) => w.levelId === level.id).map((wall) => (
                 <WallMesh key={wall.id} wall={wall} elevation={level.elevation} />
               ))}
-            {level.id === "ground" && <mesh position={[5, level.elevation + 0.025, 4]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[9.55, 7.55]} /><meshStandardMaterial color="#d8d5c9" roughness={1} /></mesh>}
             {level.id === "ground" && (
               <>
                 <mesh position={[2.2, 0.42, 2.1]} castShadow>
