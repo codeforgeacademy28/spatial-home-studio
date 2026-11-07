@@ -105,6 +105,15 @@ describe("wall-aware walkthrough collision", () => {
     expect(stairProgressAt(stair.start[0], stair.start[1], demoBuilding)?.progress).toBeCloseTo(0, 8);
     expect(stairProgressAt(stair.end[0], stair.end[1], demoBuilding)?.progress).toBeCloseTo(1, 8);
   });
+  it("uses tread plateaus and eased riser transitions instead of a continuous ramp", () => {
+    const flight = demoBuilding.stairs[0].flights![0];
+    const sample = (progress: number) => stairProgressAt(flight.start[0] + (flight.end[0] - flight.start[0]) * progress, flight.start[1] + (flight.end[1] - flight.start[1]) * progress, demoBuilding)!;
+    expect(sample(0.5).elevation).toBeCloseTo(0.8, 6);
+    const before = sample(0.124).elevation;
+    const after = sample(0.126).elevation;
+    expect(after).toBeGreaterThanOrEqual(before);
+    expect(after - before).toBeLessThan(0.02);
+  });
   it("walks continuously from the lower stair landing to the upper storey", () => {
     const stair = demoBuilding.stairs[0];
     const [lower, upper] = stair.flights!;
