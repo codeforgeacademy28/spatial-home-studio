@@ -39,7 +39,7 @@
 - [x] Deterministic substepped wall sliding along unobstructed axes using canonical wall collision checks.
 - [ ] Exact offset-solid collision, refined corner contact, generated room/door graph and reachability validation, and exterior egress.
 - [x] Experimental explicit stair-flight traversal with continuous eye-elevation interpolation and automatic ground/first-storey handoff in the demo fixture.
-- [ ] Landing/flight/landing stair assemblies, headroom/handrail/edge collision, arbitrary stair placement, room graph reachability, mobile controls and browser/device acceptance.
+- [x] Demo stairwell floor opening, upper/lower landing pads, rendered guardrails/handrails and stair dimensional consistency checks.\n- [ ] Multi-flight/switchback stair authoring, physical rail/headroom/edge collision, arbitrary stair placement, room graph reachability, mobile controls and browser/device acceptance.
 
 ## Stage 4 — Construction information
 - [ ] Plans, sections, elevations, dimensions and schedules.
