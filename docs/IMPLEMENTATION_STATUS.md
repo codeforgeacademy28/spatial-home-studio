@@ -39,8 +39,8 @@ Last updated: 2026-11-07
 - Movement is subdivided into short deterministic steps to reduce tunnelling through thin walls; floor extents and elevation are derived from the selected storey walls and level datum.
 - Added tests for internal wall blocking, hosted door clearance, window blocking, movement tunnelling and per-storey camera elevation.
 - Added renderer-independent floor-bound tests for ground and first-floor extents and elevation datums.
-- Added an on-screen notice that explicitly identifies the preview as free movement without wall collision or stair traversal.
-- This is a presentation/navigation prototype only. Collision uses wall-baseline capsules as a conservative navigation approximation, not the generated wall-solid mesh. Current starter data has only one exterior door and no modeled stair connections/interior door network; the outer floor boundary still bounds movement, so this does not yet support exiting the building or navigating between spaces through an interior door graph. The preview must not be used to infer accessible routes or construction conditions.
+- Added an on-screen walkthrough HUD describing wall collision, hosted-door passage and stair/floor navigation controls.
+- This is a presentation/navigation prototype only. Collision uses wall-baseline capsules as a conservative navigation approximation, not the generated wall-solid mesh. The demo includes hosted exterior and internal doors plus one straight stair flight; it still lacks a generated room graph, exterior egress, stairwell opening and validated reachability. The preview must not be used to infer accessible routes or construction conditions.
 
 ## Not implemented
 
@@ -77,6 +77,16 @@ The application remains a design/visualization prototype. No generated geometry 
 - Improved the renderer-independent movement solver: movement remains substepped, and a blocked diagonal step now attempts its X and Z components independently so the camera can slide along an unobstructed wall face instead of stopping at first contact.
 - Every accepted substep still passes the same canonical wall-baseline/thickness and hosted-door clearance checks; floor bounds and fixed storey eye elevation remain enforced.
 - Added regression tests for diagonal wall sliding and continued movement along a clear axis.
-- This does not upgrade the conservative baseline-capsule approximation into exact offset-solid collision. Corner behaviour remains bounded by the substep resolution; room graph navigation, exterior egress, stairs, floor transitions and browser/device acceptance remain outstanding.
+- This does not upgrade the conservative baseline-capsule approximation into exact offset-solid collision. Corner behaviour remains bounded by the substep resolution; room graph navigation, exterior egress, production stair assemblies and browser/device acceptance remain outstanding.
 - Verification for this increment: GitHub Actions pending; no local browser acceptance has been performed.
-\n\n## Current increment — experimental stair traversal\n\n- Added a canonical demo stair connection with explicit lower/upper storeys, plan endpoints, width, riser count, tread depth, riser height and supplied headroom.\n- Added explicit hosted internal door openings on both demo storeys so the existing collision adapter permits room-to-room passage only at those modeled door intervals.\n- Rendered individual tread/riser solids from the same stair data used by navigation.\n- Walkthrough movement interpolates eye elevation continuously along the flight; the active storey changes at the upper/lower endpoints so wall collision uses the destination storey after arrival.\n- Added deterministic tests for stair progress and elevation at mid-flight and both endpoints.\n- Known limits: one straight flight, no modeled landings, railing/edge collision, stairwell floor opening, overhead/headroom collision, arbitrary stair authoring, or code validation. The fixture is illustrative and is not evidence of safe stair geometry.\n- CI and browser/device acceptance are pending for this increment.\n
+
+
+## Current increment — experimental stair traversal
+
+- Added a canonical demo stair connection with explicit lower/upper storeys, plan endpoints, width, riser count, tread depth, riser height and supplied headroom.
+- Added explicit hosted internal door openings on both demo storeys so the existing collision adapter permits room-to-room passage only at those modeled door intervals.
+- Rendered individual tread/riser solids from the same stair data used by navigation.
+- Walkthrough movement interpolates eye elevation continuously along the flight; the active storey changes at the upper/lower endpoints so wall collision uses the destination storey after arrival.
+- Added deterministic tests for stair progress and elevation at mid-flight and both endpoints.
+- Known limits: one straight flight, no modeled landings, railing/edge collision, stairwell floor opening, overhead/headroom collision, arbitrary stair authoring, or code validation. The fixture is illustrative and is not evidence of safe stair geometry.
+- CI and browser/device acceptance are pending for this increment.
