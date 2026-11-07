@@ -58,3 +58,21 @@ export function reachableRooms(graph: RoomGraph, startRoomId: string): string[] 
   }
   return [...visited].sort();
 }
+/** Return the shortest deterministic room route, or null when no path exists. */
+export function findRoomRoute(graph: RoomGraph, startRoomId: string, targetRoomId: string): string[] | null {
+  if (!graph.adjacency.has(startRoomId) || !graph.adjacency.has(targetRoomId)) return null;
+  const previous = new Map<string, string | null>([[startRoomId, null]]);
+  const queue = [startRoomId];
+  for (let cursor = 0; cursor < queue.length && !previous.has(targetRoomId); cursor += 1) {
+    for (const next of graph.adjacency.get(queue[cursor]) ?? []) {
+      if (previous.has(next)) continue;
+      previous.set(next, queue[cursor]);
+      queue.push(next);
+    }
+  }
+  if (!previous.has(targetRoomId)) return null;
+  const route: string[] = [];
+  let current: string | null = targetRoomId;
+  while (current !== null) { route.push(current); current = previous.get(current) ?? null; }
+  return route.reverse();
+}
