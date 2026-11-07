@@ -79,6 +79,11 @@ describe("wall-aware walkthrough collision", () => {
     expect(validateStairConnection({ ...stair, flights: [{ ...stair.flights![0], treadDepth: 0.2 }, stair.flights![1]] }, demoBuilding)).toContain("Stair tread run does not match its flight length");
   });
 
+  it("keeps all stair flights, rails and landings inside the modeled stairwell opening", () => {
+    const stair = demoBuilding.stairs[0];
+    expect(validateStairConnection(stair, demoBuilding)).toEqual([]);
+    expect(validateStairConnection({ ...stair, openingBounds: [5.3, 2.2, 7.2, 5.7] }, demoBuilding)).toContain("Stair flight and handrail envelope must fit inside the stairwell opening");
+  });
   it("tracks normalized progress and elevation across the switchback landing", () => {
     const stair = demoBuilding.stairs[0];
     const landing = stair.landings![0];
