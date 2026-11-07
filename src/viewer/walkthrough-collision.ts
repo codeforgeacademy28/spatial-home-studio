@@ -72,14 +72,19 @@ export function stairProgressAt(x: number, z: number, building: BuildingModel): 
   return null;
 }
 
-function pointSegmentDistance(point: readonly [number, number], wall: Wall) {
+function pointWallFootprintDistance(point: readonly [number, number], wall: Wall) {
   const dx = wall.end[0] - wall.start[0];
   const dz = wall.end[1] - wall.start[1];
-  const lengthSquared = dx * dx + dz * dz;
-  const t = Math.max(0, Math.min(1, ((point[0] - wall.start[0]) * dx + (point[1] - wall.start[1]) * dz) / lengthSquared));
-  const nearestX = wall.start[0] + t * dx;
-  const nearestZ = wall.start[1] + t * dz;
-  return { distance: Math.hypot(point[0] - nearestX, point[1] - nearestZ), along: t * Math.sqrt(lengthSquared) };
+  const length = Math.hypot(dx, dz);
+  if (length <= EPSILON) return { distance: Number.POSITIVE_INFINITY, along: 0, lateral: 0 };
+  const rx = point[0] - wall.start[0];
+  const rz = point[1] - wall.start[1];
+  const along = (rx * dx + rz * dz) / length;
+  const lateral = (dx * rz - dz * rx) / length;
+  const nearestAlong = Math.max(0, Math.min(length, along));
+  const nearestLateral = Math.max(-wall.thickness / 2, Math.min(wall.thickness / 2, lateral));
+  const distance = Math.hypot(along - nearestAlong, lateral - nearestLateral);
+  return { distance, along, lateral };
 }
 
 /** True when the camera's horizontal collision disc does not overlap a wall.
@@ -95,14 +100,15 @@ export function isWalkPositionClear(
   const point: [number, number] = [x, z];
   const walls = building.walls.filter(wall => wall.levelId === levelId);
   for (const wall of walls) {
-    const hit = pointSegmentDistance(point, wall);
-    const clearance = wall.thickness / 2 + radius;
-    if (hit.distance >= clearance - EPSILON) continue;
+    const hit = pointWallFootprintDistance(point, wall);
+    // Expand the finite rectangular wall footprint by the camera radius.
+    if (hit.distance >= radius - EPSILON) continue;
     const door = building.openings.find(opening =>
       opening.hostWallId === wall.id &&
       opening.kind === "door" &&
       hit.along >= opening.offset - radius &&
       hit.along <= opening.offset + opening.width + radius &&
+      Math.abs(hit.lateral) <= wall.thickness / 2 + radius + EPSILON &&
       WALK_EYE_HEIGHT <= opening.sillHeight + opening.height + EPSILON &&
       WALK_EYE_HEIGHT >= opening.sillHeight - EPSILON,
     );
