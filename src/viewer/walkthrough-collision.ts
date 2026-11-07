@@ -70,7 +70,11 @@ export function isWalkPositionClear(
   return true;
 }
 
-/** Move in bounded substeps so a fast key frame cannot tunnel through walls. */
+/**
+ * Move in bounded substeps so a fast key frame cannot tunnel through walls.
+ * When a diagonal step is blocked, resolve its axes independently so the
+ * camera can continue along the wall instead of stopping completely.
+ */
 export function moveWalkPosition(
   from: WalkPosition,
   dx: number,
@@ -80,16 +84,25 @@ export function moveWalkPosition(
 ): WalkPosition {
   const distance = Math.hypot(dx, dz);
   const steps = Math.max(1, Math.ceil(distance / (WALK_RADIUS * 0.5)));
-  let current = from;
-  for (let index = 1; index <= steps; index += 1) {
-    const next = clampWalkPosition(
-      from.x + dx * index / steps,
-      from.z + dz * index / steps,
-      building,
-      levelId,
-    );
-    if (isWalkPositionClear(next.x, next.z, building, levelId)) current = next;
-    else break;
+  const stepX = dx / steps;
+  const stepZ = dz / steps;
+  let current = clampWalkPosition(from.x, from.z, building, levelId);
+
+  for (let index = 0; index < steps; index += 1) {
+    const diagonal = clampWalkPosition(current.x + stepX, current.z + stepZ, building, levelId);
+    if (isWalkPositionClear(diagonal.x, diagonal.z, building, levelId)) {
+      current = diagonal;
+      continue;
+    }
+
+    // Deterministic axis resolution gives the unobstructed component a chance
+    // to advance while preserving the same collision and floor-bound checks.
+    const alongX = clampWalkPosition(current.x + stepX, current.z, building, levelId);
+    if (isWalkPositionClear(alongX.x, alongX.z, building, levelId)) current = alongX;
+
+    const alongZ = clampWalkPosition(current.x, current.z + stepZ, building, levelId);
+    if (isWalkPositionClear(alongZ.x, alongZ.z, building, levelId)) current = alongZ;
   }
+
   return current;
 }
