@@ -102,7 +102,7 @@ describe("stitchWallOpeningVolume", () => {
       id: "raised-window", kind: "window", hostWallId: "raised",
       offset: 0.5, width: 0.5, sillHeight: 0.5, height: 0.5,
     };
-    const volume = buildWallOpeningVolume(regions, walls, [window], 0, 3, tolerance, offsets.panels);
+    const volume = buildWallOpeningVolume(regions, walls, [window], 0, 2.5, tolerance, offsets.panels);
     const shell = stitchWallOpeningVolume(volume, tolerance);
     expect(shell.volume).toBeCloseTo(0.75, 6);
     const interfaces = shell.faces.filter(face => face.kind === "cap" && face.surface === "interface");
