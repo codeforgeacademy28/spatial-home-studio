@@ -29,6 +29,7 @@
 - [x] Add swept-disc collision query against boolean-unioned joined-wall regions, including continuous path checks and hole clearance.
 - [ ] Integrate joined-wall collision with walkthrough movement, elevation bands and hosted opening passage.
 - [x] Add a room-boundary coverage validator for explicit target floor domains, including gap, outside-area and overlap diagnostics, holes, multiple regions and nested islands represented as separate polygons.
+- [x] Adapt bounded wall-network room faces into coverage validation and report uncovered area for open/incomplete networks.
 - [ ] Integrate room holes, nested rings and multiple polygon regions with automatic wall-topology extraction and canonical room semantics.
 - [ ] Property/metamorphic/fuzz tests and golden geometry fixtures.
 
