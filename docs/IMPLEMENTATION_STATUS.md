@@ -12,6 +12,8 @@ Last updated: 2026-11-08
 - Explicit linear and area tolerances; degenerate segments and malformed rings are reported instead of silently repaired.
 - Wall-network topology prototype: deterministic wall-ID ordering, intersection splitting for proper crossings and endpoint-on-baseline T-junctions, graph node/edge generation, dangling-endpoint diagnostics, overlap rejection and bounded simple-face (room) extraction.
 - Wall-network tests for rectangular rooms, T-junction partitioning, crossing nodes, overlap diagnostics, dangling/degenerate walls and input-order determinism.
+- Automatic bounded-room extraction per storey from wall topology, with authored room spaces taking precedence and topology-derived rooms used as fallback when no authored spaces exist.
+- Canonical room graph connecting extracted/authored rooms through hosted doors, plus exterior/unknown-space classification and live room/exterior HUD in the walkthrough.
 - Canonical multi-storey document schema v1 with stable IDs for storeys, walls, hosted openings and stair connections; walls may declare an optional absolute world `baseElevation` in metres, defaulting to their storey elevation.
 - Deterministic model-consistency diagnostics for duplicate IDs, invalid wall dimensions, missing opening hosts, opening bounds, storey references and supplied stair rise/tread/headroom constraints.
 - New wall-offset panel core: consumes noded graph edges and canonical wall thicknesses, offsets each side by half-thickness, resolves endpoint L/T/cross mitres, and applies a bounded deterministic bevel fallback for near-parallel/acute joins.
@@ -39,7 +41,7 @@ Last updated: 2026-11-08
 - Canonical parametric building schema for slabs, ceilings, roofs, detailed stair solids/landings, MEP and furniture.
 - Multi-floor authoring/editing, constraints, undo/redo, persistence and design-option comparison.
 - Integration of room coverage validation with each storey's extracted wall topology and canonical floor/slab boundary; automatic semantic room assignment remains incomplete.
-- First-person controller integration of the joined-wall collision query, elevation filtering and hosted-opening-aware passage; physical 3D collision against rails, stair edges and overhead solids.
+- First-person controller now consumes joined wall-region collision, vertical wall layers and hosted door cuts; windows remain blocking and invalid topology fails closed. Remaining: full 3D body capsule, stair-edge/handrail collision and overhead-solid headroom.
 - Quantity schedules, drawing sheets, IFC/CAD exchange and engineering analysis.
 - Jurisdiction-specific structural, fire, accessibility, electrical and plumbing compliance.
 
@@ -60,3 +62,5 @@ Last updated: 2026-11-08
 ## Engineering boundary
 
 The application remains a design/visualization prototype. No generated geometry is certified for construction. Construction use requires project-specific inputs, validated engineering workflows, applicable local standards and qualified professional review.
+
+- Walkthrough integration increment: GitHub Actions run `42446473302` passed npm audit (0 vulnerabilities), TypeScript typecheck, all 119 Vitest tests across 19 files and production build. It covers joined wall-region collision, vertical door passage, room graph and multi-storey walkthrough code.

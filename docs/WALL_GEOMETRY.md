@@ -69,3 +69,10 @@ The validator checks ring simplicity, winding, strict hole containment, hole int
 
 
 The `validateWallNetworkRoomCoverage` adapter accepts bounded `RoomBoundary` faces from `buildWallNetwork` and runs the same coverage checks against an explicit target. An open wall network that extracts no bounded faces therefore reports the uncovered target area rather than silently treating the empty room set as complete. The target and extracted centreline faces must use the same plan-coordinate convention; this adapter does not offset room rings for wall thickness.
+
+
+## Walkthrough integration
+
+The first-person controller now builds joined wall regions from each storey's wall baselines and thicknesses, subtracts only explicitly hosted doors through the existing vertical opening-volume operation, and queries the selected vertical layer at the camera eye elevation. Windows remain solid for navigation. The swept-disc query is used at each movement candidate; the immutable building-model snapshot is the cache key for derived geometry. Invalid wall topology or an unsupported opening fails closed rather than silently allowing passage.
+
+This integrates exact joined 2D wall-footprint collision and door-height filtering into the current walkthrough. It is still a horizontal circular footprint sampled along bounded movement substeps, not a full 3D body capsule. Stair handrails, stair edges, overhead headroom and body-height clearance remain separate work.
