@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { validateRoomBoundaryCoverage, type RoomCoverageRegion } from "./room-coverage";
+import { buildWallNetwork, type WallBaseline } from "./wall-network";
+import {
+  validateRoomBoundaryCoverage,
+  validateWallNetworkRoomCoverage,
+  type RoomCoverageRegion,
+} from "./room-coverage";
 
 const tolerance = { linear: 1e-8, area: 1e-10 };
 const rect = (left: number, bottom: number, right: number, top: number): RoomCoverageRegion => ({
@@ -85,5 +90,40 @@ describe("validateRoomBoundaryCoverage", () => {
     expect(() => validateRoomBoundaryCoverage(target, [
       { id: "empty", regions: [] },
     ], tolerance)).toThrow(/at least one polygon region/);
+  });
+});
+
+
+describe("validateWallNetworkRoomCoverage", () => {
+  const wall = (id: string, ax: number, ay: number, bx: number, by: number): WallBaseline => ({
+    id, a: { x: ax, y: ay }, b: { x: bx, y: by },
+  });
+
+  it("checks extracted bounded faces against the supplied floor domain", () => {
+    const network = buildWallNetwork([
+      wall("south", 0, 0, 10, 0),
+      wall("east", 10, 0, 10, 5),
+      wall("north", 10, 5, 0, 5),
+      wall("west", 0, 5, 0, 0),
+    ], tolerance);
+    const result = validateWallNetworkRoomCoverage(network, target, tolerance);
+    expect(network.rooms).toHaveLength(1);
+    expect(result.valid).toBe(true);
+    expect(result.networkValid).toBe(true);
+    expect(result.uncoveredArea).toBeCloseTo(0);
+  });
+
+  it("reports uncovered floor area when an open wall network extracts no room face", () => {
+    const network = buildWallNetwork([
+      wall("south", 0, 0, 10, 0),
+      wall("east", 10, 0, 10, 5),
+      wall("west", 0, 5, 0, 0),
+    ], tolerance);
+    const result = validateWallNetworkRoomCoverage(network, target, tolerance);
+    expect(network.rooms).toHaveLength(0);
+    expect(result.valid).toBe(false);
+    expect(result.networkValid).toBe(true);
+    expect(result.uncoveredArea).toBeCloseTo(50);
+    expect(result.issues[0].code).toBe("UNCOVERED_AREA");
   });
 });
