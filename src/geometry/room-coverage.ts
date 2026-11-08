@@ -149,9 +149,8 @@ export function validateRoomBoundaryCoverage(
       tolerance.linear < 0 || tolerance.area < 0) {
     throw new Error("Geometry tolerances must be finite and non-negative");
   }
-  const targetAreaInput = target.regions.reduce(
-    (sum, region, index) => sum + validateRegion(region, `Target region ${index + 1}`, tolerance),
-    0,
+  target.regions.forEach((region, index) =>
+    validateRegion(region, `Target region ${index + 1}`, tolerance),
   );
   const ids = new Set<string>();
   const perSpace: Geom[] = [];
