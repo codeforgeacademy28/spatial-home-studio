@@ -1,0 +1,129 @@
+import { describe, expect, it } from "vitest";
+import { buildWallNetwork, type WallBaseline } from "./wall-network";
+import {
+  validateRoomBoundaryCoverage,
+  validateWallNetworkRoomCoverage,
+  type RoomCoverageRegion,
+} from "./room-coverage";
+
+const tolerance = { linear: 1e-8, area: 1e-10 };
+const rect = (left: number, bottom: number, right: number, top: number): RoomCoverageRegion => ({
+  outer: [
+    { x: left, y: bottom }, { x: right, y: bottom },
+    { x: right, y: top }, { x: left, y: top },
+  ],
+  holes: [],
+});
+const target = { regions: [rect(0, 0, 10, 5)] };
+
+describe("validateRoomBoundaryCoverage", () => {
+  it("accepts an exact non-overlapping partition of the target floor", () => {
+    const result = validateRoomBoundaryCoverage(target, [
+      { id: "west", regions: [rect(0, 0, 5, 5)] },
+      { id: "east", regions: [rect(5, 0, 10, 5)] },
+    ], tolerance);
+    expect(result.valid).toBe(true);
+    expect(result.targetArea).toBeCloseTo(50);
+    expect(result.assignedUnionArea).toBeCloseTo(50);
+    expect(result.uncoveredArea).toBeCloseTo(0);
+    expect(result.outsideArea).toBeCloseTo(0);
+    expect(result.overlapArea).toBeCloseTo(0);
+  });
+
+  it("reports uncovered area independently from overlaps and outside area", () => {
+    const result = validateRoomBoundaryCoverage(target, [
+      { id: "west", regions: [rect(0, 0, 4.8, 5)] },
+      { id: "east", regions: [rect(5.2, 0, 10, 5)] },
+    ], tolerance);
+    expect(result.valid).toBe(false);
+    expect(result.uncoveredArea).toBeCloseTo(2);
+    expect(result.outsideArea).toBeCloseTo(0);
+    expect(result.overlapArea).toBeCloseTo(0);
+    expect(result.issues.map(issue => issue.code)).toEqual(["UNCOVERED_AREA"]);
+  });
+
+  it("detects room overlap even when the union still covers the target", () => {
+    const result = validateRoomBoundaryCoverage(target, [
+      { id: "west", regions: [rect(0, 0, 5.2, 5)] },
+      { id: "east", regions: [rect(4.8, 0, 10, 5)] },
+    ], tolerance);
+    expect(result.uncoveredArea).toBeCloseTo(0);
+    expect(result.overlapArea).toBeCloseTo(2);
+    expect(result.issues.map(issue => issue.code)).toEqual(["ROOM_OVERLAP"]);
+  });
+
+  it("reports room area that lies beyond the target boundary", () => {
+    const result = validateRoomBoundaryCoverage(target, [
+      { id: "west", regions: [rect(0, 0, 5, 5)] },
+      { id: "east", regions: [rect(5, 0, 11, 5)] },
+    ], tolerance);
+    expect(result.outsideArea).toBeCloseTo(5);
+    expect(result.issues.map(issue => issue.code)).toEqual(["OUTSIDE_TARGET"]);
+  });
+
+  it("supports room holes, disjoint regions and a nested island in a target void", () => {
+    const donut: RoomCoverageRegion = {
+      outer: rect(0, 0, 10, 10).outer,
+      holes: [[
+        { x: 3, y: 3 }, { x: 3, y: 7 }, { x: 7, y: 7 }, { x: 7, y: 3 },
+      ]],
+    };
+    const island = rect(4, 4, 6, 6);
+    const result = validateRoomBoundaryCoverage({
+      regions: [donut, island],
+    }, [
+      { id: "main", regions: [donut] },
+      { id: "annex", regions: [island, rect(12, 0, 13, 1)] },
+    ], tolerance);
+    expect(result.valid).toBe(false);
+    expect(result.outsideArea).toBeCloseTo(1);
+    expect(result.uncoveredArea).toBeCloseTo(0);
+  });
+
+  it("rejects malformed rings, duplicate IDs and empty room geometry", () => {
+    const clockwise = { outer: [...rect(0, 0, 1, 1).outer].reverse(), holes: [] };
+    expect(() => validateRoomBoundaryCoverage({ regions: [clockwise] }, [], tolerance)).toThrow(/counter-clockwise/);
+    expect(() => validateRoomBoundaryCoverage(target, [
+      { id: "same", regions: [rect(0, 0, 5, 5)] },
+      { id: "same", regions: [rect(5, 0, 10, 5)] },
+    ], tolerance)).toThrow(/duplicate room ID/);
+    expect(() => validateRoomBoundaryCoverage(target, [
+      { id: "empty", regions: [] },
+    ], tolerance)).toThrow(/at least one polygon region/);
+  });
+});
+
+
+describe("validateWallNetworkRoomCoverage", () => {
+  const wall = (id: string, ax: number, ay: number, bx: number, by: number): WallBaseline => ({
+    id, a: { x: ax, y: ay }, b: { x: bx, y: by },
+  });
+
+  it("checks extracted bounded faces against the supplied floor domain", () => {
+    const network = buildWallNetwork([
+      wall("south", 0, 0, 10, 0),
+      wall("east", 10, 0, 10, 5),
+      wall("north", 10, 5, 0, 5),
+      wall("west", 0, 5, 0, 0),
+    ], tolerance);
+    const result = validateWallNetworkRoomCoverage(network, target, tolerance);
+    expect(network.rooms).toHaveLength(1);
+    expect(result.valid).toBe(true);
+    expect(result.networkValid).toBe(true);
+    expect(result.uncoveredArea).toBeCloseTo(0);
+  });
+
+  it("reports uncovered floor area when an open wall network extracts no room face", () => {
+    const network = buildWallNetwork([
+      wall("south", 0, 0, 10, 0),
+      wall("east", 10, 0, 10, 5),
+      wall("west", 0, 5, 0, 0),
+    ], tolerance);
+    const result = validateWallNetworkRoomCoverage(network, target, tolerance);
+    expect(network.rooms).toHaveLength(0);
+    expect(result.valid).toBe(false);
+    expect(result.networkValid).toBe(true);
+    expect(result.uncoveredArea).toBeCloseTo(50);
+    expect(result.issues[0].code).toBe("UNCOVERED_AREA");
+  });
+});
