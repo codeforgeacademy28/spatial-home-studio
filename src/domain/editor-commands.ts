@@ -152,6 +152,7 @@ export function applyBuildingEdit(
       };
     }
   }
+  throw new Error("Unsupported building edit command");
 }
 
 /**
