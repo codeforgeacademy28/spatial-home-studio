@@ -44,7 +44,7 @@ All plan coordinates, thicknesses and elevations use metres. `WallElement.baseEl
 
 ## Next engineering gates
 
-1. Add fuzz/metamorphic geometry tests and broader vertex-link fixtures for post-opening shells.
+1. Seeded metamorphic tests now cover 12 reproducible mixed-base/mixed-top layouts, analytic volume accounting, translation invariance, input-order determinism and closed-shell topology. Extend with adversarial near-degenerate/junction-heavy fuzz fixtures and broader vertex-link cases.
 2. Extend opening containment and boolean tests to additional mitred-junction configurations without introducing implicit geometry repair.
 3. Make the unified opening-aware shell the default 3D viewport representation after browser acceptance.
 4. Run property/metamorphic tests, browser acceptance and CI on all supported runtimes.
