@@ -25,7 +25,7 @@ Last updated: 2026-11-08
 - Added prismatic wall-region extrusion with top/bottom polygon caps, outer/inner vertical quads, volume calculation and closed-shell validation requiring every mesh edge to have exactly two incident faces. Room holes remain open through both caps and are bounded by inner vertical faces.
 - Added volumetric hosted-opening subtraction by vertical interval: doors/windows remove the full wall-thickness footprint only between sill and head, then each resulting band is extruded into closed cells. Added volume accounting and tests for door/window voids, overlap rejection and host bounds.
 - Added per-wall absolute base-elevation support to wall-side surfaces, hosted-opening reveals, vertical volume band partitioning and stitched shells; opening sill/head elevations are measured from each host wall's own base. Mixed base/top elevations require original offset panels so active wall material is reconstructed explicitly per band.
-- Added a unified boundary-shell stitcher: removes internal band caps, adds only exposed sill/head interface caps, subdivides shared edges across adjacent bands and checks edge incidence exactly two and a connected degree-two vertex link at every shell vertex after opening subtraction.
+- Added a unified boundary-shell stitcher: removes internal band caps, adds only exposed sill/head interface caps, subdivides shared edges across adjacent bands and checks edge incidence exactly two and a connected degree-two vertex link at every shell vertex after opening subtraction.\n- Added a seeded, dependency-free metamorphic suite across 12 reproducible mixed-height/mixed-base wall layouts; verifies analytic base/removed/remaining volumes, contiguous vertical bands, closed-shell edge/vertex-link topology, input-order determinism and translation invariance.
 - Connected the unified opening-aware shell to the opt-in Three.js Solid preview for both demo storeys; cap polygons with holes are triangulated by Three.js ShapeUtils only at the renderer boundary. The standard box model remains the default.
 - CI now reports npm audit findings and blocks high/critical dependency vulnerabilities; Vitest was upgraded to pinned 5.1.0 after the previous 3.x dependency tree reported critical advisories.
 - Corrected T-junction footprint construction so the branch terminates on the continuous host-wall face; four-way crossings preserve both continuous strips. Boolean-union tests verify connected L/T/cross regions and exact T/cross footprint areas.
@@ -51,10 +51,10 @@ Last updated: 2026-11-08
 - Viewport wall-surface preview increment: GitHub Actions run `42309877759` passed typecheck, unit tests and production build.
 - Wall plan-region union increment: GitHub Actions run `42310460021` passed dependency audit (0 vulnerabilities), TypeScript typecheck, all 47 unit tests and production build.
 - Production build currently emits a 1.34 MB minified JavaScript chunk (389.7 kB gzip); code splitting is a performance follow-up, not a correctness failure.
-- Browser/manual acceptance and geometry fuzz/property testing remain outstanding.
+- Seeded metamorphic geometry verification now covers 12 reproducible wall-volume layouts; broad adversarial fuzzing, near-degenerate numerical cases and browser/manual acceptance remain outstanding.
 - Dependency lockfile and licence inventory status must be checked before release.
 
-- Per-wall absolute base-elevation increment: GitHub Actions run `42444157533` passed dependency installation, TypeScript typecheck, all 74 Vitest tests across 13 files and production build.
+- Per-wall absolute base-elevation increment: GitHub Actions run `42444603635` passed dependency installation, npm audit (0 vulnerabilities), TypeScript typecheck, all 74 Vitest tests across 13 files and production build. Earlier runs `42444508314` and `42444518044` failed in shell fixtures because supplied operation top elevations did not match the highest absolute wall top; the fixture bounds were corrected and the latest head passed.\n- Seeded wall-volume metamorphic increment: CI verification is pending on this branch; do not treat the new 12-seed suite as passed until its branch checks complete.
 
 ## Engineering boundary
 
