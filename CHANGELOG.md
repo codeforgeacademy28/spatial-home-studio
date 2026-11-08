@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — seeded wall-volume metamorphic verification
+
+- Added a dependency-free deterministic pseudo-random fixture generator with 12 fixed seeds for disjoint walls with varied lengths, thicknesses, heights, absolute base elevations and hosted door/window openings.
+- Verify base, removed and remaining volumes against independent analytic sums; verify positive contiguous vertical bands and stitched-shell edge/vertex-link closure.
+- Verify wall/panel/opening/region input-order determinism and translation invariance of volume and shell topology.
+- No runtime dependencies added. GitHub Actions run `42444983345` passed npm audit (0 vulnerabilities), TypeScript typecheck, all 75 Vitest tests across 14 files and production build. Broad adversarial fuzzing and browser/manual acceptance remain outstanding.
+
 ## Unreleased — per-wall absolute base elevations
 
 - Added optional absolute world `baseElevation` to canonical wall elements; omitted values default to the associated storey's elevation.
