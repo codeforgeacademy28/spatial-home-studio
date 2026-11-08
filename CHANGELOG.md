@@ -6,7 +6,7 @@
 - Normalized outer/hole winding and emitted nested islands as separate polygon regions; retained disjoint outer regions.
 - Rejected intersecting/touching rings, duplicate IDs and malformed simple rings.
 - Added tests for four-level nested rings, coverage area, disjoint-region ordering and invalid input.
-- No new dependencies. CI/typecheck/test/build verification is pending; semantic courtyard-versus-room interpretation and extraction integration remain outstanding.
+- No new dependencies. GitHub Actions run `42446749898` passed npm audit (0 vulnerabilities), TypeScript typecheck, all 122 tests across 20 files and production build. Semantic courtyard-versus-room interpretation and extraction integration remain outstanding.
 
 ## Unreleased — joined-wall walkthrough collision integration
 
