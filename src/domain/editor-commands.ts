@@ -1,0 +1,247 @@
+import type { HostedOpening } from "./schema";
+import type { BuildingModel, Level, Wall } from "./building";
+
+export type BuildingEditCommand =
+  | { type: "wall.add"; wall: Wall; index?: number }
+  | { type: "wall.update"; wallId: string; patch: Partial<Omit<Wall, "id">> }
+  | { type: "wall.remove"; wallId: string }
+  | { type: "level.add"; level: Level; index?: number }
+  | { type: "level.remove"; levelId: string }
+  | { type: "opening.add"; opening: HostedOpening; index?: number }
+  | { type: "opening.remove"; openingId: string };
+
+export interface BuildingEditResult {
+  building: BuildingModel;
+  inverse: BuildingEditCommand;
+}
+
+function cloneWall(wall: Wall): Wall {
+  return { ...wall, start: [wall.start[0], wall.start[1]], end: [wall.end[0], wall.end[1]] };
+}
+
+function cloneOpening(opening: HostedOpening): HostedOpening {
+  return { ...opening };
+}
+
+function insertAt<T>(items: readonly T[], item: T, index?: number): T[] {
+  if (index !== undefined && !Number.isFinite(index)) throw new Error("Edit insertion index must be finite");
+  const position = index === undefined ? items.length : Math.max(0, Math.min(items.length, Math.trunc(index)));
+  return [...items.slice(0, position), item, ...items.slice(position)];
+}
+
+function cloneCommand(command: BuildingEditCommand): BuildingEditCommand {
+  switch (command.type) {
+    case "wall.add":
+      return { ...command, wall: cloneWall(command.wall) };
+    case "wall.update":
+      return {
+        ...command,
+        patch: {
+          ...command.patch,
+          ...(command.patch.start ? { start: [command.patch.start[0], command.patch.start[1]] as const } : {}),
+          ...(command.patch.end ? { end: [command.patch.end[0], command.patch.end[1]] as const } : {}),
+        },
+      };
+    case "level.add":
+      return { ...command, level: { ...command.level } };
+    case "opening.add":
+      return { ...command, opening: cloneOpening(command.opening) };
+    case "wall.remove":
+    case "level.remove":
+    case "opening.remove":
+      return { ...command };
+  }
+}
+
+function validateWall(wall: Wall, building: BuildingModel): void {
+  if (!wall.id.trim()) throw new Error("Wall ID cannot be empty");
+  if (!building.levels.some(level => level.id === wall.levelId)) {
+    throw new Error(`Wall ${wall.id} references an unknown storey ${wall.levelId}`);
+  }
+  if (![...wall.start, ...wall.end, wall.thickness, wall.height].every(Number.isFinite) ||
+      Math.hypot(wall.end[0] - wall.start[0], wall.end[1] - wall.start[1]) <= 1e-9 ||
+      wall.thickness <= 0 || wall.height <= 0) {
+    throw new Error(`Wall ${wall.id} must have finite, non-degenerate geometry and positive dimensions`);
+  }
+}
+
+function validateLevel(level: Level): void {
+  if (!level.id.trim() || !level.name.trim() ||
+      !Number.isFinite(level.elevation) || !Number.isFinite(level.floorToFloor) ||
+      level.floorToFloor <= 0) {
+    throw new Error("Storey requires a stable ID/name, finite elevation and positive floor-to-floor height");
+  }
+}
+
+function validateOpening(opening: HostedOpening, building: BuildingModel): void {
+  if (!opening.id.trim()) throw new Error("Opening ID cannot be empty");
+  const host = building.walls.find(wall => wall.id === opening.hostWallId);
+  if (!host) throw new Error(`Opening ${opening.id} references missing host wall ${opening.hostWallId}`);
+  const length = Math.hypot(host.end[0] - host.start[0], host.end[1] - host.start[1]);
+  if (![opening.offset, opening.width, opening.sillHeight, opening.height].every(Number.isFinite) ||
+      opening.offset < 0 || opening.width <= 0 || opening.sillHeight < 0 || opening.height <= 0 ||
+      opening.offset + opening.width > length + 1e-9 ||
+      opening.sillHeight + opening.height > host.height + 1e-9) {
+    throw new Error(`Opening ${opening.id} has invalid dimensions or exceeds its host wall`);
+  }
+}
+
+/** Apply one validated immutable edit and return its inverse for undo. */
+export function applyBuildingEdit(
+  building: BuildingModel,
+  command: BuildingEditCommand,
+): BuildingEditResult {
+  switch (command.type) {
+    case "wall.add": {
+      if (building.walls.some(wall => wall.id === command.wall.id)) {
+        throw new Error(`Duplicate wall ID: ${command.wall.id}`);
+      }
+      const wall = cloneWall(command.wall);
+      validateWall(wall, building);
+      return {
+        building: { ...building, walls: insertAt(building.walls, wall, command.index) },
+        inverse: { type: "wall.remove", wallId: wall.id },
+      };
+    }
+    case "wall.update": {
+      const current = building.walls.find(wall => wall.id === command.wallId);
+      if (!current) throw new Error(`Unknown wall ID: ${command.wallId}`);
+      const updated = cloneWall({ ...current, ...command.patch, id: current.id });
+      validateWall(updated, building);
+      const candidateBuilding = {
+        ...building,
+        walls: building.walls.map(wall => wall.id === current.id ? updated : wall),
+      };
+      for (const opening of candidateBuilding.openings.filter(item => item.hostWallId === current.id)) {
+        validateOpening(opening, candidateBuilding);
+      }
+      return {
+        building: candidateBuilding,
+        inverse: {
+          type: "wall.update",
+          wallId: current.id,
+          patch: {
+            levelId: current.levelId,
+            start: [current.start[0], current.start[1]],
+            end: [current.end[0], current.end[1]],
+            thickness: current.thickness,
+            height: current.height,
+            role: current.role,
+          },
+        },
+      };
+    }
+    case "wall.remove": {
+      const wall = building.walls.find(item => item.id === command.wallId);
+      if (!wall) throw new Error(`Unknown wall ID: ${command.wallId}`);
+      if (building.openings.some(opening => opening.hostWallId === wall.id)) {
+        throw new Error(`Cannot remove wall ${wall.id} while hosted openings still reference it`);
+      }
+      return {
+        building: { ...building, walls: building.walls.filter(item => item.id !== wall.id) },
+        inverse: { type: "wall.add", wall: cloneWall(wall), index: building.walls.findIndex(item => item.id === wall.id) },
+      };
+    }
+    case "level.add": {
+      if (building.levels.some(level => level.id === command.level.id)) {
+        throw new Error(`Duplicate storey ID: ${command.level.id}`);
+      }
+      validateLevel(command.level);
+      return {
+        building: { ...building, levels: insertAt(building.levels, { ...command.level }, command.index) },
+        inverse: { type: "level.remove", levelId: command.level.id },
+      };
+    }
+    case "level.remove": {
+      const level = building.levels.find(item => item.id === command.levelId);
+      if (!level) throw new Error(`Unknown storey ID: ${command.levelId}`);
+      if (building.levels.length <= 1) throw new Error("Cannot remove the final storey");
+      if (building.walls.some(wall => wall.levelId === level.id) ||
+          building.rooms.some(room => room.levelId === level.id) ||
+          building.stairs.some(stair => stair.fromLevelId === level.id || stair.toLevelId === level.id)) {
+        throw new Error(`Cannot remove storey ${level.id} while building elements reference it`);
+      }
+      return {
+        building: { ...building, levels: building.levels.filter(item => item.id !== level.id) },
+        inverse: { type: "level.add", level: { ...level }, index: building.levels.findIndex(item => item.id === level.id) },
+      };
+    }
+    case "opening.add": {
+      if (building.openings.some(opening => opening.id === command.opening.id)) {
+        throw new Error(`Duplicate opening ID: ${command.opening.id}`);
+      }
+      const opening = cloneOpening(command.opening);
+      validateOpening(opening, building);
+      return {
+        building: { ...building, openings: insertAt(building.openings, opening, command.index) },
+        inverse: { type: "opening.remove", openingId: opening.id },
+      };
+    }
+    case "opening.remove": {
+      const opening = building.openings.find(item => item.id === command.openingId);
+      if (!opening) throw new Error(`Unknown opening ID: ${command.openingId}`);
+      return {
+        building: { ...building, openings: building.openings.filter(item => item.id !== opening.id) },
+        inverse: { type: "opening.add", opening: cloneOpening(opening), index: building.openings.findIndex(item => item.id === opening.id) },
+      };
+    }
+  }
+  throw new Error("Unsupported building edit command");
+}
+
+/**
+ * Small in-memory command history for editor interactions. Each successful
+ * command is atomic; failed edits do not alter the current snapshot or stacks.
+ * Snapshots are immutable-by-convention and are suitable for synchronized 2D/3D
+ * views; persistence and collaborative conflict resolution are separate layers.
+ */
+export class BuildingEditHistory {
+  private current: BuildingModel;
+  private readonly past: Array<{ command: BuildingEditCommand; inverse: BuildingEditCommand }> = [];
+  private readonly future: Array<{ command: BuildingEditCommand; inverse: BuildingEditCommand }> = [];
+
+  constructor(initial: BuildingModel) {
+    this.current = initial;
+  }
+
+  get snapshot(): BuildingModel {
+    return this.current;
+  }
+
+  get canUndo(): boolean {
+    return this.past.length > 0;
+  }
+
+  get canRedo(): boolean {
+    return this.future.length > 0;
+  }
+
+  execute(command: BuildingEditCommand): BuildingModel {
+    const stableCommand = cloneCommand(command);
+    const result = applyBuildingEdit(this.current, stableCommand);
+    this.current = result.building;
+    this.past.push({ command: stableCommand, inverse: cloneCommand(result.inverse) });
+    this.future.length = 0;
+    return this.current;
+  }
+
+  undo(): BuildingModel {
+    const transaction = this.past[this.past.length - 1];
+    if (!transaction) return this.current;
+    const result = applyBuildingEdit(this.current, transaction.inverse);
+    this.current = result.building;
+    this.past.pop();
+    this.future.push(transaction);
+    return this.current;
+  }
+
+  redo(): BuildingModel {
+    const transaction = this.future[this.future.length - 1];
+    if (!transaction) return this.current;
+    const result = applyBuildingEdit(this.current, transaction.command);
+    this.current = result.building;
+    this.future.pop();
+    this.past.push({ command: transaction.command, inverse: result.inverse });
+    return this.current;
+  }
+}

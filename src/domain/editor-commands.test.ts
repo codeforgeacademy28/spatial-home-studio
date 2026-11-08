@@ -1,0 +1,99 @@
+import { describe, expect, it } from "vitest";
+import { demoBuilding } from "./building";
+import { BuildingEditHistory, applyBuildingEdit } from "./editor-commands";
+
+describe("building edit commands", () => {
+  it("adds, updates and removes walls with deterministic inverse commands", () => {
+    const wall = { id: "new-wall", levelId: "ground", start: [1, 1] as const, end: [3, 1] as const, thickness: 0.15, height: 2.8, role: "internal" as const };
+    const added = applyBuildingEdit(demoBuilding, { type: "wall.add", wall });
+    expect(added.building.walls.some(item => item.id === wall.id)).toBe(true);
+    const moved = applyBuildingEdit(added.building, {
+      type: "wall.update", wallId: wall.id, patch: { end: [3, 2] },
+    });
+    expect(moved.building.walls.find(item => item.id === wall.id)?.end).toEqual([3, 2]);
+    const restored = applyBuildingEdit(moved.building, moved.inverse);
+    expect(restored.building.walls.find(item => item.id === wall.id)?.end).toEqual([3, 1]);
+    const removed = applyBuildingEdit(restored.building, { type: "wall.remove", wallId: wall.id });
+    expect(removed.building.walls.some(item => item.id === wall.id)).toBe(false);
+  });
+
+  it("protects hosted openings and referenced storeys from destructive edits", () => {
+    expect(() => applyBuildingEdit(demoBuilding, {
+      type: "wall.remove", wallId: "g-ext-1",
+    })).toThrow(/hosted openings/);
+    expect(() => applyBuildingEdit(demoBuilding, {
+      type: "level.remove", levelId: "first",
+    })).toThrow(/building elements reference it/);
+  });
+
+  it("validates dimensions, host bounds and duplicate IDs before changing the model", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    expect(() => history.execute({
+      type: "wall.add",
+      wall: { id: "bad", levelId: "ground", start: [0, 0], end: [0, 0], thickness: 0.1, height: 2, role: "internal" },
+    })).toThrow(/non-degenerate geometry/);
+    expect(history.snapshot).toBe(demoBuilding);
+    expect(() => history.execute({
+      type: "opening.add",
+      opening: { id: "bad-opening", kind: "door", hostWallId: "g-ext-1", offset: 9.5, width: 2, sillHeight: 0, height: 2 },
+    })).toThrow(/invalid dimensions/);
+    expect(() => history.execute({
+      type: "wall.add",
+      wall: { ...demoBuilding.walls[0] },
+    })).toThrow(/Duplicate wall ID/);
+    expect(history.canUndo).toBe(false);
+  });
+
+  it("supports atomic undo/redo and clears redo after a new edit", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    const wall = { id: "history-wall", levelId: "ground", start: [1, 1] as const, end: [2, 1] as const, thickness: 0.1, height: 2.5, role: "internal" as const };
+    history.execute({ type: "wall.add", wall });
+    expect(history.canUndo).toBe(true);
+    expect(history.canRedo).toBe(false);
+    expect(history.undo().walls.some(item => item.id === wall.id)).toBe(false);
+    expect(history.canRedo).toBe(true);
+    expect(history.redo().walls.some(item => item.id === wall.id)).toBe(true);
+    history.undo();
+    history.execute({ type: "level.add", level: { id: "attic", name: "Attic", elevation: 6.2, floorToFloor: 2.8 } });
+    expect(history.canRedo).toBe(false);
+    expect(history.snapshot.levels.some(level => level.id === "attic")).toBe(true);
+  });
+
+  it("adds and removes hosted openings with undo support", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    const opening = { id: "new-door", kind: "door" as const, hostWallId: "g-ext-2", offset: 2, width: 0.8, sillHeight: 0, height: 2.1 };
+    history.execute({ type: "opening.add", opening });
+    expect(history.snapshot.openings.some(item => item.id === opening.id)).toBe(true);
+    expect(history.undo().openings.some(item => item.id === opening.id)).toBe(false);
+    expect(history.redo().openings.some(item => item.id === opening.id)).toBe(true);
+  });
+
+  it("rejects host-wall edits that would invalidate an existing opening", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    expect(() => history.execute({
+      type: "wall.update",
+      wallId: "g-ext-1",
+      patch: { end: [4, 0] },
+    })).toThrow(/Opening g-door-main has invalid dimensions/);
+    expect(history.snapshot).toBe(demoBuilding);
+  });
+
+  it("restores exact collection order when undoing removals", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    const originalIds = demoBuilding.walls.map(wall => wall.id);
+    const removedId = originalIds[1];
+    history.execute({ type: "wall.remove", wallId: removedId });
+    expect(history.undo().walls.map(wall => wall.id)).toEqual(originalIds);
+    expect(history.redo().walls.map(wall => wall.id)).toEqual(originalIds.filter(id => id !== removedId));
+  });
+
+  it("snapshots mutable command input before retaining it for redo", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    const wall = { id: "stable-history-wall", levelId: "ground", start: [1, 1] as const, end: [2, 1] as const, thickness: 0.1, height: 2.5, role: "internal" as const };
+    history.execute({ type: "wall.add", wall });
+    wall.height = 9;
+    history.undo();
+    const redone = history.redo();
+    expect(redone.walls.find(item => item.id === wall.id)?.height).toBe(2.5);
+  });
+});
