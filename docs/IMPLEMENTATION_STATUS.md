@@ -58,7 +58,7 @@ Last updated: 2026-11-08
 - Dependency lockfile and licence inventory status must be checked before release.
 
 - Per-wall absolute base-elevation increment: GitHub Actions run `42444603635` passed dependency installation, npm audit (0 vulnerabilities), TypeScript typecheck, all 74 Vitest tests across 13 files and production build. Earlier runs `42444508314` and `42444518044` failed in shell fixtures because supplied operation top elevations did not match the highest absolute wall top; the fixture bounds were corrected and the latest head passed.
-- Wall-volume and L-mitre verification increment: GitHub Actions run `42445527825` passed npm audit (0 vulnerabilities), TypeScript typecheck, all 78 Vitest tests across 14 files and production build on commit `2d8d40e`.
+- Wall-volume and junction verification increment: GitHub Actions run `42445804372` passed npm audit (0 vulnerabilities), TypeScript typecheck, all 79 Vitest tests across 14 files and production build on commit `b7acf07`.
 
 ## Engineering boundary
 
