@@ -65,3 +65,10 @@ The target boundary must come from an explicit, approved floor/slab model. The v
 
 
 The `validateWallNetworkRoomCoverage` adapter maps bounded `RoomBoundary` faces from `buildWallNetwork` into the generic validator and preserves the network's own diagnostics. The supplied target must share the extracted room faces' coordinate/boundary convention; no automatic half-wall-thickness offset is applied. An incomplete network that produces no room faces is reported as uncovered target area.
+
+
+## Walkthrough collision integration
+
+The walkthrough derives a deterministic `WallOpeningVolumeResult` per immutable building-model/storey pair. It builds the planar wall graph, offsets and unions wall panels, then applies only hosted door openings to vertical wall bands. At a movement candidate, the controller selects the band containing the camera eye elevation (using a solid adjacent band at an exact sill/head boundary) and calls `queryWallRegionCollision` with a zero-length swept-disc query. Windows are intentionally not subtracted. A failed wall-geometry build blocks movement; it never falls back to a permissive no-collision state.
+
+The movement solver passes its current eye elevation while traversing stairs, so door passage is evaluated at the current vertical position. Geometry is cached by immutable `BuildingModel` object identity and storey. The current collision body is a plan-space disc and movement is advanced in bounded substeps; this is not yet a continuous 3D capsule or full stair/overhead collision system.
