@@ -29,7 +29,7 @@ export function WalkthroughControls({ levelId, onLevelChange, onRoomChange }: { 
     lastBob.current = 0;
     camera.rotation.set(0, 0, 0);
     pressed.current.clear();
-    const room = roomContainingPoint(initial.x, initial.z, initialLevel.current, demoBuilding.rooms);
+    const room = roomContainingPoint(initial.x, initial.z, currentLevel.current, demoBuilding.rooms);
     currentRoomId.current = room?.id ?? EXTERIOR_ROOM_ID;
     onRoomChange(currentRoomId.current);
   }, [camera, onRoomChange]);
