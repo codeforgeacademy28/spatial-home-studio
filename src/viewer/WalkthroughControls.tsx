@@ -107,7 +107,7 @@ export function WalkthroughControls({ levelId, onLevelChange, onRoomChange }: { 
     );
     if (Math.abs(moved.x - beforeX) < Math.abs(velocity.current.x * dt) * 0.12) velocity.current.x *= 0.25;
     if (Math.abs(moved.z - beforeZ) < Math.abs(velocity.current.z * dt) * 0.12) velocity.current.z *= 0.25;
-    const stair = stairProgressAt(moved.x, moved.z, demoBuilding);
+    const stair = stairProgressAt(moved.x, moved.z, demoBuilding, moved.y - 1.6);
     bobTime.current += dt * speed * 2.4;
     const amplitude = (stair ? 0.01 : 0.018) * Math.min(1, speed / WALK_SPEED);
     const bob = Math.sin(bobTime.current) * amplitude;
