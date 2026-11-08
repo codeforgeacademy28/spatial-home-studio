@@ -24,6 +24,7 @@ function cloneOpening(opening: HostedOpening): HostedOpening {
 }
 
 function insertAt<T>(items: readonly T[], item: T, index?: number): T[] {
+  if (index !== undefined && !Number.isFinite(index)) throw new Error("Edit insertion index must be finite");
   const position = index === undefined ? items.length : Math.max(0, Math.min(items.length, Math.trunc(index)));
   return [...items.slice(0, position), item, ...items.slice(position)];
 }
