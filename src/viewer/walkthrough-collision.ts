@@ -1,0 +1,270 @@
+import type { BuildingModel, LevelId, Wall } from "../domain/building";
+
+export const WALK_EYE_HEIGHT = 1.6;
+export const WALK_EDGE_MARGIN = 0.35;
+export const WALK_RADIUS = 0.22;
+const EPSILON = 1e-9;
+
+export interface WalkPosition { x: number; z: number; y: number }
+
+export interface StairProgress { stairId: string; fromLevelId: LevelId; toLevelId: LevelId; progress: number; elevation: number }
+
+export function validateStairConnection(stair: BuildingModel["stairs"][number], building: BuildingModel): string[] {
+  const errors: string[] = [];
+  const from = building.levels.find(level => level.id === stair.fromLevelId);
+  const to = building.levels.find(level => level.id === stair.toLevelId);
+  const flights = stair.flights ?? [{ start: stair.start, end: stair.end, riserCount: stair.riserCount, treadDepth: stair.treadDepth, riserHeight: stair.riserHeight }];
+  const totalRisers = flights.reduce((sum, flight) => sum + flight.riserCount, 0);
+  const totalRise = flights.reduce((sum, flight) => sum + flight.riserCount * flight.riserHeight, 0);
+  if (!from || !to) errors.push("Stair references an unknown storey");
+  if (!flights.length) errors.push("Stair must contain at least one flight");
+  if (!(stair.width > 2 * WALK_RADIUS)) errors.push("Stair clear width must exceed the walkthrough collision diameter");
+  if (!Number.isInteger(stair.riserCount) || stair.riserCount < 1 || totalRisers !== stair.riserCount) errors.push("Stair flight riser counts must sum to the connection riser count");
+  if (!(stair.headroom >= 2.0)) errors.push("Stair headroom is below the configured 2.0 m navigation clearance");
+  for (const flight of flights) {
+    const length = Math.hypot(flight.end[0] - flight.start[0], flight.end[1] - flight.start[1]);
+    if (!(length > EPSILON) || !Number.isInteger(flight.riserCount) || flight.riserCount < 1) errors.push("Each stair flight needs positive length and a positive integer riser count");
+    if (!(flight.treadDepth > 0) || !(flight.riserHeight > 0)) errors.push("Stair tread and riser dimensions must be positive");
+    if (length > EPSILON && Math.abs(flight.treadDepth * flight.riserCount - length) > 0.02) errors.push("Stair tread run does not match its flight length");
+  }
+  const bounds = stair.openingBounds;
+  for (const flight of flights) {
+    const dx = flight.end[0] - flight.start[0], dz = flight.end[1] - flight.start[1];
+    const length = Math.hypot(dx, dz);
+    if (length <= EPSILON) continue;
+    const nx = -dz / length, nz = dx / length;
+    for (const point of [flight.start, flight.end]) {
+      for (const side of [-1, 1]) {
+        const x = point[0] + nx * side * (stair.width / 2 + 0.04);
+        const z = point[1] + nz * side * (stair.width / 2 + 0.04);
+        if (x < bounds[0] || z < bounds[1] || x > bounds[2] || z > bounds[3]) errors.push("Stair flight and handrail envelope must fit inside the stairwell opening");
+      }
+    }
+  }
+  for (const landing of stair.landings ?? []) {
+    if (!(landing.width > stair.width) || !(landing.depth > 0)) errors.push("Stair landing must be wider than the flight and have positive depth");
+    if (!Number.isInteger(landing.riserIndex) || landing.riserIndex < 0 || landing.riserIndex > totalRisers) errors.push("Stair landing riser index is outside the connected flight");
+    if (landing.center[0] - landing.width / 2 < bounds[0] || landing.center[0] + landing.width / 2 > bounds[2] || landing.center[1] - landing.depth / 2 < bounds[1] || landing.center[1] + landing.depth / 2 > bounds[3]) errors.push("Stair landing must fit inside the stairwell opening");
+    if (from && Number.isInteger(landing.riserIndex) && landing.riserIndex >= 0) {
+      let remaining = landing.riserIndex;
+      let riseAtLanding = 0;
+      for (const flight of flights) {
+        const count = Math.min(remaining, flight.riserCount);
+        riseAtLanding += count * flight.riserHeight;
+        remaining -= count;
+        if (remaining <= 0) break;
+      }
+      if (Math.abs(landing.elevation - (from.elevation + riseAtLanding)) > 0.005) errors.push("Stair landing elevation does not match its riser index");
+    }
+  }
+  if (from && to && Math.abs((to.elevation - from.elevation) - totalRise) > 0.005) errors.push("Stair riser total does not match the connected storey elevation difference");
+  return errors;
+}
+
+export function floorBounds(building: BuildingModel, levelId: LevelId) {
+  const walls = building.walls.filter(wall => wall.levelId === levelId);
+  if (!walls.length) throw new Error(`No walls found for storey ${levelId}`);
+  const xs = walls.flatMap(wall => [wall.start[0], wall.end[0]]);
+  const zs = walls.flatMap(wall => [wall.start[1], wall.end[1]]);
+  return {
+    minX: Math.min(...xs) + WALK_EDGE_MARGIN,
+    maxX: Math.max(...xs) - WALK_EDGE_MARGIN,
+    minZ: Math.min(...zs) + WALK_EDGE_MARGIN,
+    maxZ: Math.max(...zs) - WALK_EDGE_MARGIN,
+  };
+}
+
+export function clampWalkPosition(x: number, z: number, building: BuildingModel, levelId: LevelId): WalkPosition {
+  const floor = floorBounds(building, levelId);
+  const bounds = levelId === building.levels[0]?.id ? { minX: building.siteBounds[0], minZ: building.siteBounds[1], maxX: building.siteBounds[2], maxZ: building.siteBounds[3] } : floor;
+  const level = building.levels.find(item => item.id === levelId);
+  if (!level) throw new Error(`Unknown storey ${levelId}`);
+  return {
+    x: Math.max(bounds.minX, Math.min(bounds.maxX, x)),
+    z: Math.max(bounds.minZ, Math.min(bounds.maxZ, z)),
+    y: level.elevation + WALK_EYE_HEIGHT,
+  };
+}
+
+/** Find a deterministic collision-free spawn inside any declared storey. */
+export function findWalkSpawn(building: BuildingModel, levelId: LevelId): WalkPosition {
+  const bounds = floorBounds(building, levelId);
+  const rooms = building.rooms.filter(room => room.levelId === levelId);
+  const candidates: Array<[number, number]> = [];
+  for (const room of rooms) {
+    if (room.boundary && room.boundary.length > 0) {
+      let x = 0, z = 0;
+      for (const point of room.boundary) { x += point[0]; z += point[1]; }
+      candidates.push([x / room.boundary.length, z / room.boundary.length]);
+    } else if (room.bounds) {
+      candidates.push([(room.bounds[0] + room.bounds[2]) / 2, (room.bounds[1] + room.bounds[3]) / 2]);
+    }
+  }
+  const offsets: Array<[number, number]> = [[0, 0], [0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4], [0.4, 0.4], [-0.4, -0.4]];
+  for (const candidate of candidates) {
+    for (const offset of offsets) {
+      const x = candidate[0] + offset[0], z = candidate[1] + offset[1];
+      if (x < bounds.minX || x > bounds.maxX || z < bounds.minZ || z > bounds.maxZ) continue;
+      if (isWalkPositionClear(x, z, building, levelId)) return clampWalkPosition(x, z, building, levelId);
+    }
+  }
+  for (let z = bounds.minZ; z <= bounds.maxZ; z += 0.5) {
+    for (let x = bounds.minX; x <= bounds.maxX; x += 0.5) {
+      if (isWalkPositionClear(x, z, building, levelId)) return clampWalkPosition(x, z, building, levelId);
+    }
+  }
+  throw new Error("No collision-free walkthrough spawn exists on storey " + levelId);
+}
+/** Return the normalized position along a modeled stair flight, if the camera is inside its clear width. */
+export function stairProgressAt(
+  x: number,
+  z: number,
+  building: BuildingModel,
+  referenceElevation?: number,
+): StairProgress | null {
+  const candidates: StairProgress[] = [];
+  for (const stair of building.stairs) {
+    if (validateStairConnection(stair, building).length > 0) continue;
+    const from = building.levels.find(level => level.id === stair.fromLevelId);
+    if (!from) continue;
+    const flights = stair.flights ?? [{ start: stair.start, end: stair.end, riserCount: stair.riserCount, treadDepth: stair.treadDepth, riserHeight: stair.riserHeight }];
+    const totalRisers = stair.riserCount;
+    let completedRisers = 0;
+    let completedRise = 0;
+    for (const flight of flights) {
+      const dx = flight.end[0] - flight.start[0], dz = flight.end[1] - flight.start[1];
+      const lengthSquared = dx * dx + dz * dz;
+      const raw = lengthSquared <= EPSILON ? -1 : ((x - flight.start[0]) * dx + (z - flight.start[1]) * dz) / lengthSquared;
+      const progress = Math.max(0, Math.min(1, raw));
+      const nearestX = flight.start[0] + dx * progress, nearestZ = flight.start[1] + dz * progress;
+      const lateral = Math.hypot(x - nearestX, z - nearestZ);
+      if (raw >= -EPSILON && raw <= 1 + EPSILON && lateral <= stair.width / 2 - WALK_RADIUS + EPSILON) {
+        const stepPosition = progress * flight.riserCount;
+        const completedSteps = Math.min(flight.riserCount, Math.floor(stepPosition));
+        const phase = stepPosition - Math.floor(stepPosition);
+        const transition = Math.max(0, Math.min(1, (phase - 0.78) / 0.22));
+        const easedTransition = transition * transition * (3 - 2 * transition);
+        const rise = completedRise + (completedSteps + easedTransition) * flight.riserHeight;
+        candidates.push({
+          stairId: stair.id,
+          fromLevelId: stair.fromLevelId,
+          toLevelId: stair.toLevelId,
+          progress: (completedRisers + progress * flight.riserCount) / totalRisers,
+          elevation: from.elevation + rise,
+        });
+      }
+      completedRisers += flight.riserCount;
+      completedRise += flight.riserCount * flight.riserHeight;
+    }
+    for (const landing of stair.landings ?? []) {
+      if (Math.abs(x - landing.center[0]) <= landing.width / 2 - WALK_RADIUS && Math.abs(z - landing.center[1]) <= landing.depth / 2 - WALK_RADIUS) {
+        candidates.push({
+          stairId: stair.id,
+          fromLevelId: stair.fromLevelId,
+          toLevelId: stair.toLevelId,
+          progress: landing.riserIndex / totalRisers,
+          elevation: landing.elevation,
+        });
+      }
+    }
+  }
+  if (candidates.length === 0) return null;
+  // Several stairs may occupy the same plan coordinates on stacked storeys.
+  // The camera's current floor elevation disambiguates those overlapping paths.
+  candidates.sort((a, b) => {
+    if (referenceElevation !== undefined) {
+      const difference = Math.abs(a.elevation - referenceElevation) - Math.abs(b.elevation - referenceElevation);
+      if (Math.abs(difference) > 1e-9) return difference;
+    }
+    return a.stairId.localeCompare(b.stairId) || a.progress - b.progress;
+  });
+  return candidates[0];
+}
+
+function pointWallFootprintDistance(point: readonly [number, number], wall: Wall) {
+  const dx = wall.end[0] - wall.start[0];
+  const dz = wall.end[1] - wall.start[1];
+  const length = Math.hypot(dx, dz);
+  if (length <= EPSILON) return { distance: Number.POSITIVE_INFINITY, along: 0, lateral: 0 };
+  const rx = point[0] - wall.start[0];
+  const rz = point[1] - wall.start[1];
+  const along = (rx * dx + rz * dz) / length;
+  const lateral = (dx * rz - dz * rx) / length;
+  const nearestAlong = Math.max(0, Math.min(length, along));
+  const nearestLateral = Math.max(-wall.thickness / 2, Math.min(wall.thickness / 2, lateral));
+  const distance = Math.hypot(along - nearestAlong, lateral - nearestLateral);
+  return { distance, along, lateral };
+}
+
+/** True when the camera's horizontal collision disc does not overlap a wall.
+ * Only explicit hosted door openings are traversable; windows remain solid.
+ */
+export function isWalkPositionClear(
+  x: number,
+  z: number,
+  building: BuildingModel,
+  levelId: LevelId,
+  radius = WALK_RADIUS,
+): boolean {
+  const point: [number, number] = [x, z];
+  const walls = building.walls.filter(wall => wall.levelId === levelId);
+  for (const wall of walls) {
+    const hit = pointWallFootprintDistance(point, wall);
+    // Expand the finite rectangular wall footprint by the camera radius.
+    if (hit.distance >= radius - EPSILON) continue;
+    const door = building.openings.find(opening =>
+      opening.hostWallId === wall.id &&
+      opening.kind === "door" &&
+      hit.along >= opening.offset - radius &&
+      hit.along <= opening.offset + opening.width + radius &&
+      Math.abs(hit.lateral) <= wall.thickness / 2 + radius + EPSILON &&
+      WALK_EYE_HEIGHT <= opening.sillHeight + opening.height + EPSILON &&
+      WALK_EYE_HEIGHT >= opening.sillHeight - EPSILON,
+    );
+    if (!door) return false;
+  }
+  return true;
+}
+
+/**
+ * Move in bounded substeps so a fast key frame cannot tunnel through walls.
+ * When a diagonal step is blocked, resolve its axes independently so the
+ * camera can continue along the wall instead of stopping completely.
+ */
+export function moveWalkPosition(
+  from: WalkPosition,
+  dx: number,
+  dz: number,
+  building: BuildingModel,
+  levelId: LevelId,
+): WalkPosition {
+  const distance = Math.hypot(dx, dz);
+  const steps = Math.max(1, Math.ceil(distance / (WALK_RADIUS * 0.5)));
+  const stepX = dx / steps;
+  const stepZ = dz / steps;
+  let current = { ...clampWalkPosition(from.x, from.z, building, levelId), y: from.y };
+
+  for (let index = 0; index < steps; index += 1) {
+    const diagonal = clampWalkPosition(current.x + stepX, current.z + stepZ, building, levelId);
+    const currentStair = stairProgressAt(current.x, current.z, building, current.y - WALK_EYE_HEIGHT);
+    const nextStair = stairProgressAt(diagonal.x, diagonal.z, building, current.y - WALK_EYE_HEIGHT);
+    const mayLeaveStair = !currentStair || currentStair.progress <= 0.015 || currentStair.progress >= 0.985;
+    if (isWalkPositionClear(diagonal.x, diagonal.z, building, levelId) && (mayLeaveStair || nextStair)) {
+      const stair = nextStair;
+      current = { ...diagonal, y: stair ? stair.elevation + WALK_EYE_HEIGHT : (building.levels.find(level => level.id === levelId)?.elevation ?? 0) + WALK_EYE_HEIGHT };
+      continue;
+    }
+
+    // Deterministic axis resolution gives the unobstructed component a chance
+    // to advance while preserving the same collision and floor-bound checks.
+    const alongX = clampWalkPosition(current.x + stepX, current.z, building, levelId);
+    const xStair = stairProgressAt(alongX.x, alongX.z, building, current.y - WALK_EYE_HEIGHT);
+    if (isWalkPositionClear(alongX.x, alongX.z, building, levelId) && (mayLeaveStair || xStair)) current = { ...alongX, y: xStair ? xStair.elevation + WALK_EYE_HEIGHT : current.y };
+
+    const alongZ = clampWalkPosition(current.x, current.z + stepZ, building, levelId);
+    const zStair = stairProgressAt(alongZ.x, alongZ.z, building, current.y - WALK_EYE_HEIGHT);
+    if (isWalkPositionClear(alongZ.x, alongZ.z, building, levelId) && (mayLeaveStair || zStair)) current = { ...alongZ, y: zStair ? zStair.elevation + WALK_EYE_HEIGHT : current.y };
+  }
+
+  return current;
+}
