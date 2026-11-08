@@ -87,7 +87,7 @@ export function buildRegionsFromNestedRings(
   for (const ring of rings) {
     const containers = rings.filter(candidate =>
       candidate.id !== ring.id &&
-      candidate.area > ring.area + tolerance.area &&
+      candidate.area > ring.area &&
       pointInRing(ring.points[0], candidate.points, tolerance) === "inside",
     ).sort((a, b) => a.area - b.area || a.id.localeCompare(b.id));
     ring.parentId = containers[0]?.id;
