@@ -191,3 +191,9 @@
 - Connected extracted rooms to room graph generation and the first-person current-room HUD when authored room records are absent.
 - Added regression tests for two-storey extraction, input-order determinism, invalid overlap handling and graph connectivity.
 - Documented the remaining coverage, holes, nested-ring and semantic-classification limitations.
+
+
+## 2026-11-08 — Stacked stair path disambiguation
+- Updated stair progress resolution to select among overlapping plan-space stair paths using the camera's current elevation.
+- Passed the current camera elevation through movement and walkthrough updates.
+- Added a regression fixture for stacked ground/first/attic stair connections sharing plan coordinates.
