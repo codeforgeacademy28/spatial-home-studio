@@ -54,6 +54,8 @@ Last updated: 2026-11-08
 - Browser/manual acceptance and geometry fuzz/property testing remain outstanding.
 - Dependency lockfile and licence inventory status must be checked before release.
 
+- Per-wall absolute base-elevation increment: GitHub Actions run `42444157533` passed dependency installation, TypeScript typecheck, all 74 Vitest tests across 13 files and production build.
+
 ## Engineering boundary
 
 The application remains a design/visualization prototype. No generated geometry is certified for construction. Construction use requires project-specific inputs, validated engineering workflows, applicable local standards and qualified professional review.
