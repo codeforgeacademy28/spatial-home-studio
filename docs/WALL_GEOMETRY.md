@@ -8,13 +8,13 @@ The geometry pipeline is layered and renderer-independent:
 2. `buildWallOffsetPanels` in `src/geometry/wall-offsets.ts` consumes that graph and canonical wall thicknesses to create two-sided plan offset panels.
 3. `unionWallOffsetPanels` in `src/geometry/wall-regions.ts` boolean-unions panel footprints into non-overlapping plan regions and preserves room voids as holes.
 4. `extrudeWallRegions` in `src/geometry/wall-solids.ts` extrudes each region into a closed prismatic shell with top/bottom caps and outer/inner vertical faces, validating that every shell edge has incidence two.
-5. `buildWallOpeningVolume` in `src/geometry/wall-opening-volume.ts` subtracts hosted opening footprints from the wall plan region only across each opening's vertical sill-to-head interval, then extrudes each interval into closed volume cells.
+5. `buildWallOpeningVolume` in `src/geometry/wall-opening-volume.ts` partitions the operation at every wall base, wall top, opening sill and opening head; it subtracts hosted opening footprints only across their host-relative vertical intervals, then extrudes each active wall union into closed volume cells.
 6. `buildWallSurfaces` in `src/geometry/wall-surfaces.ts` remains the opening-aware side-surface preview and reveal generator.
 7. `stitchWallOpeningVolume` in `src/geometry/wall-volume-shell.ts` removes coincident internal caps, creates only exposed sill/head interface caps, subdivides side edges consistently across bands and verifies edge incidence two plus a single-cycle vertex link at every shell vertex.
 8. The studio's opt-in Solid preview now triangulates those boundary faces for Three.js; the geometry core remains renderer-independent.
 8. Three.js will consume derived faces only; it must not own dimensions, wall identity or topology.
 
-All plan coordinates and thicknesses use metres. The graph's explicit `GeometryTolerance` governs baseline intersection classification. Wall offsetting uses a separate angular denominator guard and a miter reach limit; these are not interchangeable tolerances.
+All plan coordinates, thicknesses and elevations use metres. `WallElement.baseElevation`, when supplied, is an absolute world elevation; otherwise the associated storey's elevation is used. The volume operation's `baseElevation` and `topElevation` must equal the lowest wall base and highest wall top respectively. The graph's explicit `GeometryTolerance` governs baseline intersection classification. Wall offsetting uses a separate angular denominator guard and a miter reach limit; these are not interchangeable tolerances.
 
 ## Offset-panel contract
 
@@ -28,24 +28,24 @@ All plan coordinates and thicknesses use metres. The graph's explicit `GeometryT
 
 ## Important current limitations
 
-- The output is a set of overlapping 2D offset panels, not a boolean-unioned wall region or manifold solid.
+- The offset-panel stage intentionally emits individual overlapping wall panels; the downstream union/extrusion/shell stages create the volumetric boundary. Panels alone are not a final wall solid.
 - Miter/bevel joins are a geometric footprint policy. They do not imply a structural connection or code-compliant detail.
 - The wall graph currently rejects collinear overlaps rather than unioning them.
-- Door/window openings are represented in the canonical schema and validated for host bounds, but no wall solid is yet cut. A decal or transparent plane is not an opening.
+- Hosted door/window footprints are subtracted from their host wall material in plan and only between their host-relative sill/head elevations. Overlapping or unsupported/uncontained cuts are rejected; a decal or transparent plane is not an opening.
 - Unioned plan regions can now be extruded into closed prismatic shells with top/bottom caps, inner/outer vertical faces and an exact edge-incidence-two closure check.
 - Hosted door/window footprints are now subtracted from plan regions within their vertical intervals, producing genuine full-thickness voids. Each vertical band is extruded into individually closed cells.
 - The layered cells can now be stitched into a single boundary face set with internal caps removed and exposed sill/head faces retained. Edge-incidence-two closure is checked after stitching; the edge and vertex-link checks are topology guards, not a structural or construction-code approval.
-- With original offset panels supplied, openings are clipped only from their host wall's panels and can terminate at a T junction while preserving the branch wall. The footprint must remain fully contained in the host wall's own offset geometry; unsupported mitred-end placements are rejected. Per-wall heights are now supported by partitioning at each wall top; all walls in one operation still share a base elevation.
+- With original offset panels supplied, openings are clipped only from their host wall's panels and can terminate at supported T/cross junction placements while preserving neighbouring walls. The footprint must remain fully contained in the host wall's own offset geometry; unsupported mitred-end placements are rejected. Per-wall base and top elevations are supported by partitioning at every wall start/end elevation; opening sill/head heights are relative to the host wall base.
 - The demo app can display the unified opening-aware shell for both storeys in its opt-in Solid preview. It remains an experimental prototype, not a construction-certified deliverable.
 - Openings that overlap on the same host wall are rejected. Opening spans are clipped across graph-split edges; jamb ownership is assigned only at the actual opening boundaries.
-- Holes and multi-polygon room topology are not delivered by this increment.
+- The general wall-network room-face extractor still emits bounded simple faces; connecting nested room holes and multi-polygon room semantics to the authored room model remains outstanding.
 - The studio now has an opt-in surface-preview mode using the same deterministic core output. It is a diagnostic view only; the standard wall-box renderer remains the default.
 - Browser/manual visual acceptance of the preview is still outstanding.
 
 ## Next engineering gates
 
 1. Add fuzz/metamorphic geometry tests and broader vertex-link fixtures for post-opening shells.
-2. Support openings near mitred junctions and walls with different heights.
+2. Extend opening containment and boolean tests to additional mitred-junction configurations without introducing implicit geometry repair.
 3. Make the unified opening-aware shell the default 3D viewport representation after browser acceptance.
 4. Run property/metamorphic tests, browser acceptance and CI on all supported runtimes.
 
