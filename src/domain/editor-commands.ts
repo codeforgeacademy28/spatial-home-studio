@@ -16,7 +16,7 @@ export interface BuildingEditResult {
 }
 
 function cloneWall(wall: Wall): Wall {
-  return { ...wall, start: [...wall.start], end: [...wall.end] };
+  return { ...wall, start: [wall.start[0], wall.start[1]], end: [wall.end[0], wall.end[1]] };
 }
 
 function cloneOpening(opening: HostedOpening): HostedOpening {
@@ -88,8 +88,8 @@ export function applyBuildingEdit(
           wallId: current.id,
           patch: {
             levelId: current.levelId,
-            start: [...current.start],
-            end: [...current.end],
+            start: [current.start[0], current.start[1]],
+            end: [current.end[0], current.end[1]],
             thickness: current.thickness,
             height: current.height,
             role: current.role,
