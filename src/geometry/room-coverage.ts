@@ -1,4 +1,5 @@
 import { difference, union, type Geom } from "polyclip-ts";
+import type { WallNetworkIssue, WallNetworkResult } from "./wall-network";
 import {
   classifySegmentIntersection,
   pointInRing,
@@ -197,5 +198,35 @@ export function validateRoomBoundaryCoverage(
     overlapArea,
     areaTolerance,
     issues,
+  };
+}
+
+
+export interface WallNetworkRoomCoverageReport extends RoomCoverageReport {
+  networkValid: boolean;
+  networkIssues: readonly WallNetworkIssue[];
+}
+
+/**
+ * Adapts bounded room faces from buildWallNetwork into the coverage validator.
+ * The caller supplies a target boundary in the same plan-coordinate convention
+ * as the extracted centreline faces; this adapter does not offset room rings
+ * to compensate for wall thickness.
+ */
+export function validateWallNetworkRoomCoverage(
+  network: WallNetworkResult,
+  target: RoomCoverageTarget,
+  tolerance: GeometryTolerance,
+): WallNetworkRoomCoverageReport {
+  const spaces: RoomCoverageSpace[] = network.rooms.map(room => ({
+    id: room.id,
+    regions: [{ outer: room.boundary, holes: [] }],
+  }));
+  const coverage = validateRoomBoundaryCoverage(target, spaces, tolerance);
+  return {
+    ...coverage,
+    valid: coverage.valid && network.valid,
+    networkValid: network.valid,
+    networkIssues: network.issues,
   };
 }
