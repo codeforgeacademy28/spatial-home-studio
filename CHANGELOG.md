@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — room boundary coverage validation
+
+- Added deterministic polygon-set coverage checks against an explicit target floor domain.
+- Report uncovered floor area, room area outside the target and overlaps between distinct rooms separately.
+- Support holes, multiple disjoint regions per room and nested islands represented as separate polygon regions; validate ring winding, simplicity, hole containment and intersections.
+- Added regression tests for exact partitions, gaps, overlaps, outside area, holes, nested islands, disjoint regions and malformed inputs.
+- No dependencies added. CI/typecheck/test/build verification is pending; storey-level wall-topology integration remains future work.
+
 ## Unreleased — joined-wall swept collision query
 
 - Added a deterministic plan-space swept-disc collision query against boolean-unioned wall regions, using the complete movement segment to prevent tunnelling through joined walls.
