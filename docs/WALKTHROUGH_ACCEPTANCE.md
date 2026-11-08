@@ -34,3 +34,12 @@ Use this once the stacked walkthrough PRs have been integrated and the applicati
 - [ ] Review the documented limitations: demo room polygons are explicit, collision is against finite individual wall footprints (not joined wall solids), and the prototype is not an egress/accessibility/code-compliance or construction-safety validator.
 
 Record browser/device, commit SHA, test date and any failed step in the PR discussion before promoting the stacked changes out of draft.
+
+## Joined-wall collision checks added
+
+- [ ] Verify joined L/T/cross junctions at actual browser camera scale, including finite end clearances.
+- [ ] Verify door passage at sill/head boundaries and confirm windows remain non-traversable.
+- [ ] Verify movement while ascending/descending stairs selects the correct wall vertical band.
+- [ ] Verify invalid/overlapping wall topology fails closed and surfaces a useful diagnostic.
+- [ ] Verify large-model geometry cache invalidation by replacing the immutable building-model snapshot.
+- [ ] Perform desktop and mobile browser acceptance; automated CI does not replace this check.
