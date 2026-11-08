@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { demoBuilding } from "../domain/building";
-import { clampWalkPosition, findWalkSpawn, isWalkPositionClear, moveWalkPosition, stairProgressAt, validateStairConnection } from "./walkthrough-collision";
+import { WALK_RADIUS, clampWalkPosition, findWalkSpawn, isWalkPositionClear, moveWalkPosition, stairProgressAt, validateStairConnection } from "./walkthrough-collision";
 
 describe("wall-aware walkthrough collision", () => {
   it("derives floor extents and camera eye elevation from the selected storey", () => {
