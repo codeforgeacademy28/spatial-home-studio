@@ -39,7 +39,7 @@
 - [ ] Synchronized multi-storey 3D editor.
 - [ ] Parametric component catalogue and material system.
 - [ ] Design alternatives and non-destructive history.
-- [ ] First-person walkthrough with tested transforms, stairs and collision.
+- [x] First-person walkthrough with deterministic transforms, stair-path traversal and joined wall collision (automated CI passed; browser/device acceptance remains open).
 
 ## Stage 4 — Construction information
 - [ ] Plans, sections, elevations, dimensions and schedules.
