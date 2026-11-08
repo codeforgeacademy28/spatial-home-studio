@@ -54,7 +54,7 @@ Last updated: 2026-11-08
 - Seeded metamorphic geometry verification now covers 12 reproducible wall-volume layouts; broad adversarial fuzzing, near-degenerate numerical cases and browser/manual acceptance remain outstanding.
 - Dependency lockfile and licence inventory status must be checked before release.
 
-- Per-wall absolute base-elevation increment: GitHub Actions run `42444603635` passed dependency installation, npm audit (0 vulnerabilities), TypeScript typecheck, all 74 Vitest tests across 13 files and production build. Earlier runs `42444508314` and `42444518044` failed in shell fixtures because supplied operation top elevations did not match the highest absolute wall top; the fixture bounds were corrected and the latest head passed.\n- Seeded wall-volume metamorphic increment: CI verification is pending on this branch; do not treat the new 12-seed suite as passed until its branch checks complete.
+- Per-wall absolute base-elevation increment: GitHub Actions run `42444603635` passed dependency installation, npm audit (0 vulnerabilities), TypeScript typecheck, all 74 Vitest tests across 13 files and production build. Earlier runs `42444508314` and `42444518044` failed in shell fixtures because supplied operation top elevations did not match the highest absolute wall top; the fixture bounds were corrected and the latest head passed.\n- Seeded wall-volume metamorphic increment: GitHub Actions run `42444983345` passed npm audit (0 vulnerabilities), TypeScript typecheck, all 75 Vitest tests across 14 files and production build on commit `d835f22`.
 
 ## Engineering boundary
 
