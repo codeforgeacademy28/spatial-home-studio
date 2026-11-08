@@ -1,0 +1,36 @@
+# Walkthrough consolidated acceptance checklist
+
+Use this once the stacked walkthrough PRs have been integrated and the application is deployed locally or in a preview environment. This is a manual browser/device checklist; passing automated unit tests does not replace it.
+
+## Desktop
+- [ ] Enter Walkthrough from the 3D model and confirm pointer lock starts only after clicking the viewport.
+- [ ] Look around with the mouse; confirm pitch is bounded and Escape releases pointer lock.
+- [ ] Move with WASD and arrow keys; confirm acceleration/deceleration feels controlled and diagonal movement is not faster than straight movement.
+- [ ] Walk into each internal/exterior wall face and corner; confirm the camera cannot pass through solid material and can slide along an unobstructed wall.
+- [ ] Pass through each explicitly modeled internal door; confirm adjacent solid wall sections and windows remain blocking.
+- [ ] Exit through the ground-floor exterior door, walk around within the site bounds and re-enter; confirm other exterior wall spans block passage.
+- [ ] Watch the room label change as you cross internal doors and move outside.
+
+## Switchback stair and storey transitions
+- [ ] Approach the lower landing and enter the first flight without clipping into the handrails.
+- [ ] Walk up the first flight; confirm camera height changes in eased per-riser steps rather than following a continuous ramp.
+- [ ] Turn across the intermediate landing; confirm camera height holds steady and movement does not get stuck at the turn.
+- [ ] Walk up the second flight; confirm the active storey changes only after reaching the upper landing.
+- [ ] Confirm the upper floor slab opening is visible around the switchback while approaching and climbing.
+- [ ] Walk back down both flights and across the landing; confirm the reverse transition returns to the ground storey.
+- [ ] Change the selected storey manually and confirm a collision-free spawn is selected on that storey.
+
+## Visual and mobile checks
+- [ ] Confirm all declared storeys remain visible in first-person mode, including destination-floor walls and slab openings.
+- [ ] Confirm visible door/window openings match the hosted-opening collision behaviour.
+- [ ] Confirm tread/riser, landing and handrail meshes align with the navigation path.
+- [ ] On a touch device, use the D-pad to move and drag the look pad to rotate; confirm pointer gestures do not leave movement keys stuck.
+- [ ] Rotate/resize the viewport and check the HUD and touch controls remain usable.
+
+## Release gates
+- [ ] GitHub Actions dependency audit, TypeScript typecheck, unit tests and production build all pass on the final integrated commit.
+- [ ] Review browser console for runtime errors and WebGL warnings.
+- [ ] Test at least one desktop browser and one mobile browser/device.
+- [ ] Review the documented limitations: demo room polygons are explicit, collision is against finite individual wall footprints (not joined wall solids), and the prototype is not an egress/accessibility/code-compliance or construction-safety validator.
+
+Record browser/device, commit SHA, test date and any failed step in the PR discussion before promoting the stacked changes out of draft.
