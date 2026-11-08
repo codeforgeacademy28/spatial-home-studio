@@ -75,11 +75,11 @@ describe("buildWallOpeningVolume", () => {
   it("supports different absolute wall base elevations and host-relative opening heights", () => {
     const lowerWall: WallElement = {
       id: "lower", storeyId: "ground", start: [0, 0], end: [2, 0],
-      thickness: 0.2, height: 3,
+      thickness: 0.2, height: 0.5,
     };
     const raisedWall: WallElement = {
       id: "raised", storeyId: "ground", start: [5, 0], end: [7, 0],
-      thickness: 0.2, height: 2.5, baseElevation: 0.5,
+      thickness: 0.2, height: 1.5, baseElevation: 1,
     };
     const walls = [lowerWall, raisedWall];
     const baselines: WallBaseline[] = [
@@ -91,22 +91,22 @@ describe("buildWallOpeningVolume", () => {
     const regions = unionWallOffsetPanels(offsets.panels, tolerance);
     const raisedWindow: HostedOpening = {
       id: "raised-window", kind: "window", hostWallId: "raised",
-      offset: 0.5, width: 0.5, sillHeight: 0.5, height: 1,
+      offset: 0.5, width: 0.5, sillHeight: 0.5, height: 0.5,
     };
 
-    expect(() => buildWallOpeningVolume(regions, walls, [raisedWindow], 0, 3, tolerance))
+    expect(() => buildWallOpeningVolume(regions, walls, [raisedWindow], 0, 2.5, tolerance))
       .toThrow(/requires original offset panels/);
-    const result = buildWallOpeningVolume(regions, walls, [raisedWindow], 0, 3, tolerance, offsets.panels);
+    const result = buildWallOpeningVolume(regions, walls, [raisedWindow], 0, 2.5, tolerance, offsets.panels);
     expect(result.layers.map(layer => [layer.baseElevation, layer.topElevation])).toEqual([
-      [0, 0.5], [0.5, 1], [1, 2], [2, 3],
+      [0, 0.5], [0.5, 1], [1, 1.5], [1.5, 2], [2, 2.5],
     ]);
     expect(result.layers.map(layer => layer.activeOpeningIds)).toEqual([
-      [], [], ["raised-window"], [],
+      [], [], [], ["raised-window"], [],
     ]);
-    expect(result.layers[2].regions.regions.reduce((sum, region) => sum + region.area, 0)).toBeCloseTo(0.7, 6);
-    expect(result.baseVolume).toBeCloseTo(2.2, 6);
-    expect(result.removedVolume).toBeCloseTo(0.1, 6);
-    expect(result.remainingVolume).toBeCloseTo(2.1, 6);
+    expect(result.layers[3].regions.regions.reduce((sum, region) => sum + region.area, 0)).toBeCloseTo(0.3, 6);
+    expect(result.baseVolume).toBeCloseTo(0.8, 6);
+    expect(result.removedVolume).toBeCloseTo(0.05, 6);
+    expect(result.remainingVolume).toBeCloseTo(0.75, 6);
   });
 
   it("supports a host-wall opening ending at a T junction without cutting the branch wall", () => {
