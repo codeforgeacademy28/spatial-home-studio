@@ -6,7 +6,7 @@
 - Added validation for IDs, wall geometry/dimensions, opening host/extent and referenced storey dependencies.
 - Added inverse commands and atomic in-memory undo/redo history; a new edit clears the redo branch and failed commands leave the snapshot unchanged.
 - Added regression tests for inverse edits, dependency protection, invalid input, undo/redo and hosted openings.
-- No new dependencies. CI/typecheck/test/build verification is pending; editor UI wiring, persistence and collaboration remain future work.
+- No new dependencies. GitHub Actions run `42447101770` passed npm audit (0 vulnerabilities), TypeScript typecheck, all 130 tests across 21 files and production build. Editor UI wiring, persistence and collaboration remain future work.
 
 ## Unreleased — nested room boundary ring normalization
 
