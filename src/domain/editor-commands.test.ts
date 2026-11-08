@@ -86,4 +86,14 @@ describe("building edit commands", () => {
     expect(history.undo().walls.map(wall => wall.id)).toEqual(originalIds);
     expect(history.redo().walls.map(wall => wall.id)).toEqual(originalIds.filter(id => id !== removedId));
   });
+
+  it("snapshots mutable command input before retaining it for redo", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    const wall = { id: "stable-history-wall", levelId: "ground", start: [1, 1] as const, end: [2, 1] as const, thickness: 0.1, height: 2.5, role: "internal" as const };
+    history.execute({ type: "wall.add", wall });
+    wall.height = 9;
+    history.undo();
+    const redone = history.redo();
+    expect(redone.walls.find(item => item.id === wall.id)?.height).toBe(2.5);
+  });
 });
