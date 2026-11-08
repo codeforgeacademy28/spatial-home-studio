@@ -9,6 +9,11 @@ describe("deterministic room connectivity", () => {
     expect(pointInRoom(3, 3, lRoom)).toBe(false);
     expect(roomContainingPoint(0.5, 3, "ground", [lRoom])?.id).toBe("l-room");
   });
+  it("resolves room identity on the selected storey when plan coordinates overlap", () => {
+    expect(roomContainingPoint(7, 4, "ground", demoBuilding.rooms)?.id).toBe("g-room-east");
+    expect(roomContainingPoint(7, 4, "first", demoBuilding.rooms)?.id).toBe("u-room-east");
+  });
+
   it("connects adjacent rooms only through explicit hosted internal doors", () => {
     const graph = buildRoomGraph(demoBuilding);
     expect(graph.connections.filter(edge => edge.kind === "door").map(edge => edge.id)).toEqual(["door:g-door-internal", "door:u-door-internal"]);
