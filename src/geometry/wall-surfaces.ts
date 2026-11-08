@@ -95,6 +95,7 @@ export function buildWallSurfaces(
   for (const wall of walls) {
     if (!wall.id || wallById.has(wall.id)) throw new Error(`Missing or duplicate wall ID: ${wall.id}`);
     if (![...wall.start, ...wall.end, wall.height, wall.thickness].every(Number.isFinite) ||
+        (wall.baseElevation !== undefined && !Number.isFinite(wall.baseElevation)) ||
         wall.height <= 0 || wall.thickness <= 0) {
       throw new Error(`Wall ${wall.id} has invalid dimensions`);
     }
@@ -193,8 +194,7 @@ export function buildWallSurfaces(
     const [startLeft, endLeft, endRight, startRight] = panel.corners;
     const leftAt = (t: number) => interpolate(startLeft, endLeft, t);
     const rightAt = (t: number) => interpolate(startRight, endRight, t);
-    const elevation = storey.elevation;
-    const base = elevation;
+    const base = wall.baseElevation ?? storey.elevation;
     const breaks = [...new Set([0, 1, ...spans.flatMap(span => [span.start, span.end])])]
       .sort((a, b) => a - b);
 
