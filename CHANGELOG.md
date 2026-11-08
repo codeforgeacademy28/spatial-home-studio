@@ -5,7 +5,7 @@
 - Added a dependency-free deterministic pseudo-random fixture generator with 12 fixed seeds for disjoint walls with varied lengths, thicknesses, heights, absolute base elevations and hosted door/window openings.
 - Verify base, removed and remaining volumes against independent analytic sums; verify positive contiguous vertical bands and stitched-shell edge/vertex-link closure.
 - Verify wall/panel/opening/region input-order determinism and translation invariance of volume and shell topology.
-- Add L-mitre opening fixtures: a host-contained near-corner door preserves the branch and stitches into a closed shell; a rectangular opening that overruns the host miter is rejected rather than silently clipped or repaired.
+- Add L-mitre opening fixtures: a host-contained near-corner door preserves the branch and stitches into a closed shell; a rectangular opening that overruns the host miter is rejected rather than silently clipped or repaired; a tangent opening is rejected with a contextual diagnostic instead of exposing a low-level degenerate-segment error.
 - No runtime dependencies added. GitHub Actions run `42444983345` passed npm audit (0 vulnerabilities), TypeScript typecheck, all 75 Vitest tests across 14 files and production build. Broad adversarial fuzzing and browser/manual acceptance remain outstanding.
 
 ## Unreleased — per-wall absolute base elevations
