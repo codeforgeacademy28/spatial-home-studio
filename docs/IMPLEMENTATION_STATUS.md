@@ -6,6 +6,7 @@ Last updated: 2026-11-08
 
 - React + TypeScript + Vite application shell and Three.js / React Three Fiber viewport.
 - Responsive studio workspace with project/level navigation and property panel.
+- Immutable building edit-command foundation for adding/updating/removing walls, adding/removing storeys and hosted openings, with inverse operations and in-memory undo/redo history.
 - Explicit metre-based two-level demo fixture and renderer-neutral wall-prism descriptor.
 - Plan/world coordinate adapters with explicit yaw convention and round-trip tests.
 - Renderer-independent planar geometry primitives: signed ring area, segment intersection classification, simple-ring validation, and point-in-ring with explicit boundary result.
@@ -39,7 +40,7 @@ Last updated: 2026-11-08
 - Automatic wall-network extraction still emits bounded simple faces only. A separate deterministic nested-ring normalizer now supports holes, nested islands and disjoint regions, but it is not yet wired into automatic extraction or semantic room assignment.
 - Blueprint image/PDF/CAD import, calibration and 2D sketch editor.
 - Canonical parametric building schema for slabs, ceilings, roofs, detailed stair solids/landings, MEP and furniture.
-- Multi-floor authoring/editing, constraints, undo/redo, persistence and design-option comparison.
+- Interactive multi-floor authoring/editing UI, dimensions, snapping and constraints; persistent undo/redo across sessions, project storage and design-option comparison. The new command/history core is not yet wired to UI.
 - Integration of room coverage validation with each storey's extracted wall topology and canonical floor/slab boundary; automatic semantic room assignment remains incomplete.
 - First-person controller now consumes joined wall-region collision, vertical wall layers and hosted door cuts; windows remain blocking and invalid topology fails closed. Remaining: full 3D body capsule, stair-edge/handrail collision and overhead-solid headroom.
 - Quantity schedules, drawing sheets, IFC/CAD exchange and engineering analysis.
@@ -66,3 +67,5 @@ The application remains a design/visualization prototype. No generated geometry 
 - Walkthrough integration increment: GitHub Actions run `42446473302` passed npm audit (0 vulnerabilities), TypeScript typecheck, all 119 Vitest tests across 19 files and production build. It covers joined wall-region collision, vertical door passage, room graph and multi-storey walkthrough code.
 
 - Nested ring normalization increment: GitHub Actions run `42446749898` passed npm audit (0 vulnerabilities), TypeScript typecheck, all 122 tests across 20 files and production build. An initial test exposed only a region-ordering expectation; output now sorts by containment depth, area and stable ID.
+
+- Building edit command increment: wall/storey/hosted-opening commands, validation, inverse operations and in-memory undo/redo are implemented with regression tests; CI verification is pending.
