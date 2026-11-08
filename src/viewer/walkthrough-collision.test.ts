@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { demoBuilding } from "../domain/building";
-import { clampWalkPosition, isWalkPositionClear, moveWalkPosition, stairProgressAt } from "./walkthrough-collision";
+import { clampWalkPosition, isWalkPositionClear, moveWalkPosition } from "./walkthrough-collision";
 
 describe("wall-aware walkthrough collision", () => {
   it("derives floor extents and camera eye elevation from the selected storey", () => {
@@ -12,8 +12,8 @@ describe("wall-aware walkthrough collision", () => {
   });
 
   it("blocks the camera capsule at an internal wall", () => {
-    expect(isWalkPositionClear(4.75, 4, demoBuilding, "ground")).toBe(false);
-    expect(isWalkPositionClear(4.6, 4, demoBuilding, "ground")).toBe(true);
+    expect(isWalkPositionClear(4.75, 2.5, demoBuilding, "ground")).toBe(false);
+    expect(isWalkPositionClear(4.6, 2.5, demoBuilding, "ground")).toBe(true);
   });
 
   it("allows clearance only through an explicitly hosted door", () => {
@@ -33,7 +33,7 @@ describe("wall-aware walkthrough collision", () => {
   });
 
   it("prevents movement tunnelling through an internal wall", () => {
-    const start = { x: 4.5, z: 4, y: 1.6 };
+    const start = { x: 4.5, z: 2.5, y: 1.6 };
     const moved = moveWalkPosition(start, 1, 0, demoBuilding, "ground");
     expect(moved.x).toBeLessThan(4.75);
     expect(moved.z).toBe(4);
@@ -44,15 +44,15 @@ describe("wall-aware walkthrough collision", () => {
     expect(moved.y).toBe(1.6);
   });
   it("slides along an internal wall when diagonal movement is partly blocked", () => {
-    const start = { x: 4.5, z: 3.5, y: 1.6 };
+    const start = { x: 4.5, z: 1.5, y: 1.6 };
     const moved = moveWalkPosition(start, 1, 1, demoBuilding, "ground");
     expect(moved.x).toBeLessThan(4.75);
-    expect(moved.z).toBeGreaterThan(4.3);
+    expect(moved.z).toBeGreaterThan(2.3);
     expect(isWalkPositionClear(moved.x, moved.z, demoBuilding, "ground")).toBe(true);
   });
 
   it("continues along a clear axis when the requested diagonal enters a blocked wall", () => {
-    const start = { x: 4.5, z: 3.5, y: 1.6 };
+    const start = { x: 4.5, z: 1.5, y: 1.6 };
     const moved = moveWalkPosition(start, 1, 0.6, demoBuilding, "ground");
     expect(moved.x).toBeLessThan(4.75);
     expect(moved.z).toBeGreaterThan(start.z);

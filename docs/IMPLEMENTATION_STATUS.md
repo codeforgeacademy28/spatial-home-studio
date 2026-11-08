@@ -1,8 +1,11 @@
 # Implementation status
 
-Last updated: 2026-11-07
+Last updated: 2026-11-08
 
 ## Implemented
+
+- Walkthrough collision regressions now place blocked movement outside the declared hosted internal-door clearances; explicit door-passage cases remain covered.
+- Demo wall-surface and closed-shell fixtures now include all hosted internal and exterior openings on both storeys.
 
 - React + TypeScript + Vite application shell and Three.js / React Three Fiber viewport.
 - Responsive studio workspace with project/level navigation and property panel.

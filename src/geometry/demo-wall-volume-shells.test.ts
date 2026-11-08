@@ -8,8 +8,8 @@ describe("demo opening-aware wall shells", () => {
     expect(shells.first.volume).toBeGreaterThan(0);
     expect(shells.ground.edgeCount).toBeGreaterThan(0);
     expect(shells.first.edgeCount).toBeGreaterThan(0);
-    expect(shells.ground.faces.filter(face => face.kind === "cap" && face.surface === "interface")).toHaveLength(3);
-    expect(shells.first.faces.filter(face => face.kind === "cap" && face.surface === "interface")).toHaveLength(2);
+    expect(shells.ground.faces.filter(face => face.kind === "cap" && face.surface === "interface")).toHaveLength(4);
+    expect(shells.first.faces.filter(face => face.kind === "cap" && face.surface === "interface")).toHaveLength(3);
   });
 
   it("keeps all preview vertices finite and within the storey elevations", () => {

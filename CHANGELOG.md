@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — walkthrough and fixture CI regressions
+
+- Corrected collision test coordinates so wall-blocking assertions are outside the explicitly modeled internal-door clearance; retained separate internal-door passage assertions.
+- Updated demo surface and shell fixture expectations to include hosted internal doors on both storeys.
+
+
 ## Unreleased — opening-aware solid viewport preview
 
 - Added deterministic two-storey demo shell generation from canonical walls, hosted openings and the unified boundary-shell builder.
