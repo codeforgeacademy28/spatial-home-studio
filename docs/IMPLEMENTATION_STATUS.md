@@ -148,3 +148,13 @@ The application remains a design/visualization prototype. No generated geometry 
 - Added tests for both demo storeys, deterministic results under reversed wall ordering, invalid overlap rejection, and room graph connectivity using extracted faces.
 - Scope boundary: this is centreline planar face extraction, not full room-boundary coverage proof against offset wall solids. It does not yet support room holes, nested rings, multiple disjoint polygons per room, curved walls, or semantic room naming/classification. Authored room spaces remain authoritative when present.
 - Verification for this increment: source changes committed to the stacked feature branch; no local typecheck, unit-test run, production build, CI result or browser acceptance is claimed yet.
+
+
+## Current increment — stacked stair path disambiguation
+
+- Stair progress lookup now evaluates all valid flight and landing candidates instead of returning the first plan-space match.
+- The camera's current elevation selects the nearest matching stair elevation, allowing separate stair connections on stacked storeys to share plan coordinates without selecting the wrong floor's flight.
+- Walkthrough movement and camera HUD state pass the current camera elevation into stair resolution; deterministic tie-breaking uses stair ID and progress.
+- Added a regression test with two distinct stair connections occupying the same plan coordinates between ground/first and first/attic levels.
+- This resolves plan-overlap selection only; it does not add a multi-storey authoring UI, automatic stair placement, rail/edge/headroom solid collision, or stair-code validation.
+- Verification: source and regression test committed to the stacked branch; CI and consolidated local/browser verification are pending.
