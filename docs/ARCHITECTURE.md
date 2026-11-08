@@ -49,3 +49,9 @@ Every element has a stable ID, type, level/host references, physical parameters,
 ## Current implementation
 
 The initial app has a demo-only building fixture and a simple wall-prism renderer adapter. It is deliberately not yet the target domain schema or robust geometry pipeline. See implementation status for exact gates.
+
+## Joined-wall collision
+
+The deterministic geometry layer exposes `queryWallRegionCollision`, which accepts a plan-space movement segment, a circular footprint radius and validated boolean-unioned wall regions. It checks continuous segment-to-boundary distance and material containment, including hole boundaries, rather than testing each wall baseline independently. This avoids tunnelling and respects the wall union's shared L/T/cross footprint.
+
+The primitive is renderer-independent and returns region IDs plus minimum centre-path boundary distance. Walkthrough integration remains a separate application concern: it must filter by vertical wall extent, evaluate hosted door/window openings at the current elevation, and preserve stair transitions. A 2D plan collision query must not be presented as full 3D physical or code-compliance validation.
