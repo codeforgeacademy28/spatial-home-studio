@@ -12,7 +12,7 @@ The geometry pipeline is layered and renderer-independent:
 6. `buildWallSurfaces` in `src/geometry/wall-surfaces.ts` remains the opening-aware side-surface preview and reveal generator.
 7. `stitchWallOpeningVolume` in `src/geometry/wall-volume-shell.ts` removes coincident internal caps, creates only exposed sill/head interface caps, subdivides side edges consistently across bands and verifies edge incidence two plus a single-cycle vertex link at every shell vertex.
 8. The studio's opt-in Solid preview now triangulates those boundary faces for Three.js; the geometry core remains renderer-independent.
-8. Three.js will consume derived faces only; it must not own dimensions, wall identity or topology.
+9. Three.js will consume derived faces only; it must not own dimensions, wall identity or topology.
 
 All plan coordinates, thicknesses and elevations use metres. `WallElement.baseElevation`, when supplied, is an absolute world elevation; otherwise the associated storey's elevation is used. The volume operation's `baseElevation` and `topElevation` must equal the lowest wall base and highest wall top respectively. The graph's explicit `GeometryTolerance` governs baseline intersection classification. Wall offsetting uses a separate angular denominator guard and a miter reach limit; these are not interchangeable tolerances.
 
@@ -50,3 +50,12 @@ All plan coordinates, thicknesses and elevations use metres. `WallElement.baseEl
 4. Run property/metamorphic tests, browser acceptance and CI on all supported runtimes.
 
 This remains an engineering prototype. It is not construction-certified output.
+
+
+## Joined-wall collision query
+
+`queryWallRegionCollision` in `src/geometry/wall-region-collision.ts` evaluates a continuously swept circular plan footprint against the boolean-unioned `WallPlanRegion` material. It checks the complete movement segment against every outer and hole boundary, so fast movement cannot tunnel through a thin joined wall merely because both endpoints are clear. The region interior is blocking; a hole remains traversable only while the full swept radius clears its boundary. Results return sorted colliding region IDs and the minimum centre-path-to-boundary distance.
+
+The query consumes already-unioned wall regions, not individual centreline capsules or overlapping offset panels. It therefore follows the same deterministic L/T/cross join policy as the wall-solid pipeline. The operation validates ring winding and simplicity, hole containment/non-intersection and area accounting before collision evaluation.
+
+**Scope boundary:** this is a plan-view swept-disc primitive, not yet wired into the first-person controller. The caller must filter regions by vertical overlap and account for hosted door/window openings at the relevant elevation; the current wall-region type is a footprint, not a height/opening-aware navigation solid. It does not validate stairs, handrails, headroom, structural safety or building-code compliance.
