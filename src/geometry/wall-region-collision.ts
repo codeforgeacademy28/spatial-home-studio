@@ -52,6 +52,7 @@ function validateRegion(region: WallPlanRegion, tolerance: GeometryTolerance): v
   if (!Number.isFinite(region.area) || region.area <= tolerance.area) {
     throw new Error(`Wall region ${region.id} must have positive finite area`);
   }
+  let expectedArea = outer.signedArea;
   for (let index = 0; index < region.holes.length; index += 1) {
     const hole = region.holes[index];
     const checked = validateSimpleRing(hole, tolerance);
@@ -72,13 +73,28 @@ function validateRegion(region: WallPlanRegion, tolerance: GeometryTolerance): v
         }
       }
     }
+    expectedArea += checked.signedArea;
     for (let prior = 0; prior < index; prior += 1) {
       const other = region.holes[prior];
       if (hole.some(point => pointInRing(point, other, tolerance) !== "outside") ||
           other.some(point => pointInRing(point, hole, tolerance) !== "outside")) {
         throw new Error(`Wall region ${region.id} has overlapping or nested holes`);
       }
+      for (let edge = 0; edge < hole.length; edge += 1) {
+        for (let otherEdge = 0; otherEdge < other.length; otherEdge += 1) {
+          if (classifySegmentIntersection({
+            a: hole[edge], b: hole[(edge + 1) % hole.length],
+          }, {
+            a: other[otherEdge], b: other[(otherEdge + 1) % other.length],
+          }, tolerance) !== "none") {
+            throw new Error(`Wall region ${region.id} has intersecting holes`);
+          }
+        }
+      }
     }
+  }
+  if (Math.abs(expectedArea - region.area) > Math.max(tolerance.area, Math.abs(region.area) * 1e-9)) {
+    throw new Error(`Wall region ${region.id} area does not match its outer ring and holes`);
   }
 }
 
