@@ -107,6 +107,7 @@ export function buildRegionsFromNestedRings(
 
   return rings
     .filter(ring => ring.depth % 2 === 0)
+    .sort((a, b) => a.depth - b.depth || b.area - a.area || a.id.localeCompare(b.id))
     .map(outer => {
       const holes = rings
         .filter(ring => ring.parentId === outer.id && ring.depth === outer.depth + 1)
@@ -117,6 +118,5 @@ export function buildRegionsFromNestedRings(
         sourceOuterRingId: outer.id,
         sourceHoleRingIds: holes.map(hole => hole.id),
       };
-    })
-    .sort((a, b) => a.sourceOuterRingId.localeCompare(b.sourceOuterRingId));
+    });
 }
