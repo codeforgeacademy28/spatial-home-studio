@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — joined-wall walkthrough collision integration
+
+- Replaced independent per-wall rectangle checks in the walkthrough with joined wall-region collision derived from deterministic planar graph, offset panels and boolean union.
+- Added vertical wall-band selection at the current camera eye elevation; only hosted doors are cut into navigation geometry and windows remain blocking.
+- Added immutable-model/storey geometry caching and fail-closed handling for invalid wall topology or unsupported opening geometry.
+- Added regression tests for L-junction collision, finite endpoints and door passage only within the opening's vertical interval.
+- CI/typecheck/test/build verification is pending.
+
 ## Unreleased — room boundary coverage validation
 
 - Added deterministic polygon-set coverage checks against an explicit target floor domain.
