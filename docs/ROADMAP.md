@@ -27,7 +27,8 @@
 - [x] Add single-cycle vertex-link validation to the post-opening boundary shell.
 - [ ] Add broader adversarial fuzz/metamorphic geometry tests and independent review for post-opening shells.
 - [x] Add swept-disc collision query against boolean-unioned joined-wall regions, including continuous path checks and hole clearance.
-- [ ] Integrate joined-wall collision with walkthrough movement, elevation bands and hosted opening passage.
+- [x] Integrate joined-wall collision with walkthrough movement, elevation bands and hosted door passage.
+- [ ] Extend navigation collision to full 3D body capsules, stair edges/handrails and overhead solids.
 - [x] Add a room-boundary coverage validator for explicit target floor domains, including gap, outside-area and overlap diagnostics, holes, multiple regions and nested islands represented as separate polygons.
 - [x] Adapt bounded wall-network room faces into coverage validation and report uncovered area for open/incomplete networks.
 - [ ] Integrate room holes, nested rings and multiple polygon regions with automatic wall-topology extraction and canonical room semantics.
