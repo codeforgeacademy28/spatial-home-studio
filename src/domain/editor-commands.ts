@@ -2,12 +2,12 @@ import type { HostedOpening } from "./schema";
 import type { BuildingModel, Level, Wall } from "./building";
 
 export type BuildingEditCommand =
-  | { type: "wall.add"; wall: Wall }
+  | { type: "wall.add"; wall: Wall; index?: number }
   | { type: "wall.update"; wallId: string; patch: Partial<Omit<Wall, "id">> }
   | { type: "wall.remove"; wallId: string }
-  | { type: "level.add"; level: Level }
+  | { type: "level.add"; level: Level; index?: number }
   | { type: "level.remove"; levelId: string }
-  | { type: "opening.add"; opening: HostedOpening }
+  | { type: "opening.add"; opening: HostedOpening; index?: number }
   | { type: "opening.remove"; openingId: string };
 
 export interface BuildingEditResult {
@@ -21,6 +21,11 @@ function cloneWall(wall: Wall): Wall {
 
 function cloneOpening(opening: HostedOpening): HostedOpening {
   return { ...opening };
+}
+
+function insertAt<T>(items: readonly T[], item: T, index?: number): T[] {
+  const position = index === undefined ? items.length : Math.max(0, Math.min(items.length, Math.trunc(index)));
+  return [...items.slice(0, position), item, ...items.slice(position)];
 }
 
 function validateWall(wall: Wall, building: BuildingModel): void {
@@ -69,7 +74,7 @@ export function applyBuildingEdit(
       const wall = cloneWall(command.wall);
       validateWall(wall, building);
       return {
-        building: { ...building, walls: [...building.walls, wall] },
+        building: { ...building, walls: insertAt(building.walls, wall, command.index) },
         inverse: { type: "wall.remove", wallId: wall.id },
       };
     }
@@ -109,7 +114,7 @@ export function applyBuildingEdit(
       }
       return {
         building: { ...building, walls: building.walls.filter(item => item.id !== wall.id) },
-        inverse: { type: "wall.add", wall: cloneWall(wall) },
+        inverse: { type: "wall.add", wall: cloneWall(wall), index: building.walls.findIndex(item => item.id === wall.id) },
       };
     }
     case "level.add": {
@@ -118,7 +123,7 @@ export function applyBuildingEdit(
       }
       validateLevel(command.level);
       return {
-        building: { ...building, levels: [...building.levels, { ...command.level }] },
+        building: { ...building, levels: insertAt(building.levels, { ...command.level }, command.index) },
         inverse: { type: "level.remove", levelId: command.level.id },
       };
     }
@@ -133,7 +138,7 @@ export function applyBuildingEdit(
       }
       return {
         building: { ...building, levels: building.levels.filter(item => item.id !== level.id) },
-        inverse: { type: "level.add", level: { ...level } },
+        inverse: { type: "level.add", level: { ...level }, index: building.levels.findIndex(item => item.id === level.id) },
       };
     }
     case "opening.add": {
@@ -143,7 +148,7 @@ export function applyBuildingEdit(
       const opening = cloneOpening(command.opening);
       validateOpening(opening, building);
       return {
-        building: { ...building, openings: [...building.openings, opening] },
+        building: { ...building, openings: insertAt(building.openings, opening, command.index) },
         inverse: { type: "opening.remove", openingId: opening.id },
       };
     }
@@ -152,7 +157,7 @@ export function applyBuildingEdit(
       if (!opening) throw new Error(`Unknown opening ID: ${command.openingId}`);
       return {
         building: { ...building, openings: building.openings.filter(item => item.id !== opening.id) },
-        inverse: { type: "opening.add", opening: cloneOpening(opening) },
+        inverse: { type: "opening.add", opening: cloneOpening(opening), index: building.openings.findIndex(item => item.id === opening.id) },
       };
     }
   }
