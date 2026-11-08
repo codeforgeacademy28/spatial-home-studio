@@ -25,7 +25,9 @@
 - [x] Subtract hosted door/window footprints from the volume per sill-to-head vertical interval, producing closed cells with real full-thickness voids.
 - [x] Stitch vertical cells into one boundary face set, remove internal interface caps and validate edge-incidence-two closure.
 - [x] Add single-cycle vertex-link validation to the post-opening boundary shell.
-- [ ] Add fuzz/metamorphic geometry tests and independent review for post-opening shells.
+- [ ] Add broader adversarial fuzz/metamorphic geometry tests and independent review for post-opening shells.
+- [x] Add swept-disc collision query against boolean-unioned joined-wall regions, including continuous path checks and hole clearance.
+- [ ] Integrate joined-wall collision with walkthrough movement, elevation bands and hosted opening passage.
 - [ ] Room-boundary holes, nested rings and multiple polygon regions.
 - [ ] Property/metamorphic/fuzz tests and golden geometry fixtures.
 
