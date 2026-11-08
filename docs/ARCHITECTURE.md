@@ -72,3 +72,10 @@ The `validateWallNetworkRoomCoverage` adapter maps bounded `RoomBoundary` faces 
 The walkthrough derives a deterministic `WallOpeningVolumeResult` per immutable building-model/storey pair. It builds the planar wall graph, offsets and unions wall panels, then applies only hosted door openings to vertical wall bands. At a movement candidate, the controller selects the band containing the camera eye elevation (using a solid adjacent band at an exact sill/head boundary) and calls `queryWallRegionCollision` with a zero-length swept-disc query. Windows are intentionally not subtracted. A failed wall-geometry build blocks movement; it never falls back to a permissive no-collision state.
 
 The movement solver passes its current eye elevation while traversing stairs, so door passage is evaluated at the current vertical position. Geometry is cached by immutable `BuildingModel` object identity and storey. The current collision body is a plan-space disc and movement is advanced in bounded substeps; this is not yet a continuous 3D capsule or full stair/overhead collision system.
+
+
+## Room topology and navigation
+
+`extractRoomsFromWallTopology` builds the deterministic planar wall graph for a storey and converts bounded simple faces into candidate room spaces. `resolveRoomSpaces` preserves authored room spaces as authoritative and uses topology-derived spaces only when no authored spaces are supplied. The room graph connects spaces through hosted door openings and represents exterior/unknown space for the walkthrough HUD.
+
+Current extraction supports bounded simple polygon faces only. It does not yet derive holes, nested rings or multiple disjoint regions for a single semantic room, and it does not compensate centreline faces for wall thickness. Room names/classification remain authored or generic; this navigation graph is not a fire-egress or code-compliance validator.
