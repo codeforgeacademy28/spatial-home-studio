@@ -77,4 +77,13 @@ describe("building edit commands", () => {
     })).toThrow(/Opening g-door-main has invalid dimensions/);
     expect(history.snapshot).toBe(demoBuilding);
   });
+
+  it("restores exact collection order when undoing removals", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    const originalIds = demoBuilding.walls.map(wall => wall.id);
+    const removedId = originalIds[1];
+    history.execute({ type: "wall.remove", wallId: removedId });
+    expect(history.undo().walls.map(wall => wall.id)).toEqual(originalIds);
+    expect(history.redo().walls.map(wall => wall.id)).toEqual(originalIds.filter(id => id !== removedId));
+  });
 });
