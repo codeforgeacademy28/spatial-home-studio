@@ -232,6 +232,9 @@ export function buildWallOpeningVolume(
   const wallById = new Map<string, WallElement>();
   for (const wall of walls) {
     if (!wall.id || wallById.has(wall.id)) throw new Error(`Missing or duplicate wall ID: ${wall.id}`);
+    if (wall.baseElevation !== undefined && !Number.isFinite(wall.baseElevation)) {
+      throw new Error(`Wall ${wall.id} base elevation must be finite`);
+    }
     if (!Number.isFinite(wall.height) || wall.height <= tolerance.linear) {
       throw new Error(`Wall ${wall.id} must have a finite positive height`);
     }
