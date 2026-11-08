@@ -38,7 +38,7 @@ Last updated: 2026-11-08
 - Blueprint image/PDF/CAD import, calibration and 2D sketch editor.
 - Canonical parametric building schema for slabs, ceilings, roofs, detailed stair solids/landings, MEP and furniture.
 - Multi-floor authoring/editing, constraints, undo/redo, persistence and design-option comparison.
-- First-person controller, collision, stair traversal and navigation validation.
+- First-person controller integration of the joined-wall collision query, elevation filtering and hosted-opening-aware passage; physical 3D collision against rails, stair edges and overhead solids.
 - Quantity schedules, drawing sheets, IFC/CAD exchange and engineering analysis.
 - Jurisdiction-specific structural, fire, accessibility, electrical and plumbing compliance.
 
