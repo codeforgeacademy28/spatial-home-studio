@@ -29,6 +29,30 @@ function insertAt<T>(items: readonly T[], item: T, index?: number): T[] {
   return [...items.slice(0, position), item, ...items.slice(position)];
 }
 
+function cloneCommand(command: BuildingEditCommand): BuildingEditCommand {
+  switch (command.type) {
+    case "wall.add":
+      return { ...command, wall: cloneWall(command.wall) };
+    case "wall.update":
+      return {
+        ...command,
+        patch: {
+          ...command.patch,
+          ...(command.patch.start ? { start: [command.patch.start[0], command.patch.start[1]] as const } : {}),
+          ...(command.patch.end ? { end: [command.patch.end[0], command.patch.end[1]] as const } : {}),
+        },
+      };
+    case "level.add":
+      return { ...command, level: { ...command.level } };
+    case "opening.add":
+      return { ...command, opening: cloneOpening(command.opening) };
+    case "wall.remove":
+    case "level.remove":
+    case "opening.remove":
+      return { ...command };
+  }
+}
+
 function validateWall(wall: Wall, building: BuildingModel): void {
   if (!wall.id.trim()) throw new Error("Wall ID cannot be empty");
   if (!building.levels.some(level => level.id === wall.levelId)) {
@@ -193,9 +217,10 @@ export class BuildingEditHistory {
   }
 
   execute(command: BuildingEditCommand): BuildingModel {
-    const result = applyBuildingEdit(this.current, command);
+    const stableCommand = cloneCommand(command);
+    const result = applyBuildingEdit(this.current, stableCommand);
     this.current = result.building;
-    this.past.push({ command, inverse: result.inverse });
+    this.past.push({ command: stableCommand, inverse: cloneCommand(result.inverse) });
     this.future.length = 0;
     return this.current;
   }
