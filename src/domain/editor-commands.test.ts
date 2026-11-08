@@ -68,3 +68,14 @@ describe("building edit commands", () => {
     expect(history.redo().openings.some(item => item.id === opening.id)).toBe(true);
   });
 });
+
+
+  it("rejects host-wall edits that would invalidate an existing opening", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    expect(() => history.execute({
+      type: "wall.update",
+      wallId: "g-ext-1",
+      patch: { end: [4, 0] },
+    })).toThrow(/Opening g-door-main has invalid dimensions/);
+    expect(history.snapshot).toBe(demoBuilding);
+  });
