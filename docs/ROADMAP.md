@@ -88,3 +88,9 @@
 - Room graph and walkthrough HUD resolution prefer authored spaces, then derive bounded room faces when no authored spaces exist.
 - Invalid/overlapping topology is reported and does not silently produce room records. Open endpoints are diagnostic rather than automatically repaired.
 - This increment does not yet establish that every interior point belongs to exactly one room or that room polygons coincide with wall-offset solids; coverage proof, holes/nested regions and semantic labels remain open.
+
+
+## Stacked stair navigation increment
+- Stair path resolution now considers all candidate flights/landings and selects the one closest to the camera's current elevation, avoiding first-match ambiguity when separate storeys reuse plan coordinates.
+- A stacked ground/first/attic regression fixture covers overlapping plan-space stair paths.
+- General stair authoring, automatic placement, physical rail/edge/headroom collision and code validation remain outstanding.
