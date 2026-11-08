@@ -65,3 +65,6 @@ Storey IDs are no longer restricted to ground/first. Walkthrough spawn discovery
 First-person mode renders all declared storeys rather than hiding the destination floor while climbing. It uses the deterministic opening-aware wall boundary shell meshes so visible door/window omissions correspond to the hosted-opening navigation rules. The wall shell remains an experimental presentation adapter; it is not a certified construction solid.
 ## Stair tread motion profile
 Within each flight, camera elevation is held approximately level over most of each tread and eased through the final portion of the riser transition. This is a deterministic navigation comfort profile, not a physical gait or accessibility simulation.
+
+## Automatic room extraction adapter
+When a building has no authored `RoomSpace` records, `resolveRoomSpaces` derives bounded simple room faces from each level's canonical wall-centreline network. It reuses the deterministic planar graph's crossing/T-junction noding, overlap diagnostics and simple-ring validation. The room graph and walkthrough HUD use this fallback; explicit authored spaces take precedence. This is not yet a proof of complete room coverage against offset wall solids, and does not support room holes, nested rings, curved wall baselines or semantic room classification.
