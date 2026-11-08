@@ -6,14 +6,14 @@
 - Report uncovered floor area, room area outside the target and overlaps between distinct rooms separately.
 - Support holes, multiple disjoint regions per room and nested islands represented as separate polygon regions; validate ring winding, simplicity, hole containment and intersections.
 - Added regression tests for exact partitions, gaps, overlaps, outside area, holes, nested islands, disjoint regions and malformed inputs.
-- No dependencies added. CI/typecheck/test/build verification is pending; storey-level wall-topology integration remains future work.
+- No dependencies added. Initial GitHub Actions run `42445858295` passed npm audit (0 vulnerabilities), TypeScript typecheck, all 85 tests across 15 files and production build; the documentation-only follow-up is being rechecked. Storey-level wall-topology integration remains future work.
 
 ## Unreleased — joined-wall swept collision query
 
 - Added a deterministic plan-space swept-disc collision query against boolean-unioned wall regions, using the complete movement segment to prevent tunnelling through joined walls.
 - Collision follows merged outer/hole boundaries, blocks L/T/cross junction material and preserves a real enclosed void when the swept radius clears its boundary.
 - Added regression tests for finite wall extents, cross-junction tunnelling, hole clearance, deterministic region ordering and invalid inputs.
-- No dependencies added. CI/typecheck/test/build verification is pending; walkthrough integration, elevation filtering and hosted-opening passage remain future work.
+- No dependencies added. GitHub Actions run `42445785585` passed npm audit (0 vulnerabilities), TypeScript typecheck, all 79 tests across 14 files and production build. Walkthrough integration, elevation filtering and hosted-opening passage remain future work.
 
 ## Unreleased — per-wall absolute base elevations
 
