@@ -1,8 +1,12 @@
 # Implementation status
 
-Last updated: 2026-11-07
+Last updated: 2026-11-08
 
 ## Implemented
+
+- Walkthrough collision regression fixtures place blocked movement outside hosted internal-door clearance; separate tests still verify passage through the modeled doors.
+- Demo wall surface and shell fixtures include hosted internal doors on both storeys.
+- Fixed initial walkthrough room lookup to use the initialized current-level ref; added overlapping-plan-coordinate coverage proving room identity is filtered by active storey.
 
 - React + TypeScript + Vite application shell and Three.js / React Three Fiber viewport.
 - Responsive studio workspace with project/level navigation and property panel.
