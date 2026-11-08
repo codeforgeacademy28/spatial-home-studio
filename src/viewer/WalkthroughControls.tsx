@@ -4,9 +4,11 @@ import { Html, PointerLockControls } from "@react-three/drei";
 import { Vector3 } from "three";
 import { demoBuilding, type LevelId } from "../domain/building";
 import { EXTERIOR_ROOM_ID, roomContainingPoint } from "../domain/room-graph";
+import { resolveRoomSpaces } from "../domain/room-extraction";
 import { findWalkSpawn, moveWalkPosition, stairProgressAt } from "./walkthrough-collision";
 
 const WALK_SPEED = 2.2;
+const WALKTHROUGH_ROOMS = resolveRoomSpaces(demoBuilding);
 
 export function WalkthroughControls({ levelId, onLevelChange, onRoomChange }: { levelId: LevelId; onLevelChange: (level: LevelId) => void; onRoomChange: (roomId: string) => void }) {
   const { camera } = useThree();
@@ -29,7 +31,7 @@ export function WalkthroughControls({ levelId, onLevelChange, onRoomChange }: { 
     lastBob.current = 0;
     camera.rotation.set(0, 0, 0);
     pressed.current.clear();
-    const room = roomContainingPoint(initial.x, initial.z, currentLevel.current, demoBuilding.rooms);
+    const room = roomContainingPoint(initial.x, initial.z, currentLevel.current, WALKTHROUGH_ROOMS);
     currentRoomId.current = room?.id ?? EXTERIOR_ROOM_ID;
     onRoomChange(currentRoomId.current);
   }, [camera, onRoomChange]);
@@ -42,7 +44,7 @@ export function WalkthroughControls({ levelId, onLevelChange, onRoomChange }: { 
     currentLevel.current = levelId;
     const spawn = findWalkSpawn(demoBuilding, levelId);
     camera.position.set(spawn.x, spawn.y, spawn.z);
-    const room = roomContainingPoint(spawn.x, spawn.z, levelId, demoBuilding.rooms);
+    const room = roomContainingPoint(spawn.x, spawn.z, levelId, WALKTHROUGH_ROOMS);
     currentRoomId.current = room?.id ?? EXTERIOR_ROOM_ID;
     onRoomChange(currentRoomId.current);
     bobTime.current = 0;
@@ -121,7 +123,7 @@ export function WalkthroughControls({ levelId, onLevelChange, onRoomChange }: { 
       currentLevel.current = stair.fromLevelId;
       onLevelChange(stair.fromLevelId);
     }
-    const room = roomContainingPoint(moved.x, moved.z, navigationLevel, demoBuilding.rooms);
+    const room = roomContainingPoint(moved.x, moved.z, navigationLevel, WALKTHROUGH_ROOMS);
     const nextRoomId = room?.id ?? EXTERIOR_ROOM_ID;
     if (nextRoomId !== currentRoomId.current) {
       currentRoomId.current = nextRoomId;
