@@ -62,3 +62,6 @@ The primitive is renderer-independent and returns region IDs plus minimum centre
 `validateRoomBoundaryCoverage` in the deterministic geometry layer accepts an explicit target floor domain and room polygon sets. It uses polygon boolean union/difference to report uncovered area, room area outside the target and overlap between distinct rooms. It supports holes and multiple disjoint regions per room; nested islands are separate polygons within the multipolygon representation. Ring simplicity, winding, hole containment and intersection are validated before comparison.
 
 The target boundary must come from an explicit, approved floor/slab model. The validator does not infer it from room labels or claim that a centreline-derived face set is complete. Storey-level extraction integration and semantic room classification remain outstanding.
+
+
+The `validateWallNetworkRoomCoverage` adapter maps bounded `RoomBoundary` faces from `buildWallNetwork` into the generic validator and preserves the network's own diagnostics. The supplied target must share the extracted room faces' coordinate/boundary convention; no automatic half-wall-thickness offset is applied. An incomplete network that produces no room faces is reported as uncovered target area.
