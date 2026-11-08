@@ -65,4 +65,4 @@ The application remains a design/visualization prototype. No generated geometry 
 
 - Walkthrough integration increment: GitHub Actions run `42446473302` passed npm audit (0 vulnerabilities), TypeScript typecheck, all 119 Vitest tests across 19 files and production build. It covers joined wall-region collision, vertical door passage, room graph and multi-storey walkthrough code.
 
-- Nested ring normalization increment: even-odd containment hierarchy, deterministic winding normalization and disjoint-region preservation have been implemented with regression tests; CI verification is pending.
+- Nested ring normalization increment: GitHub Actions run `42446749898` passed npm audit (0 vulnerabilities), TypeScript typecheck, all 122 tests across 20 files and production build. An initial test exposed only a region-ordering expectation; output now sorts by containment depth, area and stable ID.
