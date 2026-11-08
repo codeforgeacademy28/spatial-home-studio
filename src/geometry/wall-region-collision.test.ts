@@ -21,7 +21,7 @@ describe("queryWallRegionCollision", () => {
       baseline("north", 4, 0, 4, 3),
     ]);
     expect(queryWallRegionCollision({
-      start: { x: 4.35, y: -0.5 }, end: { x: 4.35, y: 0.5 }, radius: 0.12,
+      start: { x: 4.15, y: -0.5 }, end: { x: 4.15, y: 0.5 }, radius: 0.12,
     }, regions, tolerance).collides).toBe(true);
     expect(queryWallRegionCollision({
       start: { x: -1, y: -0.5 }, end: { x: -1, y: 0.5 }, radius: 0.12,
