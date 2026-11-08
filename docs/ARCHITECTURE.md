@@ -79,3 +79,10 @@ The movement solver passes its current eye elevation while traversing stairs, so
 `extractRoomsFromWallTopology` builds the deterministic planar wall graph for a storey and converts bounded simple faces into candidate room spaces. `resolveRoomSpaces` preserves authored room spaces as authoritative and uses topology-derived spaces only when no authored spaces are supplied. The room graph connects spaces through hosted door openings and represents exterior/unknown space for the walkthrough HUD.
 
 Current extraction supports bounded simple polygon faces only. It does not yet derive holes, nested rings or multiple disjoint regions for a single semantic room, and it does not compensate centreline faces for wall thickness. Room names/classification remain authored or generic; this navigation graph is not a fire-egress or code-compliance validator.
+
+
+## Nested boundary ring normalization
+
+`buildRegionsFromNestedRings` builds a parent/child containment hierarchy from simple rings and applies even-odd fill: even-depth rings become polygon outers, their direct odd-depth children become holes, and depth-two islands become separate polygon regions. Input winding is normalized and disjoint outer regions are retained deterministically. Intersecting/touching rings and invalid rings are rejected.
+
+This utility does not infer semantic intent for nested spaces. A nested loop may represent a courtyard void or an independently assigned room; that decision belongs to the canonical room model and must not be guessed from ring depth alone. The current wall-network room extractor still emits bounded simple faces and does not yet use this normalizer.

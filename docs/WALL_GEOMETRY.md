@@ -76,3 +76,10 @@ The `validateWallNetworkRoomCoverage` adapter accepts bounded `RoomBoundary` fac
 The first-person controller now builds joined wall regions from each storey's wall baselines and thicknesses, subtracts only explicitly hosted doors through the existing vertical opening-volume operation, and queries the selected vertical layer at the camera eye elevation. Windows remain solid for navigation. The swept-disc query is used at each movement candidate; the immutable building-model snapshot is the cache key for derived geometry. Invalid wall topology or an unsupported opening fails closed rather than silently allowing passage.
 
 This integrates exact joined 2D wall-footprint collision and door-height filtering into the current walkthrough. It is still a horizontal circular footprint sampled along bounded movement substeps, not a full 3D body capsule. Stair handrails, stair edges, overhead headroom and body-height clearance remain separate work.
+
+
+## Nested room boundary rings
+
+`buildRegionsFromNestedRings` converts an unordered collection of simple boundary rings into a deterministic multipolygon hierarchy. It detects parent containment, normalizes outer rings counter-clockwise and direct holes clockwise, and emits depth-two islands as separate polygon regions (with deeper holes attached to those islands). Disjoint outer rings remain separate regions. Ring intersections/touches, duplicate IDs and invalid simple rings are rejected.
+
+The even-odd nesting hierarchy is a geometric representation, not semantic interpretation: it cannot decide whether a nested region is a courtyard void or a separately assigned room. The caller must supply that domain meaning before using the regions as room spaces. Automatic extraction and semantic room assignment are still separate work.
