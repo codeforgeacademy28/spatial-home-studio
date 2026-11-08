@@ -6,7 +6,8 @@
 - Report uncovered floor area, room area outside the target and overlaps between distinct rooms separately.
 - Support holes, multiple disjoint regions per room and nested islands represented as separate polygon regions; validate ring winding, simplicity, hole containment and intersections.
 - Added regression tests for exact partitions, gaps, overlaps, outside area, holes, nested islands, disjoint regions and malformed inputs.
-- No dependencies added. Initial GitHub Actions run `42445858295` passed npm audit (0 vulnerabilities), TypeScript typecheck, all 85 tests across 15 files and production build; the documentation-only follow-up is being rechecked. Storey-level wall-topology integration remains future work.
+- Added an adapter for bounded wall-network room faces, with regression coverage showing an open network is reported as uncovered area.
+- No dependencies added. Initial GitHub Actions run `42445858295` passed npm audit (0 vulnerabilities), TypeScript typecheck, all 85 tests across 15 files and production build; the subsequent wall-network adapter and tests are pending re-verification. Storey-level wall-topology integration remains future work.
 
 ## Unreleased — joined-wall swept collision query
 
