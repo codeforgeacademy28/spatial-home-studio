@@ -78,11 +78,15 @@ export function applyBuildingEdit(
       if (!current) throw new Error(`Unknown wall ID: ${command.wallId}`);
       const updated = cloneWall({ ...current, ...command.patch, id: current.id });
       validateWall(updated, building);
+      const candidateBuilding = {
+        ...building,
+        walls: building.walls.map(wall => wall.id === current.id ? updated : wall),
+      };
+      for (const opening of candidateBuilding.openings.filter(item => item.hostWallId === current.id)) {
+        validateOpening(opening, candidateBuilding);
+      }
       return {
-        building: {
-          ...building,
-          walls: building.walls.map(wall => wall.id === current.id ? updated : wall),
-        },
+        building: candidateBuilding,
         inverse: {
           type: "wall.update",
           wallId: current.id,
