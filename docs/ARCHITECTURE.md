@@ -68,3 +68,7 @@ Within each flight, camera elevation is held approximately level over most of ea
 
 ## Automatic room extraction adapter
 When a building has no authored `RoomSpace` records, `resolveRoomSpaces` derives bounded simple room faces from each level's canonical wall-centreline network. It reuses the deterministic planar graph's crossing/T-junction noding, overlap diagnostics and simple-ring validation. The room graph and walkthrough HUD use this fallback; explicit authored spaces take precedence. This is not yet a proof of complete room coverage against offset wall solids, and does not support room holes, nested rings, curved wall baselines or semantic room classification.
+
+
+## Stacked stair path resolution
+Multiple stair connections may legitimately reuse the same plan coordinates on different storeys. `stairProgressAt` therefore gathers every valid flight/landing candidate and, when supplied, resolves the candidate nearest the camera's current elevation. This prevents a lower-storey stair from capturing navigation while the camera is on an upper storey. Deterministic tie-breaking is by stair ID and normalized progress. The elevation is a navigation disambiguator, not a replacement for full 3D stair-solid collision.
