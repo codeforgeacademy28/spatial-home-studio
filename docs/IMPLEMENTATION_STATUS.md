@@ -27,6 +27,7 @@ Last updated: 2026-11-08
 - Added per-wall absolute base-elevation support to wall-side surfaces, hosted-opening reveals, vertical volume band partitioning and stitched shells; opening sill/head elevations are measured from each host wall's own base. Mixed base/top elevations require original offset panels so active wall material is reconstructed explicitly per band.
 - Added a unified boundary-shell stitcher: removes internal band caps, adds only exposed sill/head interface caps, subdivides shared edges across adjacent bands and checks edge incidence exactly two and a connected degree-two vertex link at every shell vertex after opening subtraction.
 - Added a seeded, dependency-free metamorphic suite across 12 reproducible mixed-height/mixed-base wall layouts; verifies analytic base/removed/remaining volumes, contiguous vertical bands, closed-shell edge/vertex-link topology, input-order determinism and translation invariance.
+- Added a renderer-independent swept-disc collision query against boolean-unioned wall plan regions. It tests the complete movement segment against outer and hole boundaries, prevents tunnelling through joined L/T/cross wall footprints, preserves enclosed-void clearance and returns deterministic colliding-region IDs.
 - Added L-mitre hosted-opening fixtures proving that a host-contained near-corner opening preserves the perpendicular branch and stitches to a closed shell, a rectangular footprint extending beyond the host miter is rejected, and a tangent cut is rejected with an explicit diagnostic instead of leaking a low-level degenerate-segment error.
 - Connected the unified opening-aware shell to the opt-in Three.js Solid preview for both demo storeys; cap polygons with holes are triangulated by Three.js ShapeUtils only at the renderer boundary. The standard box model remains the default.
 - CI now reports npm audit findings and blocks high/critical dependency vulnerabilities; Vitest was upgraded to pinned 5.1.0 after the previous 3.x dependency tree reported critical advisories.
@@ -40,7 +41,7 @@ Last updated: 2026-11-08
 - Blueprint image/PDF/CAD import, calibration and 2D sketch editor.
 - Canonical parametric building schema for slabs, ceilings, roofs, detailed stair solids/landings, MEP and furniture.
 - Multi-floor authoring/editing, constraints, undo/redo, persistence and design-option comparison.
-- First-person controller, collision, stair traversal and navigation validation.
+- First-person controller integration of the joined-wall collision query, elevation filtering and hosted-opening-aware passage; physical 3D collision against rails, stair edges and overhead solids.
 - Quantity schedules, drawing sheets, IFC/CAD exchange and engineering analysis.
 - Jurisdiction-specific structural, fire, accessibility, electrical and plumbing compliance.
 
@@ -58,6 +59,7 @@ Last updated: 2026-11-08
 
 - Per-wall absolute base-elevation increment: GitHub Actions run `42444603635` passed dependency installation, npm audit (0 vulnerabilities), TypeScript typecheck, all 74 Vitest tests across 13 files and production build. Earlier runs `42444508314` and `42444518044` failed in shell fixtures because supplied operation top elevations did not match the highest absolute wall top; the fixture bounds were corrected and the latest head passed.
 - Seeded wall-volume metamorphic increment: GitHub Actions run `42444983345` passed npm audit (0 vulnerabilities), TypeScript typecheck, all 75 Vitest tests across 14 files and production build on commit `d835f22`.
+- Joined-wall swept collision increment: regression tests and documentation have been added on this dependent branch; CI/typecheck/test/build verification is pending.
 
 ## Engineering boundary
 
