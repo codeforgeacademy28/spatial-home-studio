@@ -36,7 +36,7 @@ describe("wall-aware walkthrough collision", () => {
     const start = { x: 4.5, z: 2.5, y: 1.6 };
     const moved = moveWalkPosition(start, 1, 0, demoBuilding, "ground");
     expect(moved.x).toBeLessThan(4.75);
-    expect(moved.z).toBe(4);
+    expect(moved.z).toBe(2.5);
   });
 
   it("keeps the camera at the storey's fixed eye datum", () => {
