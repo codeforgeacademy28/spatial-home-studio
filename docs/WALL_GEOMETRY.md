@@ -35,7 +35,7 @@ All plan coordinates, thicknesses and elevations use metres. `WallElement.baseEl
 - Unioned plan regions can now be extruded into closed prismatic shells with top/bottom caps, inner/outer vertical faces and an exact edge-incidence-two closure check.
 - Hosted door/window footprints are now subtracted from plan regions within their vertical intervals, producing genuine full-thickness voids. Each vertical band is extruded into individually closed cells.
 - The layered cells can now be stitched into a single boundary face set with internal caps removed and exposed sill/head faces retained. Edge-incidence-two closure is checked after stitching; the edge and vertex-link checks are topology guards, not a structural or construction-code approval.
-- With original offset panels supplied, openings are clipped only from their host wall's panels and can terminate at supported T/cross junction placements while preserving neighbouring walls. The footprint must remain fully contained in the host wall's own offset geometry; unsupported mitred-end placements are rejected. Per-wall base and top elevations are supported by partitioning at every wall start/end elevation; opening sill/head heights are relative to the host wall base.
+- With original offset panels supplied, openings are clipped only from their host wall's panels and can terminate at supported T/cross junction placements while preserving neighbouring walls. The footprint must remain fully contained in the host wall's own offset geometry; L-mitre fixtures now verify both a contained near-corner opening and rejection when a rectangular cut overruns the host miter. Per-wall base and top elevations are supported by partitioning at every wall start/end elevation; opening sill/head heights are relative to the host wall base.
 - The demo app can display the unified opening-aware shell for both storeys in its opt-in Solid preview. It remains an experimental prototype, not a construction-certified deliverable.
 - Openings that overlap on the same host wall are rejected. Opening spans are clipped across graph-split edges; jamb ownership is assigned only at the actual opening boundaries.
 - The general wall-network room-face extractor still emits bounded simple faces; connecting nested room holes and multi-polygon room semantics to the authored room model remains outstanding.
@@ -45,7 +45,7 @@ All plan coordinates, thicknesses and elevations use metres. `WallElement.baseEl
 ## Next engineering gates
 
 1. Seeded metamorphic tests now cover 12 reproducible mixed-base/mixed-top layouts, analytic volume accounting, translation invariance, input-order determinism and closed-shell topology. Extend with adversarial near-degenerate/junction-heavy fuzz fixtures and broader vertex-link cases.
-2. Extend opening containment and boolean tests to additional mitred-junction configurations without introducing implicit geometry repair.
+2. L-mitre opening containment now has a supported near-corner case and an explicit overrun rejection case. Extend coverage to acute/obtuse and mixed-thickness junctions without introducing implicit geometry repair.
 3. Make the unified opening-aware shell the default 3D viewport representation after browser acceptance.
 4. Run property/metamorphic tests, browser acceptance and CI on all supported runtimes.
 
