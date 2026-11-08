@@ -237,18 +237,32 @@ export function buildWallOpeningVolume(
     }
     wallById.set(wall.id, wall);
   }
-  const wallTopById = new Map([...wallById.entries()].map(([id, wall]) => [id, baseElevation + wall.height]));
+  if (wallById.size === 0) throw new Error("At least one wall is required for a non-empty wall volume");
+  const wallBaseById = new Map([...wallById.entries()].map(([id, wall]) => [
+    id, wall.baseElevation ?? baseElevation,
+  ]));
+  const minimumWallBase = Math.min(...wallBaseById.values());
+  if (Math.abs(minimumWallBase - baseElevation) > Math.max(tolerance.linear, 1e-8)) {
+    throw new Error("Base elevation must match the lowest wall base elevation in the volume operation");
+  }
+  const wallTopById = new Map([...wallById.entries()].map(([id, wall]) => [
+    id, (wallBaseById.get(id) ?? baseElevation) + wall.height,
+  ]));
   const maximumWallTop = Math.max(...wallTopById.values());
   if (Math.abs(maximumWallTop - topElevation) > Math.max(tolerance.linear, 1e-8)) {
-    throw new Error("Top elevation must match the tallest wall in the volume operation");
+    throw new Error("Top elevation must match the highest wall top elevation in the volume operation");
   }
   const effectiveTopElevation = maximumWallTop;
-  const wallHeights = [...wallById.values()].map(wall => wall.height);
-  const hasMixedHeights = wallHeights.some(height =>
-    Math.abs(height - wallHeights[0]) > Math.max(tolerance.linear, 1e-8),
+  const wallBases = [...wallBaseById.values()];
+  const wallTops = [...wallTopById.values()];
+  const hasMixedBases = wallBases.some(value =>
+    Math.abs(value - wallBases[0]) > Math.max(tolerance.linear, 1e-8),
   );
-  if (hasMixedHeights && !sourcePanels) {
-    throw new Error("Per-wall height variation requires original offset panels");
+  const hasMixedTops = wallTops.some(value =>
+    Math.abs(value - wallTops[0]) > Math.max(tolerance.linear, 1e-8),
+  );
+  if ((hasMixedBases || hasMixedTops) && !sourcePanels) {
+    throw new Error("Per-wall base or top elevation variation requires original offset panels");
   }
   const openingIds = new Set<string>();
   const footprints: OpeningFootprint[] = [];
@@ -260,7 +274,7 @@ export function buildWallOpeningVolume(
     openingIds.add(opening.id);
     const wall = wallById.get(opening.hostWallId);
     if (!wall) throw new Error(`Opening ${opening.id} references missing host wall ${opening.hostWallId}`);
-    footprints.push(buildOpeningFootprint(opening, wall, baseElevation, tolerance, Boolean(sourcePanels)));
+    footprints.push(buildOpeningFootprint(opening, wall, wallBaseById.get(wall.id)!, tolerance, Boolean(sourcePanels)));
   }
 
   footprints.sort((a, b) => a.opening.id.localeCompare(b.opening.id));
@@ -308,6 +322,7 @@ export function buildWallOpeningVolume(
   const levels = [...new Set([
     baseElevation,
     effectiveTopElevation,
+    ...wallBaseById.values(),
     ...wallTopById.values(),
     ...footprints.flatMap(footprint => [footprint.sillElevation, footprint.headElevation]),
   ])].sort((a, b) => a - b);
@@ -321,12 +336,15 @@ export function buildWallOpeningVolume(
     if (upper - lower <= tolerance.linear) continue;
     const middle = (lower + upper) / 2;
     const activePanels = orderedPanels?.filter(panel =>
+      middle > (wallBaseById.get(panel.wallId) ?? baseElevation) &&
       middle < (wallTopById.get(panel.wallId) ?? baseElevation),
     );
-    const active = footprints.filter(footprint =>
-      middle > footprint.sillElevation && middle < footprint.headElevation &&
-      middle < (wallTopById.get(footprint.opening.hostWallId) ?? baseElevation),
-    ).sort((a, b) => a.opening.id.localeCompare(b.opening.id));
+    const active = footprints.filter(footprint => {
+      const hostId = footprint.opening.hostWallId;
+      return middle > footprint.sillElevation && middle < footprint.headElevation &&
+        middle > (wallBaseById.get(hostId) ?? baseElevation) &&
+        middle < (wallTopById.get(hostId) ?? baseElevation);
+    }).sort((a, b) => a.opening.id.localeCompare(b.opening.id));
 
     let baseLayerGeometry: Geom = baseGeometry;
     if (activePanels) {
