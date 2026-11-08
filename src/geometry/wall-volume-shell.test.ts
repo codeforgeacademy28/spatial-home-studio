@@ -81,6 +81,36 @@ describe("stitchWallOpeningVolume", () => {
     expect(validateWallBoundaryShell(shell.faces).edgeCount).toBe(shell.edgeCount);
   });
 
+  it("stitches a raised wall base and host-relative opening into a closed shell", () => {
+    const lowerWall: WallElement = {
+      id: "lower", storeyId: "ground", start: [0, 0], end: [2, 0],
+      thickness: 0.2, height: 3,
+    };
+    const raisedWall: WallElement = {
+      id: "raised", storeyId: "ground", start: [5, 0], end: [7, 0],
+      thickness: 0.2, height: 2.5, baseElevation: 0.5,
+    };
+    const walls = [lowerWall, raisedWall];
+    const baselines: WallBaseline[] = [
+      { id: "lower", a: { x: 0, y: 0 }, b: { x: 2, y: 0 } },
+      { id: "raised", a: { x: 5, y: 0 }, b: { x: 7, y: 0 } },
+    ];
+    const network = buildWallNetwork(baselines, tolerance);
+    const offsets = buildWallOffsetPanels(network, walls);
+    const regions = unionWallOffsetPanels(offsets.panels, tolerance);
+    const window: HostedOpening = {
+      id: "raised-window", kind: "window", hostWallId: "raised",
+      offset: 0.5, width: 0.5, sillHeight: 0.5, height: 1,
+    };
+    const volume = buildWallOpeningVolume(regions, walls, [window], 0, 3, tolerance, offsets.panels);
+    const shell = stitchWallOpeningVolume(volume, tolerance);
+    expect(shell.volume).toBeCloseTo(2.1, 6);
+    const interfaces = shell.faces.filter(face => face.kind === "cap" && face.surface === "interface");
+    expect(interfaces.map(face => face.kind === "cap" ? [face.elevation, face.facing] : null))
+      .toEqual([[0.5, "down"], [1, "up"], [2, "down"]]);
+    expect(validateWallBoundaryShell(shell.faces).edgeCount).toBe(shell.edgeCount);
+  });
+
   it("returns an empty shell for an empty volume and rejects non-contiguous layers", () => {
     expect(stitchWallOpeningVolume({
       layers: [], baseVolume: 0, removedVolume: 0, remainingVolume: 0,
