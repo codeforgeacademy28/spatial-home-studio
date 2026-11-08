@@ -68,4 +68,4 @@ The application remains a design/visualization prototype. No generated geometry 
 
 - Nested ring normalization increment: GitHub Actions run `42446749898` passed npm audit (0 vulnerabilities), TypeScript typecheck, all 122 tests across 20 files and production build. An initial test exposed only a region-ordering expectation; output now sorts by containment depth, area and stable ID.
 
-- Building edit command increment: wall/storey/hosted-opening commands, validation, inverse operations and in-memory undo/redo are implemented with regression tests; CI verification is pending.
+- Building edit command increment: GitHub Actions run `42447101770` passed npm audit (0 vulnerabilities), TypeScript typecheck, all 130 tests across 21 files and production build. Commands snapshot inputs, preserve collection order on undo, revalidate hosted openings after host-wall edits and keep failed edits atomic.
