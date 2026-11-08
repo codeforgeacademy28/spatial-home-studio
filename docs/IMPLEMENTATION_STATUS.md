@@ -51,7 +51,7 @@ Last updated: 2026-11-08
 - The deterministic wall-volume pipeline now includes per-wall top heights, vertical-band opening subtraction, boundary-shell stitching, edge-incidence closure and vertex-link checks for the supported fixtures. Independent geometry review and broader fuzz/property testing remain outstanding.
 - Per-wall base elevations/storey offsets within one wall-volume operation remain unsupported; use separate level operations.
 - Junction-adjacent openings must remain within the supported host-wall offset geometry; arbitrary junction overlap cases still need broader validation.
-- Room boundary holes, nested rings and multiple polygon regions.
+- Room boundary holes, nested rings and multiple polygon regions; complete face coverage validation against offset wall solids.
 - Blueprint image/PDF/CAD import, calibration and 2D sketch editor.
 - Canonical parametric building schema for slabs, ceilings, roofs, detailed stair solids/landings, MEP and furniture.
 - Multi-floor authoring/editing, constraints, undo/redo, persistence and design-option comparison.
@@ -138,3 +138,13 @@ The application remains a design/visualization prototype. No generated geometry 
 - Replaced the continuous incline camera-height profile with tread plateaus and eased vertical transitions near each riser, preserving smooth ascent/descent without abrupt camera jumps.
 - The same profile is used in either direction because elevation is derived from normalized flight progress.
 - Added regression coverage for mid-tread elevation and continuity across a riser transition.
+
+## Current increment — automatic room extraction from wall topology
+
+- Added a domain adapter that converts each level's canonical wall baselines into the existing deterministic planar wall network and maps bounded simple faces into canonical room spaces.
+- Room IDs are stable for the same level/topology, extraction order is deterministic, and wall-network diagnostics are returned with the extraction result.
+- Invalid networks (including degenerate and collinearly overlapping wall baselines) do not produce rooms. Open/dangling endpoints remain diagnostics; only explicitly closed bounded faces are emitted.
+- Room graph generation and the walkthrough room HUD now resolve authored spaces first and automatically derive spaces from wall topology when the building has no authored room records.
+- Added tests for both demo storeys, deterministic results under reversed wall ordering, invalid overlap rejection, and room graph connectivity using extracted faces.
+- Scope boundary: this is centreline planar face extraction, not full room-boundary coverage proof against offset wall solids. It does not yet support room holes, nested rings, multiple disjoint polygons per room, curved walls, or semantic room naming/classification. Authored room spaces remain authoritative when present.
+- Verification for this increment: source changes committed to the stacked feature branch; no local typecheck, unit-test run, production build, CI result or browser acceptance is claimed yet.
