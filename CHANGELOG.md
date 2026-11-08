@@ -6,6 +6,7 @@
 - Verify base, removed and remaining volumes against independent analytic sums; verify positive contiguous vertical bands and stitched-shell edge/vertex-link closure.
 - Verify wall/panel/opening/region input-order determinism and translation invariance of volume and shell topology.
 - Add L-mitre opening fixtures: a host-contained near-corner door preserves the branch and stitches into a closed shell; a rectangular opening that overruns the host miter is rejected rather than silently clipped or repaired; a tangent opening is rejected with a contextual diagnostic instead of exposing a low-level degenerate-segment error.
+- Add acute/obtuse offset-junction fixtures proving the miter limit bounds acute fallback reach and preserves deterministic exact intersections for obtuse corners.
 - No runtime dependencies added. GitHub Actions run `42445527825` passed npm audit (0 vulnerabilities), TypeScript typecheck, all 78 Vitest tests across 14 files and production build on commit `2d8d40e`. Broad adversarial fuzzing and browser/manual acceptance remain outstanding.
 
 ## Unreleased — per-wall absolute base elevations
