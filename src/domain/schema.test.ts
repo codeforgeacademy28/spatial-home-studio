@@ -35,6 +35,14 @@ describe("canonical building document validation", () => {
     expect(issues.some(issue => issue.code === "UNKNOWN_WALL_STOREY")).toBe(true);
   });
 
+  it("rejects a non-finite absolute wall base elevation", () => {
+    const model = {
+      ...valid,
+      walls: [{ ...valid.walls[0], baseElevation: Number.NaN }],
+    };
+    expect(validateBuildingDocument(model).some(issue => issue.code === "INVALID_WALL_BASE_ELEVATION")).toBe(true);
+  });
+
   it("rejects an opening that exceeds its host wall", () => {
     const model = {
       ...valid,
