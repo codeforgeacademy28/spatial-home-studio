@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — per-wall absolute base elevations
+
+- Added optional absolute world `baseElevation` to canonical wall elements; omitted values default to the associated storey's elevation.
+- Updated wall-side surfaces and hosted opening reveals to use each wall's own base datum.
+- Partitioned wall volume operations at every wall base, wall top, opening sill and opening head; mixed vertical extents require original offset panels and rebuild active material per band.
+- Anchored hosted opening sill/head elevations to the host wall base and validated finite base elevations plus operation minimum/maximum bounds.
+- Added schema, wall-surface, volume-accounting and stitched-shell tests for raised walls, host-relative openings and exposed base interface caps.
+- No new runtime dependencies were added.
+
+
 ## Unreleased — opening-aware solid viewport preview
 
 - Added deterministic two-storey demo shell generation from canonical walls, hosted openings and the unified boundary-shell builder.
