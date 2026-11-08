@@ -6,7 +6,14 @@
 - Added vertical wall-band selection at the current camera eye elevation; only hosted doors are cut into navigation geometry and windows remain blocking.
 - Added immutable-model/storey geometry caching and fail-closed handling for invalid wall topology or unsupported opening geometry.
 - Added regression tests for L-junction collision, finite endpoints and door passage only within the opening's vertical interval.
-- CI/typecheck/test/build verification is pending.
+- GitHub Actions run `42446473302` passed npm audit (0 vulnerabilities), TypeScript typecheck, all 119 tests across 19 files and production build.
+
+## Unreleased — room topology and walkthrough navigation
+
+- Added automatic bounded room-face extraction from each storey's wall topology, with authored room spaces taking precedence and derived spaces used as fallback.
+- Added a room graph connecting room spaces through hosted doors and identifying exterior/unknown space for the walkthrough HUD.
+- Added the multi-storey first-person walkthrough controls and stair-aware room navigation to the joined-wall geometry stack.
+- GitHub Actions run `42446473302` passed npm audit (0 vulnerabilities), TypeScript typecheck, all 119 tests across 19 files and production build. Browser/device acceptance remains outstanding.
 
 ## Unreleased — room boundary coverage validation
 
