@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — walkthrough and fixture CI regression fixes
+
+- Corrected wall-blocking tests to use positions outside hosted internal-door clearances, preserving separate door-passage assertions.
+- Updated demo wall-surface and shell fixtures to include hosted internal doors on both storeys.
+- Fixed initial walkthrough room lookup to read the initialized active-level ref and added a regression test for overlapping plan coordinates across storeys.
+
+
 ## Unreleased — opening-aware solid viewport preview
 
 - Added deterministic two-storey demo shell generation from canonical walls, hosted openings and the unified boundary-shell builder.
