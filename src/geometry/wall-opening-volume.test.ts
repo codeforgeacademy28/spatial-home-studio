@@ -126,7 +126,7 @@ describe("buildWallOpeningVolume", () => {
     const regions = unionWallOffsetPanels(offsets.panels, tolerance);
     const door: HostedOpening = {
       id: "l-mitre-door", kind: "door", hostWallId: "host",
-      offset: 3.1, width: 0.8, sillHeight: 0, height: 2.1,
+      offset: 3.0, width: 0.8, sillHeight: 0, height: 2.1,
     };
 
     const result = buildWallOpeningVolume(regions, walls, [door], 0, 3, tolerance, offsets.panels);
@@ -134,6 +134,31 @@ describe("buildWallOpeningVolume", () => {
     expect(result.layers[0].regions.regions.some(region => region.sourceWallIds.includes("branch"))).toBe(true);
     const shell = stitchWallOpeningVolume(result, tolerance);
     expect(shell.volume).toBeCloseTo(result.remainingVolume, 8);
+  });
+
+  it("rejects an opening tangent to the L-mitre boundary with a specific diagnostic", () => {
+    const host: WallElement = {
+      id: "host", storeyId: "ground", start: [0, 0], end: [4, 0], thickness: 0.2, height: 3,
+    };
+    const branch: WallElement = {
+      id: "branch", storeyId: "ground", start: [4, 0], end: [4, 3], thickness: 0.2, height: 3,
+    };
+    const baselines: WallBaseline[] = [
+      { id: "host", a: { x: 0, y: 0 }, b: { x: 4, y: 0 } },
+      { id: "branch", a: { x: 4, y: 0 }, b: { x: 4, y: 3 } },
+    ];
+    const walls = [host, branch];
+    const network = buildWallNetwork(baselines, tolerance);
+    const offsets = buildWallOffsetPanels(network, walls);
+    const regions = unionWallOffsetPanels(offsets.panels, tolerance);
+    const tangentDoor: HostedOpening = {
+      id: "l-mitre-tangent", kind: "door", hostWallId: "host",
+      offset: 3.1, width: 0.8, sillHeight: 0, height: 2.1,
+    };
+
+    expect(() => buildWallOpeningVolume(
+      regions, walls, [tangentDoor], 0, 3, tolerance, offsets.panels,
+    )).toThrow(/touching a host-wall or junction boundary is unsupported/);
   });
 
   it("rejects a rectangular opening that extends beyond the host side of an L miter", () => {
