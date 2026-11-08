@@ -185,3 +185,9 @@
 ## 2026-11-07 — Natural per-riser stair motion
 - Replaced continuous ramp-like camera elevation with tread plateaus and eased transitions at each riser.
 - Added regression coverage for step height and transition continuity.
+
+## 2026-11-08 — Automatic room extraction from wall topology
+- Added deterministic per-level wall-network face extraction as a canonical room-space fallback.
+- Connected extracted rooms to room graph generation and the first-person current-room HUD when authored room records are absent.
+- Added regression tests for two-storey extraction, input-order determinism, invalid overlap handling and graph connectivity.
+- Documented the remaining coverage, holes, nested-ring and semantic-classification limitations.
