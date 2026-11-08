@@ -39,7 +39,7 @@ Last updated: 2026-11-08
 - Canonical parametric building schema for slabs, ceilings, roofs, detailed stair solids/landings, MEP and furniture.
 - Multi-floor authoring/editing, constraints, undo/redo, persistence and design-option comparison.
 - Integration of room coverage validation with each storey's extracted wall topology and canonical floor/slab boundary; automatic semantic room assignment remains incomplete.
-- First-person controller integration of the joined-wall collision query, elevation filtering and hosted-opening-aware passage; physical 3D collision against rails, stair edges and overhead solids.
+- First-person controller now consumes joined wall-region collision, vertical wall layers and hosted door cuts; windows remain blocking and invalid topology fails closed. Remaining: full 3D body capsule, stair-edge/handrail collision and overhead-solid headroom.
 - Quantity schedules, drawing sheets, IFC/CAD exchange and engineering analysis.
 - Jurisdiction-specific structural, fire, accessibility, electrical and plumbing compliance.
 
@@ -60,3 +60,5 @@ Last updated: 2026-11-08
 ## Engineering boundary
 
 The application remains a design/visualization prototype. No generated geometry is certified for construction. Construction use requires project-specific inputs, validated engineering workflows, applicable local standards and qualified professional review.
+
+- Walkthrough integration increment: joined wall-region collision and vertical hosted-door passage have been wired into the controller on the next dependent branch; CI/typecheck/test/build verification is pending.
