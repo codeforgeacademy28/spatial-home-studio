@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — building edit commands and undo/redo foundation
+
+- Added immutable commands for adding/updating/removing walls, adding/removing storeys and adding/removing hosted openings.
+- Added validation for IDs, wall geometry/dimensions, opening host/extent and referenced storey dependencies.
+- Added inverse commands and atomic in-memory undo/redo history; a new edit clears the redo branch and failed commands leave the snapshot unchanged.
+- Added regression tests for inverse edits, dependency protection, invalid input, undo/redo and hosted openings.
+- No new dependencies. CI/typecheck/test/build verification is pending; editor UI wiring, persistence and collaboration remain future work.
+
 ## Unreleased — nested room boundary ring normalization
 
 - Added deterministic parent/child containment analysis for unordered simple boundary rings.
