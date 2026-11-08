@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — nested room boundary ring normalization
+
+- Added deterministic parent/child containment analysis for unordered simple boundary rings.
+- Normalized outer/hole winding and emitted nested islands as separate polygon regions; retained disjoint outer regions.
+- Rejected intersecting/touching rings, duplicate IDs and malformed simple rings.
+- Added tests for four-level nested rings, coverage area, disjoint-region ordering and invalid input.
+- No new dependencies. CI/typecheck/test/build verification is pending; semantic courtyard-versus-room interpretation and extraction integration remain outstanding.
+
 ## Unreleased — joined-wall walkthrough collision integration
 
 - Replaced independent per-wall rectangle checks in the walkthrough with joined wall-region collision derived from deterministic planar graph, offset panels and boolean union.
