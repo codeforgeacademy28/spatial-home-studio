@@ -144,3 +144,21 @@ describe("wall-aware walkthrough collision", () => {
     expect(moved.y).toBeCloseTo(1.6, 6);
   });
 });
+
+
+describe("joined wall-region walkthrough collision", () => {
+  it("uses the finite unioned L-junction footprint instead of independent infinite baselines", () => {
+    const walls = [
+      { id: "l-horizontal", levelId: "ground" as const, start: [0, 0] as const, end: [4, 0] as const, thickness: 0.2, height: 3, role: "internal" as const },
+      { id: "l-vertical", levelId: "ground" as const, start: [4, 0] as const, end: [4, 3] as const, thickness: 0.2, height: 3, role: "internal" as const },
+    ];
+    const fixture = { ...demoBuilding, walls, openings: [] };
+    expect(isWalkPositionClear(4.15, 0.05, fixture, "ground")).toBe(false);
+    expect(isWalkPositionClear(-0.5, -0.5, fixture, "ground")).toBe(true);
+  });
+
+  it("opens a hosted door only while the camera eye elevation is inside its clear vertical interval", () => {
+    expect(isWalkPositionClear(4.6, 0.1, demoBuilding, "ground", WALK_RADIUS, 1.6)).toBe(true);
+    expect(isWalkPositionClear(4.6, 0.1, demoBuilding, "ground", WALK_RADIUS, 2.2)).toBe(false);
+  });
+});
