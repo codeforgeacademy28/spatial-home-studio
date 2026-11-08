@@ -1,4 +1,10 @@
-import type { BuildingModel, LevelId, Wall } from "../domain/building";
+import type { BuildingModel, LevelId } from "../domain/building";
+import type { WallElement } from "../domain/schema";
+import { buildWallNetwork, type WallBaseline } from "../geometry/wall-network";
+import { buildWallOffsetPanels } from "../geometry/wall-offsets";
+import { unionWallOffsetPanels, type WallPlanRegion } from "../geometry/wall-regions";
+import { buildWallOpeningVolume, type WallVolumeLayer } from "../geometry/wall-opening-volume";
+import { queryWallRegionCollision } from "../geometry/wall-region-collision";
 
 export const WALK_EYE_HEIGHT = 1.6;
 export const WALK_EDGE_MARGIN = 0.35;
@@ -181,23 +187,107 @@ export function stairProgressAt(
   return candidates[0];
 }
 
-function pointWallFootprintDistance(point: readonly [number, number], wall: Wall) {
-  const dx = wall.end[0] - wall.start[0];
-  const dz = wall.end[1] - wall.start[1];
-  const length = Math.hypot(dx, dz);
-  if (length <= EPSILON) return { distance: Number.POSITIVE_INFINITY, along: 0, lateral: 0 };
-  const rx = point[0] - wall.start[0];
-  const rz = point[1] - wall.start[1];
-  const along = (rx * dx + rz * dz) / length;
-  const lateral = (dx * rz - dz * rx) / length;
-  const nearestAlong = Math.max(0, Math.min(length, along));
-  const nearestLateral = Math.max(-wall.thickness / 2, Math.min(wall.thickness / 2, lateral));
-  const distance = Math.hypot(along - nearestAlong, lateral - nearestLateral);
-  return { distance, along, lateral };
+const WALK_GEOMETRY_TOLERANCE = { linear: 1e-8, area: 1e-10 };
+
+interface LevelWallCollisionGeometry {
+  valid: boolean;
+  layers: readonly WallVolumeLayer[];
 }
 
-/** True when the camera's horizontal collision disc does not overlap a wall.
- * Only explicit hosted door openings are traversable; windows remain solid.
+/** Building models are immutable snapshots; cache derived wall regions per model/storey. */
+const wallCollisionCache = new WeakMap<BuildingModel, Map<LevelId, LevelWallCollisionGeometry>>();
+
+function buildLevelWallCollisionGeometry(building: BuildingModel, levelId: LevelId): LevelWallCollisionGeometry {
+  const level = building.levels.find(item => item.id === levelId);
+  const sourceWalls = building.walls.filter(wall => wall.levelId === levelId);
+  if (!level || sourceWalls.length === 0) return { valid: false, layers: [] };
+
+  try {
+    const walls: WallElement[] = sourceWalls.map(wall => ({
+      id: wall.id,
+      storeyId: wall.levelId,
+      start: wall.start,
+      end: wall.end,
+      thickness: wall.thickness,
+      height: wall.height,
+      baseElevation: level.elevation,
+    }));
+    const baselines: WallBaseline[] = walls.map(wall => ({
+      id: wall.id,
+      a: { x: wall.start[0], y: wall.start[1] },
+      b: { x: wall.end[0], y: wall.end[1] },
+    }));
+    const network = buildWallNetwork(baselines, WALK_GEOMETRY_TOLERANCE);
+    if (!network.valid) return { valid: false, layers: [] };
+
+    const offsets = buildWallOffsetPanels(network, walls);
+    const regions = unionWallOffsetPanels(offsets.panels, WALK_GEOMETRY_TOLERANCE);
+    const hostIds = new Set(walls.map(wall => wall.id));
+    // Windows remain opaque for navigation; only explicit doors are subtracted.
+    const doors = building.openings.filter(opening =>
+      opening.kind === "door" && hostIds.has(opening.hostWallId),
+    );
+    const topElevation = Math.max(...walls.map(wall => (wall.baseElevation ?? level.elevation) + wall.height));
+    const volume = buildWallOpeningVolume(
+      regions,
+      walls,
+      doors,
+      level.elevation,
+      topElevation,
+      WALK_GEOMETRY_TOLERANCE,
+      offsets.panels,
+    );
+    return { valid: true, layers: volume.layers };
+  } catch {
+    // Invalid or unsupported wall topology fails closed instead of permitting
+    // movement through geometry that the deterministic solid pipeline rejected.
+    return { valid: false, layers: [] };
+  }
+}
+
+function getLevelWallCollisionGeometry(building: BuildingModel, levelId: LevelId): LevelWallCollisionGeometry {
+  let levels = wallCollisionCache.get(building);
+  if (!levels) {
+    levels = new Map<LevelId, LevelWallCollisionGeometry>();
+    wallCollisionCache.set(building, levels);
+  }
+  const cached = levels.get(levelId);
+  if (cached) return cached;
+  const geometry = buildLevelWallCollisionGeometry(building, levelId);
+  levels.set(levelId, geometry);
+  return geometry;
+}
+
+function regionsAtEyeElevation(
+  layers: readonly WallVolumeLayer[],
+  eyeElevation: number,
+): readonly WallPlanRegion[] {
+  if (layers.length === 0) return [];
+  const minimum = Math.min(...layers.map(layer => layer.baseElevation));
+  const maximum = Math.max(...layers.map(layer => layer.topElevation));
+  if (eyeElevation < minimum - EPSILON || eyeElevation > maximum + EPSILON) return [];
+
+  const boundaryLayers = layers.filter(layer =>
+    Math.abs(layer.baseElevation - eyeElevation) <= EPSILON ||
+    Math.abs(layer.topElevation - eyeElevation) <= EPSILON,
+  );
+  if (boundaryLayers.length > 0) {
+    // At a sill/head plane, choose the adjacent solid band rather than treating
+    // the zero-thickness boundary itself as an open passage.
+    return [...boundaryLayers].sort((a, b) =>
+      a.activeOpeningIds.length - b.activeOpeningIds.length ||
+      a.baseElevation - b.baseElevation,
+    )[0].regions.regions;
+  }
+
+  return layers.find(layer =>
+    eyeElevation > layer.baseElevation + EPSILON &&
+    eyeElevation < layer.topElevation - EPSILON,
+  )?.regions.regions ?? [];
+}
+
+/** True when the camera's horizontal collision disc clears joined wall solids.
+ * Only hosted doors are cut from the wall volume; windows remain blocking.
  */
 export function isWalkPositionClear(
   x: number,
@@ -205,25 +295,18 @@ export function isWalkPositionClear(
   building: BuildingModel,
   levelId: LevelId,
   radius = WALK_RADIUS,
+  eyeElevation?: number,
 ): boolean {
-  const point: [number, number] = [x, z];
-  const walls = building.walls.filter(wall => wall.levelId === levelId);
-  for (const wall of walls) {
-    const hit = pointWallFootprintDistance(point, wall);
-    // Expand the finite rectangular wall footprint by the camera radius.
-    if (hit.distance >= radius - EPSILON) continue;
-    const door = building.openings.find(opening =>
-      opening.hostWallId === wall.id &&
-      opening.kind === "door" &&
-      hit.along >= opening.offset - radius &&
-      hit.along <= opening.offset + opening.width + radius &&
-      Math.abs(hit.lateral) <= wall.thickness / 2 + radius + EPSILON &&
-      WALK_EYE_HEIGHT <= opening.sillHeight + opening.height + EPSILON &&
-      WALK_EYE_HEIGHT >= opening.sillHeight - EPSILON,
-    );
-    if (!door) return false;
-  }
-  return true;
+  const level = building.levels.find(item => item.id === levelId);
+  if (!level) return false;
+  const geometry = getLevelWallCollisionGeometry(building, levelId);
+  if (!geometry.valid) return false;
+  const regions = regionsAtEyeElevation(geometry.layers, eyeElevation ?? level.elevation + WALK_EYE_HEIGHT);
+  return !queryWallRegionCollision({
+    start: { x, y: z },
+    end: { x, y: z },
+    radius,
+  }, regions, WALK_GEOMETRY_TOLERANCE).collides;
 }
 
 /**
@@ -249,7 +332,7 @@ export function moveWalkPosition(
     const currentStair = stairProgressAt(current.x, current.z, building, current.y - WALK_EYE_HEIGHT);
     const nextStair = stairProgressAt(diagonal.x, diagonal.z, building, current.y - WALK_EYE_HEIGHT);
     const mayLeaveStair = !currentStair || currentStair.progress <= 0.015 || currentStair.progress >= 0.985;
-    if (isWalkPositionClear(diagonal.x, diagonal.z, building, levelId) && (mayLeaveStair || nextStair)) {
+    if (isWalkPositionClear(diagonal.x, diagonal.z, building, levelId, WALK_RADIUS, current.y) && (mayLeaveStair || nextStair)) {
       const stair = nextStair;
       current = { ...diagonal, y: stair ? stair.elevation + WALK_EYE_HEIGHT : (building.levels.find(level => level.id === levelId)?.elevation ?? 0) + WALK_EYE_HEIGHT };
       continue;
@@ -259,11 +342,11 @@ export function moveWalkPosition(
     // to advance while preserving the same collision and floor-bound checks.
     const alongX = clampWalkPosition(current.x + stepX, current.z, building, levelId);
     const xStair = stairProgressAt(alongX.x, alongX.z, building, current.y - WALK_EYE_HEIGHT);
-    if (isWalkPositionClear(alongX.x, alongX.z, building, levelId) && (mayLeaveStair || xStair)) current = { ...alongX, y: xStair ? xStair.elevation + WALK_EYE_HEIGHT : current.y };
+    if (isWalkPositionClear(alongX.x, alongX.z, building, levelId, WALK_RADIUS, current.y) && (mayLeaveStair || xStair)) current = { ...alongX, y: xStair ? xStair.elevation + WALK_EYE_HEIGHT : current.y };
 
     const alongZ = clampWalkPosition(current.x, current.z + stepZ, building, levelId);
     const zStair = stairProgressAt(alongZ.x, alongZ.z, building, current.y - WALK_EYE_HEIGHT);
-    if (isWalkPositionClear(alongZ.x, alongZ.z, building, levelId) && (mayLeaveStair || zStair)) current = { ...alongZ, y: zStair ? zStair.elevation + WALK_EYE_HEIGHT : current.y };
+    if (isWalkPositionClear(alongZ.x, alongZ.z, building, levelId, WALK_RADIUS, current.y) && (mayLeaveStair || zStair)) current = { ...alongZ, y: zStair ? zStair.elevation + WALK_EYE_HEIGHT : current.y };
   }
 
   return current;
