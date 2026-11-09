@@ -45,7 +45,7 @@ function FloorSlab({ building, levelId, elevation }: { building: BuildingModel; 
   const geometries = useMemo(() => {
     const level = building.levels.find(item => item.id === levelId);
     const levelWalls = building.walls.filter(wall => wall.levelId === levelId);
-    const stairOpenings = building.stairs.filter(stair => stair.toLevelId === levelId).map(stair => stair.openingBounds);
+    const stairOpenings = building.stairs.filter(stair => stair.toLevelId === levelId).map(stair => { const [minX, minZ, maxX, maxZ] = stair.openingBounds; return [[minX, minZ], [minX, maxZ], [maxX, maxZ], [maxX, minZ]] as const; });
     const fallback = (() => {
       if (!levelWalls.length) return [];
       const xs = levelWalls.flatMap(wall => [wall.start[0], wall.end[0]]);
