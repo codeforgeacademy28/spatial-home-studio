@@ -375,7 +375,14 @@ export function PlanEditor({
             {calibration && <button onClick={() => { setCalibration(null); setCalibrationPoints([]); setMode("calibrate"); }}>Recalibrate</button>}
           </div>
         )}
-        {selectedRoom ? (\n          <>\n            <div className="plan-inspector-heading"><strong>Room properties</strong><span>semantic space</span></div>\n            <label>Room name<input aria-label="Room name" defaultValue={selectedRoom.name} key={selectedRoom.id} onBlur={event => { try { if (!onRoomUpdate(selectedRoom.id, { name: event.currentTarget.value.trim() })) throw new Error("Room name was rejected."); setError(null); } catch (cause) { setError(cause instanceof Error ? cause.message : "Invalid room name."); } }} /></label>\n            <div className="plan-wall-measure"><span>Regions</span><strong>{selectedRoom.regions?.length ?? (selectedRoom.boundary ? 1 : 0)}</strong></div>\n            <button className="plan-delete" onClick={() => { if (onRoomRemove(selectedRoom.id)) setSelectedRoomId(null); }}>Delete room</button>\n          </>\n        ) : selectedOpening ? (
+        {selectedRoom ? (
+          <>
+            <div className="plan-inspector-heading"><strong>Room properties</strong><span>semantic space</span></div>
+            <label>Room name<input aria-label="Room name" defaultValue={selectedRoom.name} key={selectedRoom.id} onBlur={event => { try { if (!onRoomUpdate(selectedRoom.id, { name: event.currentTarget.value.trim() })) throw new Error("Room name was rejected."); setError(null); } catch (cause) { setError(cause instanceof Error ? cause.message : "Invalid room name."); } }} /></label>
+            <div className="plan-wall-measure"><span>Regions</span><strong>{selectedRoom.regions?.length ?? (selectedRoom.boundary ? 1 : 0)}</strong></div>
+            <button className="plan-delete" onClick={() => { if (onRoomRemove(selectedRoom.id)) setSelectedRoomId(null); }}>Delete room</button>
+          </>
+        ) : selectedOpening ? (
           <>
             <div className="plan-inspector-heading"><strong>{selectedOpening.kind === "door" ? "Door opening" : "Window opening"}</strong><span>hosted opening</span></div>
             <label>Offset (m)<input aria-label="Opening offset in metres" type="number" min="0" step="0.05" defaultValue={selectedOpening.offset} onBlur={event => onOpeningUpdate(selectedOpening.id, { offset: Number(event.currentTarget.value) })} /></label>
