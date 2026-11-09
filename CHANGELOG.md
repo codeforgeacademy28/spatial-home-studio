@@ -263,3 +263,11 @@
 - Added deterministic polygon normalization and self-intersection/degeneracy tests.
 - Updated the 3D floor slab to consume explicit floor-region outer rings and holes, retaining the demo wall-bounds fallback only when no explicit floor boundary is authored.
 - Documented remaining courtyard/hole editing, disjoint-region management, nested-ring assignment UI and browser acceptance.
+
+## Unreleased — immutable floor-region editing operations
+
+- Added pure immutable operations for appending disconnected floor regions, adding courtyard holes to an explicitly selected parent region, and removing individual holes or regions.
+- Deep-clone nested ring arrays and reject invalid indices without mutating source data.
+- Added regression tests for immutability, explicit parent selection and disconnected-region preservation.
+- Interactive plan-editor controls and live room/floor coverage diagnostics remain outstanding.
+
