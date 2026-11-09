@@ -42,26 +42,37 @@ function WallMesh({ wall, elevation, openings }: { wall: Wall; elevation: number
 }
 
 function FloorSlab({ building, levelId, elevation }: { building: BuildingModel; levelId: LevelId; elevation: number }) {
-  const geometry = useMemo(() => {
+  const geometries = useMemo(() => {
+    const level = building.levels.find(item => item.id === levelId);
     const levelWalls = building.walls.filter(wall => wall.levelId === levelId);
-    const openings = building.stairs.filter(stair => stair.toLevelId === levelId).map(stair => stair.openingBounds);
-    if (!levelWalls.length) return new ExtrudeGeometry(new Shape(), { depth: 0.18, bevelEnabled: false });
-    const xs = levelWalls.flatMap(wall => [wall.start[0], wall.end[0]]);
-    const zs = levelWalls.flatMap(wall => [wall.start[1], wall.end[1]]);
-    const minX = Math.min(...xs), maxX = Math.max(...xs), minZ = Math.min(...zs), maxZ = Math.max(...zs);
-    const shape = new Shape();
-    shape.moveTo(minX, minZ); shape.lineTo(maxX, minZ); shape.lineTo(maxX, maxZ); shape.lineTo(minX, maxZ); shape.closePath();
-    for (const opening of openings) {
-      const hole = new Path();
-      hole.moveTo(opening[0], opening[1]); hole.lineTo(opening[0], opening[3]); hole.lineTo(opening[2], opening[3]); hole.lineTo(opening[2], opening[1]); hole.closePath();
-      shape.holes.push(hole);
-    }
-    return new ExtrudeGeometry(shape, { depth: 0.18, bevelEnabled: false, curveSegments: 1 });
+    const stairOpenings = building.stairs.filter(stair => stair.toLevelId === levelId).map(stair => stair.openingBounds);
+    const fallback = (() => {
+      if (!levelWalls.length) return [];
+      const xs = levelWalls.flatMap(wall => [wall.start[0], wall.end[0]]);
+      const zs = levelWalls.flatMap(wall => [wall.start[1], wall.end[1]]);
+      const minX = Math.min(...xs), maxX = Math.max(...xs), minZ = Math.min(...zs), maxZ = Math.max(...zs);
+      return [{ outer: [[minX, minZ], [maxX, minZ], [maxX, maxZ], [minX, maxZ]] as readonly (readonly [number, number])[], holes: [] as readonly (readonly (readonly [number, number])[])[] }];
+    })();
+    const regions = level?.floorRegions?.length ? level.floorRegions : fallback;
+    return regions.map(region => {
+      const shape = new Shape();
+      region.outer.forEach(([x, z], index) => index === 0 ? shape.moveTo(x, z) : shape.lineTo(x, z));
+      shape.closePath();
+      for (const ring of [...region.holes, ...stairOpenings]) {
+        const hole = new Path();
+        ring.forEach(([x, z], index) => index === 0 ? hole.moveTo(x, z) : hole.lineTo(x, z));
+        hole.closePath();
+        shape.holes.push(hole);
+      }
+      return new ExtrudeGeometry(shape, { depth: 0.18, bevelEnabled: false, curveSegments: 1 });
+    });
   }, [building, levelId]);
-  useEffect(() => () => geometry.dispose(), [geometry]);
-  return <mesh geometry={geometry} position={[0, elevation, 0]} rotation={[Math.PI / 2, 0, 0]} receiveShadow>
-    <meshStandardMaterial color={levelId === demoBuilding.levels[0]?.id ? "#d7d0c2" : "#c7d2c7"} side={DoubleSide} roughness={1} />
-  </mesh>;
+  useEffect(() => () => geometries.forEach(geometry => geometry.dispose()), [geometries]);
+  return <group>
+    {geometries.map((geometry, index) => <mesh key={index} geometry={geometry} position={[0, elevation, 0]} rotation={[Math.PI / 2, 0, 0]} receiveShadow>
+      <meshStandardMaterial color={levelId === demoBuilding.levels[0]?.id ? "#d7d0c2" : "#c7d2c7"} side={DoubleSide} roughness={1} />
+    </mesh>)}
+  </group>;
 }
 
 function StairMesh({ building }: { building: BuildingModel }) {
@@ -235,8 +246,10 @@ export default function App() {
       setHasUnsavedChanges(true);
       setShowGeometryPreview(false);
       setEditError(null);
+      return true;
     } catch (cause) {
       setEditError(cause instanceof Error ? cause.message : "The edit was rejected.");
+      return false;
     }
   };
   const undoEdit = () => { const next = history.undo(); setBuilding(next); setHasUnsavedChanges(true); setShowGeometryPreview(false); };
@@ -268,7 +281,7 @@ export default function App() {
           </div>
           <div className="viewport">
             <div className="viewport-caption"><span className="live-dot"/> {viewMode === "plan" ? "2D PLAN EDITOR" : "LIVE MODEL"} <span className="caption-separator">/</span> {showBoth && viewMode === "model" ? "ALL LEVELS" : active.name.toUpperCase()}</div>
-            {viewMode === "plan" ? <PlanEditor building={building} activeLevelId={activeLevel} selectedWallId={selectedWallId} selectedOpeningId={selectedOpeningId} onSelectWall={wallId => { setSelectedWallId(wallId); setSelectedOpeningId(null); }} onSelectOpening={openingId => { setSelectedOpeningId(openingId); setSelectedWallId(null); }} onWallAdd={wall => applyEdit({ type: "wall.add", wall })} onWallUpdate={(wallId, patch) => applyEdit({ type: "wall.update", wallId, patch })} onWallRemove={wallId => { applyEdit({ type: "wall.remove", wallId }); setSelectedWallId(null); }} onOpeningAdd={opening => applyEdit({ type: "opening.add", opening })} onOpeningUpdate={(openingId, patch) => applyEdit({ type: "opening.update", openingId, patch })} onOpeningRemove={openingId => applyEdit({ type: "opening.remove", openingId })} /> : <Canvas shadows camera={{ position: [13, 11, 14], fov: 38 }} dpr={[1, 1.7]}>
+            {viewMode === "plan" ? <PlanEditor building={building} activeLevelId={activeLevel} selectedWallId={selectedWallId} selectedOpeningId={selectedOpeningId} onSelectWall={wallId => { setSelectedWallId(wallId); setSelectedOpeningId(null); }} onSelectOpening={openingId => { setSelectedOpeningId(openingId); setSelectedWallId(null); }} onWallAdd={wall => applyEdit({ type: "wall.add", wall })} onWallUpdate={(wallId, patch) => applyEdit({ type: "wall.update", wallId, patch })} onWallRemove={wallId => { applyEdit({ type: "wall.remove", wallId }); setSelectedWallId(null); }} onOpeningAdd={opening => applyEdit({ type: "opening.add", opening })} onOpeningUpdate={(openingId, patch) => applyEdit({ type: "opening.update", openingId, patch })} onOpeningRemove={openingId => applyEdit({ type: "opening.remove", openingId })} onFloorBoundaryUpdate={(levelId, regions) => applyEdit({ type: "level.update", levelId, patch: { floorRegions: regions } })} onRoomAdd={room => applyEdit({ type: "room.add", room })} onRoomUpdate={(roomId, patch) => applyEdit({ type: "room.update", roomId, patch })} onRoomRemove={roomId => applyEdit({ type: "room.remove", roomId })} /> : <Canvas shadows camera={{ position: [13, 11, 14], fov: 38 }} dpr={[1, 1.7]}>
               <HouseScene building={building} activeLevel={activeLevel} onLevelChange={setActiveLevel} onRoomChange={setActiveRoomId} showBoth={showBoth && viewMode === "model"} showGeometryPreview={showGeometryPreview && building === demoBuilding} walkthrough={viewMode === "walkthrough"} shellsByLevel={shellsByLevel} />
             </Canvas>}
             {editError && <div className="editor-error" role="alert">{editError}</div>}
