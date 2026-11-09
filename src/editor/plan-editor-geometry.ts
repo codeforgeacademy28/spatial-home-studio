@@ -71,3 +71,15 @@ export function snapPlanPointToSegments(
   }
   return nearest;
 }
+
+
+/** Resize a segment from its fixed start while preserving its current direction. */
+export function resizePlanSegment(start: PlanPoint, end: PlanPoint, requestedLength: number): PlanPoint {
+  if (![...start, ...end, requestedLength].every(Number.isFinite) || requestedLength < 0.25) {
+    throw new Error("Wall length and endpoints must be finite; wall length must be at least 0.25 m");
+  }
+  const currentLength = planWallLength(start, end);
+  if (currentLength < 1e-12) throw new Error("Cannot resize a zero-length wall segment");
+  const scale = requestedLength / currentLength;
+  return [Number((start[0] + (end[0] - start[0]) * scale).toFixed(10)), Number((start[1] + (end[1] - start[1]) * scale).toFixed(10))];
+}
