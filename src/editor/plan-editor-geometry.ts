@@ -61,7 +61,10 @@ export function snapPlanPointToSegments(
     const t = Math.max(0, Math.min(1, ((point[0] - segment.start[0]) * dx + (point[1] - segment.start[1]) * dz) / lengthSquared));
     const candidate: PlanPoint = [segment.start[0] + t * dx, segment.start[1] + t * dz];
     const distance = Math.hypot(point[0] - candidate[0], point[1] - candidate[1]);
-    if (distance < nearestDistance) {
+    const lexicallyEarlier = candidate[0] < nearest[0] - 1e-12 ||
+      (Math.abs(candidate[0] - nearest[0]) <= 1e-12 && candidate[1] < nearest[1] - 1e-12);
+    if (distance < nearestDistance - 1e-12 ||
+        (distance <= tolerance + 1e-12 && Math.abs(distance - nearestDistance) <= 1e-12 && lexicallyEarlier)) {
       nearest = [Number(candidate[0].toFixed(10)), Number(candidate[1].toFixed(10))];
       nearestDistance = distance;
     }
