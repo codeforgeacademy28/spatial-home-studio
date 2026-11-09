@@ -38,8 +38,11 @@
 - [ ] Property/metamorphic/fuzz tests and golden geometry fixtures.
 
 ## Stage 3 — Design studio
-- [x] Basic 2D plan editor: wall selection, two-point wall creation, deletion, metric grid snapping, endpoint coordinate editing and thickness/height properties.
-- [ ] Blueprint image/PDF/CAD underlay import, scale calibration, dimensions, geometric constraints, blueprint-to-world alignment and advanced wall-to-wall constraints.
+- [x] Basic 2D plan editor: wall selection, two-point wall creation, deletion, metric grid snapping, endpoint coordinate editing, exact wall-length editing and thickness/height properties.
+- [x] Hosted door/window creation, property editing, deletion and pointer-drag repositioning with validated host-bound/overlap checks.
+- [x] Local PNG/JPEG/WebP blueprint underlay upload, two-point metric scale calibration, explicit plan anchor/rotation and blueprint-to-plan affine alignment.
+- [ ] PDF page import and DWG/DXF/IFC adapters with declared units/provenance; persistent blueprint assets and calibration metadata.
+- [ ] Dimension annotations, angular/geometric constraints and advanced wall-to-wall constraint solving.
 - [x] Add an immutable edit-command and in-memory undo/redo foundation for walls, storeys and hosted openings; connect wall editing and toolbar undo/redo to the live UI.
 - [x] Synchronize authored wall changes from the 2D editor to the standard 3D wall/slab viewport.
 - [x] Add, select, edit and remove rectangular hosted door/window openings through validated commands; render their voids in standard 3D wall solids and reject overlapping cuts.
@@ -79,7 +82,7 @@
 - [ ] Complete a clean-install lockfile and transitive dependency licence/security inventory before release.
 
 No external dependency adoption is marked complete by this review. All proof-of-fit tasks remain gated until code, browser and CI evidence exists.
-\n\n### Blueprint calibration implementation slices\n- [x] Add pure metres-per-pixel calibration, explicit pixel/plan anchor, optional rotation, inverse mapping and SVG affine transform helpers with tests.\n- [ ] Add PNG/JPEG underlay upload, safe object-URL lifecycle, opacity/layer controls and calibration-point selection in the plan editor.\n- [ ] Add image/PDF page import adapters with source-unit/provenance metadata; CAD/DWG parsing remains a separately gated integration.\n- [ ] Add browser acceptance for rotated, scaled and offset blueprint underlays across multiple viewport sizes.\n
+\n\n### Blueprint calibration implementation slices\n- [x] Add pure metres-per-pixel calibration, explicit pixel/plan anchor, optional rotation, inverse mapping and SVG affine transform helpers with tests.\n- [x] Add PNG/JPEG/WebP underlay upload, safe object-URL lifecycle, opacity control and calibration-point selection in the plan editor.\n- [ ] Add image/PDF page import adapters with source-unit/provenance metadata; CAD/DWG parsing remains a separately gated integration.\n- [ ] Add browser acceptance for rotated, scaled and offset blueprint underlays across multiple viewport sizes.\n
 
 ### Blueprint import and calibration UI
 - [x] Upload local PNG/JPEG/WebP underlays with file-size/type checks, opacity control and image object-URL lifecycle management.
@@ -95,3 +98,18 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [ ] Add angular constraints and dimension annotations with deterministic constraint conflict diagnostics.
 - [ ] Add explicit floor-boundary drawing/editing and semantic room assignment controls.
 - [ ] Add browser acceptance for dimension edits, blueprint alignment and synchronized 3D updates.
+
+
+## Hosted opening placement
+
+- [x] Drag existing door/window openings along their host wall with endpoint clamping and validated commit on pointer release.
+- [ ] Add dimensioned opening placement and visual host-wall clearance feedback during drag.
+- [ ] Add browser acceptance for pointer/touch interactions and overlap rejection feedback.
+
+
+## Editor interaction milestones
+
+- [x] Direct metric wall-length editing with fixed-start/direction preservation.
+- [x] Drag existing hosted openings along their host wall with endpoint clamping and validated commit.
+- [ ] Add floor-boundary drawing/editing and semantic room assignment UI.
+- [ ] Add angular constraints, dimension annotations and conflict diagnostics.
