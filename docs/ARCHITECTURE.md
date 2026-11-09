@@ -100,3 +100,10 @@ This is the domain transaction foundation for synchronized 2D/3D editing. It is 
 The canonical `RoomSpace` now optionally carries `regions`: each region has one outer ring and zero or more hole rings. A semantic room can therefore occupy disjoint polygon regions and exclude courtyards/voids without collapsing them into a bounding box. The legacy single `boundary` and `bounds` fields remain supported for existing fixtures; when `regions` is supplied it takes precedence.
 
 Room graph point queries test region outers and exclude hole interiors and hole boundaries. This makes navigation lookup respect explicit courtyard voids. The model deliberately does not infer semantic ownership from ring nesting: a caller must explicitly assign normalized rings to a room or mark them as a separate room. Wall-network extraction still emits bounded simple faces and is not yet connected to the nested-ring normalizer or per-storey coverage target.
+
+
+## Storey-level room coverage integration
+
+A `Level` may now declare `floorRegions`, an explicit usable floor domain represented by polygon outers and holes. `validateBuildingLevelRoomCoverage` maps those regions and the storey's authored (or fallback topology-derived) `RoomSpace` records into `validateRoomBoundaryCoverage`. It reports uncovered, outside and overlapping area for that storey. If the storey or explicit floor domain is missing, the function fails with a diagnostic rather than guessing from walls, room labels or site bounds.
+
+The target still needs to be authored from an approved floor/slab design. The editor does not yet provide floor-boundary drawing tools, and nested-ring normalization still requires explicit semantic assignment before rooms are grouped.
