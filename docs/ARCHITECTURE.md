@@ -152,3 +152,8 @@ The plan editor currently accepts local PNG, JPEG and WebP images up to 20 MB. I
 ## Dimension-driven wall length
 
 The selected-wall inspector may update a wall metric length without moving its start point. The renderer-independent `resizePlanSegment` helper scales the existing direction vector to the requested positive length and rejects non-finite, degenerate or sub-0.25 m requests. The editor sends the resulting endpoint through the existing validated wall-update command/history path; it does not silently grid-round explicit numeric dimensions. Angular constraints and a general constraint solver are not part of this increment.
+
+
+## Hosted opening drag interaction
+
+Opening markers expose a pointer drag target. The editor projects the pointer onto the canonical host-wall baseline, centers the opening on that projection, and clamps its offset to `[0, hostLength - openingWidth]`. A preview is rendered during pointer movement; a single `opening.update` command is issued on release. Existing domain validation rejects overlap, invalid host extents and vertical violations atomically. The projection helper is renderer-independent and does not use the 0.25 m wall-drawing snap grid.
