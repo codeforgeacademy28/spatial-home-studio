@@ -19,10 +19,10 @@ interface PlanEditorProps {
   onOpeningAdd: (opening: HostedOpening) => void;
   onOpeningUpdate: (openingId: string, patch: Partial<Omit<HostedOpening, "id">>) => void;
   onOpeningRemove: (openingId: string) => void;
-  onFloorBoundaryUpdate: (levelId: LevelId, regions: readonly RoomBoundaryRegion[]) => void;
-  onRoomAdd: (room: RoomSpace) => void;
-  onRoomUpdate: (roomId: string, patch: Partial<Omit<RoomSpace, "id">>) => void;
-  onRoomRemove: (roomId: string) => void;
+  onFloorBoundaryUpdate: (levelId: LevelId, regions: readonly RoomBoundaryRegion[]) => boolean;
+  onRoomAdd: (room: RoomSpace) => boolean;
+  onRoomUpdate: (roomId: string, patch: Partial<Omit<RoomSpace, "id">>) => boolean;
+  onRoomRemove: (roomId: string) => boolean;
 }
 
 function formatMetres(value: number): string {
@@ -30,7 +30,7 @@ function formatMetres(value: number): string {
 }
 
 export function PlanEditor({
-  building, activeLevelId, selectedWallId, selectedOpeningId, onSelectWall, onSelectOpening, onWallAdd, onWallUpdate, onWallRemove, onOpeningAdd, onOpeningUpdate, onOpeningRemove,
+  building, activeLevelId, selectedWallId, selectedOpeningId, onSelectWall, onSelectOpening, onWallAdd, onWallUpdate, onWallRemove, onOpeningAdd, onOpeningUpdate, onOpeningRemove, onFloorBoundaryUpdate, onRoomAdd, onRoomUpdate, onRoomRemove,
 }: PlanEditorProps) {
   const [mode, setMode] = useState<ToolMode>("select");
   const [firstPoint, setFirstPoint] = useState<PlanPoint | null>(null);
@@ -158,7 +158,27 @@ export function PlanEditor({
   function chooseMode(next: ToolMode) {
     setMode(next);
     setFirstPoint(null);
+    setDrawPoints([]);
     setError(null);
+  }
+
+  function finishPolygon() {
+    try {
+      const boundary = normalizePlanPolygon(drawPoints);
+      if (mode === "floor-boundary") {
+        if (!onFloorBoundaryUpdate(activeLevelId, [{ outer: boundary, holes: [] }])) throw new Error("Floor boundary was rejected by the building model.");
+      } else if (mode === "room") {
+        const id = `room-${crypto.randomUUID()}`;
+        const name = roomName.trim() || `Room ${building.rooms.filter(room => room.levelId === activeLevelId).length + 1}`;
+        if (!onRoomAdd({ id, levelId: activeLevelId, name, boundary, regions: [{ outer: boundary, holes: [] }] })) throw new Error("Room was rejected by the building model.");
+        setSelectedRoomId(id);
+      }
+      setDrawPoints([]);
+      setMode("select");
+      setError(null);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Invalid polygon boundary.");
+    }
   }
 
   function handlePlanClick(event: MouseEvent<SVGSVGElement>) {
@@ -166,9 +186,18 @@ export function PlanEditor({
       handleCalibrationClick(event);
       return;
     }
+    if (mode === "floor-boundary" || mode === "room") {
+      try {
+        const point = clientPointToPlan(event.clientX, event.clientY, event.currentTarget.getBoundingClientRect(), viewBounds, 0.25);
+        setDrawPoints(points => points.length && Math.hypot(points[points.length - 1][0] - point[0], points[points.length - 1][1] - point[1]) < 0.25 ? points : [...points, point]);
+        setError(null);
+      } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to place polygon vertex."); }
+      return;
+    }
     if (mode !== "wall") {
       onSelectWall(null);
       onSelectOpening(null);
+      setSelectedRoomId(null);
       return;
     }
     try {
@@ -346,7 +375,7 @@ export function PlanEditor({
             {calibration && <button onClick={() => { setCalibration(null); setCalibrationPoints([]); setMode("calibrate"); }}>Recalibrate</button>}
           </div>
         )}
-        {selectedRoom ? (\n          <>\n            <div className="plan-inspector-heading"><strong>Room properties</strong><span>semantic space</span></div>\n            <label>Room name<input aria-label="Room name" defaultValue={selectedRoom.name} key={selectedRoom.id} onBlur={event => { try { onRoomUpdate(selectedRoom.id, { name: event.currentTarget.value.trim() }); setError(null); } catch (cause) { setError(cause instanceof Error ? cause.message : "Invalid room name."); } }} /></label>\n            <div className="plan-wall-measure"><span>Regions</span><strong>{selectedRoom.regions?.length ?? (selectedRoom.boundary ? 1 : 0)}</strong></div>\n            <button className="plan-delete" onClick={() => { onRoomRemove(selectedRoom.id); setSelectedRoomId(null); }}>Delete room</button>\n          </>\n        ) : selectedOpening ? (
+        {selectedRoom ? (\n          <>\n            <div className="plan-inspector-heading"><strong>Room properties</strong><span>semantic space</span></div>\n            <label>Room name<input aria-label="Room name" defaultValue={selectedRoom.name} key={selectedRoom.id} onBlur={event => { try { if (!onRoomUpdate(selectedRoom.id, { name: event.currentTarget.value.trim() })) throw new Error("Room name was rejected."); setError(null); } catch (cause) { setError(cause instanceof Error ? cause.message : "Invalid room name."); } }} /></label>\n            <div className="plan-wall-measure"><span>Regions</span><strong>{selectedRoom.regions?.length ?? (selectedRoom.boundary ? 1 : 0)}</strong></div>\n            <button className="plan-delete" onClick={() => { if (onRoomRemove(selectedRoom.id)) setSelectedRoomId(null); }}>Delete room</button>\n          </>\n        ) : selectedOpening ? (
           <>
             <div className="plan-inspector-heading"><strong>{selectedOpening.kind === "door" ? "Door opening" : "Window opening"}</strong><span>hosted opening</span></div>
             <label>Offset (m)<input aria-label="Opening offset in metres" type="number" min="0" step="0.05" defaultValue={selectedOpening.offset} onBlur={event => onOpeningUpdate(selectedOpening.id, { offset: Number(event.currentTarget.value) })} /></label>
