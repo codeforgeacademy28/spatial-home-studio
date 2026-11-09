@@ -59,6 +59,16 @@ describe("building edit commands", () => {
     expect(history.snapshot.levels.some(level => level.id === "attic")).toBe(true);
   });
 
+  it("rejects overlapping hosted opening cuts without changing history", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    expect(() => history.execute({
+      type: "opening.add",
+      opening: { id: "overlap-window", kind: "window", hostWallId: "g-ext-1", offset: 4.4, width: 1, sillHeight: 0.8, height: 1.1 },
+    })).toThrow(/overlaps opening g-door-main/);
+    expect(history.snapshot).toBe(demoBuilding);
+    expect(history.canUndo).toBe(false);
+  });
+
   it("updates hosted opening dimensions with validation and undo/redo", () => {
     const history = new BuildingEditHistory(demoBuilding);
     history.execute({ type: "opening.update", openingId: "g-door-main", patch: { width: 0.8, offset: 4.1 } });
