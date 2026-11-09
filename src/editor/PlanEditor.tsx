@@ -154,7 +154,7 @@ export function PlanEditor({
             <label>Thickness (m)<input aria-label="Wall thickness in metres" type="number" min="0.05" max="1" step="0.01" value={selectedWall.thickness} onChange={event => handleWallUpdate({ thickness: Number(event.target.value) })} /></label>
             <label>Height (m)<input aria-label="Wall height in metres" type="number" min="0.5" max="10" step="0.05" value={selectedWall.height} onChange={event => handleWallUpdate({ height: Number(event.target.value) })} /></label>
             <div className="plan-wall-measure">Length <strong>{formatMetres(planWallLength(selectedWall.start, selectedWall.end))}</strong></div>
-            <div className="plan-coordinate-grid" aria-label="Wall endpoint coordinates">
+            <div className="plan-coordinate-grid" key={selectedWall.id} aria-label="Wall endpoint coordinates">
               <label>Start X<input aria-label="Wall start X in metres" type="number" step="0.25" defaultValue={selectedWall.start[0]} onBlur={event => handleWallUpdate({ start: [Number(event.currentTarget.value), selectedWall.start[1]] })} /></label>
               <label>Start Z<input aria-label="Wall start Z in metres" type="number" step="0.25" defaultValue={selectedWall.start[1]} onBlur={event => handleWallUpdate({ start: [selectedWall.start[0], Number(event.currentTarget.value)] })} /></label>
               <label>End X<input aria-label="Wall end X in metres" type="number" step="0.25" defaultValue={selectedWall.end[0]} onBlur={event => handleWallUpdate({ end: [Number(event.currentTarget.value), selectedWall.end[1]] })} /></label>
