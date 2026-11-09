@@ -38,9 +38,11 @@
 - [ ] Property/metamorphic/fuzz tests and golden geometry fixtures.
 
 ## Stage 3 — Design studio
-- [ ] 2D plan editor with calibration, constraints, dimensions and undo/redo.
-- [x] Add an immutable edit-command and in-memory undo/redo foundation for walls, storeys and hosted openings.
-- [ ] Synchronized multi-storey 3D editor wired to the command layer.
+- [x] Basic 2D plan editor: wall selection, two-point wall creation, deletion, metric grid snapping, endpoint coordinate editing and thickness/height properties.
+- [ ] Blueprint image/PDF/CAD underlay import, scale calibration, drag handles, dimensions, geometric constraints and wall-to-wall snapping.
+- [x] Add an immutable edit-command and in-memory undo/redo foundation for walls, storeys and hosted openings; connect wall editing and toolbar undo/redo to the live UI.
+- [x] Synchronize authored wall changes from the 2D editor to the standard 3D wall/slab viewport.
+- [ ] Extend synchronized editing to hosted openings, stairs, rooms, floor boundaries and parametric components; persistent history/storage remains separate.
 - [ ] Parametric component catalogue and material system.
 - [ ] Design alternatives and non-destructive history.
 - [x] First-person walkthrough with deterministic transforms, stair-path traversal and joined wall collision (automated CI passed; browser/device acceptance remains open).
@@ -66,7 +68,7 @@
 ## Open-source integration gates (reviewed 2026-11-09)
 
 - [x] Evaluate browser BIM, residential floor-plan editor, IFC and B-rep kernel references; record licences, fit and non-adoption decisions.
-- [ ] Complete the 2D plan editor and connect tools to the immutable domain command/history API before adding another authoring framework.
+- [x] Deliver the first 2D wall-editing milestone connected to the immutable domain command/history API; extend it with calibration, constraints, dimensions, drag handles, openings and room authoring.
 - [ ] Prototype selected ThatOpen Components in an isolated branch; verify exact Three.js peer compatibility, React Three Fiber lifecycle, model selection mapping, cleanup, mobile performance and bundle cost.
 - [ ] Build a read-only web-ifc import adapter with schema/unit detection, provenance, explicit unsupported-entity diagnostics and IFC fixtures.
 - [ ] Add IFC export only after canonical mapping and round-trip fixtures pass; report lossy mappings instead of silently dropping data.
