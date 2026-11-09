@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — storey-level room coverage integration
+
+- Added explicit per-storey usable floor polygon regions, including holes, to the canonical building model.
+- Added `validateBuildingLevelRoomCoverage` to validate authored or fallback topology-derived room spaces against the storey's declared floor domain.
+- Missing storeys or missing floor boundaries fail with explicit diagnostics; target boundaries are never guessed from walls or site bounds.
+- Added regression tests for exact coverage, missing room area and missing-target behavior.
+- No new dependencies. CI/typecheck/test/build verification is pending; interactive floor-boundary authoring and semantic nested-ring assignment remain outstanding.
+
 ## Unreleased — canonical room multipolygon model
 
 - Extended canonical room spaces with multiple disjoint polygon regions and explicit hole rings.
