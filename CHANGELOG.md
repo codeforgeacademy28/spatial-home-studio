@@ -1,3 +1,11 @@
+## Unreleased — interactive plan editor foundation
+
+- Added a responsive 2D floor-plan editor with 0.25 m grid snapping, wall selection, two-point wall drawing, deletion, wall thickness/height editing and explicit endpoint coordinate editing.
+- Connected wall add/update/remove operations to the validated immutable command/history layer and wired toolbar undo/redo to live editor changes.
+- Synchronized accepted wall edits into the canonical building snapshot consumed by the standard 3D wall/slab viewport.
+- Added dynamic storey navigation/counts and an add-storey action that opens the new storey in the plan editor.
+- Added pure metric coordinate/snap/length helpers and regression tests. Session edits are not persisted; browser/device acceptance remains pending.
+
 ## Unreleased — open-source BIM/CAD architecture review
 
 - Evaluated ThatOpen Components, web-ifc, OpenGeometry, Bonsai/IfcOpenShell, OpenPlan3D and OpenBIMStudio for browser authoring, BIM review, IFC exchange and solid-kernel capabilities.
