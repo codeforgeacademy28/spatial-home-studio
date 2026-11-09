@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — canonical room multipolygon model
+
+- Extended canonical room spaces with multiple disjoint polygon regions and explicit hole rings.
+- Updated room point-in-polygon and room-graph lookup to exclude courtyard/void interiors and hole boundaries.
+- Explicit region geometry takes precedence over legacy single-boundary and rectangular-bounds fallbacks.
+- Added regression tests for disjoint regions, holes, hole boundaries and legacy-bounds precedence.
+- No new dependencies. CI/typecheck/test/build verification is pending; automatic wall-topology extraction and semantic ring assignment integration remain outstanding.
+
 ## Unreleased — building edit commands and undo/redo foundation
 
 - Added immutable commands for adding/updating/removing walls, adding/removing storeys and adding/removing hosted openings.
