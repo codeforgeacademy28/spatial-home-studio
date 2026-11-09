@@ -114,3 +114,18 @@ The target still needs to be authored from an approved floor/slab design. The ed
 `assignNestedBoundaryRingsToRooms` adapts `buildRegionsFromNestedRings` output into canonical `RoomSpace.regions`. Every even-depth outer ring (including nested islands) requires an explicit assignment to a semantic room ID/name. Multiple disjoint outer rings may be assigned to the same room and become multiple regions; direct odd-depth child rings remain holes of their parent region. Missing assignments and conflicting names for one room ID are rejected. This preserves user intent rather than guessing that every nested ring is a courtyard or a room.
 
 The adapter accepts rings supplied by an upstream extractor or editor. Automatic derivation of nested rings from wall-solid topology and the editor assignment UI remain future work.
+
+
+## Open-source BIM, CAD and interoperability boundaries
+
+The browser product remains React + TypeScript + Vite + Three.js / React Three Fiber. The canonical building document and deterministic geometry core remain authoritative and renderer-independent. External packages are adapters, never the source of truth.
+
+- ThatOpen Components is the leading candidate for optional browser BIM review capabilities (measurement, clipping, highlighting, property inspection and drawings). Its Three.js integration must be proven against the exact installed Three.js and React Three Fiber versions before adding it.
+- web-ifc is the leading browser IFC adapter candidate. Start with read-only import, explicit source-unit/schema detection, provenance retention, unsupported-entity diagnostics and fixtures. Add export only after round-trip behavior is verified.
+- OpenGeometry is a candidate B-rep/WASM kernel for an isolated proof-of-fit. Its current 3.x API and asset/worker requirements must be verified; it does not replace the existing deterministic geometry pipeline by assumption.
+- Bonsai/IfcOpenShell are advanced OpenBIM authoring and validation references or optional external tools, not browser runtime dependencies.
+- OpenPlan3D is a product/UX reference for 2D/3D floor-plan editing, snapping, component placement and project handoff, not an application to transplant into this React codebase.
+
+All adapters translate through explicit canonical-model mappings. They must preserve stable identity where possible and produce a loss/diagnostic report for unsupported, ambiguous or non-round-trippable data. Never silently infer physical units, wall thickness, storey elevations or semantic room intent. External geometry validity does not replace application-level invariants or professional engineering review.
+
+See docs/OPEN_SOURCE_ADOPTION.md and ADR 0005 for the review, adoption gates and non-adoption decisions.
