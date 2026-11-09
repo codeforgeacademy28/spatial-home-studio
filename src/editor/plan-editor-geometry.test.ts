@@ -42,7 +42,7 @@ describe("plan editor geometry", () => {
     expect(projectPointToSegmentOffset([5, 1], [0, 0], [10, 0], 2)).toBe(4);
     expect(projectPointToSegmentOffset([-4, 0], [0, 0], [10, 0], 2)).toBe(0);
     expect(projectPointToSegmentOffset([20, 0], [0, 0], [10, 0], 2)).toBe(8);
-    expect(projectPointToSegmentOffset([5, 0], [0, 0], [0, 10], 2)).toBe(4);
+    expect(projectPointToSegmentOffset([0, 5], [0, 0], [0, 10], 2)).toBe(4);
   });
 
   it("rejects invalid opening drag geometry", () => {
