@@ -231,3 +231,4 @@
 - Added starter Vitest coverage for wall descriptors and coordinate transforms.
 - Added architecture, engineering, roadmap, adoption and verification documentation.
 - Build/typecheck/browser acceptance remain unverified in this environment.
+\n\n## Unreleased — blueprint calibration geometry foundation\n\n- Added deterministic metres-per-pixel calibration from two source-image points and a user-confirmed physical distance.\n- Added pixel-to-plan and inverse transforms with explicit image-down Y semantics, optional rotation and SVG affine matrix output.\n- Added regression tests for invalid inputs, scale, rotation, round-trip mapping and SVG matrix equivalence.\n- This change does not yet include blueprint upload, underlay rendering, PDF/CAD parsing or calibration UI.\n
