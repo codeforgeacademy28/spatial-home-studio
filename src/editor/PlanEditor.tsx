@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type MouseEvent, type PointerEvent } from "react";
-import type { BuildingModel, LevelId, Wall } from "../domain/building";
+import type { BuildingModel, LevelId, RoomBoundaryRegion, RoomSpace, Wall } from "../domain/building";
 import type { HostedOpening } from "../domain/schema";
-import { clientPointToPlan, planWallLength, projectPointToSegmentOffset, resizePlanSegment, snapPlanPointToSegments, type PlanBounds, type PlanPoint } from "./plan-editor-geometry";
+import { clientPointToPlan, planWallLength, projectPointToSegmentOffset, normalizePlanPolygon, resizePlanSegment, snapPlanPointToSegments, type PlanBounds, type PlanPoint } from "./plan-editor-geometry";
 import { blueprintPixelToPlan, blueprintSvgMatrix, calibrateBlueprintScale, type BlueprintCalibration, type BlueprintPixel } from "./blueprint-calibration";
 
-type ToolMode = "select" | "wall" | "calibrate";
+type ToolMode = "select" | "wall" | "calibrate" | "floor-boundary" | "room";
 
 interface PlanEditorProps {
   building: BuildingModel;
@@ -19,6 +19,10 @@ interface PlanEditorProps {
   onOpeningAdd: (opening: HostedOpening) => void;
   onOpeningUpdate: (openingId: string, patch: Partial<Omit<HostedOpening, "id">>) => void;
   onOpeningRemove: (openingId: string) => void;
+  onFloorBoundaryUpdate: (levelId: LevelId, regions: readonly RoomBoundaryRegion[]) => void;
+  onRoomAdd: (room: RoomSpace) => void;
+  onRoomUpdate: (roomId: string, patch: Partial<Omit<RoomSpace, "id">>) => void;
+  onRoomRemove: (roomId: string) => void;
 }
 
 function formatMetres(value: number): string {
@@ -30,6 +34,9 @@ export function PlanEditor({
 }: PlanEditorProps) {
   const [mode, setMode] = useState<ToolMode>("select");
   const [firstPoint, setFirstPoint] = useState<PlanPoint | null>(null);
+  const [drawPoints, setDrawPoints] = useState<PlanPoint[]>([]);
+  const [roomName, setRoomName] = useState("New room");
+  const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [draggingEndpoint, setDraggingEndpoint] = useState<{ wallId: string; endpoint: "start" | "end" } | null>(null);
   const [dragPoint, setDragPoint] = useState<PlanPoint | null>(null);
@@ -50,6 +57,8 @@ export function PlanEditor({
   const walls = building.walls.filter(wall => wall.levelId === activeLevelId);
   const selectedWall = building.walls.find(wall => wall.id === selectedWallId && wall.levelId === activeLevelId) ?? null;
   const selectedOpening = building.openings.find(opening => opening.id === selectedOpeningId && building.walls.find(wall => wall.id === opening.hostWallId)?.levelId === activeLevelId) ?? null;
+  const selectedRoom = building.rooms.find(room => room.id === selectedRoomId && room.levelId === activeLevelId) ?? null;
+  const activeLevel = building.levels.find(level => level.id === activeLevelId);
   const width = maxX - minX;
   const depth = maxZ - minZ;
 
@@ -209,11 +218,14 @@ export function PlanEditor({
         <div className="plan-tool-group" role="group" aria-label="Plan tools">
           <button className={mode === "select" ? "plan-tool active" : "plan-tool"} onClick={() => chooseMode("select")}>Select</button>
           <button className={mode === "wall" ? "plan-tool active" : "plan-tool"} onClick={() => chooseMode("wall")}>Draw wall</button>
+          <button className={mode === "floor-boundary" ? "plan-tool active" : "plan-tool"} onClick={() => chooseMode("floor-boundary")}>Floor boundary</button>
+          <button className={mode === "room" ? "plan-tool active" : "plan-tool"} onClick={() => chooseMode("room")}>Draw room</button>
+          {(mode === "floor-boundary" || mode === "room") && <><button className="plan-tool active" disabled={drawPoints.length < 3} onClick={finishPolygon}>Finish ({drawPoints.length})</button><button className="plan-tool" onClick={() => { setDrawPoints([]); setMode("select"); setError(null); }}>Cancel</button></>}
           <label className="plan-tool plan-upload">Blueprint<input aria-label="Upload blueprint image" type="file" accept="image/png,image/jpeg,image/webp" onChange={handleBlueprintFile} /></label>
           {blueprintUrl && <button className={mode === "calibrate" ? "plan-tool active" : "plan-tool"} onClick={() => { setCalibration(null); setMode("calibrate"); setCalibrationPoints([]); setError(null); }}>Calibrate image</button>}
         </div>
         <span className="plan-instructions">
-          {mode === "wall" ? firstPoint ? "Choose the wall end point" : "Choose the wall start point" : mode === "calibrate" ? `Choose calibration point ${calibrationPoints.length + 1} of 2` : "Select a wall, drag an endpoint, or choose Draw wall"}
+          {mode === "wall" ? firstPoint ? "Choose the wall end point" : "Choose the wall start point" : mode === "calibrate" ? `Choose calibration point ${calibrationPoints.length + 1} of 2` : mode === "floor-boundary" ? "Click floor perimeter vertices, then finish the boundary" : mode === "room" ? "Click room perimeter vertices, then finish and name the room" : "Select walls, openings or rooms; draw a floor boundary or room"}
         </span>
         <span className="plan-grid-label">SNAP 0.25 m</span>
       </div>
@@ -242,9 +254,22 @@ export function PlanEditor({
           {calibrationPoints.map((point, index) => <circle key={`calibration-${index}`} cx={calibration ? blueprintPixelToPlan(point, calibration)[0] : minX + point[0] / (blueprintSize?.width ?? 1) * width} cy={calibration ? blueprintPixelToPlan(point, calibration)[1] : minZ + point[1] / (blueprintSize?.height ?? 1) * depth} r="0.12" fill="#d97736" stroke="#fff" strokeWidth="0.04" pointerEvents="none" />)}
           <rect x={minX} y={minZ} width={width} height={depth} fill="url(#plan-grid-minor)" />
           <rect x={minX} y={minZ} width={width} height={depth} fill="url(#plan-grid-major)" />
-          {building.rooms.filter(room => room.levelId === activeLevelId && room.boundary).map(room => (
-            <polygon key={room.id} points={room.boundary!.map(point => point.join(",")).join(" ")} fill="#eaf1e8" fillOpacity="0.45" stroke="#b8c9b7" strokeDasharray="0.08 0.08" strokeWidth="0.025" />
-          ))}
+          {activeLevel?.floorRegions?.map((region, index) => <path key={`floor-boundary-${index}`} d={region.outer.map((point, i) => `${i === 0 ? "M" : "L"} ${point[0]} ${point[1]}`).join(" ") + " Z"} fill="none" stroke="#7d9db5" strokeWidth="0.045" strokeDasharray="0.18 0.1" pointerEvents="none" />)}
+          {building.rooms.filter(room => room.levelId === activeLevelId).map(room => {
+            const regions = room.regions ?? (room.boundary ? [{ outer: room.boundary, holes: [] }] : []);
+            const selected = room.id === selectedRoomId;
+            const paths = regions.map(region => [region.outer, ...region.holes].map(ring => ring.map((point, i) => `${i === 0 ? "M" : "L"} ${point[0]} ${point[1]}`).join(" ") + " Z").join(" ")).join(" ");
+            const firstRegion = regions[0];
+            const center = firstRegion?.outer.reduce((sum, point) => [sum[0] + point[0] / firstRegion.outer.length, sum[1] + point[1] / firstRegion.outer.length], [0, 0] as [number, number]) ?? [0, 0];
+            return <g key={room.id}>
+              <path d={paths} fill="#eaf1e8" fillOpacity={selected ? 0.72 : 0.42} fillRule="evenodd" stroke={selected ? "#2f7650" : "#b8c9b7"} strokeDasharray="0.08 0.08" strokeWidth={selected ? "0.045" : "0.025"} onClick={event => { if (mode === "select") { event.stopPropagation(); setSelectedRoomId(room.id); onSelectWall(null); onSelectOpening(null); } }} style={{ cursor: "pointer" }} />
+              <text x={center[0]} y={center[1]} textAnchor="middle" fontSize="0.2" fill="#526456" pointerEvents="none">{room.name}</text>
+            </g>;
+          })}
+          {(mode === "floor-boundary" || mode === "room") && drawPoints.length > 0 && <g pointerEvents="none">
+            <polyline points={drawPoints.map(point => point.join(",")).join(" ")} fill="none" stroke={mode === "room" ? "#2f7650" : "#668ca8"} strokeWidth="0.06" strokeDasharray="0.14 0.08" />
+            {drawPoints.map((point, index) => <circle key={index} cx={point[0]} cy={point[1]} r="0.11" fill="#fff" stroke={mode === "room" ? "#2f7650" : "#668ca8"} strokeWidth="0.05" />)}
+          </g>}
           {walls.map(wall => {
             const selected = wall.id === selectedWallId;
             const length = planWallLength(wall.start, wall.end);
@@ -321,7 +346,7 @@ export function PlanEditor({
             {calibration && <button onClick={() => { setCalibration(null); setCalibrationPoints([]); setMode("calibrate"); }}>Recalibrate</button>}
           </div>
         )}
-        {selectedOpening ? (
+        {selectedRoom ? (\n          <>\n            <div className="plan-inspector-heading"><strong>Room properties</strong><span>semantic space</span></div>\n            <label>Room name<input aria-label="Room name" defaultValue={selectedRoom.name} key={selectedRoom.id} onBlur={event => { try { onRoomUpdate(selectedRoom.id, { name: event.currentTarget.value.trim() }); setError(null); } catch (cause) { setError(cause instanceof Error ? cause.message : "Invalid room name."); } }} /></label>\n            <div className="plan-wall-measure"><span>Regions</span><strong>{selectedRoom.regions?.length ?? (selectedRoom.boundary ? 1 : 0)}</strong></div>\n            <button className="plan-delete" onClick={() => { onRoomRemove(selectedRoom.id); setSelectedRoomId(null); }}>Delete room</button>\n          </>\n        ) : selectedOpening ? (
           <>
             <div className="plan-inspector-heading"><strong>{selectedOpening.kind === "door" ? "Door opening" : "Window opening"}</strong><span>hosted opening</span></div>
             <label>Offset (m)<input aria-label="Opening offset in metres" type="number" min="0" step="0.05" defaultValue={selectedOpening.offset} onBlur={event => onOpeningUpdate(selectedOpening.id, { offset: Number(event.currentTarget.value) })} /></label>
@@ -349,7 +374,9 @@ export function PlanEditor({
             <button className="plan-delete" onClick={() => onWallRemove(selectedWall.id)}>Delete wall</button>
           </>
         ) : (
-          <div className="plan-empty-selection"><strong>No element selected</strong><span>Draw a wall using two snapped points, select an existing wall to edit it, or select a hosted opening to change its dimensions.</span></div>
+          <div className="plan-empty-selection"><strong>No element selected</strong><span>Draw walls, define an explicit floor boundary, create named room polygons, or select an existing element to edit it.</span></div>
+          {mode === "room" && <label>New room name<input aria-label="New room name" value={roomName} onChange={event => setRoomName(event.target.value)} /></label>}
+          {activeLevel?.floorRegions && <div className="plan-wall-measure"><span>Floor boundary regions</span><strong>{activeLevel.floorRegions.length}</strong></div>}
         )}
         {error && <p className="plan-error" role="alert">{error}</p>}
       </aside>
