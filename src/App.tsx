@@ -10,12 +10,32 @@ import { buildDemoWallVolumeShells } from "./geometry/demo-wall-volume-shells";
 import type { WallBoundaryFace, WallUnifiedBoundaryShell } from "./geometry/wall-volume-shell";
 import { WalkthroughControls } from "./viewer/WalkthroughControls";
 
-function WallMesh({ wall, elevation }: { wall: Wall; elevation: number }) {
+function WallMesh({ wall, elevation, openings }: { wall: Wall; elevation: number; openings: readonly import("./domain/schema").HostedOpening[] }) {
   const p = wallPrism(wall);
+  const geometry = useMemo(() => {
+    const shape = new Shape();
+    shape.moveTo(0, 0);
+    shape.lineTo(p.length, 0);
+    shape.lineTo(p.length, p.height);
+    shape.lineTo(0, p.height);
+    shape.closePath();
+    for (const opening of openings) {
+      const hole = new Path();
+      hole.moveTo(opening.offset, opening.sillHeight);
+      hole.lineTo(opening.offset, opening.sillHeight + opening.height);
+      hole.lineTo(opening.offset + opening.width, opening.sillHeight + opening.height);
+      hole.lineTo(opening.offset + opening.width, opening.sillHeight);
+      hole.closePath();
+      shape.holes.push(hole);
+    }
+    const result = new ExtrudeGeometry(shape, { depth: p.thickness, bevelEnabled: false, curveSegments: 1 });
+    result.translate(0, 0, -p.thickness / 2);
+    return result;
+  }, [openings, p.height, p.length, p.thickness]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
   const external = wall.role === "external";
   return (
-    <mesh position={[p.centerX, elevation + p.height / 2, p.centerZ]} rotation={[0, p.angleY, 0]} castShadow receiveShadow>
-      <boxGeometry args={[p.length, p.height, p.thickness]} />
+    <mesh geometry={geometry} position={[wall.start[0], elevation, wall.start[1]]} rotation={[0, p.angleY, 0]} castShadow receiveShadow>
       <meshStandardMaterial color={external ? "#e5e0d4" : "#b8c2b6"} roughness={0.82} />
     </mesh>
   );
@@ -155,7 +175,7 @@ function HouseScene({
             {(showGeometryPreview || walkthrough) && shellsByLevel[level.id]
               ? shellsByLevel[level.id].faces.filter(face => !(face.kind === "cap" && face.surface === "bottom")).map(face => <WallBoundaryMesh key={face.id} face={face} />)
               : building.walls.filter((w) => w.levelId === level.id).map((wall) => (
-                <WallMesh key={wall.id} wall={wall} elevation={level.elevation} />
+                <WallMesh key={wall.id} wall={wall} elevation={level.elevation} openings={building.openings.filter(opening => opening.hostWallId === wall.id)} />
               ))}
             {level.id === "ground" && (
               <>
