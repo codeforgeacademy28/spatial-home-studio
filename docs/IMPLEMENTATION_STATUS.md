@@ -83,7 +83,7 @@ The application remains a design/visualization prototype. No generated geometry 
 
 - Reviewed ThatOpen Components (MIT), web-ifc (MPL-2.0), OpenGeometry (MPL-2.0), Bonsai/IfcOpenShell (LGPL/GPL components), OpenPlan3D (MIT) and OpenBIMStudio (MIT) as candidate references.
 - Decision recorded: retain React/Three.js/React Three Fiber and our canonical deterministic model; use external tools only behind isolated viewer, IFC or CAD-kernel adapters.
-- ThatOpen Components is the preferred candidate for a later viewer/coordination proof-of-fit; web-ifc is the preferred candidate for a later loss-aware IFC adapter; OpenGeometry is a time-boxed B-rep/WASM spike only.
+- ThatOpen Components is the preferred candidate for a later viewer/coordination proof-of-fit; web-ifc is the preferred candidate for a later loss-aware IFC adapter; OpenGeometry is deferred until the npm 2.0.18 package and GitHub README 3.0.0 source/API discrepancy is reconciled; only then consider a time-boxed B-rep/WASM spike.
 - No package, runtime dependency, copied source or external asset was added in this review. This is deliberate: the repository cannot currently demonstrate clean local installation, bundle impact, peer compatibility, worker/WASM asset loading or format round trips from the GitHub-only environment.
 - PR #42 CI passed on commit 26bd915de15a22b4a9e735f3ad69377ff688a7a2: dependency audit, typecheck, unit tests and production build. This does not verify the new external integration candidates.
 - Browser/device acceptance, IFC round trips, kernel comparison, licence inventory and clean-install lockfile verification remain outstanding.
