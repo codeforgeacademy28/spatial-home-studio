@@ -41,3 +41,6 @@
 .plan-opening-hit{cursor:pointer;pointer-events:stroke}
 .plan-opening-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .plan-opening-actions button{height:29px;border:1px solid #dce7dc;border-radius:5px;background:#f7faf6;color:#527259;font:600 9px 'DM Sans';cursor:pointer}
+
+.plan-canvas circle{touch-action:none}
+.plan-canvas .plan-wall-hit{touch-action:none}
