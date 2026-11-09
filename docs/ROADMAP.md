@@ -113,3 +113,14 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [x] Drag existing hosted openings along their host wall with endpoint clamping and validated commit.
 - [ ] Add floor-boundary drawing/editing and semantic room assignment UI.
 - [ ] Add angular constraints, dimension annotations and conflict diagnostics.
+
+
+## Floor and room authoring
+
+- [x] Draw an explicit simple outer floor-boundary polygon per storey and persist it in the canonical model/history.
+- [x] Draw named room polygons; select, rename and delete semantic rooms.
+- [x] Validate polygon simplicity, winding, non-degenerate edges and positive area before accepting edits.
+- [x] Render authored floor regions in the 3D slab instead of relying on a wall-bounds rectangle when explicit floor regions exist.
+- [ ] Add interactive courtyard/hole editing and append/manage multiple disjoint floor regions.
+- [ ] Add guided nested-boundary import/assignment UI for assigning multiple disjoint regions and holes to semantic rooms.
+- [ ] Add live room-vs-floor coverage diagnostics and browser/device acceptance.
