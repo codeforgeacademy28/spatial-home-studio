@@ -147,3 +147,8 @@ The plan editor applies a 0.25 m metric grid snap to pointer-derived positions, 
 ## Blueprint image underlay adapter
 
 The plan editor currently accepts local PNG, JPEG and WebP images up to 20 MB. It decodes dimensions in the browser, creates a session-local object URL, and revokes it when replaced or removed. Before calibration, the image is fitted to the plan bounds solely to let the user select source-image points. Calibration requires two points and a user-entered real distance, plus an explicit plan X/Z anchor and rotation; after application the image is positioned with the pure calibration affine matrix. Opacity is a presentation-only control. No file bytes or calibration metadata are persisted, and this adapter does not parse PDF, DWG, DXF or infer dimensions/units.
+
+
+## Dimension-driven wall length
+
+The selected-wall inspector may update a wall metric length without moving its start point. The renderer-independent `resizePlanSegment` helper scales the existing direction vector to the requested positive length and rejects non-finite, degenerate or sub-0.25 m requests. The editor sends the resulting endpoint through the existing validated wall-update command/history path; it does not silently grid-round explicit numeric dimensions. Angular constraints and a general constraint solver are not part of this increment.
