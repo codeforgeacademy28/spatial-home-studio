@@ -122,7 +122,7 @@ The browser product remains React + TypeScript + Vite + Three.js / React Three F
 
 - ThatOpen Components is the leading candidate for optional browser BIM review capabilities (measurement, clipping, highlighting, property inspection and drawings). Its Three.js integration must be proven against the exact installed Three.js and React Three Fiber versions before adding it.
 - web-ifc is the leading browser IFC adapter candidate. Start with read-only import, explicit source-unit/schema detection, provenance retention, unsupported-entity diagnostics and fixtures. Add export only after round-trip behavior is verified.
-- OpenGeometry is a candidate B-rep/WASM kernel for an isolated proof-of-fit. Its current 3.x API and asset/worker requirements must be verified; it does not replace the existing deterministic geometry pipeline by assumption.
+- OpenGeometry is a candidate B-rep/WASM kernel only after its published npm version and GitHub 3.x source are reconciled (the review surfaced npm 2.0.18 while the current README describes 3.0.0). Its asset/worker requirements must be verified; it does not replace the existing deterministic geometry pipeline by assumption.
 - Bonsai/IfcOpenShell are advanced OpenBIM authoring and validation references or optional external tools, not browser runtime dependencies.
 - OpenPlan3D is a product/UX reference for 2D/3D floor-plan editing, snapping, component placement and project handoff, not an application to transplant into this React codebase.
 
