@@ -47,7 +47,7 @@ Last updated: 2026-11-09
 
 - Arbitrary mitred-end opening placements and generalized wall-junction boolean repair remain unsupported; invalid or uncontained cuts are rejected rather than silently healed.
 - Automatic wall-network extraction still emits bounded simple faces only. An explicit semantic assignment adapter now converts normalized nested rings into canonical rooms: disjoint outers can share one room ID, nested islands require their own assignment, and courtyard holes remain attached to the assigned outer room.
-- Blueprint image/PDF/CAD import and scale calibration.
+- PDF/DWG/DXF parsing, persistent blueprint assets/calibration metadata and automatic dimension detection.
 - Canonical parametric building schema for slabs, ceilings, roofs, detailed stair solids/landings, MEP and furniture.
 - Full interactive multi-floor authoring remains incomplete: wall endpoint coordinate edits exist, but dimension annotations/constraints, room/floor-boundary authoring, opening drag placement, stair/component editing and semantic room assignment UI are not yet implemented. The current editor supports wall drawing, selection, deletion, endpoint dragging, dimensions, hosted opening creation/edit/removal, 0.25 m grid snapping and 0.15 m nearest-segment snapping.
 - Undo/redo is connected for in-session commands only; persistent project storage, cross-session history, collaboration and design-option comparison are not implemented.
@@ -111,3 +111,11 @@ The application remains a design/visualization prototype. No generated geometry 
 - Added two-point calibration selection on the fitted underlay, known-distance entry in metres, explicit plan X/Z anchor and rotation in degrees; calibrated image placement uses the deterministic SVG affine transform.
 - Calibration controls show image pixel dimensions and computed metres-per-pixel. Invalid file types, decode failures, oversized files and invalid calibration inputs are surfaced in the editor.
 - PDF/DWG import, persistence, auto-detection, multi-page handling and browser/device visual acceptance remain unimplemented.
+
+
+## Dimension-driven wall editing (2026-11-10)
+
+- Added a direct wall-length dimension control in the selected-wall inspector. Entering a valid length resizes the segment from its fixed start point and preserves its current direction; the canonical wall update command remains responsible for model validation and history.
+- Added a renderer-independent segment-resize helper with regression tests for horizontal/diagonal orientation, exact length, zero-length input and invalid dimensions.
+- Blueprint PNG/JPEG/WebP underlay upload, two-point scale calibration and explicit plan anchor/rotation controls are now implemented in PR #45. PDF/DWG/DXF parsing, persistent project assets/calibration metadata and browser/device acceptance remain outstanding.
+- The dimension field applies precise metric lengths and is not rounded to the 0.25 m pointer-snap grid.
