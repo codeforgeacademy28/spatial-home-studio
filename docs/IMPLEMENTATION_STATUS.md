@@ -103,3 +103,11 @@ The application remains a design/visualization prototype. No generated geometry 
 
 - Hosted-opening authoring increment: add/update/remove commands and overlap validation have regression tests. The 2D editor adds door/window openings and the standard 3D wall mesh uses extruded shapes with true rectangular voids. Included in passing run `42677678471`; no browser/device acceptance is claimed.
 \n\n## Blueprint calibration foundation (PR #45)\n\n- Added a renderer-independent calibration model that derives metres-per-pixel from two user-selected source-image points and a user-confirmed physical distance.\n- Added explicit image-pixel to canonical plan X/Z transforms with image-down Y semantics, optional plan rotation, inverse hit-test mapping and SVG affine-matrix generation.\n- Added regression tests for scale calculation, invalid/degenerate inputs, rotation, inverse round trips and SVG transform equivalence.\n- This is the deterministic geometry foundation only: no blueprint upload/underlay UI, PDF/DWG parser, image persistence, auto-detection or editor calibration interaction is claimed yet.\n
+
+## Blueprint image underlay and interactive calibration (PR #45)
+
+- Added local PNG/JPEG/WebP blueprint image upload (20 MB limit), decode validation and object-URL cleanup; image remains session-local and is not uploaded to a server.
+- Added an adjustable-opacity image underlay in the plan editor and removal/recalibration controls.
+- Added two-point calibration selection on the fitted underlay, known-distance entry in metres, explicit plan X/Z anchor and rotation in degrees; calibrated image placement uses the deterministic SVG affine transform.
+- Calibration controls show image pixel dimensions and computed metres-per-pixel. Invalid file types, decode failures, oversized files and invalid calibration inputs are surfaced in the editor.
+- PDF/DWG import, persistence, auto-detection, multi-page handling and browser/device visual acceptance remain unimplemented.
