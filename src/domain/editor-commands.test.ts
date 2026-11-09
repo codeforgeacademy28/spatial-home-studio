@@ -116,3 +116,40 @@ describe("building edit commands", () => {
     expect(redone.walls.find(item => item.id === wall.id)?.height).toBe(2.5);
   });
 });
+
+
+describe("room and floor boundary edit commands", () => {
+  it("adds, renames, removes and restores semantic rooms through undo/redo", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    const room = { id: "room-study", levelId: "ground", name: "Study", boundary: [[1, 1], [4, 1], [4, 3], [1, 3]] as const, regions: [{ outer: [[1, 1], [4, 1], [4, 3], [1, 3]] as const, holes: [] }] };
+    history.execute({ type: "room.add", room });
+    expect(history.snapshot.rooms.find(item => item.id === room.id)?.name).toBe("Study");
+    history.execute({ type: "room.update", roomId: room.id, patch: { name: "Home office" } });
+    expect(history.snapshot.rooms.find(item => item.id === room.id)?.name).toBe("Home office");
+    expect(history.undo().rooms.find(item => item.id === room.id)?.name).toBe("Study");
+    expect(history.redo().rooms.find(item => item.id === room.id)?.name).toBe("Home office");
+    history.execute({ type: "room.remove", roomId: room.id });
+    expect(history.snapshot.rooms.some(item => item.id === room.id)).toBe(false);
+    expect(history.undo().rooms.find(item => item.id === room.id)?.name).toBe("Home office");
+  });
+
+  it("rejects duplicate, unnamed, unknown-level and self-intersecting room boundaries atomically", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    const room = { id: "room-invalid", levelId: "ground", name: "Invalid", boundary: [[0, 0], [2, 2], [0, 2], [2, 0]] as const };
+    expect(() => history.execute({ type: "room.add", room })).toThrow();
+    expect(() => history.execute({ type: "room.add", room: { ...room, boundary: [[0, 0], [2, 0], [2, 2], [0, 2]], name: " " } })).toThrow(/semantic name/);
+    expect(() => history.execute({ type: "room.add", room: { ...room, boundary: [[0, 0], [2, 0], [2, 2], [0, 2]], levelId: "missing" } })).toThrow(/unknown storey/);
+    expect(history.snapshot).toBe(demoBuilding);
+    expect(history.canUndo).toBe(false);
+  });
+
+  it("updates explicit floor regions with undo/redo and rejects invalid polygons", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    const regions = [{ outer: [[0, 0], [10, 0], [10, 8], [0, 8]] as const, holes: [] }];
+    history.execute({ type: "level.update", levelId: "ground", patch: { floorRegions: regions } });
+    expect(history.snapshot.levels.find(level => level.id === "ground")?.floorRegions).toEqual(regions);
+    expect(history.undo().levels.find(level => level.id === "ground")?.floorRegions).toBeUndefined();
+    expect(history.redo().levels.find(level => level.id === "ground")?.floorRegions).toEqual(regions);
+    expect(() => history.execute({ type: "level.update", levelId: "ground", patch: { floorRegions: [{ outer: [[0, 0], [2, 2], [0, 2], [2, 0]], holes: [] }] } })).toThrow();
+  });
+});
