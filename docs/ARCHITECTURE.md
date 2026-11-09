@@ -107,3 +107,10 @@ Room graph point queries test region outers and exclude hole interiors and hole 
 A `Level` may now declare `floorRegions`, an explicit usable floor domain represented by polygon outers and holes. `validateBuildingLevelRoomCoverage` maps those regions and the storey's authored (or fallback topology-derived) `RoomSpace` records into `validateRoomBoundaryCoverage`. It reports uncovered, outside and overlapping area for that storey. If the storey or explicit floor domain is missing, the function fails with a diagnostic rather than guessing from walls, room labels or site bounds.
 
 The target still needs to be authored from an approved floor/slab design. The editor does not yet provide floor-boundary drawing tools, and nested-ring normalization still requires explicit semantic assignment before rooms are grouped.
+
+
+## Semantic assignment of nested room rings
+
+`assignNestedBoundaryRingsToRooms` adapts `buildRegionsFromNestedRings` output into canonical `RoomSpace.regions`. Every even-depth outer ring (including nested islands) requires an explicit assignment to a semantic room ID/name. Multiple disjoint outer rings may be assigned to the same room and become multiple regions; direct odd-depth child rings remain holes of their parent region. Missing assignments and conflicting names for one room ID are rejected. This preserves user intent rather than guessing that every nested ring is a courtyard or a room.
+
+The adapter accepts rings supplied by an upstream extractor or editor. Automatic derivation of nested rings from wall-solid topology and the editor assignment UI remain future work.
