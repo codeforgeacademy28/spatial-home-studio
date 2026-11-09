@@ -160,6 +160,7 @@ export function PlanEditor({
     setFirstPoint(null);
     setDrawPoints([]);
     setSelectedRoomId(null);
+    if (next === "floor-boundary" || next === "room") { onSelectWall(null); onSelectOpening(null); }
     setError(null);
   }
 
