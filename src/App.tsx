@@ -152,7 +152,7 @@ function HouseScene({
         {levels.map((level) => (
           <group key={level.id} position={[0, 0, 0]}>
             <FloorSlab building={building} levelId={level.id} elevation={level.elevation} />
-            {showGeometryPreview || walkthrough
+            {(showGeometryPreview || walkthrough) && shellsByLevel[level.id]
               ? shellsByLevel[level.id].faces.filter(face => !(face.kind === "cap" && face.surface === "bottom")).map(face => <WallBoundaryMesh key={face.id} face={face} />)
               : building.walls.filter((w) => w.levelId === level.id).map((wall) => (
                 <WallMesh key={wall.id} wall={wall} elevation={level.elevation} />
@@ -205,7 +205,7 @@ export default function App() {
   const [selected, setSelected] = useState("Exterior wall");
   const [showGeometryPreview, setShowGeometryPreview] = useState(false);
   const shellsByLevel = useMemo(() => buildDemoWallVolumeShells(), []);
-  const active = useMemo(() => building.levels.find((l) => l.id === activeLevel) ?? building.levels[0], [building.levels, activeLevel]);
+  const active = useMemo(() => building.levels.find((l) => l.id === activeLevel) ?? building.levels[0]!, [building.levels, activeLevel]);
   const activeRoomName = building.rooms.find(room => room.id === activeRoomId)?.name ?? "Outside";
   const applyEdit = (command: BuildingEditCommand) => {
     try {
