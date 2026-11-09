@@ -79,3 +79,4 @@
 - [ ] Complete a clean-install lockfile and transitive dependency licence/security inventory before release.
 
 No external dependency adoption is marked complete by this review. All proof-of-fit tasks remain gated until code, browser and CI evidence exists.
+\n\n### Blueprint calibration implementation slices\n- [x] Add pure metres-per-pixel calibration, explicit pixel/plan anchor, optional rotation, inverse mapping and SVG affine transform helpers with tests.\n- [ ] Add PNG/JPEG underlay upload, safe object-URL lifecycle, opacity/layer controls and calibration-point selection in the plan editor.\n- [ ] Add image/PDF page import adapters with source-unit/provenance metadata; CAD/DWG parsing remains a separately gated integration.\n- [ ] Add browser acceptance for rotated, scaled and offset blueprint underlays across multiple viewport sizes.\n
