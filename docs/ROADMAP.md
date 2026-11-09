@@ -95,3 +95,10 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [ ] Add angular constraints and dimension annotations with deterministic constraint conflict diagnostics.
 - [ ] Add explicit floor-boundary drawing/editing and semantic room assignment controls.
 - [ ] Add browser acceptance for dimension edits, blueprint alignment and synchronized 3D updates.
+
+
+## Hosted opening placement
+
+- [x] Drag existing door/window openings along their host wall with endpoint clamping and validated commit on pointer release.
+- [ ] Add dimensioned opening placement and visual host-wall clearance feedback during drag.
+- [ ] Add browser acceptance for pointer/touch interactions and overlap rejection feedback.
