@@ -240,3 +240,10 @@
 - Added two-point interactive scale calibration with a known physical distance, explicit plan anchor and image-to-plan rotation.
 - Connected the calibrated underlay to the deterministic SVG affine transform; no automatic scale guessing or server upload is performed.
 - PDF/DWG import, persistence and browser visual acceptance remain outstanding.
+
+
+## Unreleased — dimension-driven wall length
+
+- Added an explicit metric wall-length field to the selected-wall inspector.
+- Resizing preserves the wall start point and existing direction, and submits the computed endpoint through the validated wall-update/history path.
+- Added pure geometry regression tests for horizontal and diagonal segments and invalid/degenerate dimensions.
