@@ -16,6 +16,7 @@ Last updated: 2026-11-08
 - Automatic bounded-room extraction per storey from wall topology, with authored room spaces taking precedence and topology-derived rooms used as fallback when no authored spaces exist.
 - Canonical room graph connecting extracted/authored rooms through hosted doors, plus exterior/unknown-space classification and live room/exterior HUD in the walkthrough.
 - Canonical room spaces now support multiple disjoint polygon regions and explicit courtyard/void holes; room point lookup respects those holes and does not fall back to legacy bounds when regions are supplied.
+- Each storey may carry an explicit usable floor boundary (multiple regions and holes); `validateBuildingLevelRoomCoverage` checks authored or topology-derived spaces against that domain and refuses to infer a missing target.
 - Canonical multi-storey document schema v1 with stable IDs for storeys, walls, hosted openings and stair connections; walls may declare an optional absolute world `baseElevation` in metres, defaulting to their storey elevation.
 - Deterministic model-consistency diagnostics for duplicate IDs, invalid wall dimensions, missing opening hosts, opening bounds, storey references and supplied stair rise/tread/headroom constraints.
 - New wall-offset panel core: consumes noded graph edges and canonical wall thicknesses, offsets each side by half-thickness, resolves endpoint L/T/cross mitres, and applies a bounded deterministic bevel fallback for near-parallel/acute joins.
@@ -42,7 +43,7 @@ Last updated: 2026-11-08
 - Blueprint image/PDF/CAD import, calibration and 2D sketch editor.
 - Canonical parametric building schema for slabs, ceilings, roofs, detailed stair solids/landings, MEP and furniture.
 - Interactive multi-floor authoring/editing UI, dimensions, snapping and constraints; persistent undo/redo across sessions, project storage and design-option comparison. The new command/history core is not yet wired to UI.
-- Integration of room coverage validation with each storey's extracted wall topology and canonical floor/slab boundary; automatic semantic room assignment remains incomplete.
+- Automatic semantic room assignment and nested-ring-to-room grouping remain incomplete. Storey coverage validation is integrated when an explicit `Level.floorRegions` target is supplied; floor regions still need to be authored by the user/editor and are not inferred from walls.
 - First-person controller now consumes joined wall-region collision, vertical wall layers and hosted door cuts; windows remain blocking and invalid topology fails closed. Remaining: full 3D body capsule, stair-edge/handrail collision and overhead-solid headroom.
 - Quantity schedules, drawing sheets, IFC/CAD exchange and engineering analysis.
 - Jurisdiction-specific structural, fire, accessibility, electrical and plumbing compliance.
@@ -72,3 +73,5 @@ The application remains a design/visualization prototype. No generated geometry 
 - Building edit command increment: GitHub Actions run `42447101770` passed npm audit (0 vulnerabilities), TypeScript typecheck, all 130 tests across 21 files and production build. Commands snapshot inputs, preserve collection order on undo, revalidate hosted openings after host-wall edits and keep failed edits atomic.
 
 - Canonical room multipolygon increment: authored RoomSpace can carry multiple regions with explicit holes; room navigation excludes courtyard interiors and hole boundaries. Regression tests cover disjoint regions and precedence over legacy bounds. GitHub Actions verification is pending.
+
+- Storey coverage integration increment: explicit `Level.floorRegions` are now the target for validating authored or topology-derived room spaces; missing target boundaries fail with a clear diagnostic. Regression tests cover complete partitions, missing room area and no-inference behavior. CI verification is pending.
