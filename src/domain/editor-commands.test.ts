@@ -59,6 +59,25 @@ describe("building edit commands", () => {
     expect(history.snapshot.levels.some(level => level.id === "attic")).toBe(true);
   });
 
+  it("rejects overlapping hosted opening cuts without changing history", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    expect(() => history.execute({
+      type: "opening.add",
+      opening: { id: "overlap-window", kind: "window", hostWallId: "g-ext-1", offset: 4.4, width: 1, sillHeight: 0.8, height: 1.1 },
+    })).toThrow(/overlaps opening g-door-main/);
+    expect(history.snapshot).toBe(demoBuilding);
+    expect(history.canUndo).toBe(false);
+  });
+
+  it("updates hosted opening dimensions with validation and undo/redo", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    history.execute({ type: "opening.update", openingId: "g-door-main", patch: { width: 0.8, offset: 4.1 } });
+    expect(history.snapshot.openings.find(item => item.id === "g-door-main")).toMatchObject({ width: 0.8, offset: 4.1 });
+    expect(() => history.execute({ type: "opening.update", openingId: "g-door-main", patch: { width: 20 } })).toThrow(/invalid dimensions/);
+    expect(history.undo().openings.find(item => item.id === "g-door-main")).toMatchObject({ width: 0.9, offset: 4.2 });
+    expect(history.redo().openings.find(item => item.id === "g-door-main")).toMatchObject({ width: 0.8, offset: 4.1 });
+  });
+
   it("adds and removes hosted openings with undo support", () => {
     const history = new BuildingEditHistory(demoBuilding);
     const opening = { id: "new-door", kind: "door" as const, hostWallId: "g-ext-2", offset: 2, width: 0.8, sillHeight: 0, height: 2.1 };

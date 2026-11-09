@@ -3,26 +3,48 @@ import { BufferGeometry, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, Pa
 import { Canvas } from "@react-three/fiber";
 import { Environment, Grid, OrbitControls, Text } from "@react-three/drei";
 import { ArrowDownToLine, Box, Check, ChevronDown, CircleHelp, Eye, FileText, Layers3, Lightbulb, Maximize2, MousePointer2, Plus, Ruler, Settings2, Share2, Sofa, Sparkles, Sun, Undo2, Redo2, PanelsTopLeft, ZoomIn } from "lucide-react";
-import { demoBuilding, wallPrism, type LevelId, type Wall } from "./domain/building";
+import { demoBuilding, wallPrism, type BuildingModel, type LevelId, type Wall } from "./domain/building";
+import { BuildingEditHistory, type BuildingEditCommand } from "./domain/editor-commands";
+import { PlanEditor } from "./editor/PlanEditor";
 import { buildDemoWallVolumeShells } from "./geometry/demo-wall-volume-shells";
 import type { WallBoundaryFace, WallUnifiedBoundaryShell } from "./geometry/wall-volume-shell";
 import { WalkthroughControls } from "./viewer/WalkthroughControls";
 
-function WallMesh({ wall, elevation }: { wall: Wall; elevation: number }) {
+function WallMesh({ wall, elevation, openings }: { wall: Wall; elevation: number; openings: readonly import("./domain/schema").HostedOpening[] }) {
   const p = wallPrism(wall);
+  const geometry = useMemo(() => {
+    const shape = new Shape();
+    shape.moveTo(0, 0);
+    shape.lineTo(p.length, 0);
+    shape.lineTo(p.length, p.height);
+    shape.lineTo(0, p.height);
+    shape.closePath();
+    for (const opening of openings) {
+      const hole = new Path();
+      hole.moveTo(opening.offset, opening.sillHeight);
+      hole.lineTo(opening.offset, opening.sillHeight + opening.height);
+      hole.lineTo(opening.offset + opening.width, opening.sillHeight + opening.height);
+      hole.lineTo(opening.offset + opening.width, opening.sillHeight);
+      hole.closePath();
+      shape.holes.push(hole);
+    }
+    const result = new ExtrudeGeometry(shape, { depth: p.thickness, bevelEnabled: false, curveSegments: 1 });
+    result.translate(0, 0, -p.thickness / 2);
+    return result;
+  }, [openings, p.height, p.length, p.thickness]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
   const external = wall.role === "external";
   return (
-    <mesh position={[p.centerX, elevation + p.height / 2, p.centerZ]} rotation={[0, p.angleY, 0]} castShadow receiveShadow>
-      <boxGeometry args={[p.length, p.height, p.thickness]} />
+    <mesh geometry={geometry} position={[wall.start[0], elevation, wall.start[1]]} rotation={[0, p.angleY, 0]} castShadow receiveShadow>
       <meshStandardMaterial color={external ? "#e5e0d4" : "#b8c2b6"} roughness={0.82} />
     </mesh>
   );
 }
 
-function FloorSlab({ levelId, elevation }: { levelId: LevelId; elevation: number }) {
+function FloorSlab({ building, levelId, elevation }: { building: BuildingModel; levelId: LevelId; elevation: number }) {
   const geometry = useMemo(() => {
-    const levelWalls = demoBuilding.walls.filter(wall => wall.levelId === levelId);
-    const openings = demoBuilding.stairs.filter(stair => stair.toLevelId === levelId).map(stair => stair.openingBounds);
+    const levelWalls = building.walls.filter(wall => wall.levelId === levelId);
+    const openings = building.stairs.filter(stair => stair.toLevelId === levelId).map(stair => stair.openingBounds);
     if (!levelWalls.length) return new ExtrudeGeometry(new Shape(), { depth: 0.18, bevelEnabled: false });
     const xs = levelWalls.flatMap(wall => [wall.start[0], wall.end[0]]);
     const zs = levelWalls.flatMap(wall => [wall.start[1], wall.end[1]]);
@@ -35,18 +57,18 @@ function FloorSlab({ levelId, elevation }: { levelId: LevelId; elevation: number
       shape.holes.push(hole);
     }
     return new ExtrudeGeometry(shape, { depth: 0.18, bevelEnabled: false, curveSegments: 1 });
-  }, [levelId]);
+  }, [building, levelId]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   return <mesh geometry={geometry} position={[0, elevation, 0]} rotation={[Math.PI / 2, 0, 0]} receiveShadow>
     <meshStandardMaterial color={levelId === demoBuilding.levels[0]?.id ? "#d7d0c2" : "#c7d2c7"} side={DoubleSide} roughness={1} />
   </mesh>;
 }
 
-function StairMesh() {
+function StairMesh({ building }: { building: BuildingModel }) {
   return <group>
-    {demoBuilding.stairs.flatMap(stair => {
-      const from = demoBuilding.levels.find(level => level.id === stair.fromLevelId)!;
-      const to = demoBuilding.levels.find(level => level.id === stair.toLevelId)!;
+    {building.stairs.flatMap(stair => {
+      const from = building.levels.find(level => level.id === stair.fromLevelId)!;
+      const to = building.levels.find(level => level.id === stair.toLevelId)!;
       const flights = stair.flights ?? [{ start: stair.start, end: stair.end, riserCount: stair.riserCount, treadDepth: stair.treadDepth, riserHeight: stair.riserHeight }];
       let accumulatedRise = 0;
       const flightMeshes = flights.flatMap((flight, flightIndex) => {
@@ -129,8 +151,9 @@ function WallBoundaryMesh({ face }: { face: WallBoundaryFace }) {
 }
 
 function HouseScene({
-  activeLevel, onLevelChange, onRoomChange, showBoth, showGeometryPreview, walkthrough, shellsByLevel,
+  building, activeLevel, onLevelChange, onRoomChange, showBoth, showGeometryPreview, walkthrough, shellsByLevel,
 }: {
+  building: BuildingModel;
   activeLevel: LevelId;
   onLevelChange: (level: LevelId) => void;
   onRoomChange: (roomId: string) => void;
@@ -139,7 +162,7 @@ function HouseScene({
   walkthrough: boolean;
   shellsByLevel: Record<LevelId, WallUnifiedBoundaryShell>;
 }) {
-  const levels = showBoth || walkthrough ? demoBuilding.levels : demoBuilding.levels.filter((l) => l.id === activeLevel);
+  const levels = showBoth || walkthrough ? building.levels : building.levels.filter((l) => l.id === activeLevel);
   return (
     <>
       <color attach="background" args={["#e8e9e2"]} />
@@ -148,11 +171,11 @@ function HouseScene({
       <group>
         {levels.map((level) => (
           <group key={level.id} position={[0, 0, 0]}>
-            <FloorSlab levelId={level.id} elevation={level.elevation} />
-            {showGeometryPreview || walkthrough
+            <FloorSlab building={building} levelId={level.id} elevation={level.elevation} />
+            {(showGeometryPreview || walkthrough) && shellsByLevel[level.id]
               ? shellsByLevel[level.id].faces.filter(face => !(face.kind === "cap" && face.surface === "bottom")).map(face => <WallBoundaryMesh key={face.id} face={face} />)
-              : demoBuilding.walls.filter((w) => w.levelId === level.id).map((wall) => (
-                <WallMesh key={wall.id} wall={wall} elevation={level.elevation} />
+              : building.walls.filter((w) => w.levelId === level.id).map((wall) => (
+                <WallMesh key={wall.id} wall={wall} elevation={level.elevation} openings={building.openings.filter(opening => opening.hostWallId === wall.id)} />
               ))}
             {level.id === "ground" && (
               <>
@@ -172,7 +195,7 @@ function HouseScene({
           </group>
         ))}
       </group>
-      <StairMesh />
+      <StairMesh building={building} />
       <Grid position={[5, -0.12, 4]} args={[30, 30]} cellSize={1} cellThickness={0.5} cellColor="#c5c9c0" sectionSize={5} sectionThickness={1} sectionColor="#aeb8ac" fadeDistance={30} infiniteGrid />
       <Environment preset="city" />
       {walkthrough ? <WalkthroughControls levelId={activeLevel} onLevelChange={onLevelChange} onRoomChange={onRoomChange} /> : <OrbitControls makeDefault target={[5, 1.7, 4]} minDistance={5} maxDistance={28} maxPolarAngle={Math.PI / 2.05} />}
@@ -190,22 +213,41 @@ const tools = [
 ];
 
 export default function App() {
+  const [history] = useState(() => new BuildingEditHistory(demoBuilding));
+  const [building, setBuilding] = useState<BuildingModel>(demoBuilding);
   const [activeLevel, setActiveLevel] = useState<LevelId>("ground");
   const [activeRoomId, setActiveRoomId] = useState("g-room-east");
   const [showBoth, setShowBoth] = useState(true);
-  const [viewMode, setViewMode] = useState<"model" | "walkthrough">("model");
+  const [viewMode, setViewMode] = useState<"plan" | "model" | "walkthrough">("plan");
+  const [selectedWallId, setSelectedWallId] = useState<string | null>(null);
+  const [selectedOpeningId, setSelectedOpeningId] = useState<string | null>(null);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [selected, setSelected] = useState("Exterior wall");
   const [showGeometryPreview, setShowGeometryPreview] = useState(false);
   const shellsByLevel = useMemo(() => buildDemoWallVolumeShells(), []);
-  const active = useMemo(() => demoBuilding.levels.find((l) => l.id === activeLevel)!, [activeLevel]);
-  const activeRoomName = demoBuilding.rooms.find(room => room.id === activeRoomId)?.name ?? "Outside";
+  const active = useMemo(() => building.levels.find((l) => l.id === activeLevel) ?? building.levels[0]!, [building.levels, activeLevel]);
+  const activeRoomName = building.rooms.find(room => room.id === activeRoomId)?.name ?? "Outside";
+  const applyEdit = (command: BuildingEditCommand) => {
+    try {
+      const next = history.execute(command);
+      setBuilding(next);
+      setHasUnsavedChanges(true);
+      setShowGeometryPreview(false);
+      setEditError(null);
+    } catch (cause) {
+      setEditError(cause instanceof Error ? cause.message : "The edit was rejected.");
+    }
+  };
+  const undoEdit = () => { const next = history.undo(); setBuilding(next); setHasUnsavedChanges(true); setShowGeometryPreview(false); };
+  const redoEdit = () => { const next = history.redo(); setBuilding(next); setHasUnsavedChanges(true); setShowGeometryPreview(false); };
 
   return (
     <main className="studio-shell">
       <header className="topbar">
         <div className="brand"><div className="brand-mark"><Box size={19} /></div><span>spatial<span className="brand-light">studio</span></span><span className="beta">EARLY ACCESS</span></div>
         <div className="project-title"><span className="crumb">Projects</span><span className="slash">/</span><strong>Courtyard House</strong><ChevronDown size={14} /></div>
-        <div className="top-actions"><span className="save-state"><span className="save-dot" /> All changes saved</span><button className="icon-button" title="Undo"><Undo2 size={17}/></button><button className="icon-button" title="Redo"><Redo2 size={17}/></button><button className="share-button"><Share2 size={15}/> Share</button><button className="export-button"><ArrowDownToLine size={15}/> Export</button><div className="avatar">M</div></div>
+        <div className="top-actions"><span className="save-state"><span className="save-dot" /> {hasUnsavedChanges ? "Unsaved session changes" : "Demo model"}</span><button className="icon-button" title="Undo" disabled={!history.canUndo} onClick={undoEdit}><Undo2 size={17}/></button><button className="icon-button" title="Redo" disabled={!history.canRedo} onClick={redoEdit}><Redo2 size={17}/></button><button className="share-button"><Share2 size={15}/> Share</button><button className="export-button"><ArrowDownToLine size={15}/> Export</button><div className="avatar">M</div></div>
       </header>
 
       <section className="workspace">
@@ -221,34 +263,36 @@ export default function App() {
 
         <section className="viewport-column">
           <div className="canvas-toolbar">
-            <div className="view-tabs"><button className="view-tab">2D Plan</button><button className={`view-tab ${viewMode === "model" ? "active-tab" : ""}`} onClick={() => setViewMode("model")}><Box size={14}/> 3D Model</button><button className={`view-tab ${viewMode === "walkthrough" ? "active-tab" : ""}`} onClick={() => { setViewMode("walkthrough"); setShowBoth(false); }}>Walkthrough</button></div>
+            <div className="view-tabs"><button className={`view-tab ${viewMode === "plan" ? "active-tab" : ""}`} onClick={() => setViewMode("plan")}>2D Plan</button><button className={`view-tab ${viewMode === "model" ? "active-tab" : ""}`} onClick={() => setViewMode("model")}><Box size={14}/> 3D Model</button><button className={`view-tab ${viewMode === "walkthrough" ? "active-tab" : ""}`} onClick={() => { setViewMode("walkthrough"); setShowBoth(false); }}>Walkthrough</button></div>
             <div className="canvas-actions"><button className={`soft-button preview-toggle ${showGeometryPreview ? "preview-active" : ""}`} onClick={() => setShowGeometryPreview(value => !value)}><Layers3 size={14}/> {showGeometryPreview ? "Standard model" : "Solid preview"}</button><button className="soft-button"><Eye size={15}/> View options <ChevronDown size={13}/></button><button className="square-button"><Maximize2 size={15}/></button></div>
           </div>
           <div className="viewport">
-            <div className="viewport-caption"><span className="live-dot"/> LIVE MODEL <span className="caption-separator">/</span> {showBoth ? "ALL LEVELS" : active.name.toUpperCase()}</div>
-            <Canvas shadows camera={{ position: [13, 11, 14], fov: 38 }} dpr={[1, 1.7]}>
-              <HouseScene activeLevel={activeLevel} onLevelChange={setActiveLevel} onRoomChange={setActiveRoomId} showBoth={showBoth && viewMode === "model"} showGeometryPreview={showGeometryPreview} walkthrough={viewMode === "walkthrough"} shellsByLevel={shellsByLevel} />
-            </Canvas>
+            <div className="viewport-caption"><span className="live-dot"/> {viewMode === "plan" ? "2D PLAN EDITOR" : "LIVE MODEL"} <span className="caption-separator">/</span> {showBoth && viewMode === "model" ? "ALL LEVELS" : active.name.toUpperCase()}</div>
+            {viewMode === "plan" ? <PlanEditor building={building} activeLevelId={activeLevel} selectedWallId={selectedWallId} selectedOpeningId={selectedOpeningId} onSelectWall={wallId => { setSelectedWallId(wallId); setSelectedOpeningId(null); }} onSelectOpening={openingId => { setSelectedOpeningId(openingId); setSelectedWallId(null); }} onWallAdd={wall => applyEdit({ type: "wall.add", wall })} onWallUpdate={(wallId, patch) => applyEdit({ type: "wall.update", wallId, patch })} onWallRemove={wallId => { applyEdit({ type: "wall.remove", wallId }); setSelectedWallId(null); }} onOpeningAdd={opening => applyEdit({ type: "opening.add", opening })} onOpeningUpdate={(openingId, patch) => applyEdit({ type: "opening.update", openingId, patch })} onOpeningRemove={openingId => applyEdit({ type: "opening.remove", openingId })} /> : <Canvas shadows camera={{ position: [13, 11, 14], fov: 38 }} dpr={[1, 1.7]}>
+              <HouseScene building={building} activeLevel={activeLevel} onLevelChange={setActiveLevel} onRoomChange={setActiveRoomId} showBoth={showBoth && viewMode === "model"} showGeometryPreview={showGeometryPreview && building === demoBuilding} walkthrough={viewMode === "walkthrough"} shellsByLevel={shellsByLevel} />
+            </Canvas>}
+            {editError && <div className="editor-error" role="alert">{editError}</div>}
+            {viewMode === "plan" && <div className="plan-edit-note">Edits are validated in the building model and reflected in the 3D view. Session-only; saving and project persistence are not yet connected.</div>}
             {showGeometryPreview && <div className="geometry-warning">EXPERIMENTAL CLOSED WALL SHELL · NOT CONSTRUCTION CERTIFIED</div>}
             {viewMode === "walkthrough" && <div className="walkthrough-hud"><strong>WALKTHROUGH PREVIEW · {activeRoomName.toUpperCase()}</strong><span>Click the model to look around · WASD / arrows or touch pad to move · drag the right pad to look · Esc releases mouse</span><small>All storeys and real door openings shown · walls block movement · use the switchback stair to change floors · mobile touch controls enabled</small></div>}
             <div className="view-compass"><span>N</span><div className="compass-ring"><div className="compass-needle"/></div></div>
             <div className="canvas-zoom"><button><Plus size={15}/></button><button><ZoomIn size={15}/></button></div>
             <div className="model-status"><span className="status-check"><Check size={12}/></span> Concept model <span className="status-divider"/> Dimensions in metres</div>
           </div>
-          <div className="bottom-strip"><div><span className="strip-label">MODEL</span><strong>Courtyard House</strong></div><div className="strip-metrics"><span><b>2</b> levels</span><span><b>10</b> walls</span><span><b>80 m²</b> footprint</span></div><button className="strip-expand"><Maximize2 size={14}/></button></div>
+          <div className="bottom-strip"><div><span className="strip-label">MODEL</span><strong>{building.name}</strong></div><div className="strip-metrics"><span><b>{building.levels.length}</b> levels</span><span><b>{building.walls.length}</b> walls</span><span><b>{building.rooms.length}</b> rooms</span></div><button className="strip-expand"><Maximize2 size={14}/></button></div>
         </section>
 
         <aside className="right-panel">
           <div className="panel-head"><div><span className="eyebrow">BUILDING MODEL</span><h2>Project explorer</h2></div><button className="icon-button"><Plus size={17}/></button></div>
-          <div className="level-switch"><button className={showBoth ? "level-choice selected" : "level-choice"} onClick={() => setShowBoth(true)}>All levels</button><button className={!showBoth && activeLevel === "ground" ? "level-choice selected" : "level-choice"} onClick={() => {setShowBoth(false);setActiveLevel("ground");}}>Ground</button><button className={!showBoth && activeLevel === "first" ? "level-choice selected" : "level-choice"} onClick={() => {setShowBoth(false);setActiveLevel("first");}}>First</button></div>
+          <div className="level-switch"><button className={showBoth ? "level-choice selected" : "level-choice"} onClick={() => setShowBoth(true)}>All levels</button>{building.levels.map(level => <button key={level.id} className={!showBoth && activeLevel === level.id ? "level-choice selected" : "level-choice"} onClick={() => {setShowBoth(false);setActiveLevel(level.id);}}>{level.name.replace(/ floor$/i, "")}</button>)}</div>
           <div className="tree-list">
-            <div className="tree-row tree-root"><ChevronDown size={14}/><Layers3 size={16}/><strong>Courtyard House</strong><span className="tree-count">2</span></div>
-            {demoBuilding.levels.map((level, i) => <div key={level.id} className="level-group"><button className={`tree-row level-row ${activeLevel === level.id ? "tree-selected" : ""}`} onClick={() => {setActiveLevel(level.id);setShowBoth(false);}}><ChevronDown size={13}/><Layers3 size={15}/><span>{level.name}</span><span className="tree-count">{i === 0 ? "12" : "6"}</span></button><div className="tree-children"><button className="tree-row child-row" onClick={() => setSelected("Walls")}><span className="tree-bullet wall-bullet"/>Walls <span className="tree-count">{i === 0 ? "5" : "5"}</span></button><button className="tree-row child-row" onClick={() => setSelected("Doors & windows")}><span className="tree-bullet opening-bullet"/>Doors & windows <span className="tree-count">{i === 0 ? "2" : "1"}</span></button><button className="tree-row child-row" onClick={() => setSelected("Furniture")}><span className="tree-bullet furniture-bullet"/>Furniture <span className="tree-count">{i === 0 ? "2" : "0"}</span></button></div></div>)}
-            <button className="add-level"><Plus size={14}/> Add a level</button>
+            <div className="tree-row tree-root"><ChevronDown size={14}/><Layers3 size={16}/><strong>{building.name}</strong><span className="tree-count">{building.levels.length}</span></div>
+            {building.levels.map((level) => <div key={level.id} className="level-group"><button className={`tree-row level-row ${activeLevel === level.id ? "tree-selected" : ""}`} onClick={() => {setActiveLevel(level.id);setShowBoth(false);}}><ChevronDown size={13}/><Layers3 size={15}/><span>{level.name}</span><span className="tree-count">{building.walls.filter(wall => wall.levelId === level.id).length}</span></button><div className="tree-children"><button className="tree-row child-row" onClick={() => {setSelected("Walls");setViewMode("plan");}}><span className="tree-bullet wall-bullet"/>Walls <span className="tree-count">{building.walls.filter(wall => wall.levelId === level.id).length}</span></button><button className="tree-row child-row" onClick={() => setSelected("Doors & windows")}><span className="tree-bullet opening-bullet"/>Doors & windows <span className="tree-count">{building.openings.filter(opening => building.walls.find(wall => wall.id === opening.hostWallId)?.levelId === level.id).length}</span></button><button className="tree-row child-row" onClick={() => setSelected("Rooms")}><span className="tree-bullet furniture-bullet"/>Rooms <span className="tree-count">{building.rooms.filter(room => room.levelId === level.id).length}</span></button></div></div>)}
+            <button className="add-level" onClick={() => { const index = building.levels.length + 1; const elevation = Math.max(...building.levels.map(level => level.elevation + level.floorToFloor)); const levelId = `level-${crypto.randomUUID()}`; applyEdit({ type: "level.add", level: { id: levelId, name: `Level ${index}`, elevation, floorToFloor: 3 } }); setActiveLevel(levelId); setShowBoth(false); setViewMode("plan"); }}> <Plus size={14}/> Add a level</button>
           </div>
           <div className="panel-divider"/>
-          <div className="properties-head"><div><span className="eyebrow">SELECTION</span><h2>{selected}</h2></div><span className="selection-icon"><Box size={15}/></span></div>
-          <div className="property-card"><div className="property-label">ELEMENT TYPE</div><div className="property-value">Architectural element <ChevronDown size={14}/></div><div className="property-grid"><div><span>LEVEL</span><strong>{active.name}</strong></div><div><span>STATUS</span><strong className="verified"><Check size={12}/> Concept</strong></div></div><div className="property-note"><Sparkles size={14}/> Select any element in the model to inspect its properties.</div></div>
+          <div className="properties-head"><div><span className="eyebrow">SELECTION</span><h2>{selectedWallId ? "Wall" : selected}</h2></div><span className="selection-icon"><Box size={15}/></span></div>
+          <div className="property-card"><div className="property-label">ELEMENT TYPE</div><div className="property-value">{selectedWallId ? "Wall" : "Architectural element"} <ChevronDown size={14}/></div><div className="property-grid"><div><span>LEVEL</span><strong>{active.name}</strong></div><div><span>STATUS</span><strong className="verified"><Check size={12}/> Concept</strong></div></div><div className="property-note"><Sparkles size={14}/> {selectedWallId ? `Selected wall: ${selectedWallId}` : "Use the 2D Plan tab to create and edit wall geometry."}</div></div>
           <div className="inspector-footer"><Sun size={15}/><span>Design clarity, built on precision.</span></div>
         </aside>
       </section>

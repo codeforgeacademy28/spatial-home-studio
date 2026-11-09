@@ -92,7 +92,7 @@ This utility does not infer semantic intent for nested spaces. A nested loop may
 
 `applyBuildingEdit` applies validated immutable wall, storey and hosted-opening commands and returns an inverse command. `BuildingEditHistory` provides atomic in-memory execute/undo/redo snapshots and clears the redo branch after a new edit. Commands reject duplicate IDs, degenerate wall geometry, invalid opening extents, removal of walls with hosted openings and removal of storeys still referenced by walls, rooms or stairs.
 
-This is the domain transaction foundation for synchronized 2D/3D editing. It is not yet connected to UI tools, persistent project history, collaboration or conflict resolution; model snapshots are immutable-by-convention.
+The initial plan editor now issues wall add/update/remove commands through this history layer. Its standard 3D wall/slab view consumes the resulting canonical snapshot, and the toolbar exposes in-session undo/redo. The editor supports two-point snapped wall drawing, selection, deletion, thickness/height editing and explicit endpoint coordinate edits. It does not yet provide drag handles, calibrated blueprint underlays, constraint solving, hosted-opening/stair/room editing, persistent project history, collaboration or conflict resolution; model snapshots remain immutable-by-convention.
 
 
 ## Canonical room multipolygons
@@ -129,3 +129,16 @@ The browser product remains React + TypeScript + Vite + Three.js / React Three F
 All adapters translate through explicit canonical-model mappings. They must preserve stable identity where possible and produce a loss/diagnostic report for unsupported, ambiguous or non-round-trippable data. Never silently infer physical units, wall thickness, storey elevations or semantic room intent. External geometry validity does not replace application-level invariants or professional engineering review.
 
 See docs/OPEN_SOURCE_ADOPTION.md and ADR 0005 for the review, adoption gates and non-adoption decisions.
+
+
+## Interactive plan editor boundary
+
+`src/editor/plan-editor-geometry.ts` contains pure metric snapping, pointer-to-plan conversion and wall-length helpers. `PlanEditor` is a UI adapter over the canonical `BuildingModel`: it renders storey room boundaries, walls and hosted-opening markers, and sends wall changes through `BuildingEditHistory` commands. It does not mutate the model directly. The 3D standard wall/slab view consumes the same building snapshot. The plan canvas is a schematic editing surface; it is not a calibrated blueprint importer, CAD drafting system or construction drawing. The 0.25 m snap grid is an editor interaction setting, distinct from geometry tolerance and construction tolerances.
+
+## Hosted opening authoring and 3D voids
+
+The plan editor can add a centered rectangular door or window to a selected wall, select an existing opening marker, edit its offset/width/sill/height and remove it. `opening.update` is a validated immutable command with an inverse for undo/redo. Validation checks host extents and rejects positive-area overlap between two opening cuts on the same wall; edits fail atomically. The standard 3D `WallMesh` now extrudes a wall cross-section with rectangular holes for its hosted openings, so door/window voids are visible in the ordinary model view. The implementation is limited to rectangular openings on straight wall baselines; it does not implement arched/curved openings, junction booleans, reveal detailing or a complete component catalogue.
+
+## Plan editing snap and endpoint interaction
+
+The plan editor applies a 0.25 m metric grid snap to pointer-derived positions, then optionally snaps the result to the nearest point on an existing wall segment within a 0.15 m UI interaction tolerance. The segment projection is a pure function with tests and is not a geometric kernel tolerance. Selected wall endpoints expose pointer-draggable handles; endpoint changes are submitted as a single validated wall-update command on pointer release, so undo history does not record every pointer-move frame. The domain layer still owns validity and hosted-opening containment. These tools do not yet implement a full constraint graph, dimension-driven solving or blueprint calibration.

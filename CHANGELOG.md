@@ -1,3 +1,24 @@
+## Unreleased — wall endpoint editing and segment snapping
+
+- Added draggable start/end handles for selected walls; pointer movement previews the segment and commits one validated wall-update command on release.
+- Added nearest-point-on-segment snapping within a separate 0.15 m UI tolerance after the 0.25 m metric grid snap.
+- Added regression coverage for segment projection, endpoint clamping and invalid snap tolerances.
+
+## Unreleased — hosted door and window editing
+
+- Added validated hosted-opening update commands with inverse history operations and tests for atomic rejection and undo/redo.
+- Reject overlapping opening cuts on the same host wall, in addition to existing host-bound checks.
+- Added plan-editor controls to create centered doors/windows on selected walls, select opening markers, edit opening offsets/dimensions and delete openings.
+- Replaced standard 3D wall boxes with extruded wall cross-sections containing actual rectangular door/window voids.
+
+## Unreleased — interactive plan editor foundation
+
+- Added a responsive 2D floor-plan editor with 0.25 m grid snapping, wall selection, two-point wall drawing, deletion, wall thickness/height editing and explicit endpoint coordinate editing.
+- Connected wall add/update/remove operations to the validated immutable command/history layer and wired toolbar undo/redo to live editor changes.
+- Synchronized accepted wall edits into the canonical building snapshot consumed by the standard 3D wall/slab viewport.
+- Added dynamic storey navigation/counts and an add-storey action that opens the new storey in the plan editor.
+- Added pure metric coordinate/snap/length helpers and regression tests. Session edits are not persisted; browser/device acceptance remains pending.
+
 ## Unreleased — open-source BIM/CAD architecture review
 
 - Evaluated ThatOpen Components, web-ifc, OpenGeometry, Bonsai/IfcOpenShell, OpenPlan3D and OpenBIMStudio for browser authoring, BIM review, IFC exchange and solid-kernel capabilities.
