@@ -1,11 +1,16 @@
 import type { HostedOpening } from "./schema";
-import type { BuildingModel, Level, Wall } from "./building";
+import type { BuildingModel, Level, RoomSpace, Wall } from "./building";
+import { validateRoomBoundaryCoverage } from "../geometry/room-coverage";
 
 export type BuildingEditCommand =
   | { type: "wall.add"; wall: Wall; index?: number }
   | { type: "wall.update"; wallId: string; patch: Partial<Omit<Wall, "id">> }
   | { type: "wall.remove"; wallId: string }
   | { type: "level.add"; level: Level; index?: number }
+  | { type: "level.update"; levelId: string; patch: Partial<Omit<Level, "id">> }
+  | { type: "room.add"; room: RoomSpace; index?: number }
+  | { type: "room.update"; roomId: string; patch: Partial<Omit<RoomSpace, "id">> }
+  | { type: "room.remove"; roomId: string }
   | { type: "level.remove"; levelId: string }
   | { type: "opening.add"; opening: HostedOpening; index?: number }
   | { type: "opening.update"; openingId: string; patch: Partial<Omit<HostedOpening, "id">> }
@@ -18,6 +23,14 @@ export interface BuildingEditResult {
 
 function cloneWall(wall: Wall): Wall {
   return { ...wall, start: [wall.start[0], wall.start[1]], end: [wall.end[0], wall.end[1]] };
+}
+
+function cloneLevel(level: Level): Level {
+  return { ...level, ...(level.floorRegions ? { floorRegions: level.floorRegions.map(region => ({ outer: region.outer.map(point => [point[0], point[1]] as const), holes: region.holes.map(hole => hole.map(point => [point[0], point[1]] as const)) })) } : {}) };
+}
+
+function cloneRoom(room: RoomSpace): RoomSpace {
+  return { ...room, ...(room.bounds ? { bounds: [...room.bounds] as [number, number, number, number] } : {}), ...(room.boundary ? { boundary: room.boundary.map(point => [point[0], point[1]] as const) } : {}), ...(room.regions ? { regions: room.regions.map(region => ({ outer: region.outer.map(point => [point[0], point[1]] as const), holes: region.holes.map(hole => hole.map(point => [point[0], point[1]] as const)) })) } : {}) };
 }
 
 function cloneOpening(opening: HostedOpening): HostedOpening {
@@ -74,6 +87,21 @@ function validateLevel(level: Level): void {
       level.floorToFloor <= 0) {
     throw new Error("Storey requires a stable ID/name, finite elevation and positive floor-to-floor height");
   }
+}
+
+function validateRegions(regions: NonNullable<Level["floorRegions"]>, label: string): void {
+  if (regions.length === 0) throw new Error(`${label} must contain at least one polygon region`);
+  const target = { regions: regions.map(region => ({ outer: region.outer.map(([x, y]) => ({ x, y })), holes: region.holes.map(hole => hole.map(([x, y]) => ({ x, y }))) })) };
+  validateRoomBoundaryCoverage(target, [], { linear: 1e-7, area: 1e-9 });
+}
+
+function validateRoom(room: RoomSpace, building: BuildingModel): void {
+  if (!room.id.trim() || !room.name.trim()) throw new Error("Room requires a stable ID and non-empty semantic name");
+  if (!building.levels.some(level => level.id === room.levelId)) throw new Error(`Room ${room.id} references an unknown storey ${room.levelId}`);
+  const regions = room.regions ?? (room.boundary ? [{ outer: room.boundary, holes: [] }] : []);
+  if (regions.length === 0) throw new Error(`Room ${room.id} requires explicit polygon regions`);
+  const coverage = regions.map(region => ({ outer: region.outer.map(([x, y]) => ({ x, y })), holes: region.holes.map(hole => hole.map(([x, y]) => ({ x, y }))) }));
+  validateRoomBoundaryCoverage({ regions: coverage }, [{ id: room.id, regions: coverage }], { linear: 1e-7, area: 1e-9 });
 }
 
 function validateOpening(opening: HostedOpening, building: BuildingModel): void {
@@ -164,6 +192,30 @@ export function applyBuildingEdit(
         building: { ...building, levels: insertAt(building.levels, { ...command.level }, command.index) },
         inverse: { type: "level.remove", levelId: command.level.id },
       };
+    }
+    case "level.update": {
+      const current = building.levels.find(item => item.id === command.levelId);
+      if (!current) throw new Error(`Unknown storey ID: ${command.levelId}`);
+      const updated = cloneLevel({ ...current, ...command.patch, id: current.id });
+      validateLevel(updated);
+      if (updated.floorRegions) validateRegions(updated.floorRegions, `Storey ${updated.id} floor boundary`);
+      return { building: { ...building, levels: building.levels.map(item => item.id === current.id ? updated : item) }, inverse: { type: "level.update", levelId: current.id, patch: { name: current.name, elevation: current.elevation, floorToFloor: current.floorToFloor, floorRegions: current.floorRegions ? cloneLevel(current).floorRegions : undefined } } };
+    }
+    case "room.add": {
+      if (building.rooms.some(room => room.id === command.room.id)) throw new Error(`Duplicate room ID: ${command.room.id}`);
+      const room = cloneRoom(command.room); validateRoom(room, building);
+      return { building: { ...building, rooms: insertAt(building.rooms, room, command.index) }, inverse: { type: "room.remove", roomId: room.id } };
+    }
+    case "room.update": {
+      const current = building.rooms.find(item => item.id === command.roomId);
+      if (!current) throw new Error(`Unknown room ID: ${command.roomId}`);
+      const updated = cloneRoom({ ...current, ...command.patch, id: current.id }); validateRoom(updated, building);
+      return { building: { ...building, rooms: building.rooms.map(item => item.id === current.id ? updated : item) }, inverse: { type: "room.update", roomId: current.id, patch: cloneRoom(current) } };
+    }
+    case "room.remove": {
+      const current = building.rooms.find(item => item.id === command.roomId);
+      if (!current) throw new Error(`Unknown room ID: ${command.roomId}`);
+      return { building: { ...building, rooms: building.rooms.filter(item => item.id !== current.id) }, inverse: { type: "room.add", room: cloneRoom(current), index: building.rooms.findIndex(item => item.id === current.id) } };
     }
     case "level.remove": {
       const level = building.levels.find(item => item.id === command.levelId);
