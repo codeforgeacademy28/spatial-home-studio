@@ -56,12 +56,22 @@ export interface StairConnection {
   openingBounds: readonly [number, number, number, number];
 }
 
+export interface RoomBoundaryRegion {
+  /** Closed-set outer boundary in plan X/Z coordinates. */
+  outer: readonly (readonly [number, number])[];
+  /** Courtyard/void boundaries excluded from this semantic room. */
+  holes: readonly (readonly (readonly [number, number])[])[];
+}
+
 export interface RoomSpace {
   id: string;
   levelId: LevelId;
   name: string;
   bounds?: readonly [number, number, number, number];
+  /** Legacy single simple polygon; retained for existing projects. */
   boundary?: readonly (readonly [number, number])[];
+  /** Preferred polygon-set representation; each region can contain holes. */
+  regions?: readonly RoomBoundaryRegion[];
 }
 
 export interface BuildingModel {
