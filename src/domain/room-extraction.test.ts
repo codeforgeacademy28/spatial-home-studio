@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { demoBuilding } from "./building";
-import { extractRoomsFromWallTopology, resolveRoomSpaces, validateBuildingLevelRoomCoverage } from "./room-extraction";
+import { assignNestedBoundaryRingsToRooms, extractRoomsFromWallTopology, resolveRoomSpaces, validateBuildingLevelRoomCoverage } from "./room-extraction";
 
 describe("wall-topology room extraction", () => {
   it("extracts the bounded rooms from each demo storey's wall graph", () => {
@@ -81,5 +81,41 @@ describe("wall-topology room extraction", () => {
     expect(report.uncoveredArea).toBeCloseTo(40);
     expect(report.issues.map(issue => issue.code)).toContain("UNCOVERED_AREA");
   });
+
+  it("assigns nested islands explicitly and groups disjoint regions into one semantic room", () => {
+    const rings = [
+      { id: "outer-a", points: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }] },
+      { id: "courtyard-a", points: [{ x: 2, y: 2 }, { x: 2, y: 8 }, { x: 8, y: 8 }, { x: 8, y: 2 }] },
+      { id: "island-a", points: [{ x: 4, y: 4 }, { x: 6, y: 4 }, { x: 6, y: 6 }, { x: 4, y: 6 }] },
+      { id: "outer-b", points: [{ x: 20, y: 0 }, { x: 24, y: 0 }, { x: 24, y: 4 }, { x: 20, y: 4 }] },
+    ];
+    const rooms = assignNestedBoundaryRingsToRooms("ground", rings, {
+      "outer-a": { roomId: "suite", name: "Suite" },
+      "outer-b": { roomId: "suite", name: "Suite" },
+      "island-a": { roomId: "garden-room", name: "Garden room" },
+    });
+    expect(rooms.map(room => room.id)).toEqual(["garden-room", "suite"]);
+    const suite = rooms.find(room => room.id === "suite")!;
+    expect(suite.regions).toHaveLength(2);
+    expect(suite.regions?.[0].holes).toHaveLength(1);
+    const islandRoom = rooms.find(room => room.id === "garden-room")!;
+    expect(islandRoom.regions).toHaveLength(1);
+    expect(islandRoom.regions?.[0].holes).toHaveLength(0);
+  });
+
+  it("requires explicit semantic assignment for every outer ring and rejects conflicting names", () => {
+    const rings = [
+      { id: "outer-a", points: [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 4 }, { x: 0, y: 4 }] },
+      { id: "outer-b", points: [{ x: 8, y: 0 }, { x: 12, y: 0 }, { x: 12, y: 4 }, { x: 8, y: 4 }] },
+    ];
+    expect(() => assignNestedBoundaryRingsToRooms("ground", rings, {
+      "outer-a": { roomId: "suite", name: "Suite" },
+    })).toThrow(/Missing semantic room assignment/);
+    expect(() => assignNestedBoundaryRingsToRooms("ground", rings, {
+      "outer-a": { roomId: "suite", name: "Suite" },
+      "outer-b": { roomId: "suite", name: "Annex" },
+    })).toThrow(/Conflicting names/);
+  });
 });
+
 

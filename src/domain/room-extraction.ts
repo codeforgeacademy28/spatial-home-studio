@@ -2,6 +2,7 @@ import type { BuildingModel, LevelId, RoomSpace } from "./building";
 import { buildWallNetwork, type WallNetworkIssue } from "../geometry/wall-network";
 import { validateRoomBoundaryCoverage, type RoomCoverageRegion, type RoomCoverageReport } from "../geometry/room-coverage";
 import type { GeometryTolerance } from "../geometry/primitives";
+import { buildRegionsFromNestedRings, type SourceBoundaryRing } from "../geometry/nested-room-rings";
 
 export interface RoomExtractionResult {
   levelId: LevelId;
@@ -92,4 +93,50 @@ export function validateBuildingLevelRoomCoverage(
     rooms.map(room => ({ id: room.id, regions: coverageRegions(room) })),
     tolerance,
   );
+}
+
+
+export interface NestedRoomAssignment {
+  /** Stable semantic room ID; multiple disjoint outer rings may share it. */
+  roomId: string;
+  name: string;
+}
+
+/**
+ * Convert normalized nested rings into canonical rooms using explicit semantic
+ * assignments for every even-depth outer ring. Nested islands are independent
+ * regions and must be assigned deliberately; ring depth alone never names a room.
+ */
+export function assignNestedBoundaryRingsToRooms(
+  levelId: LevelId,
+  rings: readonly SourceBoundaryRing[],
+  assignments: Readonly<Record<string, NestedRoomAssignment>>,
+  tolerance: GeometryTolerance = { linear: 1e-7, area: 1e-9 },
+): RoomSpace[] {
+  const normalized = buildRegionsFromNestedRings(rings, tolerance);
+  const grouped = new Map<string, { name: string; regions: NonNullable<RoomSpace["regions"]>[number][] }>();
+  for (const region of normalized) {
+    const assignment = assignments[region.sourceOuterRingId];
+    if (!assignment || !assignment.roomId.trim() || !assignment.name.trim()) {
+      throw new Error(`Missing semantic room assignment for outer boundary ring ${region.sourceOuterRingId}`);
+    }
+    const existing = grouped.get(assignment.roomId);
+    if (existing && existing.name !== assignment.name) {
+      throw new Error(`Conflicting names assigned to semantic room ${assignment.roomId}`);
+    }
+    const value = existing ?? { name: assignment.name, regions: [] };
+    value.regions.push({
+      outer: region.outer.map(point => [point.x, point.y] as const),
+      holes: region.holes.map(hole => hole.map(point => [point.x, point.y] as const)),
+    });
+    grouped.set(assignment.roomId, value);
+  }
+  return [...grouped.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([id, value]) => ({
+      id,
+      levelId,
+      name: value.name,
+      regions: value.regions,
+    }));
 }

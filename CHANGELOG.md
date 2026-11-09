@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — semantic assignment of nested room boundaries
+
+- Added an explicit adapter from normalized nested rings to canonical RoomSpace multipolygons.
+- Requires a semantic assignment for every even-depth outer ring, including nested islands.
+- Allows multiple disjoint outer regions to be grouped into one room while retaining direct child rings as holes.
+- Rejects missing assignments and conflicting names for the same semantic room ID.
+- Added regression tests for courtyard holes, nested-island room assignment, disjoint-region grouping and invalid assignments.
+- No new dependencies. CI/typecheck/test/build verification is pending; automatic nested-ring derivation from wall topology and editor assignment controls remain outstanding.
+
 ## Unreleased — storey-level room coverage integration
 
 - Added explicit per-storey usable floor polygon regions, including holes, to the canonical building model.

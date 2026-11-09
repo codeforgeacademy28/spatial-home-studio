@@ -33,7 +33,8 @@
 - [x] Adapt bounded wall-network room faces into coverage validation and report uncovered area for open/incomplete networks.
 - [x] Normalize arbitrary simple nested boundary rings into deterministic outer/hole multipolygon regions, including depth-two islands and disjoint regions.
 - [x] Extend canonical RoomSpace and navigation queries to represent multiple disjoint regions and explicit holes.
-- [ ] Integrate normalized nested rings with automatic wall-topology extraction and semantic room assignment; preserve courtyard-versus-room intent.
+- [x] Add an explicit semantic assignment adapter from normalized nested rings to canonical RoomSpace, including disjoint-region grouping and independently assigned nested islands.
+- [ ] Automatically derive nested rings from wall topology and expose semantic assignment in the editor; preserve user-authored courtyard-versus-room intent.
 - [ ] Property/metamorphic/fuzz tests and golden geometry fixtures.
 
 ## Stage 3 — Design studio
