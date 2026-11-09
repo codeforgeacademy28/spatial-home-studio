@@ -128,3 +128,13 @@ The application remains a design/visualization prototype. No generated geometry 
 - Added pure projection/clamping regression tests for horizontal/vertical hosts, both host endpoints, zero-length walls and invalid widths.
 
 - Hosted opening drag-placement increment: PR #46 adds live projection/clamping previews and a single validated commit on pointer release. Domain validation continues to reject overlapping openings atomically; browser/device pointer acceptance remains pending.
+
+
+## Floor-boundary and semantic room authoring (2026-11-10)
+
+- Added explicit floor-boundary polygon drawing to the 2D editor. The boundary is stored as a canonical per-storey floor region and rendered as a plan overlay.
+- Added semantic room polygon drawing, room naming/renaming, selection and deletion. Authored room boundaries are stored in the canonical RoomSpace polygon-region model.
+- Added validated immutable `level.update` and `room.add`/`room.update`/`room.remove` edit commands with deep-cloned inverse operations for undo/redo.
+- Polygon input is grid-snapped, normalized to counter-clockwise winding and checked for finite coordinates, degenerate edges, zero area and self-intersection. Floor regions and room polygons are also validated by the polygon-set coverage geometry.
+- The 3D floor slab now consumes explicit floor regions (including holes) and retains the existing wall-bounds fallback only when no explicit boundary exists.
+- Current authoring scope draws one simple outer ring per operation. Interactive hole/courtyard editing, multiple region append/merge controls, automatic room derivation-to-assignment workflow and browser/device acceptance remain outstanding.
