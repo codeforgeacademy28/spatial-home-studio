@@ -1,3 +1,9 @@
+## Unreleased — wall endpoint editing and segment snapping
+
+- Added draggable start/end handles for selected walls; pointer movement previews the segment and commits one validated wall-update command on release.
+- Added nearest-point-on-segment snapping within a separate 0.15 m UI tolerance after the 0.25 m metric grid snap.
+- Added regression coverage for segment projection, endpoint clamping and invalid snap tolerances.
+
 ## Unreleased — hosted door and window editing
 
 - Added validated hosted-opening update commands with inverse history operations and tests for atomic rejection and undo/redo.
