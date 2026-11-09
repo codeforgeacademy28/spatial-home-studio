@@ -83,3 +83,17 @@ export function resizePlanSegment(start: PlanPoint, end: PlanPoint, requestedLen
   const scale = requestedLength / currentLength;
   return [Number((start[0] + (end[0] - start[0]) * scale).toFixed(10)), Number((start[1] + (end[1] - start[1]) * scale).toFixed(10))];
 }
+
+
+/** Projects a plan point onto a wall and clamps the opening to its host extent. */
+export function projectPointToSegmentOffset(point: PlanPoint, start: PlanPoint, end: PlanPoint, openingWidth: number): number {
+  if (![...point, ...start, ...end, openingWidth].every(Number.isFinite) || openingWidth <= 0) throw new Error("Opening drag geometry must be finite and width must be positive");
+  const dx = end[0] - start[0], dz = end[1] - start[1];
+  const lengthSquared = dx * dx + dz * dz;
+  if (lengthSquared <= 1e-18) throw new Error("Cannot place an opening on a zero-length wall");
+  const length = Math.sqrt(lengthSquared);
+  if (openingWidth > length + 1e-9) throw new Error("Opening is wider than its host wall");
+  const projection = ((point[0] - start[0]) * dx + (point[1] - start[1]) * dz) / lengthSquared;
+  const offset = Math.max(0, Math.min(length - openingWidth, projection * length - openingWidth / 2));
+  return Number(offset.toFixed(10));
+}
