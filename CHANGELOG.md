@@ -1,3 +1,10 @@
+## Unreleased — open-source BIM/CAD architecture review
+
+- Evaluated ThatOpen Components, web-ifc, OpenGeometry, Bonsai/IfcOpenShell, OpenPlan3D and OpenBIMStudio for browser authoring, BIM review, IFC exchange and solid-kernel capabilities.
+- Recorded licence-aware adoption decisions, architecture boundaries, proof-of-fit gates and explicit non-adoption decisions in docs/OPEN_SOURCE_ADOPTION.md and ADR 0005.
+- Retained React/Three.js/React Three Fiber and the deterministic canonical model; no runtime dependencies or external source were added.
+- PR #42 CI passed dependency audit, TypeScript typecheck, unit tests and production build. External integration and browser acceptance remain unverified.
+
 # Changelog
 
 ## Unreleased — semantic assignment of nested room boundaries
