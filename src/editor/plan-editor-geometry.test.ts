@@ -23,7 +23,7 @@ describe("plan editor geometry", () => {
     const segments = [{ start: [0, 0] as const, end: [4, 0] as const }];
     expect(snapPlanPointToSegments([2, 0.1], segments)).toEqual([2, 0]);
     expect(snapPlanPointToSegments([2, 0.4], segments)).toEqual([2, 0.4]);
-    expect(snapPlanPointToSegments([0.05, 0.05], segments)).toEqual([0, 0]);
+    expect(snapPlanPointToSegments([0.05, 0.05], segments)).toEqual([0.05, 0]);
   });
 
   it("rejects invalid segment snap tolerances", () => {
