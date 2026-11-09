@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clientPointToPlan, planWallLength, snapPlanCoordinate } from "./plan-editor-geometry";
+import { clientPointToPlan, planWallLength, snapPlanCoordinate, snapPlanPointToSegments } from "./plan-editor-geometry";
 
 describe("plan editor geometry", () => {
   it("snaps plan coordinates to a configurable metric grid", () => {
@@ -17,6 +17,17 @@ describe("plan editor geometry", () => {
     expect(() => clientPointToPlan(0, 0, { left: 0, top: 0, width: 0, height: 10 }, [0, 0, 10, 10])).toThrow();
     expect(() => snapPlanCoordinate(1, 0)).toThrow();
     expect(() => snapPlanCoordinate(Number.NaN)).toThrow();
+  });
+
+  it("snaps near points to existing wall segments without changing distant points", () => {
+    const segments = [{ start: [0, 0] as const, end: [4, 0] as const }];
+    expect(snapPlanPointToSegments([2, 0.1], segments)).toEqual([2, 0]);
+    expect(snapPlanPointToSegments([2, 0.4], segments)).toEqual([2, 0.4]);
+    expect(snapPlanPointToSegments([0.05, 0.05], segments)).toEqual([0, 0]);
+  });
+
+  it("rejects invalid segment snap tolerances", () => {
+    expect(() => snapPlanPointToSegments([0, 0], [], -1)).toThrow();
   });
 
   it("measures physical wall length in metres", () => {
