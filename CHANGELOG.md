@@ -1,3 +1,10 @@
+## Unreleased — hosted door and window editing
+
+- Added validated hosted-opening update commands with inverse history operations and tests for atomic rejection and undo/redo.
+- Reject overlapping opening cuts on the same host wall, in addition to existing host-bound checks.
+- Added plan-editor controls to create centered doors/windows on selected walls, select opening markers, edit opening offsets/dimensions and delete openings.
+- Replaced standard 3D wall boxes with extruded wall cross-sections containing actual rectangular door/window voids.
+
 ## Unreleased — interactive plan editor foundation
 
 - Added a responsive 2D floor-plan editor with 0.25 m grid snapping, wall selection, two-point wall drawing, deletion, wall thickness/height editing and explicit endpoint coordinate editing.
