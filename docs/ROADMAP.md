@@ -42,7 +42,8 @@
 - [ ] Blueprint image/PDF/CAD underlay import, scale calibration, drag handles, dimensions, geometric constraints and wall-to-wall snapping.
 - [x] Add an immutable edit-command and in-memory undo/redo foundation for walls, storeys and hosted openings; connect wall editing and toolbar undo/redo to the live UI.
 - [x] Synchronize authored wall changes from the 2D editor to the standard 3D wall/slab viewport.
-- [ ] Extend synchronized editing to hosted openings, stairs, rooms, floor boundaries and parametric components; persistent history/storage remains separate.
+- [x] Add, select, edit and remove rectangular hosted door/window openings through validated commands; render their voids in standard 3D wall solids and reject overlapping cuts.
+- [ ] Extend synchronized editing to stairs, rooms, floor boundaries and parametric components; persistent history/storage remains separate.
 - [ ] Parametric component catalogue and material system.
 - [ ] Design alternatives and non-destructive history.
 - [x] First-person walkthrough with deterministic transforms, stair-path traversal and joined wall collision (automated CI passed; browser/device acceptance remains open).
