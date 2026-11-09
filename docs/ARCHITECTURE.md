@@ -76,7 +76,7 @@ The movement solver passes its current eye elevation while traversing stairs, so
 
 ## Room topology and navigation
 
-`extractRoomsFromWallTopology` builds the deterministic planar wall graph for a storey and converts bounded simple faces into candidate room spaces. `resolveRoomSpaces` preserves authored room spaces as authoritative and uses topology-derived spaces only when no authored spaces are supplied. The room graph connects spaces through hosted door openings and represents exterior/unknown space for the walkthrough HUD.
+`extractRoomsFromWallTopology` builds the deterministic planar wall graph for a storey and normalizes bounded faces into candidate room spaces. `resolveRoomSpaces` preserves authored rooms per storey and derives topology-based rooms only for storeys without authored spaces. The room graph connects spaces through hosted door openings and represents exterior/unknown space for the walkthrough HUD.
 
 Automatic extraction now normalizes disconnected nested wall-face rings into deterministic outer/hole regions. Adjacent room faces may share a wall edge; point-only contacts, crossings and nested rings touching their parent are rejected. The canonical room model supports multiple disjoint regions and holes, and point-in-room lookup treats hole interiors and boundaries as non-room space.
 

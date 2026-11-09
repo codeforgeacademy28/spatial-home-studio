@@ -70,6 +70,10 @@ describe("buildRegionsFromNestedRings", () => {
       ring("first", 0, 0, 2, 2),
       ring("duplicate", 0, 0, 2, 2),
     ], tolerance, { allowSharedBoundaries: true })).toThrow(/intersect or touch/);
+    expect(() => buildRegionsFromNestedRings([
+      ring("outer", 0, 0, 10, 10),
+      ring("nested-touching-hole", 0, 3, 4, 7),
+    ], tolerance, { allowSharedBoundaries: true })).toThrow(/intersect or touch/);
   });
 
 });
