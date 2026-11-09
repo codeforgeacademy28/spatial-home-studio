@@ -159,6 +159,7 @@ export function PlanEditor({
     setMode(next);
     setFirstPoint(null);
     setDrawPoints([]);
+    setSelectedRoomId(null);
     setError(null);
   }
 
@@ -410,9 +411,11 @@ export function PlanEditor({
             <button className="plan-delete" onClick={() => onWallRemove(selectedWall.id)}>Delete wall</button>
           </>
         ) : (
-          <div className="plan-empty-selection"><strong>No element selected</strong><span>Draw walls, define an explicit floor boundary, create named room polygons, or select an existing element to edit it.</span></div>
-          {mode === "room" && <label>New room name<input aria-label="New room name" value={roomName} onChange={event => setRoomName(event.target.value)} /></label>}
-          {activeLevel?.floorRegions && <div className="plan-wall-measure"><span>Floor boundary regions</span><strong>{activeLevel.floorRegions.length}</strong></div>}
+          <>
+            <div className="plan-empty-selection"><strong>No element selected</strong><span>Draw walls, define an explicit floor boundary, create named room polygons, or select an existing element to edit it.</span></div>
+            {mode === "room" && <label>New room name<input aria-label="New room name" value={roomName} onChange={event => setRoomName(event.target.value)} /></label>}
+            {activeLevel?.floorRegions && <div className="plan-wall-measure"><span>Floor boundary regions</span><strong>{activeLevel.floorRegions.length}</strong></div>}
+          </>
         )}
         {error && <p className="plan-error" role="alert">{error}</p>}
       </aside>
