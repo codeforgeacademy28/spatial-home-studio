@@ -232,3 +232,11 @@
 - Added architecture, engineering, roadmap, adoption and verification documentation.
 - Build/typecheck/browser acceptance remain unverified in this environment.
 \n\n## Unreleased — blueprint calibration geometry foundation\n\n- Added deterministic metres-per-pixel calibration from two source-image points and a user-confirmed physical distance.\n- Added pixel-to-plan and inverse transforms with explicit image-down Y semantics, optional rotation and SVG affine matrix output.\n- Added regression tests for invalid inputs, scale, rotation, round-trip mapping and SVG matrix equivalence.\n- This change does not yet include blueprint upload, underlay rendering, PDF/CAD parsing or calibration UI.\n
+
+## Unreleased — blueprint image underlay and calibration UI
+
+- Added local PNG/JPEG/WebP blueprint upload with a 20 MB limit, image decode validation and object-URL cleanup.
+- Added adjustable underlay opacity, removal and recalibration controls.
+- Added two-point interactive scale calibration with a known physical distance, explicit plan anchor and image-to-plan rotation.
+- Connected the calibrated underlay to the deterministic SVG affine transform; no automatic scale guessing or server upload is performed.
+- PDF/DWG import, persistence and browser visual acceptance remain outstanding.
