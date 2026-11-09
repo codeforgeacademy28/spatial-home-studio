@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type MouseEvent, type PointerEvent } from "react";
 import type { BuildingModel, LevelId, Wall } from "../domain/building";
 import type { HostedOpening } from "../domain/schema";
-import { clientPointToPlan, planWallLength, snapPlanPointToSegments, type PlanBounds, type PlanPoint } from "./plan-editor-geometry";
+import { clientPointToPlan, planWallLength, resizePlanSegment, snapPlanPointToSegments, type PlanBounds, type PlanPoint } from "./plan-editor-geometry";
 import { blueprintPixelToPlan, blueprintSvgMatrix, calibrateBlueprintScale, type BlueprintCalibration, type BlueprintPixel } from "./blueprint-calibration";
 
 type ToolMode = "select" | "wall" | "calibrate";
@@ -307,7 +307,7 @@ export function PlanEditor({
             <div className="plan-inspector-heading"><strong>Wall properties</strong><span>{selectedWall.role}</span></div>
             <label>Thickness (m)<input aria-label="Wall thickness in metres" type="number" min="0.05" max="1" step="0.01" value={selectedWall.thickness} onChange={event => handleWallUpdate({ thickness: Number(event.target.value) })} /></label>
             <label>Height (m)<input aria-label="Wall height in metres" type="number" min="0.5" max="10" step="0.05" value={selectedWall.height} onChange={event => handleWallUpdate({ height: Number(event.target.value) })} /></label>
-            <div className="plan-wall-measure">Length <strong>{formatMetres(planWallLength(selectedWall.start, selectedWall.end))}</strong></div>
+            <label>Wall length (m)<input aria-label="Wall length in metres" type="number" min="0.25" step="0.05" value={planWallLength(selectedWall.start, selectedWall.end).toFixed(2)} onChange={event => { const requestedLength = Number(event.target.value); if (!Number.isFinite(requestedLength) || requestedLength < 0.25) return; try { handleWallUpdate({ end: resizePlanSegment(selectedWall.start, selectedWall.end, requestedLength) }); } catch (cause) { setError(cause instanceof Error ? cause.message : "Invalid wall length."); } }} /></label><div className="plan-wall-measure">Measured length <strong>{formatMetres(planWallLength(selectedWall.start, selectedWall.end))}</strong></div>
             <div className="plan-coordinate-grid" key={selectedWall.id} aria-label="Wall endpoint coordinates">
               <label>Start X<input aria-label="Wall start X in metres" type="number" step="0.25" defaultValue={selectedWall.start[0]} onBlur={event => handleWallUpdate({ start: [Number(event.currentTarget.value), selectedWall.start[1]] })} /></label>
               <label>Start Z<input aria-label="Wall start Z in metres" type="number" step="0.25" defaultValue={selectedWall.start[1]} onBlur={event => handleWallUpdate({ start: [selectedWall.start[0], Number(event.currentTarget.value)] })} /></label>
