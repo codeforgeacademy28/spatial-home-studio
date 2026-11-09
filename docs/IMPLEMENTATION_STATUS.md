@@ -138,3 +138,12 @@ The application remains a design/visualization prototype. No generated geometry 
 - Polygon input is grid-snapped, normalized to counter-clockwise winding and checked for finite coordinates, degenerate edges, zero area and self-intersection. Floor regions and room polygons are also validated by the polygon-set coverage geometry.
 - The 3D floor slab now consumes explicit floor regions (including holes) and retains the existing wall-bounds fallback only when no explicit boundary exists.
 - Current authoring scope draws one simple outer ring per operation. Interactive hole/courtyard editing, multiple region append/merge controls, automatic room derivation-to-assignment workflow and browser/device acceptance remain outstanding.
+
+## Multi-region floor editing operations (2026-11-10)
+
+- Added immutable editor operations to append disconnected floor regions, add courtyard holes to an explicitly selected region, remove individual holes and remove individual regions.
+- Operations deep-clone nested ring arrays, preserve source snapshots and reject invalid region/hole indices.
+- Added regression tests for immutability, explicit parent selection, disconnected-region preservation and invalid-index atomicity.
+- Canonical geometry/model validation remains authoritative; these helpers do not bypass the validated `level.update` command.
+- Interactive plan-editor controls, live room/floor coverage diagnostics and browser/device acceptance remain outstanding. See `docs/FLOOR_REGION_EDITING.md`.
+
