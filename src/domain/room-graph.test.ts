@@ -36,4 +36,27 @@ describe("deterministic room connectivity", () => {
     expect(findRoomRoute(graph, "g-room-west", "missing-room")).toBeNull();
     expect(findRoomRoute(graph, "g-room-west", EXTERIOR_ROOM_ID)).toEqual(["g-room-west", EXTERIOR_ROOM_ID]);
   });
+  it("respects holes and multiple disjoint regions in one room", () => {
+    const multiRegionRoom = {
+      id: "courtyard-house",
+      levelId: "ground",
+      name: "Courtyard house",
+      regions: [
+        {
+          outer: [[0, 0], [4, 0], [4, 4], [0, 4]],
+          holes: [[[1, 1], [1, 3], [3, 3], [3, 1]]],
+        },
+        {
+          outer: [[5, 0], [7, 0], [7, 2], [5, 2]],
+          holes: [],
+        },
+      ] as const,
+    };
+    expect(pointInRoom(0.5, 0.5, multiRegionRoom)).toBe(true);
+    expect(pointInRoom(2, 2, multiRegionRoom)).toBe(false);
+    expect(pointInRoom(1, 2, multiRegionRoom)).toBe(false);
+    expect(pointInRoom(6, 1, multiRegionRoom)).toBe(true);
+    expect(pointInRoom(4.5, 1, multiRegionRoom)).toBe(false);
+  });
+
 });

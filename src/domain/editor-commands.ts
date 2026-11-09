@@ -1,5 +1,5 @@
 import type { HostedOpening } from "./schema";
-import type { BuildingModel, Level, Wall } from "./building";
+import type { BuildingModel, Level, PlanRegion2D, Wall } from "./building";
 
 export type BuildingEditCommand =
   | { type: "wall.add"; wall: Wall; index?: number }
@@ -23,6 +23,22 @@ function cloneOpening(opening: HostedOpening): HostedOpening {
   return { ...opening };
 }
 
+function clonePlanRegion(region: PlanRegion2D): PlanRegion2D {
+  return {
+    outer: region.outer.map(([x, y]) => [x, y] as const),
+    holes: region.holes.map(ring => ring.map(([x, y]) => [x, y] as const)),
+  };
+}
+
+function cloneLevel(level: Level): Level {
+  return {
+    ...level,
+    ...(level.roomCoverageTarget
+      ? { roomCoverageTarget: level.roomCoverageTarget.map(clonePlanRegion) }
+      : {}),
+  };
+}
+
 function insertAt<T>(items: readonly T[], item: T, index?: number): T[] {
   if (index !== undefined && !Number.isFinite(index)) throw new Error("Edit insertion index must be finite");
   const position = index === undefined ? items.length : Math.max(0, Math.min(items.length, Math.trunc(index)));
@@ -43,7 +59,7 @@ function cloneCommand(command: BuildingEditCommand): BuildingEditCommand {
         },
       };
     case "level.add":
-      return { ...command, level: { ...command.level } };
+      return { ...command, level: cloneLevel(command.level) };
     case "opening.add":
       return { ...command, opening: cloneOpening(command.opening) };
     case "wall.remove":
@@ -70,6 +86,19 @@ function validateLevel(level: Level): void {
       !Number.isFinite(level.elevation) || !Number.isFinite(level.floorToFloor) ||
       level.floorToFloor <= 0) {
     throw new Error("Storey requires a stable ID/name, finite elevation and positive floor-to-floor height");
+  }
+  if (level.roomCoverageTarget !== undefined) {
+    if (level.roomCoverageTarget.length === 0) {
+      throw new Error("Storey room coverage target must contain at least one region");
+    }
+    for (const region of level.roomCoverageTarget) {
+      for (const ring of [region.outer, ...region.holes]) {
+        if (ring.length < 3 || ring.some(point =>
+          point.length !== 2 || !point.every(Number.isFinite))) {
+          throw new Error("Storey room coverage target rings require at least three finite plan points");
+        }
+      }
+    }
   }
 }
 
@@ -148,7 +177,7 @@ export function applyBuildingEdit(
       }
       validateLevel(command.level);
       return {
-        building: { ...building, levels: insertAt(building.levels, { ...command.level }, command.index) },
+        building: { ...building, levels: insertAt(building.levels, cloneLevel(command.level), command.index) },
         inverse: { type: "level.remove", levelId: command.level.id },
       };
     }
@@ -163,7 +192,7 @@ export function applyBuildingEdit(
       }
       return {
         building: { ...building, levels: building.levels.filter(item => item.id !== level.id) },
-        inverse: { type: "level.add", level: { ...level }, index: building.levels.findIndex(item => item.id === level.id) },
+        inverse: { type: "level.add", level: cloneLevel(level), index: building.levels.findIndex(item => item.id === level.id) },
       };
     }
     case "opening.add": {

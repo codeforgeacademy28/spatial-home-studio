@@ -32,7 +32,7 @@
 - [x] Add a room-boundary coverage validator for explicit target floor domains, including gap, outside-area and overlap diagnostics, holes, multiple regions and nested islands represented as separate polygons.
 - [x] Adapt bounded wall-network room faces into coverage validation and report uncovered area for open/incomplete networks.
 - [x] Normalize arbitrary simple nested boundary rings into deterministic outer/hole multipolygon regions, including depth-two islands and disjoint regions.
-- [ ] Integrate normalized holes, nested rings and multiple polygon regions with automatic wall-topology extraction and canonical room semantics.
+- [x] Integrate normalized holes, nested rings and disjoint polygon regions with per-storey wall-topology extraction and explicit room-coverage targets; semantic courtyard/room assignment remains authored.
 - [ ] Property/metamorphic/fuzz tests and golden geometry fixtures.
 
 ## Stage 3 — Design studio

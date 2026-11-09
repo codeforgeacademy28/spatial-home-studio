@@ -51,4 +51,25 @@ describe("buildRegionsFromNestedRings", () => {
       { id: "bad", points: [{ x: 0, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }, { x: 1, y: 0 }] },
     ], tolerance)).toThrow(/not simple/);
   });
+  it("keeps adjacent bounded room faces separate when they share a wall edge", () => {
+    const regions = buildRegionsFromNestedRings([
+      ring("west", 0, 0, 5, 5),
+      ring("east", 5, 0, 10, 5),
+    ], tolerance, { allowSharedBoundaries: true });
+    expect(regions).toHaveLength(2);
+    expect(regions.map(region => region.sourceOuterRingId)).toEqual(["east", "west"]);
+    expect(regions.every(region => region.holes.length === 0)).toBe(true);
+  });
+
+  it("still rejects point-only contact and same-side duplicate boundaries", () => {
+    expect(() => buildRegionsFromNestedRings([
+      ring("south-west", 0, 0, 2, 2),
+      ring("north-east", 2, 2, 4, 4),
+    ], tolerance, { allowSharedBoundaries: true })).toThrow(/intersect or touch/);
+    expect(() => buildRegionsFromNestedRings([
+      ring("first", 0, 0, 2, 2),
+      ring("duplicate", 0, 0, 2, 2),
+    ], tolerance, { allowSharedBoundaries: true })).toThrow(/intersect or touch/);
+  });
+
 });

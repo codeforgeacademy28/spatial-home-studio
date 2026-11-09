@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — storey-level room topology and coverage integration
+
+- Integrated nested-ring normalization into automatic per-storey wall-topology extraction.
+- Kept adjacent bounded room faces separate when they share a collinear wall edge; rejected point-only contact, crossing, same-side duplicate boundaries and nested touching rings.
+- Extended canonical room spaces to multiple disjoint regions and holes; room lookup excludes courtyard/hole interiors and boundaries.
+- Added explicit per-storey room coverage targets and validation for authored rooms or topology-derived fallback rooms, reporting gaps, outside area and overlaps without inferring missing floor domains.
+- Deep-cloned room coverage targets in storey edit commands and added regression coverage for undo/redo snapshots.
+- No runtime dependencies added. CI verification is pending; browser acceptance and semantic room assignment remain outstanding.
+
 ## Unreleased — building edit commands and undo/redo foundation
 
 - Added immutable commands for adding/updating/removing walls, adding/removing storeys and adding/removing hosted openings.

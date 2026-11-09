@@ -38,7 +38,7 @@ All plan coordinates, thicknesses and elevations use metres. `WallElement.baseEl
 - With original offset panels supplied, openings are clipped only from their host wall's panels and can terminate at supported T/cross junction placements while preserving neighbouring walls. The footprint must remain fully contained in the host wall's own offset geometry; unsupported mitred-end placements are rejected. Per-wall base and top elevations are supported by partitioning at every wall start/end elevation; opening sill/head heights are relative to the host wall base.
 - The demo app can display the unified opening-aware shell for both storeys in its opt-in Solid preview. It remains an experimental prototype, not a construction-certified deliverable.
 - Openings that overlap on the same host wall are rejected. Opening spans are clipped across graph-split edges; jamb ownership is assigned only at the actual opening boundaries.
-- The general wall-network room-face extractor still emits bounded simple faces; connecting nested room holes and multi-polygon room semantics to the authored room model remains outstanding.
+- The wall-network extractor now normalizes nested disconnected faces into outer/hole regions and accepts shared edges between adjacent room faces. Point-only contacts, crossings and nested touching rings remain invalid. The canonical room model can store multiple disjoint regions and holes; semantic assignment of nested voids remains an explicit authoring decision.
 - The studio now has an opt-in surface-preview mode using the same deterministic core output. It is a diagnostic view only; the standard wall-box renderer remains the default.
 - Browser/manual visual acceptance of the preview is still outstanding.
 
@@ -83,3 +83,12 @@ This integrates exact joined 2D wall-footprint collision and door-height filteri
 `buildRegionsFromNestedRings` converts an unordered collection of simple boundary rings into a deterministic multipolygon hierarchy. It detects parent containment, normalizes outer rings counter-clockwise and direct holes clockwise, and emits depth-two islands as separate polygon regions (with deeper holes attached to those islands). Disjoint outer rings remain separate regions. Ring intersections/touches, duplicate IDs and invalid simple rings are rejected.
 
 The even-odd nesting hierarchy is a geometric representation, not semantic interpretation: it cannot decide whether a nested region is a courtyard void or a separately assigned room. The caller must supply that domain meaning before using the regions as room spaces. Automatic extraction and semantic room assignment are still separate work.
+
+
+## Storey-level room topology and coverage integration
+
+`extractRoomsFromWallTopology` now passes bounded face rings through `buildRegionsFromNestedRings` with shared-edge adjacency enabled. Adjacent rooms that share a partition edge remain separate regions; strictly nested disconnected loops become holes, with depth-two islands emitted as separate regions. Isolated point contacts, crossings, same-side shared boundaries and nested rings touching their parent are rejected.
+
+`RoomSpace.regions` stores one or more plan polygon regions with outer and hole rings. The legacy single `boundary` and rectangular `bounds` forms remain supported. Room lookup treats hole interiors and hole boundaries as outside the room.
+
+A storey can supply an explicit `roomCoverageTarget` in the same plan-coordinate convention. Extraction reports uncovered, outside and overlapping room area against that target. `validateLevelRoomCoverage` checks authored rooms first on the requested storey and falls back to extracted rooms only when that storey has no authored rooms. A missing target is not inferred. The current adapter does not compensate centreline faces for wall thickness and does not derive targets from a slab; those are separate model/geometry decisions.

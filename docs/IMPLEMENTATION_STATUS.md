@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2026-11-08
+Last updated: 2026-11-09
 
 ## Implemented
 
@@ -13,7 +13,10 @@ Last updated: 2026-11-08
 - Explicit linear and area tolerances; degenerate segments and malformed rings are reported instead of silently repaired.
 - Wall-network topology prototype: deterministic wall-ID ordering, intersection splitting for proper crossings and endpoint-on-baseline T-junctions, graph node/edge generation, dangling-endpoint diagnostics, overlap rejection and bounded simple-face (room) extraction.
 - Wall-network tests for rectangular rooms, T-junction partitioning, crossing nodes, overlap diagnostics, dangling/degenerate walls and input-order determinism.
-- Automatic bounded-room extraction per storey from wall topology, with authored room spaces taking precedence and topology-derived rooms used as fallback when no authored spaces exist.
+- Automatic bounded-room extraction per storey from wall topology, with authored room spaces taking precedence per storey and topology-derived rooms used as fallback only on storeys without authored rooms.
+- Deterministic nested-ring normalization is integrated into extraction: disconnected nested loops become outer/hole regions, adjacent faces may share wall edges, and disjoint regions remain separate. Point-only contacts, crossings and nested touching rings fail closed.
+- Canonical room spaces support multiple polygon regions and holes; room point lookup excludes hole interiors and hole boundaries.
+- Each storey may define an explicit `roomCoverageTarget`; extracted or authored rooms are checked for uncovered area, outside area and overlaps. Missing targets are left unchecked rather than guessed.
 - Canonical room graph connecting extracted/authored rooms through hosted doors, plus exterior/unknown-space classification and live room/exterior HUD in the walkthrough.
 - Canonical multi-storey document schema v1 with stable IDs for storeys, walls, hosted openings and stair connections; walls may declare an optional absolute world `baseElevation` in metres, defaulting to their storey elevation.
 - Deterministic model-consistency diagnostics for duplicate IDs, invalid wall dimensions, missing opening hosts, opening bounds, storey references and supplied stair rise/tread/headroom constraints.
@@ -37,11 +40,11 @@ Last updated: 2026-11-08
 ## Not implemented
 
 - Arbitrary mitred-end opening placements and generalized wall-junction boolean repair remain unsupported; invalid or uncontained cuts are rejected rather than silently healed.
-- Automatic wall-network extraction still emits bounded simple faces only. A separate deterministic nested-ring normalizer now supports holes, nested islands and disjoint regions, but it is not yet wired into automatic extraction or semantic room assignment.
+- Automatic extraction applies even-odd nesting to bounded faces. The geometric result cannot decide whether a nested ring is a courtyard void or an independently assigned room; semantic room assignment remains authored and requires an explicit domain decision.
 - Blueprint image/PDF/CAD import, calibration and 2D sketch editor.
 - Canonical parametric building schema for slabs, ceilings, roofs, detailed stair solids/landings, MEP and furniture.
 - Interactive multi-floor authoring/editing UI, dimensions, snapping and constraints; persistent undo/redo across sessions, project storage and design-option comparison. The new command/history core is not yet wired to UI.
-- Integration of room coverage validation with each storey's extracted wall topology and canonical floor/slab boundary; automatic semantic room assignment remains incomplete.
+- The per-storey coverage validator requires an explicit room-allocation target in the room-boundary coordinate convention. Deriving that target from a future canonical slab/floor model, wall-thickness compensation, automatic semantic room assignment and validation of room boundaries against construction documents remain outstanding.
 - First-person controller now consumes joined wall-region collision, vertical wall layers and hosted door cuts; windows remain blocking and invalid topology fails closed. Remaining: full 3D body capsule, stair-edge/handrail collision and overhead-solid headroom.
 - Quantity schedules, drawing sheets, IFC/CAD exchange and engineering analysis.
 - Jurisdiction-specific structural, fire, accessibility, electrical and plumbing compliance.
@@ -69,3 +72,6 @@ The application remains a design/visualization prototype. No generated geometry 
 - Nested ring normalization increment: GitHub Actions run `42446749898` passed npm audit (0 vulnerabilities), TypeScript typecheck, all 122 tests across 20 files and production build. An initial test exposed only a region-ordering expectation; output now sorts by containment depth, area and stable ID.
 
 - Building edit command increment: GitHub Actions run `42447101770` passed npm audit (0 vulnerabilities), TypeScript typecheck, all 130 tests across 21 files and production build. Commands snapshot inputs, preserve collection order on undo, revalidate hosted openings after host-wall edits and keep failed edits atomic.
+
+
+- Storey room-topology integration increment: verification pending on the new stacked draft PR. No runtime dependencies added. The change adds shared-edge-aware nested-ring normalization, authored/topology room coverage validation and hole-aware room lookup; browser acceptance remains outstanding.

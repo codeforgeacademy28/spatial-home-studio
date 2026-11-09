@@ -7,11 +7,21 @@ import type { HostedOpening } from "./schema";
  */
 export type LevelId = string;
 
+export type PlanPoint2 = readonly [number, number];
+
+/** A plan-space polygon region. Outer rings are CCW; holes are CW. Units are metres. */
+export interface PlanRegion2D {
+  outer: readonly PlanPoint2[];
+  holes: readonly (readonly PlanPoint2[])[];
+}
+
 export interface Level {
   id: LevelId;
   name: string;
   elevation: number;
   floorToFloor: number;
+  /** Explicit room-allocation domain in the same plan coordinates as room boundaries. */
+  roomCoverageTarget?: readonly PlanRegion2D[];
 }
 
 export interface Wall {
@@ -61,7 +71,10 @@ export interface RoomSpace {
   levelId: LevelId;
   name: string;
   bounds?: readonly [number, number, number, number];
-  boundary?: readonly (readonly [number, number])[];
+  /** Legacy single outer ring; retained for existing authored rooms. */
+  boundary?: readonly PlanPoint2[];
+  /** Preferred representation for holes and multiple disjoint regions. */
+  regions?: readonly PlanRegion2D[];
 }
 
 export interface BuildingModel {
@@ -81,8 +94,14 @@ export const demoBuilding: BuildingModel = {
   name: "Courtyard House",
   units: "m",
   levels: [
-    { id: "ground", name: "Ground floor", elevation: 0, floorToFloor: 3.2 },
-    { id: "first", name: "First floor", elevation: 3.2, floorToFloor: 3.0 },
+    {
+      id: "ground", name: "Ground floor", elevation: 0, floorToFloor: 3.2,
+      roomCoverageTarget: [{ outer: [[0, 0], [10, 0], [10, 8], [0, 8]], holes: [] }],
+    },
+    {
+      id: "first", name: "First floor", elevation: 3.2, floorToFloor: 3.0,
+      roomCoverageTarget: [{ outer: [[0, 0], [8, 0], [8, 6], [0, 6]], holes: [] }],
+    },
   ],
   walls: [
     ...rectangularWalls("g", "ground", 10, 8, 0.2, 3.0),

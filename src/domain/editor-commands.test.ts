@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { demoBuilding } from "./building";
+import { demoBuilding, type Level } from "./building";
 import { BuildingEditHistory, applyBuildingEdit } from "./editor-commands";
 
 describe("building edit commands", () => {
@@ -96,4 +96,23 @@ describe("building edit commands", () => {
     const redone = history.redo();
     expect(redone.walls.find(item => item.id === wall.id)?.height).toBe(2.5);
   });
+  it("snapshots nested room-coverage target geometry for added storeys", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    const mutableLevel = {
+      id: "attic",
+      name: "Attic",
+      elevation: 6.2,
+      floorToFloor: 2.8,
+      roomCoverageTarget: [{
+        outer: [[0, 0], [4, 0], [4, 4], [0, 4]],
+        holes: [],
+      }],
+    };
+    history.execute({ type: "level.add", level: mutableLevel as unknown as Level });
+    mutableLevel.roomCoverageTarget[0].outer[1][0] = 99;
+    history.undo();
+    const redone = history.redo();
+    expect(redone.levels.find(level => level.id === "attic")?.roomCoverageTarget?.[0].outer[1][0]).toBe(4);
+  });
+
 });
