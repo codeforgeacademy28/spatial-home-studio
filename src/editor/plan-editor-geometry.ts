@@ -97,3 +97,21 @@ export function projectPointToSegmentOffset(point: PlanPoint, start: PlanPoint, 
   const offset = Math.max(0, Math.min(length - openingWidth, projection * length - openingWidth / 2));
   return Number(offset.toFixed(10));
 }
+
+
+import { signedRingArea, validateSimpleRing } from "../geometry/primitives";
+
+/** Validates a simple polygon and returns a deterministic counter-clockwise ring. */
+export function normalizePlanPolygon(points: readonly PlanPoint[]): PlanPoint[] {
+  const compact: PlanPoint[] = [];
+  for (const point of points) {
+    if (!point.every(Number.isFinite)) throw new Error("Polygon vertices must have finite plan coordinates");
+    const previous = compact[compact.length - 1];
+    if (!previous || Math.hypot(point[0] - previous[0], point[1] - previous[1]) > 1e-7) compact.push([Number(point[0].toFixed(10)), Number(point[1].toFixed(10))]);
+  }
+  if (compact.length > 2 && Math.hypot(compact[0][0] - compact[compact.length - 1][0], compact[0][1] - compact[compact.length - 1][1]) <= 1e-7) compact.pop();
+  const ring = compact.map(([x, y]) => ({ x, y }));
+  const checked = validateSimpleRing(ring, { linear: 1e-7, area: 1e-9 });
+  if (!checked.valid) throw new Error(`Polygon must be a simple closed boundary: ${checked.errors.join("; ")}`);
+  return signedRingArea(ring) > 0 ? compact : compact.reverse();
+}
