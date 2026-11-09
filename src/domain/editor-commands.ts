@@ -87,6 +87,16 @@ function validateOpening(opening: HostedOpening, building: BuildingModel): void 
       opening.sillHeight + opening.height > host.height + 1e-9) {
     throw new Error(`Opening ${opening.id} has invalid dimensions or exceeds its host wall`);
   }
+  for (const sibling of building.openings) {
+    if (sibling.id === opening.id || sibling.hostWallId !== opening.hostWallId) continue;
+    const horizontalOverlap = Math.min(opening.offset + opening.width, sibling.offset + sibling.width) -
+      Math.max(opening.offset, sibling.offset);
+    const verticalOverlap = Math.min(opening.sillHeight + opening.height, sibling.sillHeight + sibling.height) -
+      Math.max(opening.sillHeight, sibling.sillHeight);
+    if (horizontalOverlap > 1e-9 && verticalOverlap > 1e-9) {
+      throw new Error(`Opening ${opening.id} overlaps opening ${sibling.id}`);
+    }
+  }
 }
 
 /** Apply one validated immutable edit and return its inverse for undo. */
