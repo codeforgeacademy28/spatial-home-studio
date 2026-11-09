@@ -15,7 +15,7 @@ The review considered ThatOpen Components, web-ifc, OpenGeometry, Bonsai/IfcOpen
 2. Keep the canonical building document as the sole source of physical meaning and stable identity. Keep deterministic geometry independent of UI, renderer and import/export packages.
 3. Use ThatOpen Components as the first candidate for an isolated BIM review/coordination proof-of-fit, not as a replacement application or domain model.
 4. Use web-ifc as the first candidate for a loss-aware IFC adapter. Begin with read-only import; export is a later stage after explicit mappings and round-trip fixtures exist.
-5. Evaluate OpenGeometry 3.x only in a time-boxed, isolated B-rep/WASM spike against the current geometry regression suite. Do not replace the existing pipeline unless measured correctness, determinism, browser performance and maintainability improve materially.
+5. Evaluate OpenGeometry only in a time-boxed, isolated B-rep/WASM spike after reconciling the GitHub README's 3.0.0 API with the npm package version surfaced during review (2.0.18). Do not write 3.x integration code against an unpublished package API. Do not replace the existing pipeline unless measured correctness, determinism, browser performance and maintainability improve materially.
 6. Use OpenPlan3D as a 2D/3D editor workflow reference. Use Bonsai/IfcOpenShell as an advanced OpenBIM workflow and interoperability reference or optional external toolchain. Do not transplant their application frameworks into this browser product.
 7. Integrate all external capabilities through adapters with explicit coordinate/unit conversion, stable-ID mapping, provenance and loss/diagnostic reporting.
 
