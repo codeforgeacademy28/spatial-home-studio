@@ -6,6 +6,10 @@ Last updated: 2026-11-09
 
 - React + TypeScript + Vite application shell and Three.js / React Three Fiber viewport.
 - Responsive studio workspace with project/level navigation and property panel.
+- Interactive 2D floor-plan editor with metric grid snapping, wall selection, two-point wall drawing, wall deletion, wall thickness/height editing and explicit endpoint coordinate editing.
+- Wall authoring is connected to the immutable building command/history layer; accepted wall edits update the canonical building snapshot and the standard 3D wall/slab view. Undo/redo toolbar actions are connected to the same history instance.
+- Project explorer storey counts and level creation now use the live building document; newly added storeys become the active plan-editing context.
+- Plan pointer-to-model coordinate mapping and grid snapping are renderer-independent helpers with regression tests.
 - Immutable building edit-command foundation for adding/updating/removing walls, adding/removing storeys and hosted openings, with inverse operations and in-memory undo/redo history.
 - Explicit metre-based two-level demo fixture and renderer-neutral wall-prism descriptor.
 - Plan/world coordinate adapters with explicit yaw convention and round-trip tests.
@@ -40,12 +44,14 @@ Last updated: 2026-11-09
 
 - Arbitrary mitred-end opening placements and generalized wall-junction boolean repair remain unsupported; invalid or uncontained cuts are rejected rather than silently healed.
 - Automatic wall-network extraction still emits bounded simple faces only. An explicit semantic assignment adapter now converts normalized nested rings into canonical rooms: disjoint outers can share one room ID, nested islands require their own assignment, and courtyard holes remain attached to the assigned outer room.
-- Blueprint image/PDF/CAD import, calibration and 2D sketch editor.
+- Blueprint image/PDF/CAD import and scale calibration.
 - Canonical parametric building schema for slabs, ceilings, roofs, detailed stair solids/landings, MEP and furniture.
-- Interactive multi-floor authoring/editing UI, dimensions, snapping and constraints; persistent undo/redo across sessions, project storage and design-option comparison. The new command/history core is not yet wired to UI.
+- Full interactive multi-floor authoring remains incomplete: wall endpoint coordinate edits exist, but drag handles, dimension annotations/constraints, wall snapping to existing geometry, room/floor-boundary authoring, hosted-opening editing and stair/component editing are not yet implemented. The current editor supports wall drawing, selection, deletion, dimensions and snapping to a 0.25 m grid.
+- Undo/redo is connected for in-session commands only; persistent project storage, cross-session history, collaboration and design-option comparison are not implemented.
 - Automatic semantic room assignment and nested-ring-to-room grouping remain incomplete. Storey coverage validation is integrated when an explicit `Level.floorRegions` target is supplied; floor regions still need to be authored by the user/editor and are not inferred from walls.
 - First-person controller now consumes joined wall-region collision, vertical wall layers and hosted door cuts; windows remain blocking and invalid topology fails closed. Remaining: full 3D body capsule, stair-edge/handrail collision and overhead-solid headroom.
 - Quantity schedules, drawing sheets, IFC/CAD exchange and engineering analysis.
+- Browser/device acceptance of the new 2D editor has not yet been performed; no persistence or autosave service exists.
 - Jurisdiction-specific structural, fire, accessibility, electrical and plumbing compliance.
 
 ## Verification status
@@ -87,3 +93,6 @@ The application remains a design/visualization prototype. No generated geometry 
 - No package, runtime dependency, copied source or external asset was added in this review. This is deliberate: the repository cannot currently demonstrate clean local installation, bundle impact, peer compatibility, worker/WASM asset loading or format round trips from the GitHub-only environment.
 - PR #42 CI passed on commit 26bd915de15a22b4a9e735f3ad69377ff688a7a2: dependency audit, typecheck, unit tests and production build. This does not verify the new external integration candidates.
 - Browser/device acceptance, IFC round trips, kernel comparison, licence inventory and clean-install lockfile verification remain outstanding.
+
+
+- Interactive plan editor increment: GitHub Actions run verification is pending on the latest branch head. Tests cover metric snapping, pointer-to-plan conversion, invalid viewport handling and wall-length measurement. The UI connects validated wall commands to the 3D viewport and in-memory undo/redo; no browser/manual acceptance is claimed.
