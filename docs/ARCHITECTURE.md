@@ -92,7 +92,7 @@ This utility does not infer semantic intent for nested spaces. A nested loop may
 
 `applyBuildingEdit` applies validated immutable wall, storey and hosted-opening commands and returns an inverse command. `BuildingEditHistory` provides atomic in-memory execute/undo/redo snapshots and clears the redo branch after a new edit. Commands reject duplicate IDs, degenerate wall geometry, invalid opening extents, removal of walls with hosted openings and removal of storeys still referenced by walls, rooms or stairs.
 
-This is the domain transaction foundation for synchronized 2D/3D editing. It is not yet connected to UI tools, persistent project history, collaboration or conflict resolution; model snapshots are immutable-by-convention.
+The initial plan editor now issues wall add/update/remove commands through this history layer. Its standard 3D wall/slab view consumes the resulting canonical snapshot, and the toolbar exposes in-session undo/redo. The editor supports two-point snapped wall drawing, selection, deletion, thickness/height editing and explicit endpoint coordinate edits. It does not yet provide drag handles, calibrated blueprint underlays, constraint solving, hosted-opening/stair/room editing, persistent project history, collaboration or conflict resolution; model snapshots remain immutable-by-convention.
 
 
 ## Canonical room multipolygons
@@ -129,3 +129,8 @@ The browser product remains React + TypeScript + Vite + Three.js / React Three F
 All adapters translate through explicit canonical-model mappings. They must preserve stable identity where possible and produce a loss/diagnostic report for unsupported, ambiguous or non-round-trippable data. Never silently infer physical units, wall thickness, storey elevations or semantic room intent. External geometry validity does not replace application-level invariants or professional engineering review.
 
 See docs/OPEN_SOURCE_ADOPTION.md and ADR 0005 for the review, adoption gates and non-adoption decisions.
+
+
+## Interactive plan editor boundary
+
+`src/editor/plan-editor-geometry.ts` contains pure metric snapping, pointer-to-plan conversion and wall-length helpers. `PlanEditor` is a UI adapter over the canonical `BuildingModel`: it renders storey room boundaries, walls and hosted-opening markers, and sends wall changes through `BuildingEditHistory` commands. It does not mutate the model directly. The 3D standard wall/slab view consumes the same building snapshot. The plan canvas is a schematic editing surface; it is not a calibrated blueprint importer, CAD drafting system or construction drawing. The 0.25 m snap grid is an editor interaction setting, distinct from geometry tolerance and construction tolerances.
