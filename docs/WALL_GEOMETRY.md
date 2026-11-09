@@ -80,9 +80,9 @@ This integrates exact joined 2D wall-footprint collision and door-height filteri
 
 ## Nested room boundary rings
 
-`buildRegionsFromNestedRings` converts an unordered collection of simple boundary rings into a deterministic multipolygon hierarchy. It detects parent containment, normalizes outer rings counter-clockwise and direct holes clockwise, and emits depth-two islands as separate polygon regions (with deeper holes attached to those islands). Disjoint outer rings remain separate regions. Ring intersections/touches, duplicate IDs and invalid simple rings are rejected.
+`buildRegionsFromNestedRings` converts an unordered collection of simple boundary rings into a deterministic multipolygon hierarchy. It detects parent containment, normalizes outer rings counter-clockwise and direct holes clockwise, and emits depth-two islands as separate polygon regions (with deeper holes attached to those islands). Disjoint outer rings remain separate regions. By default, ring intersections/touches, duplicate IDs and invalid simple rings are rejected. The wall extractor opts into a narrow shared-edge mode for adjacent faces whose interiors lie on opposite sides of a shared collinear edge; point-only contacts, crossings, same-side overlaps and nested touching rings remain invalid.
 
-The even-odd nesting hierarchy is a geometric representation, not semantic interpretation: it cannot decide whether a nested region is a courtyard void or a separately assigned room. The caller must supply that domain meaning before using the regions as room spaces. Automatic extraction and semantic room assignment are still separate work.
+The even-odd nesting hierarchy is a geometric representation, not semantic interpretation: it cannot decide whether a nested region is a courtyard void or a separately assigned room. Automatic extraction now uses this normalization for candidate regions, but semantic room assignment remains an explicit authoring decision.
 
 
 ## Storey-level room topology and coverage integration

@@ -7,7 +7,7 @@
 - Extended canonical room spaces to multiple disjoint regions and holes; room lookup excludes courtyard/hole interiors and boundaries.
 - Added explicit per-storey room coverage targets and validation for authored rooms or topology-derived fallback rooms, reporting gaps, outside area and overlaps without inferring missing floor domains.
 - Deep-cloned room coverage targets in storey edit commands and added regression coverage for undo/redo snapshots.
-- No runtime dependencies added. GitHub Actions run `42561833028` passed npm audit (0 vulnerabilities), TypeScript typecheck, all 137 tests across 21 files and production build on commit `2b6dc164b07e2d4f84d71dc0b5db74a2182b56d6`. Browser acceptance and semantic room assignment remain outstanding.
+- No runtime dependencies added. GitHub Actions run `42562005479` passed npm audit (0 vulnerabilities), TypeScript typecheck, all 137 tests across 21 files and production build on commit `67ead09aa08cab8d9eabeeffd81e52019ac6493f`. Browser acceptance and semantic room assignment remain outstanding.
 
 ## Unreleased — building edit commands and undo/redo foundation
 

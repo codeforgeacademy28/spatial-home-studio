@@ -85,9 +85,9 @@ Each storey may carry an explicit `roomCoverageTarget` in the same plan-coordina
 
 ## Nested boundary ring normalization
 
-`buildRegionsFromNestedRings` builds a parent/child containment hierarchy from simple rings and applies even-odd fill: even-depth rings become polygon outers, their direct odd-depth children become holes, and depth-two islands become separate polygon regions. Input winding is normalized and disjoint outer regions are retained deterministically. Intersecting/touching rings and invalid rings are rejected.
+`buildRegionsFromNestedRings` builds a parent/child containment hierarchy from simple rings and applies even-odd fill: even-depth rings become polygon outers, their direct odd-depth children become holes, and depth-two islands become separate polygon regions. Input winding is normalized and disjoint outer regions are retained deterministically. By default, intersecting/touching rings and invalid rings are rejected. The wall-topology extractor opts into a narrow shared-edge mode that permits collinear adjacent-face boundaries only when the polygon interiors lie on opposite sides; point-only contacts, crossings, same-side overlaps and nested touching rings remain invalid.
 
-This utility does not infer semantic intent for nested spaces. A nested loop may represent a courtyard void or an independently assigned room; that decision belongs to the canonical room model and must not be guessed from ring depth alone. The current wall-network room extractor still emits bounded simple faces and does not yet use this normalizer.
+This utility does not infer semantic intent for nested spaces. A nested loop may represent a courtyard void or an independently assigned room; that decision belongs to the canonical room model and must not be guessed from ring depth alone. Automatic extraction now uses this normalizer for candidate room regions, while semantic room assignment remains an explicit authoring decision.
 
 
 ## Building edit commands and history
