@@ -39,7 +39,7 @@
 
 ## Stage 3 — Design studio
 - [x] Basic 2D plan editor: wall selection, two-point wall creation, deletion, metric grid snapping, endpoint coordinate editing and thickness/height properties.
-- [ ] Blueprint image/PDF/CAD underlay import, scale calibration, drag handles, dimensions, geometric constraints and wall-to-wall snapping.
+- [ ] Blueprint image/PDF/CAD underlay import, scale calibration, dimensions, geometric constraints, blueprint-to-world alignment and advanced wall-to-wall constraints.
 - [x] Add an immutable edit-command and in-memory undo/redo foundation for walls, storeys and hosted openings; connect wall editing and toolbar undo/redo to the live UI.
 - [x] Synchronize authored wall changes from the 2D editor to the standard 3D wall/slab viewport.
 - [x] Add, select, edit and remove rectangular hosted door/window openings through validated commands; render their voids in standard 3D wall solids and reject overlapping cuts.
