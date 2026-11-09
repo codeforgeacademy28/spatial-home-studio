@@ -6,7 +6,7 @@
 - Added `validateBuildingLevelRoomCoverage` to validate authored or fallback topology-derived room spaces against the storey's declared floor domain.
 - Missing storeys or missing floor boundaries fail with explicit diagnostics; target boundaries are never guessed from walls or site bounds.
 - Added regression tests for exact coverage, missing room area and missing-target behavior.
-- No new dependencies. CI/typecheck/test/build verification is pending; interactive floor-boundary authoring and semantic nested-ring assignment remain outstanding.
+- No new dependencies. GitHub Actions run `42670544836` passed npm audit (0 vulnerabilities), TypeScript typecheck, all 135 tests across 21 files and production build. Interactive floor-boundary authoring and semantic nested-ring assignment remain outstanding.
 
 ## Unreleased — canonical room multipolygon model
 
