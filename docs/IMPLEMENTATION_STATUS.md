@@ -119,3 +119,10 @@ The application remains a design/visualization prototype. No generated geometry 
 - Added a renderer-independent segment-resize helper with regression tests for horizontal/diagonal orientation, exact length, zero-length input and invalid dimensions.
 - Blueprint PNG/JPEG/WebP underlay upload, two-point scale calibration and explicit plan anchor/rotation controls are now implemented in PR #45. PDF/DWG/DXF parsing, persistent project assets/calibration metadata and browser/device acceptance remain outstanding.
 - The dimension field applies precise metric lengths and is not rounded to the 0.25 m pointer-snap grid.
+
+
+## Hosted opening drag placement (2026-11-10)
+
+- Added pointer-drag placement for existing door/window openings along their host wall baseline. The preview is clamped so the full opening remains within the host wall; final placement is submitted once on pointer release through the validated opening-update command.
+- Domain validation remains authoritative: overlapping hosted cuts or invalid geometry reject the edit atomically and leave the prior model state intact.
+- Added pure projection/clamping regression tests for horizontal/vertical hosts, both host endpoints, zero-length walls and invalid widths.
