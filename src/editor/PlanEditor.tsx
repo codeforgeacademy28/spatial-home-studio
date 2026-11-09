@@ -132,6 +132,10 @@ export function PlanEditor({
   }
 
   function handlePlanClick(event: MouseEvent<SVGSVGElement>) {
+    if (mode === "calibrate") {
+      handleCalibrationClick(event);
+      return;
+    }
     if (mode !== "wall") {
       onSelectWall(null);
       onSelectOpening(null);
@@ -185,7 +189,7 @@ export function PlanEditor({
           <button className={mode === "select" ? "plan-tool active" : "plan-tool"} onClick={() => chooseMode("select")}>Select</button>
           <button className={mode === "wall" ? "plan-tool active" : "plan-tool"} onClick={() => chooseMode("wall")}>Draw wall</button>
           <label className="plan-tool plan-upload">Blueprint<input aria-label="Upload blueprint image" type="file" accept="image/png,image/jpeg,image/webp" onChange={handleBlueprintFile} /></label>
-          {blueprintUrl && <button className={mode === "calibrate" ? "plan-tool active" : "plan-tool"} onClick={() => { setMode("calibrate"); setCalibrationPoints([]); setError(null); }}>Calibrate image</button>}
+          {blueprintUrl && <button className={mode === "calibrate" ? "plan-tool active" : "plan-tool"} onClick={() => { setCalibration(null); setMode("calibrate"); setCalibrationPoints([]); setError(null); }}>Calibrate image</button>}
         </div>
         <span className="plan-instructions">
           {mode === "wall" ? firstPoint ? "Choose the wall end point" : "Choose the wall start point" : mode === "calibrate" ? `Choose calibration point ${calibrationPoints.length + 1} of 2` : "Select a wall, drag an endpoint, or choose Draw wall"}
