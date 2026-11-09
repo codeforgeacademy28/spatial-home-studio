@@ -1,5 +1,6 @@
 import { useMemo, useState, type MouseEvent } from "react";
 import type { BuildingModel, LevelId, Wall } from "../domain/building";
+import type { HostedOpening } from "../domain/schema";
 import { clientPointToPlan, planWallLength, type PlanBounds, type PlanPoint } from "./plan-editor-geometry";
 
 type ToolMode = "select" | "wall";
@@ -8,10 +9,15 @@ interface PlanEditorProps {
   building: BuildingModel;
   activeLevelId: LevelId;
   selectedWallId: string | null;
+  selectedOpeningId: string | null;
   onSelectWall: (wallId: string | null) => void;
+  onSelectOpening: (openingId: string | null) => void;
   onWallAdd: (wall: Wall) => void;
   onWallUpdate: (wallId: string, patch: Partial<Omit<Wall, "id">>) => void;
   onWallRemove: (wallId: string) => void;
+  onOpeningAdd: (opening: HostedOpening) => void;
+  onOpeningUpdate: (openingId: string, patch: Partial<Omit<HostedOpening, "id">>) => void;
+  onOpeningRemove: (openingId: string) => void;
 }
 
 function formatMetres(value: number): string {
@@ -19,7 +25,7 @@ function formatMetres(value: number): string {
 }
 
 export function PlanEditor({
-  building, activeLevelId, selectedWallId, onSelectWall, onWallAdd, onWallUpdate, onWallRemove,
+  building, activeLevelId, selectedWallId, selectedOpeningId, onSelectWall, onSelectOpening, onWallAdd, onWallUpdate, onWallRemove, onOpeningAdd, onOpeningUpdate, onOpeningRemove,
 }: PlanEditorProps) {
   const [mode, setMode] = useState<ToolMode>("select");
   const [firstPoint, setFirstPoint] = useState<PlanPoint | null>(null);
@@ -29,6 +35,7 @@ export function PlanEditor({
   const viewBounds = useMemo<PlanBounds>(() => bounds, [bounds]);
   const walls = building.walls.filter(wall => wall.levelId === activeLevelId);
   const selectedWall = building.walls.find(wall => wall.id === selectedWallId && wall.levelId === activeLevelId) ?? null;
+  const selectedOpening = building.openings.find(opening => opening.id === selectedOpeningId && building.walls.find(wall => wall.id === opening.hostWallId)?.levelId === activeLevelId) ?? null;
   const width = maxX - minX;
   const depth = maxZ - minZ;
 
@@ -41,6 +48,7 @@ export function PlanEditor({
   function handlePlanClick(event: MouseEvent<SVGSVGElement>) {
     if (mode !== "wall") {
       onSelectWall(null);
+      onSelectOpening(null);
       return;
     }
     try {
@@ -140,7 +148,11 @@ export function PlanEditor({
             const ux = (host.end[0] - host.start[0]) / length, uz = (host.end[1] - host.start[1]) / length;
             const start: PlanPoint = [host.start[0] + ux * opening.offset, host.start[1] + uz * opening.offset];
             const end: PlanPoint = [start[0] + ux * opening.width, start[1] + uz * opening.width];
-            return <line key={opening.id} x1={start[0]} y1={start[1]} x2={end[0]} y2={end[1]} stroke={opening.kind === "door" ? "#f7fbf5" : "#8eb8c5"} strokeWidth={Math.max(0.16, host.thickness * 1.3)} />;
+            const selected = opening.id === selectedOpeningId;
+            return <g key={opening.id}>
+              <line x1={start[0]} y1={start[1]} x2={end[0]} y2={end[1]} stroke={selected ? "#2f7650" : opening.kind === "door" ? "#f7fbf5" : "#8eb8c5"} strokeWidth={Math.max(0.16, host.thickness * 1.3)} />
+              <line x1={start[0]} y1={start[1]} x2={end[0]} y2={end[1]} stroke="transparent" strokeWidth="0.3" className="plan-opening-hit" onClick={event => { if (mode === "select") { event.stopPropagation(); onSelectOpening(opening.id); onSelectWall(null); } }} />
+            </g>;
           })}
           {firstPoint && <g pointerEvents="none"><circle cx={firstPoint[0]} cy={firstPoint[1]} r="0.09" fill="#2f7650" /><circle cx={firstPoint[0]} cy={firstPoint[1]} r="0.17" fill="none" stroke="#2f7650" strokeWidth="0.025" /></g>}
         </svg>
@@ -148,7 +160,16 @@ export function PlanEditor({
         <div className="plan-scale">All dimensions in metres · schematic plan only</div>
       </div>
       <aside className="plan-inspector">
-        {selectedWall ? (
+        {selectedOpening ? (
+          <>
+            <div className="plan-inspector-heading"><strong>{selectedOpening.kind === "door" ? "Door opening" : "Window opening"}</strong><span>hosted opening</span></div>
+            <label>Offset (m)<input aria-label="Opening offset in metres" type="number" min="0" step="0.05" defaultValue={selectedOpening.offset} onBlur={event => onOpeningUpdate(selectedOpening.id, { offset: Number(event.currentTarget.value) })} /></label>
+            <label>Width (m)<input aria-label="Opening width in metres" type="number" min="0.1" step="0.05" defaultValue={selectedOpening.width} onBlur={event => onOpeningUpdate(selectedOpening.id, { width: Number(event.currentTarget.value) })} /></label>
+            <label>Sill (m)<input aria-label="Opening sill height in metres" type="number" min="0" step="0.05" defaultValue={selectedOpening.sillHeight} onBlur={event => onOpeningUpdate(selectedOpening.id, { sillHeight: Number(event.currentTarget.value) })} /></label>
+            <label>Height (m)<input aria-label="Opening height in metres" type="number" min="0.1" step="0.05" defaultValue={selectedOpening.height} onBlur={event => onOpeningUpdate(selectedOpening.id, { height: Number(event.currentTarget.value) })} /></label>
+            <button className="plan-delete" onClick={() => { onOpeningRemove(selectedOpening.id); onSelectOpening(null); }}>Delete opening</button>
+          </>
+        ) : selectedWall ? (
           <>
             <div className="plan-inspector-heading"><strong>Wall properties</strong><span>{selectedWall.role}</span></div>
             <label>Thickness (m)<input aria-label="Wall thickness in metres" type="number" min="0.05" max="1" step="0.01" value={selectedWall.thickness} onChange={event => handleWallUpdate({ thickness: Number(event.target.value) })} /></label>
@@ -160,10 +181,14 @@ export function PlanEditor({
               <label>End X<input aria-label="Wall end X in metres" type="number" step="0.25" defaultValue={selectedWall.end[0]} onBlur={event => handleWallUpdate({ end: [Number(event.currentTarget.value), selectedWall.end[1]] })} /></label>
               <label>End Z<input aria-label="Wall end Z in metres" type="number" step="0.25" defaultValue={selectedWall.end[1]} onBlur={event => handleWallUpdate({ end: [selectedWall.end[0], Number(event.currentTarget.value)] })} /></label>
             </div>
+            <div className="plan-opening-actions">
+              <button onClick={() => { const length = planWallLength(selectedWall.start, selectedWall.end); const width = Math.min(0.9, length); onOpeningAdd({ id: `opening-${crypto.randomUUID()}`, kind: "door", hostWallId: selectedWall.id, offset: (length - width) / 2, width, sillHeight: 0, height: Math.min(2.1, selectedWall.height) }); }}>+ Door</button>
+              <button onClick={() => { const length = planWallLength(selectedWall.start, selectedWall.end); const width = Math.min(1.2, length); const sillHeight = Math.min(0.9, selectedWall.height * 0.2); onOpeningAdd({ id: `opening-${crypto.randomUUID()}`, kind: "window", hostWallId: selectedWall.id, offset: (length - width) / 2, width, sillHeight, height: Math.max(0.1, Math.min(1.2, selectedWall.height - sillHeight)) }); }}>+ Window</button>
+            </div>
             <button className="plan-delete" onClick={() => onWallRemove(selectedWall.id)}>Delete wall</button>
           </>
         ) : (
-          <div className="plan-empty-selection"><strong>No wall selected</strong><span>Draw a wall using two snapped points, or select an existing wall to edit its dimensions.</span></div>
+          <div className="plan-empty-selection"><strong>No element selected</strong><span>Draw a wall using two snapped points, select an existing wall to edit it, or select a hosted opening to change its dimensions.</span></div>
         )}
         {error && <p className="plan-error" role="alert">{error}</p>}
       </aside>
