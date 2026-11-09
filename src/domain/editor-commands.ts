@@ -8,6 +8,7 @@ export type BuildingEditCommand =
   | { type: "level.add"; level: Level; index?: number }
   | { type: "level.remove"; levelId: string }
   | { type: "opening.add"; opening: HostedOpening; index?: number }
+  | { type: "opening.update"; openingId: string; patch: Partial<Omit<HostedOpening, "id">> }
   | { type: "opening.remove"; openingId: string };
 
 export interface BuildingEditResult {
@@ -46,6 +47,8 @@ function cloneCommand(command: BuildingEditCommand): BuildingEditCommand {
       return { ...command, level: { ...command.level } };
     case "opening.add":
       return { ...command, opening: cloneOpening(command.opening) };
+    case "opening.update":
+      return { ...command, patch: { ...command.patch } };
     case "wall.remove":
     case "level.remove":
     case "opening.remove":
@@ -175,6 +178,27 @@ export function applyBuildingEdit(
       return {
         building: { ...building, openings: insertAt(building.openings, opening, command.index) },
         inverse: { type: "opening.remove", openingId: opening.id },
+      };
+    }
+    case "opening.update": {
+      const current = building.openings.find(item => item.id === command.openingId);
+      if (!current) throw new Error(`Unknown opening ID: ${command.openingId}`);
+      const updated = cloneOpening({ ...current, ...command.patch, id: current.id });
+      validateOpening(updated, building);
+      return {
+        building: { ...building, openings: building.openings.map(item => item.id === current.id ? updated : item) },
+        inverse: {
+          type: "opening.update",
+          openingId: current.id,
+          patch: {
+            kind: current.kind,
+            hostWallId: current.hostWallId,
+            offset: current.offset,
+            width: current.width,
+            sillHeight: current.sillHeight,
+            height: current.height,
+          },
+        },
       };
     }
     case "opening.remove": {
