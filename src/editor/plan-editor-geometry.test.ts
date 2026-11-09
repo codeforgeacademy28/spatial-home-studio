@@ -26,6 +26,13 @@ describe("plan editor geometry", () => {
     expect(snapPlanPointToSegments([0.05, 0.05], segments)).toEqual([0.05, 0]);
   });
 
+  it("resolves equidistant segment snaps independent of input order", () => {
+    const horizontal = { start: [-1, 0] as const, end: [1, 0] as const };
+    const vertical = { start: [0, -1] as const, end: [0, 1] as const };
+    expect(snapPlanPointToSegments([0.1, 0.1], [horizontal, vertical]))
+      .toEqual(snapPlanPointToSegments([0.1, 0.1], [vertical, horizontal]));
+  });
+
   it("rejects invalid segment snap tolerances", () => {
     expect(() => snapPlanPointToSegments([0, 0], [], -1)).toThrow();
   });
