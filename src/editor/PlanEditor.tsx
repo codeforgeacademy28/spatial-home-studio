@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type MouseEvent } from "react";
 import type { BuildingModel, LevelId, Wall } from "../domain/building";
 import { clientPointToPlan, planWallLength, type PlanBounds, type PlanPoint } from "./plan-editor-geometry";
 
@@ -38,7 +38,7 @@ export function PlanEditor({
     setError(null);
   }
 
-  function handlePlanClick(event: React.MouseEvent<SVGSVGElement>) {
+  function handlePlanClick(event: MouseEvent<SVGSVGElement>) {
     if (mode !== "wall") {
       onSelectWall(null);
       return;
