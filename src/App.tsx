@@ -200,6 +200,7 @@ export default function App() {
   const [showBoth, setShowBoth] = useState(true);
   const [viewMode, setViewMode] = useState<"plan" | "model" | "walkthrough">("plan");
   const [selectedWallId, setSelectedWallId] = useState<string | null>(null);
+  const [selectedOpeningId, setSelectedOpeningId] = useState<string | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [selected, setSelected] = useState("Exterior wall");
@@ -247,7 +248,7 @@ export default function App() {
           </div>
           <div className="viewport">
             <div className="viewport-caption"><span className="live-dot"/> {viewMode === "plan" ? "2D PLAN EDITOR" : "LIVE MODEL"} <span className="caption-separator">/</span> {showBoth && viewMode === "model" ? "ALL LEVELS" : active.name.toUpperCase()}</div>
-            {viewMode === "plan" ? <PlanEditor building={building} activeLevelId={activeLevel} selectedWallId={selectedWallId} onSelectWall={setSelectedWallId} onWallAdd={wall => applyEdit({ type: "wall.add", wall })} onWallUpdate={(wallId, patch) => applyEdit({ type: "wall.update", wallId, patch })} onWallRemove={wallId => { applyEdit({ type: "wall.remove", wallId }); setSelectedWallId(null); }} /> : <Canvas shadows camera={{ position: [13, 11, 14], fov: 38 }} dpr={[1, 1.7]}>
+            {viewMode === "plan" ? <PlanEditor building={building} activeLevelId={activeLevel} selectedWallId={selectedWallId} selectedOpeningId={selectedOpeningId} onSelectWall={wallId => { setSelectedWallId(wallId); setSelectedOpeningId(null); }} onSelectOpening={openingId => { setSelectedOpeningId(openingId); setSelectedWallId(null); }} onWallAdd={wall => applyEdit({ type: "wall.add", wall })} onWallUpdate={(wallId, patch) => applyEdit({ type: "wall.update", wallId, patch })} onWallRemove={wallId => { applyEdit({ type: "wall.remove", wallId }); setSelectedWallId(null); }} onOpeningAdd={opening => applyEdit({ type: "opening.add", opening })} onOpeningUpdate={(openingId, patch) => applyEdit({ type: "opening.update", openingId, patch })} onOpeningRemove={openingId => applyEdit({ type: "opening.remove", openingId })} /> : <Canvas shadows camera={{ position: [13, 11, 14], fov: 38 }} dpr={[1, 1.7]}>
               <HouseScene building={building} activeLevel={activeLevel} onLevelChange={setActiveLevel} onRoomChange={setActiveRoomId} showBoth={showBoth && viewMode === "model"} showGeometryPreview={showGeometryPreview && building === demoBuilding} walkthrough={viewMode === "walkthrough"} shellsByLevel={shellsByLevel} />
             </Canvas>}
             {editError && <div className="editor-error" role="alert">{editError}</div>}
