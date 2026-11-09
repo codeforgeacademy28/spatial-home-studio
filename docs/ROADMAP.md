@@ -70,7 +70,8 @@
 - [ ] Prototype selected ThatOpen Components in an isolated branch; verify exact Three.js peer compatibility, React Three Fiber lifecycle, model selection mapping, cleanup, mobile performance and bundle cost.
 - [ ] Build a read-only web-ifc import adapter with schema/unit detection, provenance, explicit unsupported-entity diagnostics and IFC fixtures.
 - [ ] Add IFC export only after canonical mapping and round-trip fixtures pass; report lossy mappings instead of silently dropping data.
-- [ ] Run a time-boxed OpenGeometry 3.x WASM kernel spike against existing geometry fixtures; compare solid validity, Boolean behavior, determinism, error bounds, memory, worker delivery and performance before deciding adoption.
+- [ ] Reconcile the OpenGeometry GitHub README 3.0.0 API with the npm package version surfaced during review (2.0.18); do not target an unpublished API.
+- [ ] If a matching release is published, run a time-boxed OpenGeometry WASM kernel spike against existing geometry fixtures; compare solid validity, Boolean behavior, determinism, error bounds, memory, worker delivery and performance before deciding adoption.
 - [ ] Add BCF/IDS review workflows and drawings/schedules as separate adapters/capabilities after stable canonical IDs and IFC mapping.
 - [ ] Complete a clean-install lockfile and transitive dependency licence/security inventory before release.
 
