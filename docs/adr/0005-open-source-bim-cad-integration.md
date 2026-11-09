@@ -39,7 +39,7 @@ The review considered ThatOpen Components, web-ifc, OpenGeometry, Bonsai/IfcOpen
 
 ## Licensing and provenance
 
-ThatOpen Components is MIT; web-ifc is MPL-2.0; OpenGeometry is MPL-2.0; OpenPlan3D is MIT. The IfcOpenShell repository contains LGPL-3.0 and GPL-3.0 components, so every selected subproject/file and its distribution obligations require individual review. OpenBIMStudio is listed as MIT in its repository, but its dependencies and any copied files still require inspection. Preserve all required notices. This ADR is not legal advice.
+ThatOpen Components is MIT; web-ifc is MPL-2.0; OpenGeometry is MPL-2.0, but the npm package version surfaced during review (2.0.18) does not match the GitHub README's 3.0.0 API description and is an adoption blocker until release/source alignment is verified; OpenPlan3D is MIT. The IfcOpenShell repository contains LGPL-3.0 and GPL-3.0 components, so every selected subproject/file and its distribution obligations require individual review. OpenBIMStudio is listed as MIT in its repository, but its dependencies and any copied files still require inspection. Preserve all required notices. This ADR is not legal advice.
 
 ## Consequences
 
