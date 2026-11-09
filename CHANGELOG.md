@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased — storey-level room coverage integration
+
+- Added explicit per-storey usable floor polygon regions, including holes, to the canonical building model.
+- Added `validateBuildingLevelRoomCoverage` to validate authored or fallback topology-derived room spaces against the storey's declared floor domain.
+- Missing storeys or missing floor boundaries fail with explicit diagnostics; target boundaries are never guessed from walls or site bounds.
+- Added regression tests for exact coverage, missing room area and missing-target behavior.
+- No new dependencies. GitHub Actions run `42670544836` passed npm audit (0 vulnerabilities), TypeScript typecheck, all 135 tests across 21 files and production build. Interactive floor-boundary authoring and semantic nested-ring assignment remain outstanding.
+
+## Unreleased — canonical room multipolygon model
+
+- Extended canonical room spaces with multiple disjoint polygon regions and explicit hole rings.
+- Updated room point-in-polygon and room-graph lookup to exclude courtyard/void interiors and hole boundaries.
+- Explicit region geometry takes precedence over legacy single-boundary and rectangular-bounds fallbacks.
+- Added regression tests for disjoint regions, holes, hole boundaries and legacy-bounds precedence.
+- No new dependencies. CI/typecheck/test/build verification is pending; automatic wall-topology extraction and semantic ring assignment integration remain outstanding.
+
 ## Unreleased — building edit commands and undo/redo foundation
 
 - Added immutable commands for adding/updating/removing walls, adding/removing storeys and adding/removing hosted openings.

@@ -13,16 +13,39 @@ function pointOnSegment(x: number, z: number, a: readonly [number, number], b: r
   return dot >= -1e-9 && dot <= lengthSquared + 1e-9;
 }
 
+type RingLocation = "inside" | "outside" | "boundary";
+
+function locateInRing(x: number, z: number, ring: readonly (readonly [number, number])[]): RingLocation {
+  if (ring.length < 3) return "outside";
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const a = ring[j], b = ring[i];
+    if (pointOnSegment(x, z, a, b)) return "boundary";
+    const crosses = (a[1] > z) !== (b[1] > z);
+    if (crosses && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
+  }
+  return inside ? "inside" : "outside";
+}
+
+function pointInRegion(x: number, z: number, outer: readonly (readonly [number, number])[],
+  holes: readonly (readonly (readonly [number, number])[])[]): boolean {
+  const outerLocation = locateInRing(x, z, outer);
+  if (outerLocation === "outside") return false;
+  if (outerLocation === "boundary") return true;
+  for (const hole of holes) {
+    const holeLocation = locateInRing(x, z, hole);
+    // Hole interiors and their boundary are not part of the room.
+    if (holeLocation !== "outside") return false;
+  }
+  return true;
+}
+
 export function pointInRoom(x: number, z: number, room: RoomSpace): boolean {
+  if (room.regions) {
+    return room.regions.some(region => pointInRegion(x, z, region.outer, region.holes));
+  }
   if (room.boundary && room.boundary.length >= 3) {
-    let inside = false;
-    for (let i = 0, j = room.boundary.length - 1; i < room.boundary.length; j = i++) {
-      const a = room.boundary[j], b = room.boundary[i];
-      if (pointOnSegment(x, z, a, b)) return true;
-      const crosses = (a[1] > z) !== (b[1] > z);
-      if (crosses && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
-    }
-    return inside;
+    return locateInRing(x, z, room.boundary) !== "outside";
   }
   if (!room.bounds) return false;
   return x > room.bounds[0] && x < room.bounds[2] && z > room.bounds[1] && z < room.bounds[3];
