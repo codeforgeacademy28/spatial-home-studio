@@ -34,3 +34,6 @@
 .icon-button:disabled{opacity:.35;cursor:not-allowed}
 @media(max-width:850px){.plan-editor{grid-template-columns:minmax(0,1fr) 170px}.plan-inspector{padding:11px 9px}.plan-editor-toolbar{gap:8px;padding:0 9px}.plan-tool{padding:0 8px}}
 @media(max-width:620px){.plan-editor{grid-template-columns:minmax(0,1fr);grid-template-rows:44px minmax(0,1fr) auto}.plan-inspector{grid-column:1;grid-row:3;border-left:0;border-top:1px solid #e7ece5;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:9px 12px;max-height:150px}.plan-inspector-heading,.plan-wall-measure,.plan-empty-selection,.plan-error{grid-column:1/-1}.plan-inspector label{font-size:7px}.plan-inspector input{height:27px}.plan-delete{align-self:end}.plan-canvas-wrap{padding:8px 8px 22px}.plan-scale{left:15px;bottom:27px}.plan-north{right:17px;top:16px}.plan-edit-note{display:none}}
+
+.plan-coordinate-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:620px){.plan-coordinate-grid{grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.plan-coordinate-grid label{min-width:0}.plan-coordinate-grid input{padding:0 4px}}
