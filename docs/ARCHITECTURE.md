@@ -93,3 +93,10 @@ This utility does not infer semantic intent for nested spaces. A nested loop may
 `applyBuildingEdit` applies validated immutable wall, storey and hosted-opening commands and returns an inverse command. `BuildingEditHistory` provides atomic in-memory execute/undo/redo snapshots and clears the redo branch after a new edit. Commands reject duplicate IDs, degenerate wall geometry, invalid opening extents, removal of walls with hosted openings and removal of storeys still referenced by walls, rooms or stairs.
 
 This is the domain transaction foundation for synchronized 2D/3D editing. It is not yet connected to UI tools, persistent project history, collaboration or conflict resolution; model snapshots are immutable-by-convention.
+
+
+## Canonical room multipolygons
+
+The canonical `RoomSpace` now optionally carries `regions`: each region has one outer ring and zero or more hole rings. A semantic room can therefore occupy disjoint polygon regions and exclude courtyards/voids without collapsing them into a bounding box. The legacy single `boundary` and `bounds` fields remain supported for existing fixtures; when `regions` is supplied it takes precedence.
+
+Room graph point queries test region outers and exclude hole interiors and hole boundaries. This makes navigation lookup respect explicit courtyard voids. The model deliberately does not infer semantic ownership from ring nesting: a caller must explicitly assign normalized rings to a room or mark them as a separate room. Wall-network extraction still emits bounded simple faces and is not yet connected to the nested-ring normalizer or per-storey coverage target.
