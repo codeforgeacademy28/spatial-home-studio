@@ -1,7 +1,7 @@
-import { useMemo, useState, type MouseEvent } from "react";
+import { useMemo, useState, type MouseEvent, type PointerEvent } from "react";
 import type { BuildingModel, LevelId, Wall } from "../domain/building";
 import type { HostedOpening } from "../domain/schema";
-import { clientPointToPlan, planWallLength, type PlanBounds, type PlanPoint } from "./plan-editor-geometry";
+import { clientPointToPlan, planWallLength, snapPlanPointToSegments, type PlanBounds, type PlanPoint } from "./plan-editor-geometry";
 
 type ToolMode = "select" | "wall";
 
@@ -30,6 +30,8 @@ export function PlanEditor({
   const [mode, setMode] = useState<ToolMode>("select");
   const [firstPoint, setFirstPoint] = useState<PlanPoint | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [draggingEndpoint, setDraggingEndpoint] = useState<{ wallId: string; endpoint: "start" | "end" } | null>(null);
+  const [dragPoint, setDragPoint] = useState<PlanPoint | null>(null);
   const bounds = building.siteBounds;
   const [minX, minZ, maxX, maxZ] = bounds;
   const viewBounds = useMemo<PlanBounds>(() => bounds, [bounds]);
@@ -38,6 +40,39 @@ export function PlanEditor({
   const selectedOpening = building.openings.find(opening => opening.id === selectedOpeningId && building.walls.find(wall => wall.id === opening.hostWallId)?.levelId === activeLevelId) ?? null;
   const width = maxX - minX;
   const depth = maxZ - minZ;
+
+  function snapPoint(point: PlanPoint, excludeWallId?: string): PlanPoint {
+    return snapPlanPointToSegments(point, walls.filter(wall => wall.id !== excludeWallId).map(wall => ({ start: wall.start, end: wall.end })), 0.15);
+  }
+
+  function pointerPlanPoint(event: PointerEvent<SVGSVGElement>): PlanPoint {
+    const point = clientPointToPlan(event.clientX, event.clientY, event.currentTarget.getBoundingClientRect(), viewBounds, 0.25);
+    return snapPoint(point, draggingEndpoint?.wallId);
+  }
+
+  function handlePointerMove(event: PointerEvent<SVGSVGElement>) {
+    if (!draggingEndpoint) return;
+    try { setDragPoint(pointerPlanPoint(event)); } catch { setDragPoint(null); }
+  }
+
+  function handlePointerUp(event: PointerEvent<SVGSVGElement>) {
+    if (!draggingEndpoint) return;
+    try {
+      const point = pointerPlanPoint(event);
+      const wall = building.walls.find(item => item.id === draggingEndpoint.wallId);
+      if (!wall) throw new Error("Selected wall no longer exists.");
+      const start = draggingEndpoint.endpoint === "start" ? point : wall.start;
+      const end = draggingEndpoint.endpoint === "end" ? point : wall.end;
+      if (planWallLength(start, end) < 0.25) throw new Error("Wall must be at least 0.25 m long.");
+      onWallUpdate(wall.id, draggingEndpoint.endpoint === "start" ? { start: point } : { end: point });
+      setError(null);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to move wall endpoint.");
+    } finally {
+      setDraggingEndpoint(null);
+      setDragPoint(null);
+    }
+  }
 
   function chooseMode(next: ToolMode) {
     setMode(next);
@@ -52,9 +87,10 @@ export function PlanEditor({
       return;
     }
     try {
-      const point = clientPointToPlan(
+      const rawPoint = clientPointToPlan(
         event.clientX, event.clientY, event.currentTarget.getBoundingClientRect(), viewBounds, 0.25,
       );
+      const point = snapPoint(rawPoint);
       if (!firstPoint) {
         setFirstPoint(point);
         setError(null);
@@ -99,7 +135,7 @@ export function PlanEditor({
           <button className={mode === "wall" ? "plan-tool active" : "plan-tool"} onClick={() => chooseMode("wall")}>Draw wall</button>
         </div>
         <span className="plan-instructions">
-          {mode === "wall" ? firstPoint ? "Choose the wall end point" : "Choose the wall start point" : "Select a wall or choose Draw wall"}
+          {mode === "wall" ? firstPoint ? "Choose the wall end point" : "Choose the wall start point" : "Select a wall, drag an endpoint, or choose Draw wall"}
         </span>
         <span className="plan-grid-label">SNAP 0.25 m</span>
       </div>
@@ -111,6 +147,9 @@ export function PlanEditor({
           role="img"
           aria-label={`Floor plan for ${building.levels.find(level => level.id === activeLevelId)?.name ?? activeLevelId}`}
           onClick={handlePlanClick}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={() => { setDraggingEndpoint(null); setDragPoint(null); }}
         >
           <defs>
             <pattern id="plan-grid-minor" width="0.25" height="0.25" patternUnits="userSpaceOnUse" patternTransform={`translate(${minX} ${minZ})`}>
@@ -142,6 +181,23 @@ export function PlanEditor({
               </g>
             );
           })}
+          {selectedWall && (() => {
+            const previewStart = draggingEndpoint?.wallId === selectedWall.id && draggingEndpoint.endpoint === "start" && dragPoint ? dragPoint : selectedWall.start;
+            const previewEnd = draggingEndpoint?.wallId === selectedWall.id && draggingEndpoint.endpoint === "end" && dragPoint ? dragPoint : selectedWall.end;
+            return <g>
+              {draggingEndpoint?.wallId === selectedWall.id && <line x1={previewStart[0]} y1={previewStart[1]} x2={previewEnd[0]} y2={previewEnd[1]} stroke="#2f7650" strokeWidth="0.08" strokeDasharray="0.12 0.08" pointerEvents="none" />}
+              {(["start", "end"] as const).map(endpoint => {
+                const point = endpoint === "start" ? previewStart : previewEnd;
+                return <circle key={endpoint} cx={point[0]} cy={point[1]} r="0.13" fill="#ffffff" stroke="#2f7650" strokeWidth="0.06" style={{ cursor: "grab" }} onPointerDown={event => {
+                  if (mode !== "select") return;
+                  event.stopPropagation();
+                  event.currentTarget.ownerSVGElement?.setPointerCapture(event.pointerId);
+                  setDraggingEndpoint({ wallId: selectedWall.id, endpoint });
+                  setDragPoint(point);
+                }} />;
+              })}
+            </g>;
+          })()}
           {building.openings.filter(opening => building.walls.find(wall => wall.id === opening.hostWallId)?.levelId === activeLevelId).map(opening => {
             const host = building.walls.find(wall => wall.id === opening.hostWallId)!;
             const length = planWallLength(host.start, host.end);
