@@ -6,7 +6,8 @@ Last updated: 2026-11-09
 
 - React + TypeScript + Vite application shell and Three.js / React Three Fiber viewport.
 - Responsive studio workspace with project/level navigation and property panel.
-- Interactive 2D floor-plan editor with metric grid snapping, wall selection, two-point wall drawing, wall deletion, wall thickness/height editing and explicit endpoint coordinate editing.
+- Interactive 2D floor-plan editor with metric grid snapping, wall selection, two-point wall drawing, wall deletion, wall thickness/height editing, explicit endpoint coordinate editing and draggable endpoint handles.
+- Wall drawing and endpoint movement snap first to the 0.25 m metric grid, then to the nearest existing wall segment within a separate 0.15 m UI snap tolerance.
 - Wall and hosted-opening authoring is connected to the immutable building command/history layer; accepted edits update the canonical building snapshot and the standard 3D wall/slab view. Undo/redo toolbar actions are connected to the same history instance.
 - The plan editor can add centered door/window openings to selected host walls, select existing openings, edit offset/width/sill/height and remove openings. Domain commands reject openings outside the host wall and overlapping opening cuts atomically.
 - Standard 3D wall rendering now extrudes wall solids with actual hosted door/window voids; it is no longer a plain box for walls that contain openings.
@@ -48,7 +49,7 @@ Last updated: 2026-11-09
 - Automatic wall-network extraction still emits bounded simple faces only. An explicit semantic assignment adapter now converts normalized nested rings into canonical rooms: disjoint outers can share one room ID, nested islands require their own assignment, and courtyard holes remain attached to the assigned outer room.
 - Blueprint image/PDF/CAD import and scale calibration.
 - Canonical parametric building schema for slabs, ceilings, roofs, detailed stair solids/landings, MEP and furniture.
-- Full interactive multi-floor authoring remains incomplete: wall endpoint coordinate edits exist, but drag handles, dimension annotations/constraints, wall snapping to existing geometry, room/floor-boundary authoring, opening drag placement, stair/component editing and semantic room assignment UI are not yet implemented. The current editor supports wall drawing, selection, deletion, dimensions, hosted opening creation/edit/removal and snapping to a 0.25 m grid.
+- Full interactive multi-floor authoring remains incomplete: wall endpoint coordinate edits exist, but dimension annotations/constraints, room/floor-boundary authoring, opening drag placement, stair/component editing and semantic room assignment UI are not yet implemented. The current editor supports wall drawing, selection, deletion, endpoint dragging, dimensions, hosted opening creation/edit/removal, 0.25 m grid snapping and 0.15 m nearest-segment snapping.
 - Undo/redo is connected for in-session commands only; persistent project storage, cross-session history, collaboration and design-option comparison are not implemented.
 - Automatic semantic room assignment and nested-ring-to-room grouping remain incomplete. Storey coverage validation is integrated when an explicit `Level.floorRegions` target is supplied; floor regions still need to be authored by the user/editor and are not inferred from walls.
 - First-person controller now consumes joined wall-region collision, vertical wall layers and hosted door cuts; windows remain blocking and invalid topology fails closed. Remaining: full 3D body capsule, stair-edge/handrail collision and overhead-solid headroom.
