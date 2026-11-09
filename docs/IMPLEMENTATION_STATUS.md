@@ -99,6 +99,6 @@ The application remains a design/visualization prototype. No generated geometry 
 - Browser/device acceptance, IFC round trips, kernel comparison, licence inventory and clean-install lockfile verification remain outstanding.
 
 
-- Interactive plan editor increment: GitHub Actions run verification is pending on the latest branch head. Tests cover metric snapping, pointer-to-plan conversion, invalid viewport handling and wall-length measurement. The UI connects validated wall commands to the 3D viewport and in-memory undo/redo; no browser/manual acceptance is claimed.
+- Interactive plan editor increment: GitHub Actions run `42677678471` passed on head `150b4ee633d3773f10862e341214c9c49bfa0853`: npm audit reported 0 vulnerabilities, TypeScript typecheck passed, all 146 tests across 22 files passed, and the production build succeeded. Tests cover metric snapping, pointer-to-plan conversion, invalid viewport handling, wall-length measurement, segment projection and deterministic snap tie-breaking. Browser/device acceptance and visual QA remain outstanding.
 
-- Hosted-opening authoring increment: add/update/remove commands and overlap validation have regression tests. The 2D editor adds door/window openings and the standard 3D wall mesh uses extruded shapes with true rectangular voids. Latest branch CI is pending; no browser/device acceptance is claimed.
+- Hosted-opening authoring increment: add/update/remove commands and overlap validation have regression tests. The 2D editor adds door/window openings and the standard 3D wall mesh uses extruded shapes with true rectangular voids. Included in passing run `42677678471`; no browser/device acceptance is claimed.
