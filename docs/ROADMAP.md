@@ -124,3 +124,11 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [ ] Add interactive courtyard/hole editing and append/manage multiple disjoint floor regions.
 - [ ] Add guided nested-boundary import/assignment UI for assigning multiple disjoint regions and holes to semantic rooms.
 - [ ] Add live room-vs-floor coverage diagnostics and browser/device acceptance.
+
+## Floor-region editing follow-up
+
+- [x] Add immutable operations for disconnected floor regions and explicit courtyard-hole editing/removal.
+- [x] Add regression tests for deep immutability, parent selection and invalid indices.
+- [ ] Wire the operations into the 2D editor with region selection and safe previews.
+- [ ] Add live floor/room coverage diagnostics and browser/device acceptance.
+
