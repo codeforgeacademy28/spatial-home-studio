@@ -87,3 +87,11 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [ ] Add persistent project assets and calibration metadata with schema migration/versioning.
 - [ ] Add PDF page import and separately gated DWG/DXF/IFC import adapters with provenance and unit declarations.
 - [ ] Verify calibration and plan alignment in browser acceptance at multiple aspect ratios and viewport sizes.
+
+
+## Dimension-driven authoring
+
+- [x] Add direct metric wall-length editing that preserves the wall fixed start point and current direction.
+- [ ] Add angular constraints and dimension annotations with deterministic constraint conflict diagnostics.
+- [ ] Add explicit floor-boundary drawing/editing and semantic room assignment controls.
+- [ ] Add browser acceptance for dimension edits, blueprint alignment and synchronized 3D updates.
