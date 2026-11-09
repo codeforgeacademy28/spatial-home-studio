@@ -33,6 +33,14 @@ function cloneRoom(room: RoomSpace): RoomSpace {
   return { ...room, ...(room.bounds ? { bounds: [...room.bounds] as [number, number, number, number] } : {}), ...(room.boundary ? { boundary: room.boundary.map(point => [point[0], point[1]] as const) } : {}), ...(room.regions ? { regions: room.regions.map(region => ({ outer: region.outer.map(point => [point[0], point[1]] as const), holes: region.holes.map(hole => hole.map(point => [point[0], point[1]] as const)) })) } : {}) };
 }
 
+function cloneRoomPatch(patch: Partial<Omit<RoomSpace, "id">>): Partial<Omit<RoomSpace, "id">> {
+  return { ...patch, ...(patch.bounds ? { bounds: [...patch.bounds] as [number, number, number, number] } : {}), ...(patch.boundary ? { boundary: patch.boundary.map(point => [point[0], point[1]] as const) } : {}), ...(patch.regions ? { regions: patch.regions.map(region => ({ outer: region.outer.map(point => [point[0], point[1]] as const), holes: region.holes.map(hole => hole.map(point => [point[0], point[1]] as const)) })) } : {}) };
+}
+
+function cloneLevelPatch(patch: Partial<Omit<Level, "id">>): Partial<Omit<Level, "id">> {
+  return { ...patch, ...(patch.floorRegions ? { floorRegions: patch.floorRegions.map(region => ({ outer: region.outer.map(point => [point[0], point[1]] as const), holes: region.holes.map(hole => hole.map(point => [point[0], point[1]] as const)) })) } : {}) };
+}
+
 function cloneOpening(opening: HostedOpening): HostedOpening {
   return { ...opening };
 }
