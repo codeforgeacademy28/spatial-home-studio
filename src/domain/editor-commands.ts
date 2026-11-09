@@ -65,13 +65,20 @@ function cloneCommand(command: BuildingEditCommand): BuildingEditCommand {
         },
       };
     case "level.add":
-      return { ...command, level: { ...command.level } };
+      return { ...command, level: cloneLevel(command.level) };
+    case "level.update":
+      return { ...command, patch: cloneLevelPatch(command.patch) };
+    case "room.add":
+      return { ...command, room: cloneRoom(command.room) };
+    case "room.update":
+      return { ...command, patch: cloneRoomPatch(command.patch) };
     case "opening.add":
       return { ...command, opening: cloneOpening(command.opening) };
     case "opening.update":
       return { ...command, patch: { ...command.patch } };
     case "wall.remove":
     case "level.remove":
+    case "room.remove":
     case "opening.remove":
       return { ...command };
   }
