@@ -112,4 +112,39 @@ describe("deterministic structural self-weight generation", () => {
     if (!collision.ok) expect(collision.issues.map(issue => issue.code)).toContain("SELF_WEIGHT_LOAD_ID_CONFLICT");
   });
 
+  it("preserves manually authored loads inside the reserved dead-load case when refreshing generated self-weight", () => {
+    const first = generateStructuralSelfWeightLoadCase(model(), levels);
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    const manual = {
+      id: "manual-dead-load", targetKind: "member" as const, targetId: "b1",
+      kind: "distributed-force" as const, components: [0, -125, 0] as const,
+    };
+    const edited = {
+      ...first.model,
+      loadCases: first.model.loadCases!.map(item => item.id === "generated-self-weight"
+        ? { ...item, loads: [...item.loads, manual] } : item),
+    };
+    const refreshed = generateStructuralSelfWeightLoadCase(edited, levels, { gravityMPerS2: 9.81 });
+    expect(refreshed.ok).toBe(true);
+    if (!refreshed.ok) return;
+    expect(refreshed.loadCase.loads).toContainEqual(manual);
+    expect(refreshed.loadCase.loads.filter(load => load.id.startsWith("self-weight:"))).toHaveLength(2);
+    expect(refreshed.loadCase.loads.find(load => load.id === "self-weight:b1")?.components[1])
+      .toBe(-2400 * 0.02 * 9.81);
+  });
+
+  it("rejects malformed records that occupy the reserved self-weight load ID namespace", () => {
+    const source = {
+      ...model(),
+      loadCases: [{ id: "generated-self-weight", name: "Dead", category: "dead" as const, loads: [{
+        id: "self-weight:custom", targetKind: "node" as const, targetId: "n1",
+        kind: "point-force" as const, components: [0, -10, 0] as const,
+      }] }],
+    };
+    const result = generateStructuralSelfWeightLoadCase(source, levels);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.issues.map(issue => issue.code)).toContain("SELF_WEIGHT_RESERVED_LOAD_ID_CONFLICT");
+  });
+
 });
