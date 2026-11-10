@@ -297,3 +297,11 @@ The application remains a design/visualization prototype. No generated geometry 
 - Dragging translates whole members while preserving beam length/orientation and member dimensions; edits remain subject to canonical structural model validation, undo/redo and autosave.
 - Grid intersections, endpoint/node snapping, member rotation handles, connection graph, support-condition modelling, and browser/device acceptance remain outstanding.
 - All default member sizes are conceptual placeholders, not engineering design recommendations.
+
+
+## Unreleased — structural topology model
+
+- Added optional structural node records with metric plan position, storey and elevation; explicit member-end connection records with rigid, pinned or semi-rigid labels; and support records with six boolean restraint degrees of freedom.
+- Validation checks globally unique topology/member IDs, dangling references, member-kind/end compatibility, same-storey attachment, plan coincidence within 0.02 m, duplicate member-end attachments, duplicate supports per node, and valid non-empty restraint sets.
+- Topology records are deep-cloned through canonical structural commands and round-trip through version-1 browser-local project persistence while remaining optional for older structural projects.
+- This is a topology and boundary-condition data model only. It does not calculate stiffness, force transfer, reactions, stability, member capacity or code compliance. UI authoring for topology is the next milestone.
