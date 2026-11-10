@@ -373,3 +373,10 @@
 - Added correct quoting for commas, quotes and embedded line breaks, plus locale-independent three-decimal numeric output.
 - Wired the project toolbar export action to download the room schedule as CSV.
 - Added regression tests for stable output, totals, disclosure and text escaping. The export is not a statutory or certified area statement.
+
+## Unreleased — deterministic structural primitive foundation
+
+- Added renderer-neutral metric column, straight beam and isolated/strip/raft foundation prism types.
+- Added deterministic validation for element identity, storey references, finite geometry, positive dimensions and degenerate beam baselines.
+- Added stable structural prism volume schedules and regression tests for valid quantities, malformed data, cross-kind duplicate IDs, immutability and deterministic ordering.
+- Structural primitives are not yet persisted, editable or rendered; no structural analysis or code-compliance capability is implied.
