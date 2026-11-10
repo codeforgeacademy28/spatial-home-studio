@@ -307,7 +307,7 @@ export function validateStructuralModel(
       if (!targetExists) issues.push({ code: "DANGLING_LOAD_TARGET", elementId: load.id, message: `Load references missing ${load.targetKind} ${load.targetId}` });
       if (!["point-force", "distributed-force", "moment"].includes(load.kind) ||
           (load.kind === "distributed-force" && load.targetKind !== "member") ||
-          !finitePair(load.components.slice(0, 2) as readonly [number, number]) || !Number.isFinite(load.components[2]) ||
+          load.components.length !== 3 || !load.components.every(Number.isFinite) ||
           !load.components.some(component => Math.abs(component) > EPSILON)) {
         issues.push({ code: "INVALID_LOAD", elementId: load.id, message: "Load requires a supported type, compatible target and finite non-zero global components" });
       }
