@@ -56,19 +56,43 @@ function oneBeam(length: number, supports: NonNullable<StructuralModel["supports
   return beamModel(nodes, beams, connections, supports, loads);
 }
 
+function twoSegmentBeam(
+  length: number,
+  supports: NonNullable<StructuralModel["supports"]>,
+  loads: NonNullable<StructuralModel["loadCases"]>[number]["loads"],
+): StructuralModel {
+  const middle = length / 2;
+  const nodes = [
+    { id: "n0", levelId: "L0", position: [0, 0] as const, elevation: 0 },
+    { id: "n1", levelId: "L0", position: [middle, 0] as const, elevation: 0 },
+    { id: "n2", levelId: "L0", position: [length, 0] as const, elevation: 0 },
+  ];
+  const beams = [
+    { id: "b1", levelId: "L0", start: [0, 0] as const, end: [middle, 0] as const, width: 0.1, depth: 0.2, baseElevation: 0, materialId: "steel", sectionId: "section" },
+    { id: "b2", levelId: "L0", start: [middle, 0] as const, end: [length, 0] as const, width: 0.1, depth: 0.2, baseElevation: 0, materialId: "steel", sectionId: "section" },
+  ];
+  const connections = [
+    { id: "c0", nodeId: "n0", memberKind: "beam" as const, memberId: "b1", memberEnd: "start" as const, type: "rigid" as const },
+    { id: "c1", nodeId: "n1", memberKind: "beam" as const, memberId: "b1", memberEnd: "end" as const, type: "rigid" as const },
+    { id: "c2", nodeId: "n1", memberKind: "beam" as const, memberId: "b2", memberEnd: "start" as const, type: "rigid" as const },
+    { id: "c3", nodeId: "n2", memberKind: "beam" as const, memberId: "b2", memberEnd: "end" as const, type: "rigid" as const },
+  ];
+  return beamModel(nodes, beams, connections, supports, loads);
+}
+
 describe("experimental deterministic 3D linear-static frame solver", () => {
   it("matches exact 1-norm condition numbers for known-spectrum equilibrated matrices", () => {
     // Eigenvalues are 1-rho and 1+rho; the 1-norm condition number is
-    // (1+rho)/(1-rho) for this symmetric 2x2 matrix.
+    // (1+rho)/(1-rho) for these symmetric positive-definite 2x2 matrices.
     expect(estimateEquilibratedConditionNumber1([[1, 0.5], [0.5, 1]])).toBeCloseTo(3, 10);
     expect(estimateEquilibratedConditionNumber1([[1, 0.9], [0.9, 1]])).toBeCloseTo(19, 9);
   });
 
-  it("returns an unresolved estimate for malformed or singular matrices", () => {
+  it("returns an unresolved estimate for malformed, non-finite or singular matrices", () => {
     expect(estimateEquilibratedConditionNumber1([[1, 2], [2]])).toBe(Number.POSITIVE_INFINITY);
+    expect(estimateEquilibratedConditionNumber1([[1, Number.NaN], [Number.NaN, 1]])).toBe(Number.POSITIVE_INFINITY);
     expect(estimateEquilibratedConditionNumber1([[1, 1], [1, 1]])).toBe(Number.POSITIVE_INFINITY);
   });
-
   it("matches the closed-form axial bar displacement and support reaction", () => {
     const length = 2;
     const force = 1000;
@@ -82,7 +106,7 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
     expect(result.nodeResults.find(node => node.nodeId === "n0")!.reactionNAndNm.forceN[0]).toBeCloseTo(-force, 7);
     expect(result.equilibrium.withinTolerance).toBe(true);
     expect(result.memberResults[0].localStartAction[0]).toBeCloseTo(-force, 7);
-    expect(result.numericalDiagnostics.estimatedEquilibratedConditionNumber1).toBeGreaterThanOrEqual(1);
+    expect(result.numericalDiagnostics.estimatedEquilibratedConditionNumber1).toBeCloseTo(1, 12);
     expect(Number.isFinite(result.numericalDiagnostics.estimatedEquilibratedConditionNumber1)).toBe(true);
     expect(result.numericalDiagnostics.conditionEstimateMethod).toContain("Computed 1-norm");
     expect(result.numericalDiagnostics.conditioningWarning).toBeNull();
@@ -149,6 +173,89 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
     expect(result.equilibrium.withinTolerance).toBe(true);
   });
 
+  it("matches the simply supported uniform-load deflection, reactions and zero support moments", () => {
+    const length = 4;
+    const lineLoad = -800;
+    const model = twoSegmentBeam(length, [
+      support("pin", "n0", { ...FREE, ux: true, uy: true, uz: true, rx: true }),
+      support("roller", "n2", { ...FREE, uy: true, uz: true, rx: true }),
+    ], [
+      { id: "udl-left", targetKind: "member", targetId: "b1", kind: "distributed-force", components: [0, lineLoad, 0] },
+      { id: "udl-right", targetKind: "member", targetId: "b2", kind: "distributed-force", components: [0, lineLoad, 0] },
+    ]);
+    const result = solveLinearStaticFrame(model, LEVELS, "LC1");
+    const middle = result.nodeResults.find(node => node.nodeId === "n1")!;
+    const expectedDeflection = 5 * lineLoad * length ** 4 / (384 * MATERIAL.elasticModulusPa * SECTION.inertiaZM4);
+    expect(middle.displacementM[1]).toBeCloseTo(expectedDeflection, 10);
+    expect(result.nodeResults[0].reactionNAndNm.forceN[1]).toBeCloseTo(-lineLoad * length / 2, 7);
+    expect(result.nodeResults[2].reactionNAndNm.forceN[1]).toBeCloseTo(-lineLoad * length / 2, 7);
+    expect(result.memberResults[0].localStartAction[5]).toBeCloseTo(0, 7);
+    expect(result.memberResults[1].localEndAction[5]).toBeCloseTo(0, 7);
+    expect(result.memberResults[0].localEndAction[1] + result.memberResults[1].localStartAction[1]).toBeCloseTo(0, 7);
+    expect(result.memberResults[0].localEndAction[5] + result.memberResults[1].localStartAction[5]).toBeCloseTo(0, 7);
+    expect(result.equilibrium.globalForceResidualMagnitudeN).toBeLessThan(1e-6);
+    expect(result.equilibrium.globalMomentResidualMagnitudeNm).toBeLessThan(1e-6);
+    expect(result.equilibrium.withinTolerance).toBe(true);
+  });
+
+  it("matches the fixed-fixed uniform-load midspan deflection, end moments and reactions", () => {
+    const length = 4;
+    const lineLoad = -800;
+    const model = twoSegmentBeam(length, [
+      support("left-fixed", "n0", FIXED),
+      support("right-fixed", "n2", FIXED),
+    ], [
+      { id: "udl-left", targetKind: "member", targetId: "b1", kind: "distributed-force", components: [0, lineLoad, 0] },
+      { id: "udl-right", targetKind: "member", targetId: "b2", kind: "distributed-force", components: [0, lineLoad, 0] },
+    ]);
+    const result = solveLinearStaticFrame(model, LEVELS, "LC1");
+    const middle = result.nodeResults.find(node => node.nodeId === "n1")!;
+    const expectedDeflection = lineLoad * length ** 4 / (384 * MATERIAL.elasticModulusPa * SECTION.inertiaZM4);
+    const expectedEndMoment = Math.abs(lineLoad) * length ** 2 / 12;
+    expect(middle.displacementM[1]).toBeCloseTo(expectedDeflection, 10);
+    expect(middle.rotationRad[2]).toBeCloseTo(0, 10);
+    expect(result.nodeResults[0].reactionNAndNm.forceN[1]).toBeCloseTo(-lineLoad * length / 2, 7);
+    expect(result.nodeResults[2].reactionNAndNm.forceN[1]).toBeCloseTo(-lineLoad * length / 2, 7);
+    expect(Math.abs(result.nodeResults[0].reactionNAndNm.momentNm[2])).toBeCloseTo(expectedEndMoment, 6);
+    expect(Math.abs(result.nodeResults[2].reactionNAndNm.momentNm[2])).toBeCloseTo(expectedEndMoment, 6);
+    expect(result.memberResults[0].localEndAction[1] + result.memberResults[1].localStartAction[1]).toBeCloseTo(0, 7);
+    expect(result.memberResults[0].localEndAction[5] + result.memberResults[1].localStartAction[5]).toBeCloseTo(0, 7);
+    expect(result.equilibrium.withinTolerance).toBe(true);
+  });
+
+  it("warns on a high-condition axial chain after diagonal equilibration", () => {
+    const nodes = [0, 1, 2, 3].map(index => ({
+      id: `n${index}`, levelId: "L0", position: [index, 0] as const, elevation: 0,
+    }));
+    const beams = [0, 1, 2].map(index => ({
+      id: `b${index}`, levelId: "L0", start: [index, 0] as const, end: [index + 1, 0] as const,
+      width: 0.1, depth: 0.2, baseElevation: 0, materialId: "steel",
+      sectionId: index === 1 ? "stiff" : "soft",
+    }));
+    const connections = beams.flatMap((beam, index) => [
+      { id: `c${index}-start`, nodeId: `n${index}`, memberKind: "beam" as const, memberId: beam.id, memberEnd: "start" as const, type: "rigid" as const },
+      { id: `c${index}-end`, nodeId: `n${index + 1}`, memberKind: "beam" as const, memberId: beam.id, memberEnd: "end" as const, type: "rigid" as const },
+    ]);
+    const axialOnly: StructuralSupportRestraints = { ...FIXED, ux: false };
+    const base = beamModel(nodes, beams, connections, [
+      support("left", "n0", FIXED),
+      support("interior-1", "n1", axialOnly),
+      support("interior-2", "n2", axialOnly),
+      support("right", "n3", FIXED),
+    ], [{ id: "axial", targetKind: "node", targetId: "n1", kind: "point-force", components: [1, 0, 0] }]);
+    const model: StructuralModel = {
+      ...base,
+      sections: [
+        { ...SECTION, id: "soft", areaM2: 0.01 },
+        { ...SECTION, id: "stiff", areaM2: 1e8 },
+      ],
+    };
+    const result = solveLinearStaticFrame(model, LEVELS, "LC1");
+    expect(result.numericalDiagnostics.estimatedEquilibratedConditionNumber1).toBeGreaterThanOrEqual(1e10);
+    expect(result.numericalDiagnostics.conditioningWarning).toMatch(/high/i);
+    expect(result.equilibrium.withinTolerance).toBe(true);
+  });
+
   it("condenses a released local bending rotation and recovers zero end moment", () => {
     const length = 2;
     const force = -1000;
@@ -211,16 +318,21 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
     expect(top.displacementM[1]).toBeCloseTo(force * length / (MATERIAL.elasticModulusPa * SECTION.areaM2), 10);
   });
 
-  it("rejects an unrestrained frame mechanism rather than returning made-up displacements", () => {
+  it("rejects an unrestrained frame mechanism and returns conditioning context in the error", () => {
     const model = oneBeam(2, [], [
       { id: "load", targetKind: "node", targetId: "n1", kind: "point-force", components: [0, 0, -1] },
     ]);
-    expect(() => solveLinearStaticFrame(model, LEVELS, "LC1")).toThrow(StructuralSolverError);
+    let caught: StructuralSolverError | undefined;
     try {
       solveLinearStaticFrame(model, LEVELS, "LC1");
     } catch (error) {
-      expect((error as StructuralSolverError).code).toBe("SINGULAR_OR_MECHANISM");
+      caught = error as StructuralSolverError;
     }
+    expect(caught).toBeInstanceOf(StructuralSolverError);
+    expect(caught!.code).toBe("SINGULAR_OR_MECHANISM");
+    expect(caught!.details.estimatedEquilibratedConditionNumber1).toBe(Number.POSITIVE_INFINITY);
+    expect(caught!.details.conditionEstimateMethod).toContain("Computed 1-norm");
+    expect(caught!.details.conditioningWarning).toContain("factorization was rejected");
   });
 
   it("rejects missing explicit material or section data and semi-rigid joints", () => {

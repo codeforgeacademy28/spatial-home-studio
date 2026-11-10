@@ -503,10 +503,10 @@ These items are not marked complete by the documentation audit. Preserve explici
 ### Linear static frame solver prototype (2026-11-10)
 
 - [x] Add an experimental deterministic 3D Euler-Bernoulli frame solver with explicit node/member topology, material/section properties, support restraints, local axes/releases, nodal actions and uniform member line loads.
-- [x] Add closed-form axial, cantilever, simply-supported, column, local-axis and release regression fixtures; reject singular reduced stiffness and report reactions/member-end actions and equilibrium residuals.
-- [ ] Independently compare identical models/results against Awatif or another reviewed reference solver and a wider accredited benchmark suite; add larger sparse-system support.
+- [x] Add closed-form axial, cantilever point/UDL, simply-supported point/UDL, fixed-fixed UDL, column, local-axis and release regression fixtures; reject singular reduced stiffness and report reactions/member-end actions and equilibrium residuals.
+- [x] Add a diagonally equilibrated floating-point inverse 1-norm condition diagnostic from all LU inverse columns and explicit warning metadata (diagnostic only; not a stability certificate).
+- [x] Include condition-estimate context in structured singular/mechanism errors without returning a partial result.
+- [ ] Independently compare identical models/results against Awatif or another reviewed reference solver and a wider accredited benchmark suite.
+- [x] Add known-spectrum 2x2 condition-number tests (exact equilibrated values 3 and 19), plus malformed/singular matrix handling. Broader matrix-spectrum and large-system validation remains open.
+- [ ] Add larger sparse-system support and browser worker/performance tests.
 - [ ] Add second-order, buckling, dynamic, shell/plate, semi-rigid/spring, load-combination and local-code design capabilities with qualified engineering review.
-
-- [x] Add a computed, diagonally equilibrated inverse 1-norm condition diagnostic to the experimental frame solver (not a stability certificate).
-- [x] Validate condition estimates against known-spectrum matrices with exact 1-norm condition numbers (3 and 19), including singular/malformed inputs.
-- [ ] Independently compare frame responses with a second solver.
