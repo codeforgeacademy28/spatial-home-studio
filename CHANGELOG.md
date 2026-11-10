@@ -659,3 +659,11 @@
 - Unsupported member distributed loads and unresolved nodal references fail closed as incomplete; no support reactions or member forces are fabricated.
 - Added closed-form regression fixtures for restraint rank, equal/opposite forces, non-zero resultant couple, applied moments and incomplete inputs.
 - These are pre-analysis diagnostics only; they do not detect internal mechanisms or replace a verified structural solver.
+
+
+## Unreleased — experimental linear-static 3D frame solver
+
+- Added a deterministic, bounded in-repository 3D Euler-Bernoulli frame engine with six global DOFs per node, explicit member connectivity, SI material/section properties, local axes/roll, six rotational end-release flags, nodal actions and uniform global member line loads.
+- Added support restraint application, scaled-pivot singular-system rejection, member-end force recovery, support reactions and free-DOF/global force-moment residual checks.
+- Added closed-form axial-bar, cantilever point-load, cantilever uniform-load and simply-supported central-load regression fixtures, plus column, local-roll, release and mechanism cases.
+- Solver is explicitly experimental and dense (default 360 DOFs); independent cross-solver validation, conditioning estimates, nonlinear/stability/design checks and professional review remain outstanding.
