@@ -375,3 +375,8 @@ Structural member base elevations and structural node elevations are explicit mo
 ## Structural frame member orientation and end releases
 
 The canonical frame-member model optionally stores `localAxisRollRadians` for beams and columns. The structural inspector presents this as degrees and converts at the UI boundary. The frame adapter constructs a deterministic right-handed base frame, then applies a right-handed rotation about local +X. Each structural connection may carry explicit local rotational release flags (`rx` torsion, `ry`/`rz` flexure). Missing release flags mean fully restrained rotations. A generic pinned label is never translated into an assumed release pattern; it requires explicit release flags. These DTO semantics are not yet verified against an integrated solver, and translational releases/semi-rigid spring stiffness remain unsupported.
+
+
+## Coordinated storey datum propagation
+
+A `level.update` elevation edit computes one datum delta and applies it in a single immutable command. Structural nodes on the edited level move by that delta; beams and foundations assigned to the level move their absolute base elevations. Columns move their base elevation and recompute their height against a connected top node, allowing a lower-storey datum to move while an upper-storey joint remains anchored. The complete candidate is revalidated before commit. A non-positive column height, invalid connection or stair-rise mismatch rejects the entire transaction. The inverse stores the exact prior structural model snapshot to guarantee exact undo rather than relying on floating-point inverse arithmetic. Architectural wall heights and plan geometry are not silently changed.
