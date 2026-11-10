@@ -11,14 +11,14 @@ export interface RigidBodyStabilityAssessment {
   warning: string;
 }
 
-export interface NodalEquilibriumAssessment {
+export interface NodalActionResultant {
   loadCaseId: string;
   resultantForceN: readonly [number, number, number];
   resultantMomentNmAboutOrigin: readonly [number, number, number];
   forceResidualMagnitudeN: number;
   momentResidualMagnitudeNm: number;
-  forceBalanced: boolean;
-  momentBalanced: boolean;
+  forceResultantWithinTolerance: boolean;
+  momentResultantWithinTolerance: boolean;
   complete: boolean;
   balanced: boolean;
   unsupportedLoadIds: readonly string[];
@@ -129,11 +129,11 @@ export function assessGlobalRigidBodyRestraints(model: StructuralModel): RigidBo
  * Member distributed loads are intentionally reported as unsupported; no reactions
  * or member-end actions are inferred by this equilibrium bookkeeping utility.
  */
-export function assessNodalLoadEquilibrium(
+export function calculateNodalActionResultant(
   model: StructuralModel,
   loadCase: StructuralLoadCase,
   tolerances: { forceN?: number; momentNm?: number } = {},
-): NodalEquilibriumAssessment {
+): NodalActionResultant {
   const forceTolerance = tolerances.forceN ?? 1e-6;
   const momentTolerance = tolerances.momentNm ?? 1e-6;
   if (!Number.isFinite(forceTolerance) || forceTolerance < 0 ||
@@ -176,18 +176,18 @@ export function assessNodalLoadEquilibrium(
   const forceResidualMagnitudeN = Math.hypot(...force);
   const momentResidualMagnitudeNm = Math.hypot(...moment);
   const complete = unsupportedLoadIds.length === 0 && unresolvedNodeLoadIds.length === 0;
-  const forceBalanced = forceResidualMagnitudeN <= forceTolerance;
-  const momentBalanced = momentResidualMagnitudeNm <= momentTolerance;
+  const forceResultantWithinTolerance = forceResidualMagnitudeN <= forceTolerance;
+  const momentResultantWithinTolerance = momentResidualMagnitudeNm <= momentTolerance;
   return {
     loadCaseId: loadCase.id,
     resultantForceN: force,
     resultantMomentNmAboutOrigin: moment,
     forceResidualMagnitudeN,
     momentResidualMagnitudeNm,
-    forceBalanced,
-    momentBalanced,
+    forceResultantWithinTolerance,
+    momentResultantWithinTolerance,
     complete,
-    balanced: complete && forceBalanced && momentBalanced,
+    zeroResultantWithinTolerance: complete && forceResultantWithinTolerance && momentResultantWithinTolerance,
     unsupportedLoadIds,
     unresolvedNodeLoadIds,
     scope: "authored-nodal-actions-only",
