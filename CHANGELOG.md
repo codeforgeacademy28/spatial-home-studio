@@ -641,3 +641,12 @@
 - Explicitly rejects duplication when structural members or nodes belong to the source storey rather than silently omitting engineering topology. Stairs and not-yet-modelled building systems are not copied.
 - Added regression tests for remapped hosted openings/constraints, collision rejection, structural-topology blocking and undo/redo.
 - This is architectural storey duplication, not complete structural/MEP storey cloning or construction validation.
+
+
+## Unreleased — deterministic metric DXF plan export
+
+- Added ASCII DXF AC1015 plan export with explicit metre units, X/Z-to-X/Y mapping, stable layer ordering and source-project provenance comments.
+- Exported per-storey wall centrelines, hosted door/window extent markers, room boundaries/holes and explicit floor boundaries.
+- Added finite-geometry, host-reference, opening-bounds, precision and coordinate-rounding-tolerance validation; exposed a Plan DXF toolbar action.
+- Added deterministic serialization and malformed-input regression tests.
+- DXF is a one-way 2D geometry exchange only; IFC/BIM semantics, 3D assemblies, structural/MEP data, import and round-trip validation remain outstanding.
