@@ -583,3 +583,10 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - Added closed-form cantilever superposition checks across all three load channels, reaction/global-equilibrium assertions, stable ordering, negative-factor support, unknown-combination handling and overflow rejection.
 - This is first-order linear superposition only. No IS/jurisdiction-specific factors, design combinations, envelopes or code compliance are inferred. The UI run/selection workflow is not yet connected.
 - Independent second-solver validation, truss/space-frame benchmark coverage, internal-mechanism classification beyond reduced-system singularity, per-node member-action equilibrium and qualified structural-engineer review remain release gates.
+
+
+## Load-combination solver CI verification (2026-11-10)
+
+- GitHub Actions PR run 42836585563 passed on commit 3df4b75f61d03492b5e0bb1efe3487ed1af9c956: dependency installation, npm audit with zero vulnerabilities, TypeScript typecheck, 44 test files / 345 tests and production build.
+- Vite transformed 2,178 modules and completed in 8.54 s. The existing JavaScript chunk advisory remains (1,595.26 kB minified / 464.86 kB gzip); build succeeded. A non-fatal Node.js 20 deprecation warning was emitted for checkout/setup-node actions.
+- Automated checks do not constitute independent solver validation or structural-engineering approval.
