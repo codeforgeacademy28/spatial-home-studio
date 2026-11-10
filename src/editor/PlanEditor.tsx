@@ -411,6 +411,9 @@ export function PlanEditor({
             <polyline points={drawPoints.map(point => point.join(",")).join(" ")} fill="none" stroke={mode === "room" ? "#2f7650" : mode === "floor-hole" ? "#c17a45" : "#668ca8"} strokeWidth="0.06" strokeDasharray="0.14 0.08" />
             {drawPoints.map((point, index) => <circle key={index} cx={point[0]} cy={point[1]} r="0.11" fill="#fff" stroke={mode === "room" ? "#2f7650" : mode === "floor-hole" ? "#c17a45" : "#668ca8"} strokeWidth="0.05" />)}
           </g>}
+          {(building.structural?.foundations ?? []).filter(item => item.levelId === activeLevelId).map(item => <rect key={item.id} x={item.center[0] - item.width / 2} y={item.center[1] - item.depth / 2} width={item.width} height={item.depth} transform={"rotate(" + (-(item.rotationDegrees ?? 0)) + " " + item.center[0] + " " + item.center[1] + ")"} fill="#b99b7d" fillOpacity="0.28" stroke="#96795e" strokeWidth="0.055" strokeDasharray="0.12 0.06" pointerEvents="none" />)}
+          {(building.structural?.beams ?? []).filter(item => item.levelId === activeLevelId).map(item => <line key={item.id} x1={item.start[0]} y1={item.start[1]} x2={item.end[0]} y2={item.end[1]} stroke="#617b8a" strokeWidth={item.width} strokeLinecap="square" pointerEvents="none" />)}
+          {(building.structural?.columns ?? []).filter(item => item.levelId === activeLevelId).map(item => <rect key={item.id} x={item.center[0] - item.width / 2} y={item.center[1] - item.depth / 2} width={item.width} height={item.depth} transform={"rotate(" + (-(item.rotationDegrees ?? 0)) + " " + item.center[0] + " " + item.center[1] + ")"} fill="#6f8b7f" stroke="#3e6255" strokeWidth="0.06" pointerEvents="none" />)}
           {walls.map(wall => {
             const selected = wall.id === selectedWallId;
             const length = planWallLength(wall.start, wall.end);
