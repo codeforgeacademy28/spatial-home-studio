@@ -508,3 +508,12 @@ Implemented in the active stack: atomic architectural storey duplication copies 
 ## CAD exchange milestone (2026-11-10)
 
 Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per-storey wall centreline and opening marker layers, room/floor polylines, provenance comments, precision/tolerance validation, toolbar export and unit tests. Not implemented: DXF import/round-trip, IFC, BIM property mapping, structural/MEP/3D assembly exchange or receiving-CAD application acceptance.
+
+
+## Structural pre-analysis diagnostics (2026-11-10)
+
+- Added `assessGlobalRigidBodyRestraints`: constructs the six global rigid-body restraint equations from support DOFs and node coordinates, then reports numerical constraint rank and remaining global rigid-body modes.
+- Added `assessNodalLoadEquilibrium`: computes authored nodal force and moment resultants in global SI coordinates, including `r × F`, with independent force/moment tolerances.
+- Unsupported distributed member loads and unresolved nodal references are reported explicitly and prevent a complete/balanced result; no reactions or member actions are inferred.
+- Added deterministic tests for rank-6 fixed support, rank deficiency, support-position effects, dangling supports, equal/opposite nodal forces, resultant couples, applied moments and incomplete inputs.
+- Scope is deliberately limited: the rank screen does not detect internal mechanisms or stiffness singularity, and nodal bookkeeping does not calculate reactions/member forces. Solver integration and independent solver verification remain outstanding.
