@@ -193,6 +193,18 @@ describe("validated stair edit commands", () => {
     expect(() => applyBuildingEdit(demoBuilding, { type: "stair.add", stair: { ...stair, id: "bad-landing", landings: invalidLanding } })).toThrow(/landing/);
   });
 
+  it("requires every adjacent flight pair to meet a unique, correctly indexed landing", () => {
+    expect(() => applyBuildingEdit(demoBuilding, {
+      type: "stair.add", stair: { ...stair, id: "missing-landing", landings: [] },
+    })).toThrow(/requires a landing between flights/);
+    expect(() => applyBuildingEdit(demoBuilding, {
+      type: "stair.add", stair: { ...stair, id: "disconnected-landing", landings: [{ ...stair.landings![0], center: [20, 20] }] },
+    })).toThrow(/does not connect to landing/);
+    expect(() => applyBuildingEdit(demoBuilding, {
+      type: "stair.add", stair: { ...stair, id: "orphan-landing", landings: [...stair.landings!, { ...stair.landings![0], riserIndex: 4 }] },
+    })).toThrow(/invalid dimensions or riser index/);
+  });
+
   it("includes stair add/update/remove in undo and redo history", () => {
     const history = new BuildingEditHistory(demoBuilding);
     history.execute({ type: "stair.add", stair });
