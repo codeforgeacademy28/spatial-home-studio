@@ -590,3 +590,13 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - GitHub Actions PR run 42836585563 passed on commit 3df4b75f61d03492b5e0bb1efe3487ed1af9c956: dependency installation, npm audit with zero vulnerabilities, TypeScript typecheck, 44 test files / 345 tests and production build.
 - Vite transformed 2,178 modules and completed in 8.54 s. The existing JavaScript chunk advisory remains (1,595.26 kB minified / 464.86 kB gzip); build succeeded. A non-fatal Node.js 20 deprecation warning was emitted for checkout/setup-node actions.
 - Automated checks do not constitute independent solver validation or structural-engineering approval.
+
+
+## Structural analysis inspector integration (2026-11-10)
+
+- Connected the experimental 3D linear-static frame solver to the Structural inspector through an explicit selector for existing authored load cases and load combinations.
+- Added an explicit run action and displays for node/member result counts, free DOFs, equilibrated condition estimate, global equilibrium residuals, support reactions, local member-end actions and applied combination factors.
+- UI selection key mapping is isolated in `src/domain/linear-frame-analysis-selection.ts` and covered for load-case IDs, combination IDs, punctuation and invalid/empty values.
+- Solver errors are displayed as errors and do not produce results. Results clear when structural model data or selection changes.
+- The panel discloses SI units and the experimental first-order linear-elastic boundary; it does not claim stability, safety, code compliance or design adequacy.
+- Load authoring and editing, supports/nodes/connections/material/section authoring, browser/device acceptance and independent cross-solver verification remain open.
