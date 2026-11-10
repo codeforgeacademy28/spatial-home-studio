@@ -27,7 +27,7 @@ describe("metric DXF import and round-trip validation", () => {
   });
   it("rejects malformed group-code streams and zero-length lines", () => {
     expect(() => parseMetricDxf("0\nSECTION\n2")).toThrow(/pairs/);
-    const source = buildingPlanToDxf(demoBuilding).replace(/(10\n[-0-9.]+\n20\n[-0-9.]+\n30\n0\n11\n)[-0-9.]+(\n21\n)[-0-9.]+/, "$1$2$2");
+    const source = buildingPlanToDxf(demoBuilding).replace(/(10\n)([-0-9.]+)(\n20\n)([-0-9.]+)(\n30\n0\n11\n)[-0-9.]+(\n21\n)[-0-9.]+/, "$1$2$3$4$5$2$6$4");
     expect(() => parseMetricDxf(source)).toThrow();
   });
   it("reports coordinate drift beyond tolerance", () => {
