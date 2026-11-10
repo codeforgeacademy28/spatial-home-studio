@@ -528,3 +528,11 @@
 - Added L-mitre hosted-opening tests for branch preservation, host-boundary overrun and tangent-cut diagnostics.
 - Added acute/obtuse miter-limit tests for bounded reach and deterministic output.
 - Converted low-level degenerate-segment failures caused by tangent opening cuts into contextual user-facing geometry diagnostics.
+
+
+## Unreleased — deterministic structural member self-weight
+
+- Added pure SI self-weight generation for beams and columns using authored density, analytical section area and configurable gravity.
+- Added stable load IDs, atomic validation and generated-case refresh without overwriting user-authored load cases.
+- Added structural editor controls and regression tests for line-load values, downward global-Y direction, determinism and invalid inputs.
+- Explicitly excludes foundations, slabs, walls, finishes, equipment and imposed loads.
