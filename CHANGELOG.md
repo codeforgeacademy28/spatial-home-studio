@@ -569,3 +569,10 @@
 - Preserve non-generated user-authored loads in the generated dead-load case when refreshing member self-weight.
 - Reject malformed records that occupy the reserved `self-weight:` identifier namespace rather than silently overwriting them.
 - Clarify the editor's refresh behavior and add regression tests for preservation and reserved-ID conflicts.
+
+
+## Unreleased — preserve load-case identity in structural frame DTO
+
+- Moved member distributed actions into their originating frame-input load-case records instead of flattening them onto elements.
+- Preserved explicit load-combination IDs and factors as unexpanded DTO data.
+- Added regression tests for multiple load cases and deterministic factor ordering; solver-specific transformations remain gated.
