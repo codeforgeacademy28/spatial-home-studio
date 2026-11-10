@@ -678,3 +678,10 @@
 
 - Replaced the bounded Hager iteration (which can materially underestimate some small-matrix condition numbers) with a computed inverse 1-norm using all inverse columns from one LU factorization of the diagonally equilibrated reduced stiffness matrix.
 - Added known-spectrum regression fixtures with exact equilibrated 1-norm condition numbers 3 and 19, plus malformed and singular matrix handling. The value remains a floating-point diagnostic, not a stability certificate.
+
+
+## Unreleased — partial-span frame member loads
+
+- Added optional member distributed-load start/end ratios (default full member span) and validation for finite load components and valid member intervals.
+- Integrated the consistent local axial and cubic Hermite bending load vector over the loaded interval using two-point Gauss-Legendre quadrature.
+- Added an analytical cantilever partial-span transverse UDL deflection benchmark, reaction/equilibrium assertions and invalid-interval rejection coverage.
