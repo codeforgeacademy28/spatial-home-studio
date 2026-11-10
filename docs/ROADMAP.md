@@ -148,7 +148,8 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [x] Validate storey references/elevation, riser totals, tread/run constraints, floor opening bounds and landing metadata.
 - [x] Add 2D straight-flight placement between lower and upper storeys and synchronize it to the 3D stair renderer.
 - [x] Add stair width/headroom editing, deletion and undo/redo.
-- [ ] Add multi-flight, intermediate landing, switchback and winder authoring UI.
+- [x] Add an initial multi-flight authoring action that splits an eligible flight and inserts a collinear intermediate landing.
+- [ ] Add user-positioned turned flights, switchbacks, quarter-turns and winders.
 - [ ] Replace conservative axis-aligned upper-floor opening with a validated rotated polygon opening.
 - [ ] Add stair/headroom/handrail collision checks and browser/touch acceptance.
 - [ ] Add applicable local stair/fire/accessibility code checks with source/version provenance and professional review.
