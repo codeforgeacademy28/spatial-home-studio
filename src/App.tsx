@@ -8,6 +8,8 @@ import { BuildingEditHistory, type BuildingEditCommand } from "./domain/editor-c
 import { loadBuildingProject, saveBuildingProject } from "./domain/project-storage";
 import { PlanEditor } from "./editor/PlanEditor";
 import { buildDemoWallVolumeShells } from "./geometry/demo-wall-volume-shells";
+import { calculateRoomAreaSchedule } from "./domain/room-quantities";
+import { roomAreaScheduleToCsv } from "./domain/room-quantities-csv";
 import type { WallBoundaryFace, WallUnifiedBoundaryShell } from "./geometry/wall-volume-shell";
 import { WalkthroughControls } from "./viewer/WalkthroughControls";
 
@@ -244,6 +246,7 @@ export default function App() {
   const shellsByLevel = useMemo(() => buildDemoWallVolumeShells(), []);
   const active = useMemo(() => building.levels.find((l) => l.id === activeLevel) ?? building.levels[0]!, [building.levels, activeLevel]);
   const activeRoomName = building.rooms.find(room => room.id === activeRoomId)?.name ?? "Outside";
+  const roomAreaSchedule = useMemo(() => calculateRoomAreaSchedule(building), [building]);
   useEffect(() => {
     if (!autosaveAllowed) return;
     try {
@@ -270,13 +273,25 @@ export default function App() {
   };
   const undoEdit = () => { const next = history.undo(); setBuilding(next); setHasUnsavedChanges(true); setShowGeometryPreview(false); };
   const redoEdit = () => { const next = history.redo(); setBuilding(next); setHasUnsavedChanges(true); setShowGeometryPreview(false); };
+  const exportRoomSchedule = () => {
+    const csv = roomAreaScheduleToCsv(roomAreaSchedule);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `${building.name.trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "building"}-room-area-schedule.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <main className="studio-shell">
       <header className="topbar">
         <div className="brand"><div className="brand-mark"><Box size={19} /></div><span>spatial<span className="brand-light">studio</span></span><span className="beta">EARLY ACCESS</span></div>
         <div className="project-title"><span className="crumb">Projects</span><span className="slash">/</span><strong>Courtyard House</strong><ChevronDown size={14} /></div>
-        <div className="top-actions"><span className="save-state"><span className="save-dot" /> {hasUnsavedChanges ? "Saving locally…" : saveStatus}</span><button className="icon-button" title="Undo" disabled={!history.canUndo} onClick={undoEdit}><Undo2 size={17}/></button><button className="icon-button" title="Redo" disabled={!history.canRedo} onClick={redoEdit}><Redo2 size={17}/></button><button className="share-button"><Share2 size={15}/> Share</button><button className="export-button"><ArrowDownToLine size={15}/> Export</button><div className="avatar">M</div></div>
+        <div className="top-actions"><span className="save-state"><span className="save-dot" /> {hasUnsavedChanges ? "Saving locally…" : saveStatus}</span><button className="icon-button" title="Undo" disabled={!history.canUndo} onClick={undoEdit}><Undo2 size={17}/></button><button className="icon-button" title="Redo" disabled={!history.canRedo} onClick={redoEdit}><Redo2 size={17}/></button><button className="share-button"><Share2 size={15}/> Share</button><button className="export-button" onClick={exportRoomSchedule} title="Export geometric room area schedule as CSV"><ArrowDownToLine size={15}/> Room schedule CSV</button><div className="avatar">M</div></div>
       </header>
 
       <section className="workspace">
