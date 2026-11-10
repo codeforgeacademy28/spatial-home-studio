@@ -427,3 +427,10 @@ The application remains a design/visualization prototype. No generated geometry 
 - Load cases can be renamed and recategorized without losing their authored loads. Unreferenced load cases and combinations can be removed; combinations can be deleted explicitly.
 - Added pure immutable library mutation functions and regression tests for dependency protection, missing IDs and source immutability.
 - Catalogue import, standards provenance validation and multi-user/shared libraries remain future work.
+
+
+## Column self-weight and frame-readiness compatibility (2026-11-10)
+
+- Corrected the structural readiness gate to accept distributed member loads on both beams and columns; previously generated column gravity loads were incorrectly blocked by a beam-only check.
+- Confirmed `buildStructuralFrameInput` already carries member distributed loads onto each frame element and added a regression proving a generated column line load survives DTO mapping.
+- Updated readiness regression coverage and the frame-input contract. The adapter still does not infer load transformations or run a solver.
