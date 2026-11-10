@@ -252,10 +252,10 @@ export function validateStructuralModel(
     }
   }
 
-  const memberById = new Map<string, { kind: StructuralElementKind; levelId: string; expected: Partial<Record<StructuralMemberEnd, readonly [number, number]>> }>();
-  for (const item of model.columns) memberById.set(item.id, { kind: "column", levelId: item.levelId, expected: { base: item.center, top: item.center } });
-  for (const item of model.beams) memberById.set(item.id, { kind: "beam", levelId: item.levelId, expected: { start: item.start, end: item.end } });
-  for (const item of model.foundations) memberById.set(item.id, { kind: "foundation", levelId: item.levelId, expected: { center: item.center } });
+  const memberById = new Map<string, { kind: StructuralElementKind; levelId: string; expected: Partial<Record<StructuralMemberEnd, readonly [number, number]>>; expectedElevation: Partial<Record<StructuralMemberEnd, number>> }>();
+  for (const item of model.columns) memberById.set(item.id, { kind: "column", levelId: item.levelId, expected: { base: item.center, top: item.center }, expectedElevation: { base: item.baseElevation, top: item.baseElevation + item.height } });
+  for (const item of model.beams) memberById.set(item.id, { kind: "beam", levelId: item.levelId, expected: { start: item.start, end: item.end }, expectedElevation: { start: item.baseElevation + item.depth / 2, end: item.baseElevation + item.depth / 2 } });
+  for (const item of model.foundations) memberById.set(item.id, { kind: "foundation", levelId: item.levelId, expected: { center: item.center }, expectedElevation: { center: item.baseElevation + item.thickness } });
   const attachedEnds = new Set<string>();
   for (const connection of connections) {
     register(connection.id, "connection");
@@ -284,6 +284,10 @@ export function validateStructuralModel(
       const expected = member.expected[connection.memberEnd];
       if (expected && Math.hypot(node.position[0] - expected[0], node.position[1] - expected[1]) > 0.02) {
         issues.push({ code: "CONNECTION_POSITION_MISMATCH", elementId: connection.id, message: "Connected node must coincide with the member end within 0.02 m" });
+      }
+      const expectedElevation = member.expectedElevation[connection.memberEnd];
+      if (expectedElevation !== undefined && Math.abs(node.elevation - expectedElevation) > 0.02) {
+        issues.push({ code: "CONNECTION_ELEVATION_MISMATCH", elementId: connection.id, message: "Connected node elevation must coincide with the member end within 0.02 m" });
       }
     }
   }
