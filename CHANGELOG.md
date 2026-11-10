@@ -350,3 +350,10 @@
 - Added deterministic per-wall gross/net volume rows and aggregate totals in cubic metres, subtracting hosted door/window rectangular voids.
 - Added validation and regression tests for dimensions, host references, degenerate walls and over-subtracted openings.
 - Documented limitations: junction overlap may be double-counted; finishes, waste, lintels, reinforcement and certified BOQ rules are excluded.
+
+## Unreleased — wall finish areas and opening overlap validation
+
+- Added one-face and both-face net wall finish-area estimates to deterministic wall takeoff rows and totals.
+- Rejects hosted door/window rectangles that overlap in both wall-baseline and vertical intervals, preventing double-counted deductions.
+- Added tests for finish area totals, true overlap rejection and vertically separated openings.
+- Remains preliminary: junctions, reveals, finish layers/sides, waste and certified BOQ conventions are not included.
