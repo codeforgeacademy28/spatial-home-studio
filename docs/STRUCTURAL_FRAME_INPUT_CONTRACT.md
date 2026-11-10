@@ -19,12 +19,15 @@ The adapter never snaps endpoints. It relies on the existing structural validato
 
 Every beam/column is mapped to a two-node frame element using explicit member-end connection IDs. Shared authored node IDs remain shared; the adapter does not merge coincident-but-distinct nodes. Element length is computed from the mapped 3D endpoints and must be non-zero.
 
-A deterministic right-handed local basis is constructed from the member axis. The projected global-up vector defines local Y except for near-vertical members, where global X is used as the reference. This is a provisional convention only. It must be matched to the selected solver's local-axis and section-property conventions with rotated-member benchmarks before results can be trusted. No local-axis roll is user-editable yet.
+A deterministic right-handed local basis is constructed from the member axis. The projected global-up vector defines local Y except for near-vertical members, where global X is used as the reference. The user may author a local +X roll angle in degrees in the inspector; the canonical model stores radians. The adapter rotates local Y/Z using a right-handed Rodrigues rotation about local +X. The base reference convention remains provisional and must be matched to the selected solver's local-axis and section-property conventions with rotated-member benchmarks before results can be trusted.
+
+The frame DTO carries an explicit rotational release triplet at both ends of each member. `rx` is local torsional rotation, while `ry` and `rz` are local flexural rotations. Missing release data means all three rotations remain restrained. A connection labelled pinned is rejected unless its local release flags are explicitly supplied and at least one rotational DOF is released. Semi-rigid connections remain blocked because rotational spring stiffness is not modelled. Translational member-end releases are not supported.
 
 ## Explicitly unsupported semantics
 
-- Pinned joint labels do not identify which rotational DOFs are released in 3D. The adapter blocks them rather than releasing all rotations or guessing.
+- Pinned joint labels do not identify which rotational DOFs are released in 3D. They are accepted only with explicit local rx/ry/rz release flags; no default release pattern is inferred.
 - Semi-rigid joints lack rotational spring stiffness and are blocked.
+- Translational member-end releases are not represented; all member-end translations remain compatible with the shared-node frame formulation.
 - Foundation envelopes, slabs, walls, diaphragms, soil springs and shell elements are not mapped.
 - Load combinations are carried through as their explicit authored factor records but are not expanded or interpreted by this DTO. Jurisdictional factors and combination semantics still require independent review.
 - Nodal loads on disconnected/non-frame nodes are rejected.
@@ -36,7 +39,7 @@ A deterministic right-handed local basis is constructed from the member axis. Th
 
 ## Required next gates
 
-1. Add explicit user-controlled local-axis roll and per-axis end-release modelling.
+1. Verify the new user-controlled local-axis roll and rotational release mapping against the exact selected solver's conventions with independent rotated-member fixtures.
 2. Verify coordinate, sign, local-axis, load and support mapping against the exact pinned solver version.
 3. Build closed-form axial bar, cantilever and simply-supported beam benchmarks.
 4. Compare portal/multi-storey and rotated-frame cases against an independently maintained reference solver.

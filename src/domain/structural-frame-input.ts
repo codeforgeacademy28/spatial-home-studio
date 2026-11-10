@@ -26,6 +26,9 @@ export interface FrameInputElement {
   section: Pick<StructuralSection, "id" | "areaM2" | "inertiaYM4" | "inertiaZM4" | "torsionalConstantM4">;
   /** Deterministic right-handed member axes; section properties refer to local Y/Z. */
   localAxes: { x: Vector3; y: Vector3; z: Vector3 };
+  /** Local rotational releases at each element end; true means released. */
+  startEndReleases: { rx: boolean; ry: boolean; rz: boolean };
+  endEndReleases: { rx: boolean; ry: boolean; rz: boolean };
   lengthM: number;
 }
 
@@ -80,7 +83,7 @@ const normalize = (a: Vector3): Vector3 => {
   return scale(a, 1 / length);
 };
 
-function localAxes(start: Vector3, end: Vector3): { x: Vector3; y: Vector3; z: Vector3 } {
+function localAxes(start: Vector3, end: Vector3, rollRadians = 0): { x: Vector3; y: Vector3; z: Vector3 } {
   const x = normalize(subtract(end, start));
   // Prefer global up for horizontal/sloping members. For near-vertical members,
   // use global X to avoid a numerically singular projection.
@@ -88,7 +91,20 @@ function localAxes(start: Vector3, end: Vector3): { x: Vector3; y: Vector3; z: V
   const projected = subtract(reference, scale(x, dot(reference, x)));
   const y = normalize(projected);
   const z = normalize(cross(x, y));
-  return { x, y, z };
+  // Right-handed Rodrigues rotation about local +X. The angle is authored in radians.
+  const cosine = Math.cos(rollRadians);
+  const sine = Math.sin(rollRadians);
+  const rolledY = normalize([
+    y[0] * cosine + z[0] * sine,
+    y[1] * cosine + z[1] * sine,
+    y[2] * cosine + z[2] * sine,
+  ]);
+  const rolledZ = normalize([
+    z[0] * cosine - y[0] * sine,
+    z[1] * cosine - y[1] * sine,
+    z[2] * cosine - y[2] * sine,
+  ]);
+  return { x, y: rolledY, z: rolledZ };
 }
 
 /**
@@ -132,9 +148,9 @@ export function buildStructuralFrameInput(
   for (const member of frameMembers) {
     for (const end of [member.startEnd, member.endEnd]) {
       const connection = connectionByEnd.get(`${member.id}:${end}`);
-      if (connection?.type === "pinned") {
-        add("PINNED_RELEASE_SEMANTICS_UNDEFINED", connection.id,
-          "Pinned joint labels do not specify which 3D rotational degrees of freedom are released. Explicit per-axis member-end releases are required; no release is inferred.");
+      if (connection?.type === "pinned" && !connection.endReleases) {
+        add("PINNED_RELEASES_REQUIRED", connection.id,
+          "Pinned connection requires explicit local rx/ry/rz release flags; no release pattern is inferred from the label.");
       } else if (connection?.type === "semi-rigid") {
         add("SEMI_RIGID_STIFFNESS_UNAVAILABLE", connection.id,
           "Semi-rigid joints require explicit rotational spring stiffness, which is not represented by the current model.");
@@ -180,6 +196,12 @@ export function buildStructuralFrameInput(
     const end: Vector3 = [endNode.position[0], endNode.elevation, endNode.position[1]];
     const material = materials.get(authored.materialId!)!;
     const section = sections.get(authored.sectionId!)!;
+    const rollRadians = authored.localAxisRollRadians ?? 0;
+    const releases = (connection: typeof startConnection) => ({
+      rx: connection.endReleases?.rx ?? false,
+      ry: connection.endReleases?.ry ?? false,
+      rz: connection.endReleases?.rz ?? false,
+    });
     return {
       id: member.id,
       startNodeId: startNode.id,
@@ -192,7 +214,9 @@ export function buildStructuralFrameInput(
         id: section.id, areaM2: section.areaM2, inertiaYM4: section.inertiaYM4,
         inertiaZM4: section.inertiaZM4, torsionalConstantM4: section.torsionalConstantM4,
       },
-      localAxes: localAxes(start, end),
+      localAxes: localAxes(start, end, rollRadians),
+      startEndReleases: releases(startConnection),
+      endEndReleases: releases(endConnection),
       lengthM: norm(subtract(end, start)),
     };
   }).sort((a, b) => a.id.localeCompare(b.id));
@@ -223,8 +247,8 @@ export function buildStructuralFrameInput(
       loadCombinations,
       warnings: [
         "No solver has been invoked; this DTO is not an analysis result.",
-        "Local member axes use a deterministic global-reference convention; verify it against the selected solver before mapping section Iy/Iz.",
-        "Pinned joints are blocked until explicit per-axis end-release data is modelled.",
+        "Local axes use a deterministic global-reference basis plus authored local-X roll; verify solver axis and Iy/Iz conventions before interpreting results.",
+        "Member-end releases are local rotational rx/ry/rz flags; translational releases and semi-rigid springs remain unsupported.",
         "Load cases and load-combination factors are preserved by identity; combinations are not expanded or interpreted by this DTO.",
       ],
     },
