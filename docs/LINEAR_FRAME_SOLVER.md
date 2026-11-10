@@ -49,3 +49,17 @@ These are analytic formula regression tests. They do not independently validate 
 - Dense solver is deliberately bounded (default 60 nodes / 360 DOFs). The scaled-pivot metric is not a matrix condition number.
 - A nonsingular factorization and balanced residual do not establish internal/local stability, member capacity, serviceability, fire/seismic design, code compliance or structural adequacy.
 - Independent comparison against a second solver (e.g. Awatif's TS/WASM reference on identical input), additional truss/frame/release benchmarks, browser worker/performance testing, and qualified structural-engineer review remain mandatory before production use.
+
+
+## Primary-source provenance
+
+- Awatif repository README and status: https://github.com/madil4/awatif/tree/c962730396ba9cc61b09c588130251f24d9383c6
+- Awatif 3.4.0 component package metadata: https://github.com/madil4/awatif/blob/c962730396ba9cc61b09c588130251f24d9383c6/components/package.json
+- Awatif TypeScript reference solver: https://github.com/madil4/awatif/blob/c962730396ba9cc61b09c588130251f24d9383c6/components/analysis/l-solver/getPositionsAndForces.ts
+- Awatif WASM wrapper and release mapping: https://github.com/madil4/awatif/blob/c962730396ba9cc61b09c588130251f24d9383c6/components/analysis/l-solver/getPositionsAndForcesCpp.ts
+- Awatif separate reaction recovery: https://github.com/madil4/awatif/blob/c962730396ba9cc61b09c588130251f24d9383c6/components/analysis/l-solver/getReactions.ts
+- Published npm package metadata: https://www.npmjs.com/package/@awatif/components
+- PORTICO core repository/license: https://github.com/jpreyes/portico-core
+- OpenSees framework documentation: https://opensees.github.io/OpenSeesDocumentation/
+
+The in-repository solver added here is original TypeScript code and does not import or vendor Awatif. Awatif is documented as a candidate/reference for a future independent cross-solver comparison; its MIT license does not make its numerical outputs independent verification by itself.
