@@ -91,6 +91,39 @@ describe("buildWallOffsetPanels", () => {
     expect(() => buildWallOffsetPanels(invalid, [wall("bad")])).toThrow(/invalid wall network/);
   });
 
+  it("bounds acute miter fallback and keeps an obtuse miter within the configured reach", () => {
+    const buildCorner = (angle: number, reverse = false) => {
+      const input = [
+        baseline("a", 0, 0, 4, 0),
+        baseline("b", 0, 0, 4 * Math.cos(angle), 4 * Math.sin(angle)),
+      ];
+      const ordered = reverse ? [...input].reverse() : input;
+      const graph = buildWallNetwork(ordered, tolerance);
+      const result = buildWallOffsetPanels(
+        graph,
+        reverse ? [wall("b"), wall("a")] : [wall("a"), wall("b")],
+        { miterLimit: 3 },
+      );
+      const junction = result.junctions.find(item =>
+        item.degree === 2 && item.point.x === 0 && item.point.y === 0,
+      );
+      const startCorners = result.panels.flatMap(panel => [panel.corners[0], panel.corners[3]]);
+      return { result, junction, startCorners };
+    };
+
+    const acute = buildCorner(Math.PI / 18);
+    expect(acute.junction?.kind).toBe("corner");
+    expect(acute.startCorners.every(point => Number.isFinite(point.x) && Number.isFinite(point.y))).toBe(true);
+    expect(Math.max(...acute.startCorners.map(point => Math.hypot(point.x, point.y))))
+      .toBeLessThanOrEqual(0.3 + tolerance.linear);
+
+    const obtuse = buildCorner(2 * Math.PI / 3);
+    expect(obtuse.junction?.kind).toBe("corner");
+    expect(Math.max(...obtuse.startCorners.map(point => Math.hypot(point.x, point.y))))
+      .toBeCloseTo(0.1154700538, 6);
+    expect(buildCorner(2 * Math.PI / 3, true).result).toEqual(obtuse.result);
+  });
+
   it("uses the actual per-wall thickness at mixed-width junctions", () => {
     const graph = buildWallNetwork([
       baseline("thin", 0, 0, 2, 0),
