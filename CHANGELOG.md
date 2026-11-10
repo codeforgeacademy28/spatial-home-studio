@@ -286,3 +286,11 @@
 - Added 2D straight-flight stair placement, target-storey selection, width/headroom editing and deletion; changes synchronize to the 3D stair renderer.
 - Added regression coverage for command lifecycle, history, deep cloning and invalid stair dimensions/topology.
 - Multi-flight/landing UI, rotated slab openings, headroom/collision verification and browser/device acceptance remain outstanding.
+
+
+## Unreleased — angular wall dimension editing
+
+- Added deterministic wall-angle measurement and fixed-start rotation helpers that preserve exact wall length.
+- Added a selected-wall direction-angle inspector control in degrees, integrated with canonical wall updates and undo/redo.
+- Added regression tests for cardinal direction angles, rotated length preservation and invalid inputs.
+- Persistent dimension annotations and multi-wall constraint solving remain outstanding.

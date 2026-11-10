@@ -49,7 +49,7 @@ Last updated: 2026-11-10
 - Automatic wall-network extraction still emits bounded simple faces only. An explicit semantic assignment adapter now converts normalized nested rings into canonical rooms: disjoint outers can share one room ID, nested islands require their own assignment, and courtyard holes remain attached to the assigned outer room.
 - PDF/DWG/DXF parsing, persistent blueprint assets/calibration metadata and automatic dimension detection.
 - Canonical parametric building schema for slabs, ceilings, roofs, detailed stair solids/landings, MEP and furniture.
-- Full interactive multi-floor authoring remains incomplete: wall and hosted-opening editing, explicit floor/room authoring, multi-region/courtyard editing and basic straight-flight stair creation/edit/removal are implemented through validated commands. Dimension annotations/angular constraints, guided nested-room semantic assignment, multi-flight/landing stair authoring, parametric components and browser/device acceptance remain outstanding. Pointer-driven plan edits use 0.25 m grid snapping for wall geometry; explicit dimensions and opening offsets retain continuous metric precision.
+- Full interactive multi-floor authoring remains incomplete: wall and hosted-opening editing, explicit floor/room authoring, multi-region/courtyard editing and basic straight-flight stair creation/edit/removal are implemented through validated commands. Persistent dimension annotations and multi-wall constraint solving, guided nested-room semantic assignment, multi-flight/landing stair authoring, parametric components and browser/device acceptance remain outstanding. Pointer-driven plan edits use 0.25 m grid snapping for wall geometry; explicit dimensions and opening offsets retain continuous metric precision.
 - Undo/redo is connected for in-session commands only; persistent project storage, cross-session history, collaboration and design-option comparison are not implemented.
 - Automatic semantic room assignment and nested-ring-to-room grouping remain incomplete. Storey coverage validation is integrated when an explicit `Level.floorRegions` target is supplied; floor regions still need to be authored by the user/editor and are not inferred from walls.
 - First-person controller now consumes joined wall-region collision, vertical wall layers and hosted door cuts; windows remain blocking and invalid topology fails closed. Remaining: full 3D body capsule, stair-edge/handrail collision and overhead-solid headroom.
@@ -163,3 +163,11 @@ The application remains a design/visualization prototype. No generated geometry 
 - Added 2D straight-flight stair placement between storeys, with derived riser count/height, editable width/headroom, deletion and live 3D synchronization.
 - Added regression tests for add/update/remove, undo/redo, deep cloning and invalid level/rise/run/landing inputs.
 - Multi-flight/landing UI, exact rotated slab openings, stair collision/headroom verification, browser/touch acceptance and jurisdictional compliance remain outstanding. See `docs/STAIR_EDITING.md`.
+
+
+## Angular wall dimension editing (2026-11-10)
+
+- Added deterministic helpers to measure a wall direction angle and rotate its endpoint around the fixed start while preserving exact wall length.
+- Added a selected-wall direction-angle inspector control in degrees; accepted edits use the canonical wall-update command and shared undo/redo history.
+- Added regression tests for cardinal directions, rotated segment length preservation, zero-length rejection and non-finite input.
+- Persistent dimension annotation objects, multi-wall constraint solving/conflict diagnostics and browser/device acceptance remain outstanding. See `docs/DIMENSION_DRIVEN_EDITING.md`.
