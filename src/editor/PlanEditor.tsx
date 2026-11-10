@@ -250,9 +250,9 @@ export function PlanEditor({
         const treadDepth = Number(stairTreadDepth), width = Number(stairWidth), headroom = Number(stairHeadroom);
         const run = planWallLength(firstPoint, snapped);
         if (![treadDepth, width, headroom].every(Number.isFinite) || treadDepth <= 0 || width <= 0 || headroom <= 0) throw new Error("Stair width, tread depth and headroom must be positive finite dimensions.");
-        if (run + 1e-7 < riserCount * treadDepth) throw new Error(`Stair run must be at least ${((riserCount - 1) * treadDepth).toFixed(2)} m for ${riserCount} risers at this tread depth.`);
+        if (run + 1e-7 < riserCount * treadDepth) throw new Error(`Stair run must be at least ${(riserCount * treadDepth).toFixed(2)} m for ${riserCount} risers at this tread depth.`);
         const ux = (snapped[0] - firstPoint[0]) / run, uz = (snapped[1] - firstPoint[1]) / run;
-        const px = -uz * width / 2, pz = ux * width / 2, extension = 0.3;
+        const halfWidth = width / 2 + 0.05, px = -uz * halfWidth, pz = ux * halfWidth, extension = 0.3;
         const corners = [
           [firstPoint[0] - ux * extension + px, firstPoint[1] - uz * extension + pz],
           [firstPoint[0] - ux * extension - px, firstPoint[1] - uz * extension - pz],
@@ -284,6 +284,7 @@ export function PlanEditor({
       onSelectWall(null);
       onSelectOpening(null);
       setSelectedRoomId(null);
+      setSelectedStairId(null);
       return;
     }
     try {
@@ -480,8 +481,8 @@ export function PlanEditor({
         {selectedStair ? (
           <>
             <div className="plan-inspector-heading"><strong>Stair properties</strong><span>{selectedStair.fromLevelId} → {selectedStair.toLevelId}</span></div>
-            <label>Width (m)<input aria-label="Stair width in metres" type="number" min="0.7" max="3" step="0.05" value={selectedStair.width} onChange={event => { const width = Number(event.target.value); if (Number.isFinite(width) && width > 0 && !onStairUpdate(selectedStair.id, { width })) setError("Stair width was rejected."); }} /></label>
-            <label>Headroom (m)<input aria-label="Stair headroom in metres" type="number" min="1" max="4" step="0.05" value={selectedStair.headroom} onChange={event => { const headroom = Number(event.target.value); if (Number.isFinite(headroom) && headroom > 0 && !onStairUpdate(selectedStair.id, { headroom })) setError("Stair headroom was rejected."); }} /></label>
+            <label>Width (m)<input aria-label="Stair width in metres" type="number" min="0.7" max="3" step="0.05" defaultValue={selectedStair.width} key={`${selectedStair.id}-width`} onBlur={event => { const width = Number(event.currentTarget.value); if (!Number.isFinite(width) || width < 0.7 || width > 3 || !onStairUpdate(selectedStair.id, { width })) { event.currentTarget.value = String(selectedStair.width); setError("Stair width must be between 0.70 m and 3.00 m."); } else setError(null); }} /></label>
+            <label>Headroom (m)<input aria-label="Stair headroom in metres" type="number" min="1.8" max="3" step="0.05" defaultValue={selectedStair.headroom} key={`${selectedStair.id}-headroom`} onBlur={event => { const headroom = Number(event.currentTarget.value); if (!Number.isFinite(headroom) || headroom < 1.8 || headroom > 3 || !onStairUpdate(selectedStair.id, { headroom })) { event.currentTarget.value = String(selectedStair.headroom); setError("Stair headroom must be between 1.80 m and 3.00 m."); } else setError(null); }} /></label>
             <div className="plan-wall-measure"><span>Risers / rise</span><strong>{selectedStair.riserCount} · {(selectedStair.riserCount * selectedStair.riserHeight).toFixed(2)} m</strong></div>
             <div className="plan-wall-measure"><span>Target floor opening</span><strong>{(selectedStair.openingBounds[2] - selectedStair.openingBounds[0]).toFixed(2)} × {(selectedStair.openingBounds[3] - selectedStair.openingBounds[1]).toFixed(2)} m</strong></div>
             <button className="plan-delete" onClick={() => { if (onStairRemove(selectedStair.id)) setSelectedStairId(null); }}>Delete stair</button>
