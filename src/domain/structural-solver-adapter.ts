@@ -413,7 +413,7 @@ export function buildAwatifLinearStaticInput(
         add("INVALID_NODAL_LOAD", load.id, "Nodal load components must be finite SI values.");
         continue;
       }
-      const current = selectedLoadsByNode.get(load.targetId) ?? [0, 0, 0, 0, 0, 0];
+      const current: AwatifVector6 = selectedLoadsByNode.get(load.targetId) ?? [0, 0, 0, 0, 0, 0];
       const c = load.components;
       const contribution: AwatifVector6 = load.kind === "point-force"
         ? [c[0] * factor, c[1] * factor, c[2] * factor, 0, 0, 0]
