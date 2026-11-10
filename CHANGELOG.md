@@ -332,3 +332,9 @@
 - Added deterministic validation requiring each consecutive stair-flight pair to connect through a unique intermediate landing at the cumulative riser index.
 - Reject disconnected flight endpoints, missing landings, duplicate indices and orphaned intermediate landings before a model edit is committed.
 - Added regression tests for missing, displaced and duplicate landings.
+
+## Unreleased — quarter-turn stair flight editing
+
+- Added left/right 90-degree outgoing-flight rotation at authored intermediate landings.
+- Preserved run length, riser count, tread depth and rise; expanded the conservative upper-floor opening bounds to include the turned route.
+- Added selected-stair inspector controls and regression tests for rotation, immutability and invalid landing selection.
