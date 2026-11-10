@@ -361,3 +361,19 @@ The application remains a design/visualization prototype. No generated geometry 
 - Added stable CSV export with door/window counts, area subtotals and explicit geometric area basis.
 - Schedule generation rejects duplicate IDs, missing hosts, non-finite dimensions and openings outside host wall limits.
 - This is a geometric opening schedule, not a statutory door/window specification, hardware schedule, glazing specification or certified BOQ.
+
+
+## Structural analysis input readiness gate (2026-11-10)
+
+- Added renderer-independent `diagnoseStructuralAnalysisReadiness` and `isStructuralAnalysisInputReady` preflight functions for a future linear-static 3D beam/column frame adapter.
+- The gate requires explicit material and SI section assignments, exactly one node connection at each frame-member end, supported rigid/pinned joint idealizations, explicit support restraints, and compatible distributed-load targets.
+- It emits stable blocker/warning diagnostics, surfaces empty load cases and missing user-authored combinations, and explicitly warns that support count is not a stability proof.
+- Foundations remain envelopes, not soil springs or frame elements. Semi-rigid joints are blocked because no rotational spring stiffness is currently modelled.
+- This is input validation only. No stiffness matrix, solver, reactions, member forces, stability proof, design check or code compliance has been implemented. Solver integration remains gated on independent analytical benchmarks and a solver rank/mechanism check.
+- Regression tests cover ready inputs, missing material/section, missing end connections, semi-rigid joints, missing supports, unsupported distributed-load targets and deterministic diagnostics.
+
+## Remaining acceptance gates
+
+- Run GitHub Actions on the latest PR head; no local build/test execution or CI result is claimed for the readiness-gate branch yet.
+- Add a solver only after independently benchmarked 2D/3D frame cases, load mapping, local-axis conventions, release semantics, singularity/mechanism handling and result recovery are verified against hand calculations and a second trusted solver.
+- Complete structural/architectural/MEP UI integration, device/browser acceptance, CAD/BIM round trips, and qualified local-code/professional review.
