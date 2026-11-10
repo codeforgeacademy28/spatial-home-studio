@@ -190,3 +190,12 @@ The plan editor currently supports deterministic one-wall orthogonal alignment a
 ## Local project persistence
 
 The current app persists the canonical BuildingModel in browser local storage using a versioned JSON envelope. The decoder validates core model shape and key references before hydration. Invalid/unsupported stored data is not automatically overwritten. Autosave follows successful immutable model updates, undo and redo. The storage adapter is intentionally isolated from the domain model; it is not a cloud persistence or collaboration layer, and edit-history stacks are not serialized.
+
+
+## Storey authoring and elevation invariants
+
+Storeys are edited through the same immutable building command/history service as walls, rooms, openings and stairs. Each storey has an explicit absolute elevation datum and a positive floor-to-floor metadata value. Distinct storeys must have elevation datums separated by more than 1e-6 m; list order is not treated as a substitute for physical elevation.
+
+A storey elevation update is validated against every stair connection before the candidate model is committed. A change that makes a stair descend, collapses its vertical interval or causes its declared riser total to disagree with the new storey separation is rejected atomically. The UI also prevents deletion while walls, rooms or stair connections reference the storey. Failed commands do not enter undo/redo history.
+
+Floor-to-floor height is stored explicitly and is not automatically propagated to adjacent storey elevations. Moving a storey datum changes the vertical placement of its level-associated views, but it does not infer new geometry, resize walls, or certify stair/building performance. Persistence and cross-session history remain separate future work.
