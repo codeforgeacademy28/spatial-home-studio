@@ -338,3 +338,8 @@
 - Added left/right 90-degree outgoing-flight rotation at authored intermediate landings.
 - Preserved run length, riser count, tread depth and rise; expanded the conservative upper-floor opening bounds to include the turned route.
 - Added selected-stair inspector controls and regression tests for rotation, immutability and invalid landing selection.
+
+## Unreleased — stair opening envelope validation
+
+- Added canonical validation that upper-floor stair openings contain the width-expanded footprint of every flight and intermediate landing.
+- Reject clipped stair openings atomically and added regression coverage.
