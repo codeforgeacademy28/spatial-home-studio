@@ -199,3 +199,13 @@ The application remains a design/visualization prototype. No generated geometry 
 - Corrupt or unsupported saved data is not silently overwritten; the app falls back to the demo model and surfaces a restore warning. Storage quota/security failures are surfaced as local-save-unavailable status.
 - Automated tests cover round-trip encoding, restore/save, unsupported versions, malformed JSON, duplicate storeys, degenerate walls, missing host references and storage failures.
 - This is device/browser-local persistence only. It does not provide cloud sync, collaboration, multi-project management, schema migration beyond version 1, or persistence of undo/redo history.
+
+
+## Validated storey authoring and elevation editing (PR #55)
+
+- Added distinct absolute storey-elevation validation with a 1e-6 m separation tolerance for both storey creation and updates.
+- Storey elevation edits now revalidate every connected stair against the candidate storey elevations; descending, collapsed or rise-mismatched connections reject the edit atomically and do not enter history.
+- The project explorer now exposes active-storey name, base elevation and floor-to-floor editing, plus deletion for empty storeys. The existing add-level action now changes the active level only after the command succeeds.
+- Added regression tests for add/undo/redo, duplicate and near-duplicate datums, stair inversion/rise mismatch, metadata edits and guarded removal.
+- Floor-to-floor metadata does not automatically move neighboring storeys. Storey duplication, element reassignment, persistent project storage and browser/device acceptance remain outstanding.
+- No new runtime dependencies. GitHub Actions verification is pending for this branch; no local execution or browser acceptance is claimed.
