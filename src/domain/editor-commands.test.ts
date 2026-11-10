@@ -205,7 +205,7 @@ describe("validated stair edit commands", () => {
       type: "stair.add", stair: { ...stair, id: "missing-landing", landings: [] },
     })).toThrow(/requires a landing between flights/);
     expect(() => applyBuildingEdit(demoBuilding, {
-      type: "stair.add", stair: { ...stair, id: "disconnected-landing", landings: [{ ...stair.landings![0], center: [20, 20] }] },
+      type: "stair.add", stair: { ...stair, id: "disconnected-landing", landings: [{ ...stair.landings![0], center: [20, 20] }], openingBounds: [0, 0, 25, 25] },
     })).toThrow(/does not connect to landing/);
     expect(() => applyBuildingEdit(demoBuilding, {
       type: "stair.add", stair: { ...stair, id: "orphan-landing", landings: [...stair.landings!, { ...stair.landings![0], riserIndex: 4 }] },
