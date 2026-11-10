@@ -20,7 +20,7 @@ function validFrame(): StructuralModel {
       { id: "top-node", levelId: "ground", position: [0, 0], elevation: 3 },
     ],
     connections: [
-      { id: "base-link", nodeId: "base-node", memberKind: "column", memberId: "column-1", memberEnd: "base", type: "fixed" as never },
+      { id: "base-link", nodeId: "base-node", memberKind: "column", memberId: "column-1", memberEnd: "base", type: "rigid" },
       { id: "top-link", nodeId: "top-node", memberKind: "column", memberId: "column-1", memberEnd: "top", type: "rigid" },
     ],
     supports: [{
@@ -59,8 +59,8 @@ describe("structural analysis readiness", () => {
   });
 
   it("blocks members without explicit material and analytical section properties", () => {
-    const model = validFrame();
-    model.columns = [{ ...model.columns[0], materialId: undefined, sectionId: undefined }];
+    const base = validFrame();
+    const model: StructuralModel = { ...base, columns: [{ ...base.columns[0], materialId: undefined, sectionId: undefined }] };
     const codes = diagnoseStructuralAnalysisReadiness(model, levels).map(issue => issue.code);
     expect(codes).toContain("MISSING_MEMBER_MATERIAL");
     expect(codes).toContain("MISSING_MEMBER_SECTION");
@@ -68,38 +68,38 @@ describe("structural analysis readiness", () => {
   });
 
   it("requires explicit connections at both ends of every frame member", () => {
-    const model = validFrame();
-    model.connections = [model.connections![0]];
+    const base = validFrame();
+    const model: StructuralModel = { ...base, connections: [base.connections![0]] };
     expect(diagnoseStructuralAnalysisReadiness(model, levels)
       .filter(issue => issue.code === "MEMBER_END_NOT_EXPLICITLY_CONNECTED")).toHaveLength(1);
   });
 
   it("blocks unsupported semi-rigid joints and refuses to infer rotational stiffness", () => {
-    const model = validFrame();
-    model.connections = model.connections!.map(connection =>
-      connection.memberEnd === "top" ? { ...connection, type: "semi-rigid" } : connection,
-    );
+    const base = validFrame();
+    const model: StructuralModel = { ...base, connections: base.connections!.map(connection =>
+      connection.memberEnd === "top" ? { ...connection, type: "semi-rigid" as const } : connection,
+    ) };
     expect(diagnoseStructuralAnalysisReadiness(model, levels)
       .map(issue => issue.code)).toContain("SEMI_RIGID_CONNECTION_UNSUPPORTED");
   });
 
   it("blocks models without supports and warns that support count is not a stability proof", () => {
-    const model = validFrame();
-    model.supports = [];
+    const base = validFrame();
+    const model: StructuralModel = { ...base, supports: [] };
     expect(diagnoseStructuralAnalysisReadiness(model, levels)
       .map(issue => issue.code)).toContain("NO_EXPLICIT_SUPPORTS");
     expect(isStructuralAnalysisInputReady(model, levels)).toBe(false);
   });
 
   it("blocks distributed loads applied to columns in the initial beam-load adapter", () => {
-    const model = validFrame();
-    model.loadCases = [{
+    const base = validFrame();
+    const model: StructuralModel = { ...base, loadCases: [{
       id: "dead", name: "Dead", category: "dead",
       loads: [{
         id: "column-load", targetKind: "member", targetId: "column-1",
         kind: "distributed-force", components: [0, -100, 0],
       }],
-    }];
+    }] };
     expect(diagnoseStructuralAnalysisReadiness(model, levels)
       .map(issue => issue.code)).toContain("DISTRIBUTED_LOAD_TARGET_UNSUPPORTED");
   });
