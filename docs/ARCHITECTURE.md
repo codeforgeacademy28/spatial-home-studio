@@ -272,3 +272,8 @@ Structural primitives can be selected and translated in the 2D plan. A drag prev
 ## Structural topology data
 
 `StructuralModel` may contain optional `nodes`, `connections` and `supports`. Nodes carry storey, plan coordinates and elevation. Connections attach one member end to one node and label the idealized joint as rigid, pinned or semi-rigid. Supports constrain explicit translational/rotational degrees of freedom (`ux`, `uy`, `uz`, `rx`, `ry`, `rz`). Validation enforces referential integrity and 2D attachment coincidence but does not derive physical stiffness or solve structural response. These records are persisted and deep-cloned with the model.
+
+
+## Interactive structural topology authoring
+
+The plan editor can create nodes at beam start/end, column base/top and foundation centre, adding explicit connection records with a user-selected rigid/pinned/semi-rigid idealization. Nodes render as selectable plan markers. Their inspector edits connection type and can add/remove fixed, pinned or roller support presets represented by six boolean DOF restraints. Member deletion prunes dependent connections and orphaned nodes/supports. Moving a connected member is intentionally blocked rather than silently leaving dangling/misaligned topology. These controls do not provide physical connection design or analysis.
