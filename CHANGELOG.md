@@ -550,3 +550,9 @@
 - Added safe deletion for unused materials/sections, unreferenced load cases and combinations.
 - Added pure dependency-aware immutable mutation helpers and regression tests; assignments and combination references are protected.
 - Manufacturer/standard catalogue ingestion and shared library workflows remain outstanding.
+
+
+## Unreleased — column self-weight frame-input compatibility
+
+- Corrected the readiness gate to accept explicit distributed-force records on columns as well as beams.
+- Added regression coverage proving a column self-weight line load is retained on the corresponding frame element DTO.
