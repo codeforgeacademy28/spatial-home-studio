@@ -190,3 +190,13 @@ The application remains a design/visualization prototype. No generated geometry 
 - Landing elevation uses the lower storey's absolute elevation plus the cumulative rise of preceding flights and the split flight segment.
 - Regression tests cover flight continuity, riser/rise preservation, landing datum, immutability and insufficient-riser rejection.
 - Scope is intentionally limited to collinear splits. User-positioned turns, switchbacks, winders, rotated floor openings, full stair collision and browser/touch acceptance remain outstanding.
+
+
+## Validated storey authoring and elevation editing (PR #53)
+
+- Added distinct absolute storey-elevation validation with a 1e-6 m separation tolerance for both storey creation and updates.
+- Storey elevation edits now revalidate every connected stair against the candidate storey elevations; descending, collapsed or rise-mismatched connections reject the edit atomically and do not enter history.
+- The project explorer now exposes active-storey name, base elevation and floor-to-floor editing, plus deletion for empty storeys. The existing add-level action now changes the active level only after the command succeeds.
+- Added regression tests for add/undo/redo, duplicate and near-duplicate datums, stair inversion/rise mismatch, metadata edits and guarded removal.
+- Floor-to-floor metadata does not automatically move neighboring storeys. Storey duplication, element reassignment, persistent project storage and browser/device acceptance remain outstanding.
+- No new runtime dependencies. GitHub Actions verification is pending for this branch; no local execution or browser acceptance is claimed.
