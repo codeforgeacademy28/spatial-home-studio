@@ -21,6 +21,7 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
   const readinessBlockers = readinessIssues.filter(issue => issue.severity === "blocker");
   const readinessWarnings = readinessIssues.filter(issue => issue.severity === "warning");
   const [materialName, setMaterialName] = useState("");
+  const [editingMaterialId, setEditingMaterialId] = useState<string | null>(null);
   const [materialCategory, setMaterialCategory] = useState<StructuralMaterialCategory>("concrete");
   const [density, setDensity] = useState("");
   const [elasticModulus, setElasticModulus] = useState("");
@@ -30,6 +31,7 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
   const [yieldStrength, setYieldStrength] = useState("");
   const [materialSource, setMaterialSource] = useState("");
   const [sectionName, setSectionName] = useState("");
+  const [editingSectionId, setEditingSectionId] = useState<string | null>(null);
   const [sectionArea, setSectionArea] = useState("");
   const [sectionIy, setSectionIy] = useState("");
   const [sectionIz, setSectionIz] = useState("");
@@ -37,6 +39,7 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
   const [sectionSource, setSectionSource] = useState("");
   const [gravity, setGravity] = useState("9.80665");
   const [caseName, setCaseName] = useState("");
+  const [editingLoadCaseId, setEditingLoadCaseId] = useState<string | null>(null);
   const [caseCategory, setCaseCategory] = useState<StructuralLoadCaseCategory>("dead");
   const [selectedCaseId, setSelectedCaseId] = useState("");
   const [loadKind, setLoadKind] = useState<StructuralLoadKind>("point-force");
@@ -63,7 +66,7 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
     const [densityKgPerM3, elasticModulusPa, nu] = numeric;
     const [fc, ft, fy] = optional;
     const material = {
-      id: `material-${crypto.randomUUID()}`,
+      id: editingMaterialId ?? `material-${crypto.randomUUID()}`,
       name: materialName.trim(),
       category: materialCategory,
       densityKgPerM3,
@@ -74,7 +77,14 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
       ...(fy === undefined ? {} : { yieldStrengthPa: fy }),
       ...(materialSource.trim() ? { source: materialSource.trim() } : {}),
     };
-    if (commit({ ...model, materials: [...(model.materials ?? []), material] }, "Material rejected. Check positive density/modulus, Poisson ratio and optional strengths.")) setMaterialName("");
+    const materials = model.materials ?? [];
+    const nextMaterials = editingMaterialId
+      ? materials.map(item => item.id === editingMaterialId ? material : item)
+      : [...materials, material];
+    if (commit({ ...model, materials: nextMaterials }, "Material rejected. Check positive density/modulus, Poisson ratio and optional strengths.")) {
+      setMaterialName("");
+      setEditingMaterialId(null);
+    }
   }
 
   function assignMaterial(materialId: string) {
@@ -97,7 +107,7 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
     }
     const [areaM2, inertiaYM4, inertiaZM4, torsionalConstantM4] = values;
     const section = {
-      id: `section-${crypto.randomUUID()}`,
+      id: editingSectionId ?? `section-${crypto.randomUUID()}`,
       name: sectionName.trim(),
       areaM2,
       inertiaYM4,
@@ -105,7 +115,14 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
       torsionalConstantM4,
       ...(sectionSource.trim() ? { source: sectionSource.trim() } : {}),
     };
-    if (commit({ ...model, sections: [...(model.sections ?? []), section] }, "Section rejected. Check positive finite area, inertias and torsional constant.")) setSectionName("");
+    const sections = model.sections ?? [];
+    const nextSections = editingSectionId
+      ? sections.map(item => item.id === editingSectionId ? section : item)
+      : [...sections, section];
+    if (commit({ ...model, sections: nextSections }, "Section rejected. Check positive finite area, inertias and torsional constant.")) {
+      setSectionName("");
+      setEditingSectionId(null);
+    }
   }
 
   function assignSection(sectionId: string) {
@@ -136,8 +153,90 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
 
   function addLoadCase() {
     if (!caseName.trim()) { setError("Enter a load case name."); return; }
-    const loadCase = { id: `load-case-${crypto.randomUUID()}`, name: caseName.trim(), category: caseCategory, loads: [] };
-    if (commit({ ...model, loadCases: [...(model.loadCases ?? []), loadCase] }, "Load case could not be added.")) { setSelectedCaseId(loadCase.id); setCaseName(""); }
+    const existing = model.loadCases ?? [];
+    const loadCase = editingLoadCaseId
+      ? existing.find(item => item.id === editingLoadCaseId)
+      : undefined;
+    if (editingLoadCaseId && !loadCase) { setError("The load case being edited no longer exists."); return; }
+    const nextCase = {
+      id: editingLoadCaseId ?? `load-case-${crypto.randomUUID()}`,
+      name: caseName.trim(),
+      category: caseCategory,
+      loads: loadCase?.loads ?? [],
+    };
+    const loadCases = editingLoadCaseId
+      ? existing.map(item => item.id === editingLoadCaseId ? nextCase : item)
+      : [...existing, nextCase];
+    if (commit({ ...model, loadCases }, "Load case could not be saved.")) {
+      setSelectedCaseId(nextCase.id);
+      setCaseName("");
+      setEditingLoadCaseId(null);
+    }
+  }
+
+  function editMaterial(id: string) {
+    const item = model.materials?.find(value => value.id === id);
+    if (!item) return;
+    setEditingMaterialId(item.id);
+    setMaterialName(item.name);
+    setMaterialCategory(item.category);
+    setDensity(String(item.densityKgPerM3));
+    setElasticModulus(String(item.elasticModulusPa));
+    setPoissonRatio(String(item.poissonRatio));
+    setCompressiveStrength(item.compressiveStrengthPa === undefined ? "" : String(item.compressiveStrengthPa));
+    setTensileStrength(item.tensileStrengthPa === undefined ? "" : String(item.tensileStrengthPa));
+    setYieldStrength(item.yieldStrengthPa === undefined ? "" : String(item.yieldStrengthPa));
+    setMaterialSource(item.source ?? "");
+  }
+
+  function deleteMaterial(id: string) {
+    const inUse = [...model.columns, ...model.beams, ...model.foundations].some(item => item.materialId === id);
+    if (inUse) { setError("Cannot delete a material assigned to a structural member. Reassign it first."); return; }
+    if (commit({ ...model, materials: (model.materials ?? []).filter(item => item.id !== id) }, "Material could not be deleted.")) {
+      if (editingMaterialId === id) setEditingMaterialId(null);
+    }
+  }
+
+  function editSection(id: string) {
+    const item = model.sections?.find(value => value.id === id);
+    if (!item) return;
+    setEditingSectionId(item.id);
+    setSectionName(item.name);
+    setSectionArea(String(item.areaM2));
+    setSectionIy(String(item.inertiaYM4));
+    setSectionIz(String(item.inertiaZM4));
+    setSectionJ(String(item.torsionalConstantM4));
+    setSectionSource(item.source ?? "");
+  }
+
+  function deleteSection(id: string) {
+    const inUse = [...model.columns, ...model.beams].some(item => item.sectionId === id);
+    if (inUse) { setError("Cannot delete a section assigned to a beam or column. Reassign it first."); return; }
+    if (commit({ ...model, sections: (model.sections ?? []).filter(item => item.id !== id) }, "Section could not be deleted.")) {
+      if (editingSectionId === id) setEditingSectionId(null);
+    }
+  }
+
+  function editLoadCase(id: string) {
+    const item = model.loadCases?.find(value => value.id === id);
+    if (!item) return;
+    setEditingLoadCaseId(item.id);
+    setCaseName(item.name);
+    setCaseCategory(item.category);
+    setSelectedCaseId(item.id);
+  }
+
+  function deleteLoadCase(id: string) {
+    const inUse = (model.loadCombinations ?? []).some(item => item.factors.some(factor => factor.loadCaseId === id));
+    if (inUse) { setError("Cannot delete a load case referenced by a load combination. Edit the combination first."); return; }
+    if (commit({ ...model, loadCases: (model.loadCases ?? []).filter(item => item.id !== id) }, "Load case could not be deleted.")) {
+      if (selectedCaseId === id) setSelectedCaseId("");
+      if (editingLoadCaseId === id) setEditingLoadCaseId(null);
+    }
+  }
+
+  function deleteCombination(id: string) {
+    commit({ ...model, loadCombinations: (model.loadCombinations ?? []).filter(item => item.id !== id) }, "Load combination could not be deleted.");
   }
 
   function addLoad() {
