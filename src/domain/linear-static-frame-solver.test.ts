@@ -1,0 +1,176 @@
+import { describe, expect, it } from "vitest";
+import {
+  solveLinearStaticFrame,
+  StructuralSolverError,
+} from "./linear-static-frame-solver";
+import type { StructuralModel, StructuralSupportRestraints } from "./structural-model";
+
+const LEVELS = [{ id: "L0" }];
+const MATERIAL = {
+  id: "steel", name: "Benchmark steel", category: "steel" as const,
+  densityKgPerM3: 7850, elasticModulusPa: 200e9, poissonRatio: 0.3,
+};
+const SECTION = {
+  id: "section", name: "Benchmark section", areaM2: 0.01,
+  inertiaYM4: 8e-6, inertiaZM4: 1.2e-5, torsionalConstantM4: 2e-5,
+};
+const FREE: StructuralSupportRestraints = {
+  ux: false, uy: false, uz: false, rx: false, ry: false, rz: false,
+};
+const FIXED: StructuralSupportRestraints = {
+  ux: true, uy: true, uz: true, rx: true, ry: true, rz: true,
+};
+
+function support(id: string, nodeId: string, restraints: StructuralSupportRestraints) {
+  return { id, nodeId, kind: "custom" as const, restraints };
+}
+
+function beamModel(
+  length: number,
+  nodes: StructuralModel["nodes"],
+  beams: NonNullable<StructuralModel["beams"]>,
+  connections: NonNullable<StructuralModel["connections"]>,
+  supports: NonNullable<StructuralModel["supports"]>,
+  loads: NonNullable<StructuralModel["loadCases"]>[number]["loads"],
+): StructuralModel {
+  return {
+    columns: [], beams, foundations: [], nodes, connections, supports,
+    materials: [MATERIAL], sections: [SECTION],
+    loadCases: [{ id: "LC1", name: "Benchmark", category: "other", loads }],
+  };
+}
+
+function oneBeam(length: number, supports: NonNullable<StructuralModel["supports"]>, loads: NonNullable<StructuralModel["loadCases"]>[number]["loads"], releases?: { start?: { rx: boolean; ry: boolean; rz: boolean }; end?: { rx: boolean; ry: boolean; rz: boolean } }): StructuralModel {
+  const nodes = [
+    { id: "n0", levelId: "L0", position: [0, 0] as const, elevation: 0 },
+    { id: "n1", levelId: "L0", position: [length, 0] as const, elevation: 0 },
+  ];
+  const beams = [{
+    id: "b1", levelId: "L0", start: [0, 0] as const, end: [length, 0] as const,
+    width: 0.1, depth: 0.2, baseElevation: 0, materialId: "steel", sectionId: "section",
+  }];
+  const connections = [
+    { id: "c0", nodeId: "n0", memberKind: "beam" as const, memberId: "b1", memberEnd: "start" as const, type: "rigid" as const, endReleases: releases?.start },
+    { id: "c1", nodeId: "n1", memberKind: "beam" as const, memberId: "b1", memberEnd: "end" as const, type: "rigid" as const, endReleases: releases?.end },
+  ];
+  return beamModel(length, nodes, beams, connections, supports, loads);
+}
+
+describe("experimental deterministic 3D linear-static frame solver", () => {
+  it("matches the closed-form axial bar displacement and support reaction", () => {
+    const length = 2;
+    const force = 1000;
+    const model = oneBeam(length, [
+      support("s0", "n0", FIXED),
+      support("s1", "n1", { ...FIXED, ux: false }),
+    ], [{ id: "p", targetKind: "node", targetId: "n1", kind: "point-force", components: [force, 0, 0] }]);
+    const result = solveLinearStaticFrame(model, LEVELS, "LC1");
+    const tip = result.nodeResults.find(node => node.nodeId === "n1")!;
+    expect(tip.displacementM[0]).toBeCloseTo(force * length / (MATERIAL.elasticModulusPa * SECTION.areaM2), 11);
+    expect(result.nodeResults.find(node => node.nodeId === "n0")!.reactionNAndNm.forceN[0]).toBeCloseTo(-force, 7);
+    expect(result.equilibrium.withinTolerance).toBe(true);
+    expect(result.memberResults[0].localStartAction[0]).toBeCloseTo(-force, 7);
+  });
+
+  it("matches the cantilever tip deflection under a transverse point load", () => {
+    const length = 2;
+    const force = -1000;
+    const model = oneBeam(length, [support("fixed", "n0", FIXED)], [
+      { id: "tip", targetKind: "node", targetId: "n1", kind: "point-force", components: [0, 0, force] },
+    ]);
+    const result = solveLinearStaticFrame(model, LEVELS, "LC1");
+    const tip = result.nodeResults.find(node => node.nodeId === "n1")!;
+    const expected = force * length ** 3 / (3 * MATERIAL.elasticModulusPa * SECTION.inertiaYM4);
+    expect(tip.displacementM[2]).toBeCloseTo(expected, 10);
+    expect(result.nodeResults[0].reactionNAndNm.forceN[2]).toBeCloseTo(-force, 7);
+    expect(result.equilibrium.withinTolerance).toBe(true);
+  });
+
+  it("matches the cantilever closed-form tip deflection under a uniform member load", () => {
+    const length = 3;
+    const q = -400;
+    const model = oneBeam(length, [support("fixed", "n0", FIXED)], [
+      { id: "udl", targetKind: "member", targetId: "b1", kind: "distributed-force", components: [0, 0, q] },
+    ]);
+    const result = solveLinearStaticFrame(model, LEVELS, "LC1");
+    const tip = result.nodeResults.find(node => node.nodeId === "n1")!;
+    const expected = q * length ** 4 / (8 * MATERIAL.elasticModulusPa * SECTION.inertiaYM4);
+    expect(tip.displacementM[2]).toBeCloseTo(expected, 10);
+    expect(result.equilibrium.withinTolerance).toBe(true);
+  });
+
+  it("matches a simply supported beam with a central point load", () => {
+    const length = 4;
+    const force = -1200;
+    const nodes = [
+      { id: "n0", levelId: "L0", position: [0, 0] as const, elevation: 0 },
+      { id: "n1", levelId: "L0", position: [length / 2, 0] as const, elevation: 0 },
+      { id: "n2", levelId: "L0", position: [length, 0] as const, elevation: 0 },
+    ];
+    const beams = [
+      { id: "b1", levelId: "L0", start: [0, 0] as const, end: [length / 2, 0] as const, width: 0.1, depth: 0.2, baseElevation: 0, materialId: "steel", sectionId: "section" },
+      { id: "b2", levelId: "L0", start: [length / 2, 0] as const, end: [length, 0] as const, width: 0.1, depth: 0.2, baseElevation: 0, materialId: "steel", sectionId: "section" },
+    ];
+    const connections = [
+      { id: "c0", nodeId: "n0", memberKind: "beam" as const, memberId: "b1", memberEnd: "start" as const, type: "rigid" as const },
+      { id: "c1", nodeId: "n1", memberKind: "beam" as const, memberId: "b1", memberEnd: "end" as const, type: "rigid" as const },
+      { id: "c2", nodeId: "n1", memberKind: "beam" as const, memberId: "b2", memberEnd: "start" as const, type: "rigid" as const },
+      { id: "c3", nodeId: "n2", memberKind: "beam" as const, memberId: "b2", memberEnd: "end" as const, type: "rigid" as const },
+    ];
+    const supports = [
+      support("pin", "n0", { ...FREE, ux: true, uy: true, uz: true, rx: true }),
+      support("roller", "n2", { ...FREE, uy: true, uz: true, rx: true }),
+    ];
+    const model = beamModel(length, nodes, beams, connections, supports, [
+      { id: "mid", targetKind: "node", targetId: "n1", kind: "point-force", components: [0, force, 0] },
+    ]);
+    const result = solveLinearStaticFrame(model, LEVELS, "LC1");
+    const middle = result.nodeResults.find(node => node.nodeId === "n1")!;
+    const expected = force * length ** 3 / (48 * MATERIAL.elasticModulusPa * SECTION.inertiaZM4);
+    expect(middle.displacementM[1]).toBeCloseTo(expected, 10);
+    expect(result.nodeResults[0].reactionNAndNm.forceN[1]).toBeCloseTo(-force / 2, 7);
+    expect(result.nodeResults[2].reactionNAndNm.forceN[1]).toBeCloseTo(-force / 2, 7);
+    expect(result.equilibrium.withinTolerance).toBe(true);
+  });
+
+  it("rejects an unrestrained frame mechanism rather than returning made-up displacements", () => {
+    const model = oneBeam(2, [], [
+      { id: "load", targetKind: "node", targetId: "n1", kind: "point-force", components: [0, 0, -1] },
+    ]);
+    expect(() => solveLinearStaticFrame(model, LEVELS, "LC1")).toThrow(StructuralSolverError);
+    try {
+      solveLinearStaticFrame(model, LEVELS, "LC1");
+    } catch (error) {
+      expect((error as StructuralSolverError).code).toBe("SINGULAR_OR_MECHANISM");
+    }
+  });
+
+  it("rejects missing explicit material or section data and semi-rigid joints", () => {
+    const base = oneBeam(2, [support("fixed", "n0", FIXED)], []);
+    const missing = { ...base, beams: [{ ...base.beams[0], sectionId: undefined }] };
+    expect(() => solveLinearStaticFrame(missing, LEVELS, "LC1")).toThrow(/validation failed/i);
+    const semiRigid = {
+      ...base,
+      connections: base.connections!.map(connection => ({ ...connection, type: "semi-rigid" as const })),
+    };
+    expect(() => solveLinearStaticFrame(semiRigid, LEVELS, "LC1")).toThrow(/semi-rigid/i);
+  });
+
+  it("honours an explicit local torsion release without transferring member torsion", () => {
+    const releases = { start: { rx: true, ry: false, rz: false } };
+    const model = oneBeam(2, [
+      support("s0", "n0", FIXED),
+      support("s1", "n1", { ...FIXED, rx: true }),
+    ], [
+      { id: "torque", targetKind: "node", targetId: "n1", kind: "moment", components: [5, 0, 0] },
+    ], releases);
+    const result = solveLinearStaticFrame(model, LEVELS, "LC1");
+    expect(result.memberResults[0].localStartAction[3]).toBeCloseTo(0, 10);
+    expect(result.memberResults[0].localEndAction[3]).toBeCloseTo(0, 10);
+  });
+
+  it("rejects a model above the configured dense-DOF safety limit", () => {
+    const model = oneBeam(2, [support("fixed", "n0", FIXED)], []);
+    expect(() => solveLinearStaticFrame(model, LEVELS, "LC1", { maxDofs: 6 })).toThrow(/safety limit/i);
+  });
+});
