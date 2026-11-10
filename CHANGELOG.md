@@ -556,3 +556,9 @@
 
 - Corrected the readiness gate to accept explicit distributed-force records on columns as well as beams.
 - Added regression coverage proving a column self-weight line load is retained on the corresponding frame element DTO.
+
+
+## Unreleased — competitive VR presentation reconnaissance
+
+- Carried the Koodaram public competitive research and user-provided field demonstration observations into the cumulative feature stack.
+- Preserved evidence boundaries, unresolved product identity/capability questions and a clean-room functional study plan.
