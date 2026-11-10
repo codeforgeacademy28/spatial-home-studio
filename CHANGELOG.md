@@ -649,7 +649,7 @@
 - Exported per-storey wall centrelines, hosted door/window extent markers, room boundaries/holes and explicit floor boundaries.
 - Added finite-geometry, host-reference, opening-bounds, precision and coordinate-rounding-tolerance validation; exposed a Plan DXF toolbar action.
 - Added deterministic serialization and malformed-input regression tests.
-- DXF is a one-way 2D geometry exchange only; IFC/BIM semantics, 3D assemblies, structural/MEP data, import and round-trip validation remain outstanding.
+- DXF export and strict import of the emitted metric LINE/LWPOLYLINE subset are implemented with geometry comparison; general DXF interoperability, IFC/BIM semantics, 3D assemblies and structural/MEP data exchange remain outstanding.
 
 
 ## Unreleased — structural global-restraint and nodal-resultant diagnostics
