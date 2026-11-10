@@ -498,3 +498,11 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [ ] Detect internal member mechanisms and stiffness singularity/conditioning using a verified solver formulation.
 - [ ] Integrate and pin a reviewed solver; verify reactions, member actions and equilibrium against independent closed-form and reference-solver benchmarks.
 - [ ] Validate second-order effects, local/member stability and applicable jurisdictional design rules with qualified engineering review.
+
+
+### Linear static frame solver prototype (2026-11-10)
+
+- [x] Add an experimental deterministic 3D Euler-Bernoulli frame solver with explicit node/member topology, material/section properties, support restraints, local axes/releases, nodal actions and uniform member line loads.
+- [x] Add closed-form axial, cantilever, simply-supported, column, local-axis and release regression fixtures; reject singular reduced stiffness and report reactions/member-end actions and equilibrium residuals.
+- [ ] Independently compare identical models/results against Awatif or another reviewed reference solver and a wider accredited benchmark suite; add proper condition estimation and larger sparse-system support.
+- [ ] Add second-order, buckling, dynamic, shell/plate, semi-rigid/spring, load-combination and local-code design capabilities with qualified engineering review.
