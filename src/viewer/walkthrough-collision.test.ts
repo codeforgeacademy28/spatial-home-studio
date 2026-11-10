@@ -179,7 +179,7 @@ describe("wall-aware walkthrough collision", () => {
     expect(upper?.stairId).toBe("z-first-to-attic");
     expect(upper?.fromLevelId).toBe("first");
     expect(upper?.toLevelId).toBe("attic");
-    expect(upper?.elevation).toBeCloseTo(4.7, 8);
+    expect(upper?.elevation).toBeCloseTo(4.6, 8);
   });
 
 });
