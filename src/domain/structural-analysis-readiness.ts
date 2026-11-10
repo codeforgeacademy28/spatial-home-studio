@@ -107,7 +107,6 @@ export function diagnoseStructuralAnalysisReadiness(
       "Support count is not a stability proof. The solver must detect mechanisms and singular/reduced stiffness matrices and refuse unstable results.");
   }
 
-  const frameMemberIds = new Set([...model.columns, ...model.beams].map(member => member.id));
   for (const loadCase of model.loadCases ?? []) {
     if (loadCase.loads.length === 0) {
       add("EMPTY_LOAD_CASE", "warning", loadCase.id,
