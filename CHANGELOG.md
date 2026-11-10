@@ -692,3 +692,4 @@
 - Added member point-force loading at an explicit normalized position from member start, with global XYZ force components and strict position/metadata validation.
 - Added linear axial and cubic Euler-Bernoulli Hermite consistent nodal actions, including local-axis transformation and member-end release condensation.
 - Added a cantilever interior point-force closed-form deflection benchmark, support-reaction/equilibrium assertions and invalid-position regression tests.
+- Added Structural Data panel controls to choose member point force versus distributed force and enter the normalized point position.
