@@ -201,3 +201,9 @@ The application remains a design/visualization prototype. No generated geometry 
 - Corrupt or unsupported saved data is not silently overwritten; the app falls back to the demo model and surfaces a restore warning. Storage quota/security failures are surfaced as local-save-unavailable status.
 - Automated tests cover round-trip encoding, restore/save, unsupported versions, malformed JSON, duplicate storeys, degenerate walls, missing host references and storage failures.
 - This is device/browser-local persistence only. It does not provide cloud sync, collaboration, multi-project management, schema migration beyond version 1, or persistence of undo/redo history.
+
+## Stair flight topology validation
+
+- Added deterministic command-layer validation requiring an intermediate landing between every consecutive flight pair, indexed by cumulative risers.
+- Validates that both adjacent flight endpoints reach the landing footprint, and rejects duplicate, orphaned, endpoint-indexed or disconnected landings.
+- Regression tests cover missing, displaced and duplicate landings. This does not certify stair usability, structural adequacy, headroom, guards, handrails or local code compliance.
