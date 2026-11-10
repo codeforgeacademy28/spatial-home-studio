@@ -165,6 +165,7 @@ describe("validated stair edit commands", () => {
       type: "stair.update", stairId: stair.id, patch: { width: 1.35 },
     });
     expect(updated.building.stairs.find(item => item.id === stair.id)?.width).toBe(1.35);
+    expect(updated.building.stairs.find(item => item.id === stair.id)!.openingBounds[0]).toBeLessThan(stair.openingBounds[0]);
     const restored = applyBuildingEdit(updated.building, updated.inverse);
     expect(restored.building.stairs.find(item => item.id === stair.id)?.width).toBe(stair.width);
     const removed = applyBuildingEdit(restored.building, { type: "stair.remove", stairId: stair.id });
@@ -193,12 +194,19 @@ describe("validated stair edit commands", () => {
     expect(() => applyBuildingEdit(demoBuilding, { type: "stair.add", stair: { ...stair, id: "bad-landing", landings: invalidLanding } })).toThrow(/landing/);
   });
 
+  it("rejects a slab opening that clips a flight footprint", () => {
+    expect(() => applyBuildingEdit(demoBuilding, {
+      type: "stair.add",
+      stair: { ...stair, id: "clipped-opening", openingBounds: [5.7, 2.2, 7.45, 5.7] },
+    })).toThrow(/opening does not contain flight 1 footprint/);
+  });
+
   it("requires every adjacent flight pair to meet a unique, correctly indexed landing", () => {
     expect(() => applyBuildingEdit(demoBuilding, {
       type: "stair.add", stair: { ...stair, id: "missing-landing", landings: [] },
     })).toThrow(/requires a landing between flights/);
     expect(() => applyBuildingEdit(demoBuilding, {
-      type: "stair.add", stair: { ...stair, id: "disconnected-landing", landings: [{ ...stair.landings![0], center: [20, 20] }] },
+      type: "stair.add", stair: { ...stair, id: "disconnected-landing", landings: [{ ...stair.landings![0], center: [20, 20] }], openingBounds: [0, 0, 25, 25] },
     })).toThrow(/does not connect to landing/);
     expect(() => applyBuildingEdit(demoBuilding, {
       type: "stair.add", stair: { ...stair, id: "orphan-landing", landings: [...stair.landings!, { ...stair.landings![0], riserIndex: 4 }] },

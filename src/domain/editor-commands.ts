@@ -157,6 +157,37 @@ function validateRoom(room: RoomSpace, building: BuildingModel): void {
   validateRoomBoundaryCoverage({ regions: coverage }, [{ id: room.id, regions: coverage }], { linear: 1e-7, area: 1e-9 });
 }
 
+function expandStairOpeningForWidth(stair: StairConnection): StairConnection {
+  const flights = stair.flights ?? [{ start: stair.start, end: stair.end, riserCount: stair.riserCount, treadDepth: stair.treadDepth, riserHeight: stair.riserHeight }];
+  const points: [number, number][] = [];
+  for (const flight of flights) {
+    const dx = flight.end[0] - flight.start[0], dz = flight.end[1] - flight.start[1];
+    const length = Math.hypot(dx, dz);
+    if (length <= 1e-9) continue;
+    const px = -dz / length * stair.width / 2, pz = dx / length * stair.width / 2;
+    points.push(
+      [flight.start[0] + px, flight.start[1] + pz], [flight.start[0] - px, flight.start[1] - pz],
+      [flight.end[0] + px, flight.end[1] + pz], [flight.end[0] - px, flight.end[1] - pz],
+    );
+  }
+  for (const landing of stair.landings ?? []) {
+    points.push(
+      [landing.center[0] - landing.width / 2, landing.center[1] - landing.depth / 2],
+      [landing.center[0] + landing.width / 2, landing.center[1] + landing.depth / 2],
+    );
+  }
+  if (points.length === 0) return stair;
+  const xs = points.map(point => point[0]), zs = points.map(point => point[1]);
+  const [minX, minZ, maxX, maxZ] = stair.openingBounds;
+  return {
+    ...stair,
+    openingBounds: [
+      Math.min(minX, ...xs), Math.min(minZ, ...zs),
+      Math.max(maxX, ...xs), Math.max(maxZ, ...zs),
+    ],
+  };
+}
+
 function validateStair(stair: StairConnection, building: BuildingModel): void {
   if (!stair.id.trim()) throw new Error("Stair ID cannot be empty");
   const from = building.levels.find(level => level.id === stair.fromLevelId);
@@ -167,7 +198,28 @@ function validateStair(stair: StairConnection, building: BuildingModel): void {
       stair.width <= 0 || !Number.isInteger(stair.riserCount) || stair.riserCount < 1 ||
       stair.treadDepth <= 0 || stair.riserHeight <= 0 || stair.headroom <= 0) throw new Error(`Stair ${stair.id} has invalid dimensions`);
   if (stair.openingBounds[0] >= stair.openingBounds[2] || stair.openingBounds[1] >= stair.openingBounds[3]) throw new Error(`Stair ${stair.id} requires a non-empty axis-aligned floor opening`);
+  const [openingMinX, openingMinZ, openingMaxX, openingMaxZ] = stair.openingBounds;
   const flights = stair.flights ?? [{ start: stair.start, end: stair.end, riserCount: stair.riserCount, treadDepth: stair.treadDepth, riserHeight: stair.riserHeight }];
+  for (const [index, flight] of flights.entries()) {
+    const dx = flight.end[0] - flight.start[0], dz = flight.end[1] - flight.start[1];
+    const length = Math.hypot(dx, dz);
+    if (length <= 1e-9) continue;
+    const px = -dz / length * stair.width / 2, pz = dx / length * stair.width / 2;
+    const footprint = [
+      [flight.start[0] + px, flight.start[1] + pz], [flight.start[0] - px, flight.start[1] - pz],
+      [flight.end[0] + px, flight.end[1] + pz], [flight.end[0] - px, flight.end[1] - pz],
+    ] as const;
+    if (footprint.some(([x, z]) => x < openingMinX - 1e-7 || x > openingMaxX + 1e-7 || z < openingMinZ - 1e-7 || z > openingMaxZ + 1e-7)) {
+      throw new Error(`Stair ${stair.id} floor opening does not contain flight ${index + 1} footprint`);
+    }
+  }
+  for (const [index, landing] of (stair.landings ?? []).entries()) {
+    const halfWidth = landing.width / 2, halfDepth = landing.depth / 2;
+    if (landing.center[0] - halfWidth < openingMinX - 1e-7 || landing.center[0] + halfWidth > openingMaxX + 1e-7 ||
+        landing.center[1] - halfDepth < openingMinZ - 1e-7 || landing.center[1] + halfDepth > openingMaxZ + 1e-7) {
+      throw new Error(`Stair ${stair.id} floor opening does not contain landing ${index + 1}`);
+    }
+  }
   let risers = 0, rise = 0;
   for (const [index, flight] of flights.entries()) {
     const length = Math.hypot(flight.end[0] - flight.start[0], flight.end[1] - flight.start[1]);
@@ -358,7 +410,11 @@ export function applyBuildingEdit(
     case "stair.update": {
       const current = building.stairs.find(item => item.id === command.stairId);
       if (!current) throw new Error(`Unknown stair ID: ${command.stairId}`);
-      const updated = cloneStair({ ...current, ...cloneStairPatch(command.patch), id: current.id }); validateStair(updated, building);
+      const merged = cloneStair({ ...current, ...cloneStairPatch(command.patch), id: current.id });
+      const updated = command.patch.width !== undefined && command.patch.width > current.width
+        ? expandStairOpeningForWidth(merged)
+        : merged;
+      validateStair(updated, building);
       return { building: { ...building, stairs: building.stairs.map(item => item.id === current.id ? updated : item) }, inverse: { type: "stair.update", stairId: current.id, patch: cloneStair(current) } };
     }
     case "stair.remove": {
