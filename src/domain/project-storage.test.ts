@@ -80,6 +80,7 @@ describe("persisted structural model", () => {
     connections: [{ id: "connection-1", nodeId: "node-1", memberKind: "column" as const, memberId: "column-1", memberEnd: "base" as const, type: "rigid" as const }],
     supports: [{ id: "support-1", nodeId: "node-1", kind: "fixed" as const, restraints: { ux: true, uy: true, uz: true, rx: true, ry: true, rz: true } }],
     materials: [{ id: "material-1", name: "Concrete C30", category: "concrete" as const, densityKgPerM3: 2400, elasticModulusPa: 30e9, poissonRatio: 0.2, compressiveStrengthPa: 30e6 }],
+    sections: [{ id: "section-1", name: "Column section", areaM2: 0.09, inertiaYM4: 0.000675, inertiaZM4: 0.000675, torsionalConstantM4: 0.0009, source: "User supplied" }],
     loadCases: [{ id: "case-1", name: "Dead load", category: "dead" as const, loads: [{ id: "load-1", targetKind: "member" as const, targetId: "beam-1", kind: "distributed-force" as const, components: [0, -1000, 0] as const }] }],
     loadCombinations: [{ id: "combo-1", name: "Ultimate", factors: [{ loadCaseId: "case-1", factor: 1.4 }] }],
   };
