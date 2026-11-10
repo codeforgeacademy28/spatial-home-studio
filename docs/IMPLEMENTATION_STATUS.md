@@ -477,3 +477,14 @@ The safe order and release gates are specified in the workstream document. Do no
 - Rechecked upstream Awatif 3.4.0 package metadata and MIT licence; selected it as the primary integration candidate behind a replaceable adapter, pending exact commit pinning and input/output compatibility work.
 - Identified OpenSees' published licence restrictions: do not embed or redistribute it in a commercial product without a separate licence/legal approval. Independent benchmark comparison remains a release gate.
 - These oracles do not run a solver and do not independently verify any product solver results.
+
+
+## Coordinated storey elevation propagation (2026-11-10)
+
+- Replaced the blanket structural-reference lock with an atomic elevation-propagation transaction.
+- Structural nodes assigned to the edited storey move by the datum delta; beams and foundations assigned to the storey move their base elevations.
+- Columns move their base elevation and recompute height against an attached top node, preserving an upper-storey node when only the lower datum moves.
+- Rejects non-positive/inverted column heights and any resulting invalid structural connectivity; connected stairs are revalidated before commit.
+- The inverse command stores the exact prior structural snapshot so undo restores exact model values; added undo/redo and failure-atomicity regression coverage.
+- The project explorer now allows elevation edits and explains propagation/rejection behavior.
+- Storey duplication, bulk reassignment and architectural wall/MEP propagation remain outstanding.
