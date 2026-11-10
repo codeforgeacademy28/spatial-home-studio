@@ -723,3 +723,9 @@
 - Added deterministic CSV export for the exact experimental frame-analysis result, including selection/load factors, SI node displacements and reactions, member-end actions, local axes, equilibrium residuals and numerical diagnostics.
 - Added stable row ordering, CSV quoting, spreadsheet-formula neutralization and non-finite-value rejection.
 - Invalidates displayed analysis results when structural model or storey definitions change.
+
+
+## Unreleased — structural analysis audit export
+
+- Extended deterministic structural result CSV with solver identity/status, condition-estimate method, conditioning warning, pivot interpretation, explicit limitations, free-DOF residual maxima and component-wise global equilibrium residuals.
+- Repeated audit metadata on each node/member record to preserve context when rows are filtered or extracted; retained fixed-width schema, deterministic ordering, finite-number rejection and spreadsheet formula neutralization.
