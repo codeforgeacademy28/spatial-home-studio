@@ -30,7 +30,7 @@ describe("deterministic hosted opening schedule", () => {
     expect(csv).toContain('"front,""door"""');
     expect(csv).toContain("authored-hosted-opening-rectangle");
     expect(csv).toContain("TOTALS");
-    const reversedInput = calculateOpeningSchedule({ ...demoBuilding, openings: [...demoBuilding.openings].reverse().map((item, index) => index === 0 ? { ...item, id: "front,\"door\"" } : item) });
+    const reversedInput = calculateOpeningSchedule({ ...demoBuilding, openings: [...demoBuilding.openings].reverse().map(item => item.id === demoBuilding.openings[0].id ? { ...item, id: "front,\"door\"" } : item) });
     expect(openingScheduleToCsv(reversedInput)).toBe(csv);
   });
 });
