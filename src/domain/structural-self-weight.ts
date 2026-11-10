@@ -55,15 +55,6 @@ export function generateStructuralSelfWeightLoadCase(
     add(issue.code, issue.elementId, issue.message);
   }
 
-  if (members.length === 0) {
-    add("SELF_WEIGHT_NO_FRAME_MEMBERS", "", "No beam or column members are available for member self-weight generation.");
-  }
-
-  const generatedCaseIds = new Set([loadCaseId]);
-  const existingGeneratedLoadIds = new Set((model.loadCases ?? [])
-    .filter(item => !generatedCaseIds.has(item.id))
-    .flatMap(item => item.loads.map(load => load.id)));
-
   const materials = new Map((model.materials ?? []).map(item => [item.id, item]));
   const sections = new Map((model.sections ?? []).map(item => [item.id, item]));
   const members = [
@@ -75,6 +66,15 @@ export function generateStructuralSelfWeightLoadCase(
       lengthM: Math.hypot(member.end[0] - member.start[0], member.end[1] - member.start[1]),
     })),
   ];
+
+  if (members.length === 0) {
+    add("SELF_WEIGHT_NO_FRAME_MEMBERS", "", "No beam or column members are available for member self-weight generation.");
+  }
+
+  const generatedCaseIds = new Set([loadCaseId]);
+  const existingGeneratedLoadIds = new Set((model.loadCases ?? [])
+    .filter(item => !generatedCaseIds.has(item.id))
+    .flatMap(item => item.loads.map(load => load.id)));
 
   for (const member of members) {
     if (!member.materialId || !materials.has(member.materialId)) {
