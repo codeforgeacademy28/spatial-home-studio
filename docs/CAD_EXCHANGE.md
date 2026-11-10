@@ -1,32 +1,23 @@
 # CAD exchange contract
 
-**Status:** deterministic 2D metric DXF plan export is implemented. IFC/BIM exchange, CAD import, round-trip comparison and structural/MEP object exchange remain outstanding.
+**Status:** deterministic metric DXF plan export and strict import of the emitted 2D subset are implemented. This is not a general-purpose DXF reader or BIM/IFC exchange.
 
-## DXF plan export
+## DXF export
 
-The project toolbar action **Plan DXF** exports an ASCII DXF drawing using:
+The Plan DXF action exports ASCII DXF AC1015 with $INSUNITS=6 (metres), plan X/Z mapped to DXF X/Y, per-storey wall-centreline and opening-marker layers, room/floor closed polylines, deterministic ordering and provenance comments. Precision and maximum rounding error are validated.
 
-- DXF AC1015 format and `$INSUNITS=6` (metres); plan X/Z map to DXF X/Y.
-- Six decimal places by default, with a 1e-6 m maximum rounding-error gate.
-- Separate per-storey wall-centreline, door-marker and window-marker layers.
-- Closed polylines for room boundaries, courtyard holes and explicit floor boundaries.
-- Deterministic output ordering and provenance comments containing the source project ID/name, coordinate mapping, precision and export limitations.
+## DXF import and round-trip comparison
 
-The exporter rejects non-metre projects, malformed wall dimensions, missing opening hosts, out-of-bounds host-relative openings, invalid precision/tolerance and coordinates whose quantization exceeds the declared tolerance.
+The parseMetricDxf reader accepts only metric AC1015 drawings with HEADER and ENTITIES sections and LINE/LWPOLYLINE entities. It validates group-code framing, finite bounded coordinates, entity structure, polyline vertex counts/flags and declared units. Unsupported entities are rejected rather than dropped. The import reports source-building provenance when present and explicitly warns that stable element identity, Z/elevation, BIM relationships and non-planar geometry are not preserved.
 
-## Exchange limitations
+The compareDxfGeometry utility compares entity count, kind, layer, polyline closure/vertex count and coordinates against a caller-declared metric tolerance. This supports deterministic exporter/importer regression fixtures; it does not prove interoperability with arbitrary CAD applications.
 
-- Walls are exported as **centrelines**, not thickness-aware wall solids or fabrication geometry.
-- Door/window markers indicate host-baseline extents; they are not blocks, frames, hardware or elevation symbols.
-- Room/floor boundaries are plan polylines; the file does not preserve semantic BIM relationships, materials, assemblies, storey elevations as 3D geometry, structural topology, MEP, roofs, ceilings or finishes.
-- This is a one-way export. No DXF import, round-trip fidelity, IFC4/IFC4.3 mapping, IFC GUID policy, property-set mapping, schema validation or provenance chain is implemented.
-- DXF export is not a construction drawing, surveyed record or code-compliance artifact. Verify units, coordinates, layers and geometry in the receiving CAD application before use.
+## IFC/BIM exchange remains open
 
-## Required next gates
+- Select and pin a reviewed IFC library/schema and document licence and dependency provenance.
+- Define canonical-to-IFC entity/property mapping, stable GUID policy and source element identity.
+- Validate unit declarations, placements, precision, topology, materials, classifications and property sets.
+- Add import/export/import fixtures for architecture, structure and MEP, plus explicit loss reports.
+- Verify generated files in receiving CAD/BIM applications before claiming interoperability.
 
-1. Add a validated 2D/3D interchange intermediate representation with explicit SI units and precision/tolerance policy.
-2. Implement IFC export/import using a reviewed, pinned library and a supported IFC schema; document license and source provenance.
-3. Map stable element IDs to IFC GlobalIds and preserve source IDs in traceable properties.
-4. Add round-trip fixtures covering storeys, walls, openings, rooms, structural members, MEP and quantities.
-5. Compare geometry after round-trip using explicit linear/angular/area tolerances and report unsupported/lost properties.
-6. Perform receiving-application interoperability checks; do not claim compatibility from serialization tests alone.
+DXF/IFC output is not a construction drawing, surveyed record, engineering approval or code-compliance artifact.
