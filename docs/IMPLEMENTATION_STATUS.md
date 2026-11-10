@@ -353,3 +353,11 @@ The application remains a design/visualization prototype. No generated geometry 
 - The editor can create section records and assign them to selected columns/beams; values persist with project autosave.
 - Structural connectivity validation now checks member-end elevations within 0.02 m. A column top may connect to a node on the next storey when plan position and elevation agree; this supports vertical multi-storey continuity without weakening other storey checks.
 - Section data are not yet consumed by an analysis engine and remain user-supplied, unverified inputs.
+
+
+## Hosted opening quantity schedule
+
+- Added a deterministic door/window schedule from authored hosted openings, including host wall/storey, width, height, sill/head heights and rectangular opening area.
+- Added stable CSV export with door/window counts, area subtotals and explicit geometric area basis.
+- Schedule generation rejects duplicate IDs, missing hosts, non-finite dimensions and openings outside host wall limits.
+- This is a geometric opening schedule, not a statutory door/window specification, hardware schedule, glazing specification or certified BOQ.
