@@ -118,10 +118,17 @@ export function diagnoseStructuralAnalysisReadiness(
         add("DISTRIBUTED_LOAD_TARGET_UNSUPPORTED", "blocker", load.id,
           "The initial frame adapter supports distributed loads on beam and column frame members only.");
       }
-      if ((load.kind === "point-force" || load.kind === "moment") &&
-          (load.targetKind !== "node" || !(model.nodes ?? []).some(node => node.id === load.targetId))) {
+      if (load.kind === "point-force" && load.targetKind === "member" &&
+          !frameMemberIds.has(load.targetId)) {
+        add("MEMBER_POINT_LOAD_TARGET_UNSUPPORTED", "blocker", load.id,
+          "Member point forces must target an explicit connected beam or column frame member.");
+      }
+      if ((load.kind === "point-force" && load.targetKind === "node" &&
+          !(model.nodes ?? []).some(node => node.id === load.targetId)) ||
+          (load.kind === "moment" &&
+          (load.targetKind !== "node" || !(model.nodes ?? []).some(node => node.id === load.targetId)))) {
         add("NODAL_LOAD_TARGET_UNSUPPORTED", "blocker", load.id,
-          "The initial frame adapter supports point forces and moments on explicit structural nodes only.");
+          "Nodal point forces and moments must target explicit structural nodes.");
       }
     }
   }
