@@ -536,3 +536,9 @@
 - Added stable load IDs, atomic validation and generated-case refresh without overwriting user-authored load cases.
 - Added structural editor controls and regression tests for line-load values, downward global-Y direction, determinism and invalid inputs.
 - Explicitly excludes foundations, slabs, walls, finishes, equipment and imposed loads.
+
+
+## Unreleased — stacked stair overlap regression
+
+- Added an overlapping-plan stair fixture spanning ground→first and first→attic levels to verify camera-elevation candidate selection and deterministic fallback.
+- Confirmed the elevation-aware selection logic and camera elevation argument are present in the cumulative walkthrough code.

@@ -411,3 +411,10 @@ The application remains a design/visualization prototype. No generated geometry 
 - Generation fails atomically when frame-member material/section references or model geometry are invalid; no partial load case is emitted.
 - The editor exposes the gravity input and generate/refresh action. Foundations, slabs, walls, finishes, cladding, equipment and imposed actions are not included; this is a member-only self-weight helper, not a complete dead-load takeoff or code load generator.
 - Regression tests cover calculations, sign/units, explicit gravity, determinism, immutability, refresh behaviour, user-case preservation and invalid/missing inputs.
+
+
+## Stacked stair overlap regression (2026-11-10)
+
+- Confirmed that the cumulative walkthrough already passes camera floor elevation into `stairProgressAt` and selects among all valid plan-overlapping stair candidates by nearest modeled elevation, with deterministic ID/progress tie-breaking.
+- Added a regression fixture with two stair connections occupying identical plan coordinates across ground→first and first→attic storeys; the test proves the camera elevation selects the correct upper-storey stair while the no-elevation fallback remains deterministic.
+- The test completes the verification gap from the original stacked-stair disambiguation PR. Browser/device walkthrough acceptance remains outstanding.
