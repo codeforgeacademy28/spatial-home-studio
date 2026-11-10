@@ -407,3 +407,11 @@
 - Extended geometric support diagnostics to recognize upper columns supported by contacting lower columns, using elevation tolerance and oriented footprint overlap.
 - Report unsupported column bases only when neither a foundation envelope nor a lower column provides geometric contact.
 - Added regression coverage for aligned stacks, vertical discontinuities and plan offsets; this remains screening-only, not structural analysis.
+
+
+## Unreleased — pointer-based structural member placement
+
+- Added 2D plan tools to place columns and isolated foundation envelopes with one click and beams with a two-point baseline.
+- Reused metric plan coordinates and wall-segment snapping; rejected beams shorter than 0.25 m.
+- Routed placement through canonical structural edit history and autosave; added click selection feedback for rendered structural members.
+- Dedicated member selection state/inspector focus, drag repositioning, grid/node snapping and browser/device acceptance remain outstanding.
