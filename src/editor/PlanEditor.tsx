@@ -76,7 +76,8 @@ export function PlanEditor({
         .map(room => ({
           id: room.id,
           regions: toCoverageRegions(room.regions ?? (room.boundary ? [{ outer: room.boundary, holes: [] }] : [])),
-        }));
+        }))
+        .filter(room => room.regions.length > 0);
       return validateRoomBoundaryCoverage(
         { regions: toCoverageRegions(floorRegions) },
         spaces,
