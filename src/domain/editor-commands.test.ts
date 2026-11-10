@@ -377,7 +377,7 @@ describe("storey authoring commands", () => {
       { id: "attic-node", levelId: "attic", position: [1, 1] as const, elevation: 6.2 },
     ] };
     const history = new BuildingEditHistory({ ...demoBuilding, levels: [...demoBuilding.levels, attic], structural });
-    expect(() => history.execute({ type: "level.remove", levelId: "attic" })).toThrow(/structural elements or nodes reference it/);
+    expect(() => history.execute({ type: "level.remove", levelId: "attic" })).toThrow(/structural elements reference it/);
   });
 
 });
