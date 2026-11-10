@@ -23,6 +23,38 @@ Use this after the dependent implementation stack has been integrated and the ap
 - [ ] Confirm invalid edits fail atomically and never corrupt undo/redo history.
 
 
+## Blueprint and synchronized editing
+
+- [ ] Upload supported raster blueprints and confirm unsupported/oversized/corrupt files are rejected without leaking object URLs.
+- [ ] Calibrate scale from two user-selected points and a known physical distance; verify the displayed metres-per-pixel and explicit plan anchor/rotation.
+- [ ] Resize and rotate the viewport; confirm the underlay remains aligned with wall geometry and pointer hit testing.
+- [ ] Edit walls/openings in 2D and verify the 3D view updates from the same canonical model.
+- [ ] Verify grid snapping, segment snapping, metric dimensions, angular edits and orthogonal constraints at different zoom levels.
+- [ ] Exercise undo/redo across wall, opening, floor, room, stair and storey edits; verify exact restoration and redo invalidation after a new edit.
+
+## Parametric components and engineering information
+
+- [ ] Verify doors and windows retain stable host relationships, dimensions, sill/head values and real wall voids after host edits.
+- [ ] Verify slabs and courtyard openings follow authored floor regions and stair openings without unintended triangulation gaps.
+- [ ] Verify roof, ceiling, railing, furniture, kitchen and bathroom components retain stable IDs and deterministic dimensions when their authoring increments are implemented.
+- [ ] Verify structural and building-services elements retain explicit levels, hosts, units and provenance; do not treat geometric checks as engineering approval.
+- [ ] Verify drawing sheets, dimensions, quantities and schedules against the canonical model before any construction use.
+- [ ] Round-trip supported CAD/IFC exchange fixtures and record unsupported entities, units, precision loss and provenance.
+
+## Persistence and collaboration
+
+- [ ] Reload the same browser profile and confirm a valid local project restores exactly.
+- [ ] Confirm autosave follows successful edits, undo and redo, and malformed/unsupported saved data is not silently overwritten.
+- [ ] Confirm browser storage failures are visible and the user can still distinguish a saved project from an unsaved session.
+- [ ] Verify project export/import, multi-device sync, collaboration and conflict resolution only when those capabilities are implemented; browser-local storage is not a backup or collaboration service.
+
+## Performance and accessibility
+
+- [ ] Profile representative small, medium and large buildings for geometry rebuilds, frame time, memory and interaction latency.
+- [ ] Verify long geometry operations do not block the browser UI and cache invalidation follows immutable model changes.
+- [ ] Complete keyboard-only operation, focus visibility, semantic labels, screen-reader announcements, contrast and reduced-motion checks.
+- [ ] Verify touch target sizes and editor usability at narrow/mobile viewport widths.
+
 ## Desktop
 - [ ] Enter Walkthrough from the 3D model and confirm pointer lock starts only after clicking the viewport.
 - [ ] Look around with the mouse; confirm pitch is bounded and Escape releases pointer lock.
@@ -52,7 +84,7 @@ Use this after the dependent implementation stack has been integrated and the ap
 - [ ] GitHub Actions dependency audit, TypeScript typecheck, unit tests and production build all pass on the final integrated commit.
 - [ ] Review browser console for runtime errors and WebGL warnings.
 - [ ] Test at least one desktop browser and one mobile browser/device.
-- [ ] Review the documented limitations: demo room polygons are explicit, collision is against finite individual wall footprints (not joined wall solids), and the prototype is not an egress/accessibility/code-compliance or construction-safety validator.
+- [ ] Review documented limitations: joined-wall 2D swept-disc collision is integrated with vertical wall bands and hosted door cuts, but full 3D body-capsule, stair-edge/handrail and overhead-solid collision remain incomplete; geometry checks do not certify egress/accessibility/code compliance or construction safety.
 
 Record browser/device, commit SHA, test date and any failed step in the PR discussion before promoting the stacked changes out of draft.
 
