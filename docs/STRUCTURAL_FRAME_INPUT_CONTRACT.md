@@ -28,7 +28,7 @@ A deterministic right-handed local basis is constructed from the member axis. Th
 - Foundation envelopes, slabs, walls, diaphragms, soil springs and shell elements are not mapped.
 - Load combinations are not expanded. User-authored factors are retained in the source model but must be mapped only after combination semantics are independently checked.
 - Nodal loads on disconnected/non-frame nodes are rejected.
-- No self-weight, wind/seismic generator, code factors or load transformations are inferred.
+- The frame-input adapter does not infer self-weight, wind/seismic actions, code factors or load transformations. A separate explicit member-only self-weight helper can create global negative-Y line loads for beam and column members from assigned density, section area and gravity; it excludes foundations and non-frame building components.
 
 ## Output boundary
 
