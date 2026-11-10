@@ -66,6 +66,21 @@ describe("structural frame input contract", () => {
     expect(result.issues.map(issue => issue.code)).toContain("CONNECTION_ELEVATION_MISMATCH");
   });
 
+  it("rejects nodal loads attached to disconnected nodes outside the frame submodel", () => {
+    const base = frame();
+    const model: StructuralModel = {
+      ...base,
+      nodes: [...base.nodes!, { id: "orphan", levelId: "ground", position: [5, 5], elevation: 0 }],
+      loadCases: [{ id: "dead", name: "Dead", category: "dead", loads: [
+        { id: "orphan-load", targetKind: "node", targetId: "orphan", kind: "point-force", components: [0, -500, 0] },
+      ] }],
+    };
+    const result = buildStructuralFrameInput(model, levels);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.issues.map(issue => issue.code)).toContain("LOAD_NODE_NOT_IN_FRAME_MODEL");
+  });
+
   it("sorts node and element records deterministically", () => {
     const model = frame();
     const result = buildStructuralFrameInput(model, levels);
