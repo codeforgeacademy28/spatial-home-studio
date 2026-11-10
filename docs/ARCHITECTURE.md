@@ -213,3 +213,7 @@ When a canonical stair update increases width, the command layer expands the axi
 ## Preliminary wall quantities
 
 `calculateWallQuantityTakeoff` reports each wall's centreline length, thickness, height, gross prism volume, hosted opening deductions and net volume in cubic metres. It is deterministic and validates host references and dimensions. It is intentionally a preliminary per-wall run estimate: overlapping wall junctions may be counted more than once, and finishes, waste, lintels, reinforcement, mortar and procurement factors are excluded. It must not be treated as a certified BOQ.
+
+## Wall finish-area schedule and opening validation
+
+The preliminary wall takeoff also reports gross face area, hosted opening face deductions, net one-face area and both-face net area in square metres. It rejects hosted opening rectangles that overlap in both baseline and vertical intervals; edge-touching and vertically separated openings are permitted. The output remains a per-wall approximation: wall junction overlap, opening reveals/returns, material-specific finish sides, waste and applicable BOQ rules are not modelled.

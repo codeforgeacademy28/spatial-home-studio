@@ -222,3 +222,5 @@ The application remains a design/visualization prototype. No generated geometry 
 - Widening a stair through canonical edit commands expands the conservative opening envelope to retain containment; manually shrinking an opening remains subject to strict validation.
 
 - Added deterministic preliminary per-wall quantity takeoff: centreline-prism gross volume, hosted door/window void deductions, stable wall rows and aggregate cubic-metre totals. It explicitly reports as an estimating aid; junction overlap, finishes, waste, lintels, reinforcement and certified BOQ rules are not covered.
+
+- Extended preliminary wall takeoff with gross/opening/net one-face finish areas and both-face net area. Hosted openings that overlap in both wall-baseline and vertical intervals are rejected to prevent double-counted void deductions.
