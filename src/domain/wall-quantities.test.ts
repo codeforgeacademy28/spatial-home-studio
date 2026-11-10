@@ -38,12 +38,12 @@ describe("deterministic wall quantity takeoff", () => {
     expect(() => calculateWallQuantityTakeoff({ walls: [wall], openings: [opening, { ...opening, id: "opening-b", sillHeight: 1.8 }] })).not.toThrow();
   });
 
-  it("rejects duplicate identifiers and over-subtracted openings", () => {
+  it("rejects duplicate identifiers and overlapping openings", () => {
     expect(() => calculateWallQuantityTakeoff({ walls: [demoBuilding.walls[0], demoBuilding.walls[0]], openings: [] })).toThrow(/duplicate wall ID/);
     const wall = { ...demoBuilding.walls[0], id: "short", end: [1, 0] as const, thickness: 0.1, height: 1 };
     expect(() => calculateWallQuantityTakeoff({ walls: [wall], openings: [
       { id: "a", kind: "door", hostWallId: "short", offset: 0, width: 0.6, sillHeight: 0, height: 1 },
       { id: "b", kind: "window", hostWallId: "short", offset: 0.4, width: 0.6, sillHeight: 0, height: 1 },
-    ] })).toThrow(/more volume than wall/);
+    ] })).toThrow(/overlap/);
   });
 });
