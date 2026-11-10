@@ -74,4 +74,9 @@ describe("linear frame analysis CSV", () => {
     const node = { ...base.nodeResults[0]!, displacementM: [Number.NaN, 0, 0] as const };
     expect(() => linearFrameAnalysisResultToCsv({ ...base, nodeResults: [node] })).toThrow(/non-finite/);
   });
+  it("emits the same number of fields in every row", () => {
+    const rows = linearFrameAnalysisResultToCsv(result()).trimEnd().split("\r\n").map(line => line.split(",").length);
+    expect(new Set(rows).size).toBe(1);
+  });
+
 });
