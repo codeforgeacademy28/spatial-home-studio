@@ -3,7 +3,7 @@ import { BufferGeometry, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, Pa
 import { Canvas } from "@react-three/fiber";
 import { Environment, Grid, OrbitControls, Text } from "@react-three/drei";
 import { ArrowDownToLine, Box, Check, ChevronDown, CircleHelp, Eye, FileText, Layers3, Lightbulb, Maximize2, MousePointer2, Plus, Ruler, Settings2, Share2, Sofa, Sparkles, Sun, Undo2, Redo2, PanelsTopLeft, ZoomIn } from "lucide-react";
-import { demoBuilding, wallPrism, type BuildingModel, type LevelId, type Wall } from "./domain/building";
+import { demoBuilding, wallPrism, type BuildingModel, type Level, type LevelId, type Wall } from "./domain/building";
 import { BuildingEditHistory, type BuildingEditCommand } from "./domain/editor-commands";
 import { loadBuildingProject, saveBuildingProject } from "./domain/project-storage";
 import { PlanEditor } from "./editor/PlanEditor";
@@ -244,6 +244,11 @@ export default function App() {
   const shellsByLevel = useMemo(() => buildDemoWallVolumeShells(), []);
   const active = useMemo(() => building.levels.find((l) => l.id === activeLevel) ?? building.levels[0]!, [building.levels, activeLevel]);
   const activeRoomName = building.rooms.find(room => room.id === activeRoomId)?.name ?? "Outside";
+  const activeLevelHasElements =
+    building.walls.some(wall => wall.levelId === active.id) ||
+    building.rooms.some(room => room.levelId === active.id) ||
+    building.stairs.some(stair => stair.fromLevelId === active.id || stair.toLevelId === active.id);
+  const canRemoveActiveLevel = building.levels.length > 1 && !activeLevelHasElements;
   useEffect(() => {
     if (!autosaveAllowed) return;
     try {
@@ -266,6 +271,25 @@ export default function App() {
     } catch (cause) {
       setEditError(cause instanceof Error ? cause.message : "The edit was rejected.");
       return false;
+    }
+  };
+  const commitActiveLevelField = (
+    patch: Partial<Pick<Level, "name" | "elevation" | "floorToFloor">>,
+    input: HTMLInputElement,
+    fallback: string,
+  ) => {
+    if (!applyEdit({ type: "level.update", levelId: active.id, patch })) input.value = fallback;
+  };
+  const removeActiveLevel = () => {
+    const remaining = building.levels
+      .filter(level => level.id !== active.id)
+      .sort((a, b) => a.elevation - b.elevation);
+    const nextLevel = remaining.filter(level => level.elevation < active.elevation).at(-1) ?? remaining[0];
+    if (nextLevel && applyEdit({ type: "level.remove", levelId: active.id })) {
+      setActiveLevel(nextLevel.id);
+      setShowBoth(false);
+      setSelectedWallId(null);
+      setSelectedOpeningId(null);
     }
   };
   const undoEdit = () => { const next = history.undo(); setBuilding(next); setHasUnsavedChanges(true); setShowGeometryPreview(false); };
@@ -317,7 +341,16 @@ export default function App() {
           <div className="tree-list">
             <div className="tree-row tree-root"><ChevronDown size={14}/><Layers3 size={16}/><strong>{building.name}</strong><span className="tree-count">{building.levels.length}</span></div>
             {building.levels.map((level) => <div key={level.id} className="level-group"><button className={`tree-row level-row ${activeLevel === level.id ? "tree-selected" : ""}`} onClick={() => {setActiveLevel(level.id);setShowBoth(false);}}><ChevronDown size={13}/><Layers3 size={15}/><span>{level.name}</span><span className="tree-count">{building.walls.filter(wall => wall.levelId === level.id).length}</span></button><div className="tree-children"><button className="tree-row child-row" onClick={() => {setSelected("Walls");setViewMode("plan");}}><span className="tree-bullet wall-bullet"/>Walls <span className="tree-count">{building.walls.filter(wall => wall.levelId === level.id).length}</span></button><button className="tree-row child-row" onClick={() => setSelected("Doors & windows")}><span className="tree-bullet opening-bullet"/>Doors & windows <span className="tree-count">{building.openings.filter(opening => building.walls.find(wall => wall.id === opening.hostWallId)?.levelId === level.id).length}</span></button><button className="tree-row child-row" onClick={() => setSelected("Rooms")}><span className="tree-bullet furniture-bullet"/>Rooms <span className="tree-count">{building.rooms.filter(room => room.levelId === level.id).length}</span></button></div></div>)}
-            <button className="add-level" onClick={() => { const index = building.levels.length + 1; const elevation = Math.max(...building.levels.map(level => level.elevation + level.floorToFloor)); const levelId = `level-${crypto.randomUUID()}`; applyEdit({ type: "level.add", level: { id: levelId, name: `Level ${index}`, elevation, floorToFloor: 3 } }); setActiveLevel(levelId); setShowBoth(false); setViewMode("plan"); }}> <Plus size={14}/> Add a level</button>
+            <button className="add-level" onClick={() => { const index = building.levels.length + 1; const elevation = Math.max(...building.levels.map(level => level.elevation + level.floorToFloor)); const levelId = `level-${crypto.randomUUID()}`; if (applyEdit({ type: "level.add", level: { id: levelId, name: `Level ${index}`, elevation, floorToFloor: 3 } })) { setActiveLevel(levelId); setShowBoth(false); setViewMode("plan"); } }}> <Plus size={14}/> Add a level</button>
+          </div>
+          <div className="panel-divider"/>
+          <div className="properties-head"><div><span className="eyebrow">ACTIVE STOREY</span><h2>Storey properties</h2></div><span className="selection-icon"><Layers3 size={15}/></span></div>
+          <div className="property-card storey-card">
+            <label>Storey name<input aria-label="Storey name" key={`${active.id}-${active.name}`} defaultValue={active.name} onBlur={event => commitActiveLevelField({ name: event.currentTarget.value.trim() }, event.currentTarget, active.name)} /></label>
+            <label>Base elevation (m)<input aria-label="Storey base elevation in metres" type="number" step="0.01" key={`${active.id}-${active.elevation}`} defaultValue={active.elevation} onBlur={event => { const raw = event.currentTarget.value; const value = Number(raw); if (!raw.trim() || !Number.isFinite(value)) event.currentTarget.value = String(active.elevation); else commitActiveLevelField({ elevation: value }, event.currentTarget, String(active.elevation)); }} /></label>
+            <label>Floor-to-floor height (m)<input aria-label="Storey floor-to-floor height in metres" type="number" min="0.1" step="0.01" key={`${active.id}-${active.floorToFloor}`} defaultValue={active.floorToFloor} onBlur={event => { const raw = event.currentTarget.value; const value = Number(raw); if (!raw.trim() || !Number.isFinite(value) || value <= 0) event.currentTarget.value = String(active.floorToFloor); else commitActiveLevelField({ floorToFloor: value }, event.currentTarget, String(active.floorToFloor)); }} /></label>
+            <div className="property-note"><Layers3 size={14}/> Elevation changes are accepted only when all connected stairs remain valid. Floor-to-floor height is explicit metadata and does not automatically move adjacent storeys.</div>
+            <button className="plan-delete" type="button" disabled={!canRemoveActiveLevel} title={canRemoveActiveLevel ? "Remove this empty storey" : "Remove walls, rooms and connected stairs before deleting this storey"} onClick={removeActiveLevel}>Remove empty storey</button>
           </div>
           <div className="panel-divider"/>
           <div className="properties-head"><div><span className="eyebrow">SELECTION</span><h2>{selectedWallId ? "Wall" : selected}</h2></div><span className="selection-icon"><Box size={15}/></span></div>
