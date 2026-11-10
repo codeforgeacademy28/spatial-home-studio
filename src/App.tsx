@@ -10,6 +10,7 @@ import { structuralQuantityScheduleToCsv } from "./domain/structural-quantities-
 import { diagnoseStructuralConnectivity } from "./domain/structural-connectivity";
 import { solveLinearStaticFrame, type LinearFrameAnalysisResult } from "./domain/linear-static-frame-solver";
 import { decodeLinearFrameAnalysisSelection, encodeLinearFrameAnalysisSelection } from "./domain/linear-frame-analysis-selection";
+import { linearFrameAnalysisResultToCsv } from "./domain/linear-frame-analysis-result-csv";
 import { BuildingEditHistory, type BuildingEditCommand } from "./domain/editor-commands";
 import { loadBuildingProject, saveBuildingProject } from "./domain/project-storage";
 import { PlanEditor } from "./editor/PlanEditor";
@@ -394,7 +395,7 @@ export default function App() {
   useEffect(() => {
     setAnalysisResult(null);
     setAnalysisError(null);
-  }, [building.structural]);
+  }, [building.structural, building.levels]);
   const updateStructural = (model: StructuralModel) => {
     setAnalysisResult(null);
     setAnalysisError(null);
@@ -434,6 +435,18 @@ export default function App() {
   const updateStructuralColumn = (id: string, patch: Partial<Omit<StructuralColumn, "id">>) => updateStructural({ ...structuralModel, columns: structuralModel.columns.map(item => item.id === id ? { ...item, ...patch } : item) });
   const updateStructuralBeam = (id: string, patch: Partial<Omit<StructuralBeam, "id">>) => updateStructural({ ...structuralModel, beams: structuralModel.beams.map(item => item.id === id ? { ...item, ...patch } : item) });
   const updateStructuralFoundation = (id: string, patch: Partial<Omit<StructuralFoundation, "id">>) => updateStructural({ ...structuralModel, foundations: structuralModel.foundations.map(item => item.id === id ? { ...item, ...patch } : item) });
+  const exportStructuralAnalysis = () => {
+    if (!analysisResult) return;
+    const csv = linearFrameAnalysisResultToCsv(analysisResult);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    const base = building.name.trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "building";
+    anchor.download = `${base}-structural-analysis-${analysisResult.analysisSelection.kind}-${analysisResult.analysisSelection.id.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "selection"}.csv`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
   const exportStructuralSchedule = () => {
     const csv = structuralQuantityScheduleToCsv(calculateStructuralQuantitySchedule(structuralModel, building.levels));
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
@@ -608,6 +621,7 @@ export default function App() {
               {analysisError && <div role="alert" className="property-note" style={{ color: "#9a3d32" }}>{analysisError}</div>}
               {analysisResult && <>
                 <div role="status" className="property-note">Numerical solve completed · {analysisResult.nodeResults.length} nodes · {analysisResult.memberResults.length} members · SI units</div>
+                <button className="export-button" type="button" onClick={exportStructuralAnalysis} style={{ width: "100%", justifyContent: "center" }}>Export analysis results CSV</button>
                 <div className="property-grid">
                   <div><span>FREE DOFs</span><strong>{analysisResult.numericalDiagnostics.freeDofCount}</strong></div>
                   <div><span>CONDITION ESTIMATE</span><strong>{Number.isFinite(analysisResult.numericalDiagnostics.estimatedEquilibratedConditionNumber1) ? analysisResult.numericalDiagnostics.estimatedEquilibratedConditionNumber1.toPrecision(4) : "Unresolved"}</strong></div>

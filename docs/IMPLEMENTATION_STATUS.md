@@ -600,3 +600,11 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - Solver errors are displayed as errors and do not produce results. Results clear when structural model data or selection changes.
 - The panel discloses SI units and the experimental first-order linear-elastic boundary; it does not claim stability, safety, code compliance or design adequacy.
 - Load authoring and editing, supports/nodes/connections/material/section authoring, browser/device acceptance and independent cross-solver verification remain open.
+
+## Deterministic analysis-result CSV export (2026-11-10)
+
+- The inspector can export the currently displayed solver result as a UTF-8 CSV snapshot. The export records analysis kind/ID, exact applied load factors, SI units, experimental stability label, equilibrium status/residual magnitudes, free DOF count and numerical conditioning metrics.
+- Node records include translational displacement (m), rotation (rad), support reaction force (N) and moment (N·m). Member records include local start/end actions (N, N·m) and the three local-axis basis vectors.
+- Node and member rows are sorted by stable element ID. Numeric values use deterministic JavaScript number serialization; non-finite values reject export rather than becoming blanks. Text cells are quoted and spreadsheet formula-leading model identifiers are neutralized.
+- Export is a snapshot of the exact solver result, not a design report, code check or safety certificate. It carries the same experimental/non-certified limitation as the in-app analysis.
+- Previous results are invalidated when either structural model data or storey definitions change. Browser/device download behavior has not yet been acceptance-tested.

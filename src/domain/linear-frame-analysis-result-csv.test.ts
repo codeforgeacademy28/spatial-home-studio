@@ -1,0 +1,94 @@
+import { describe, expect, it } from "vitest";
+import { linearFrameAnalysisResultToCsv } from "./linear-frame-analysis-result-csv";
+import type { LinearFrameAnalysisResult } from "./linear-static-frame-solver";
+
+function result(overrides: Partial<LinearFrameAnalysisResult> = {}): LinearFrameAnalysisResult {
+  return {
+    engine: "spatial-home-studio-3d-euler-bernoulli-frame",
+    status: "solved-experimental",
+    stability: "not-certified",
+    analysisSelection: { kind: "load-combination", id: "ULS, primary" },
+    loadCaseId: null,
+    loadCombinationId: "ULS, primary",
+    loadFactors: [{ loadCaseId: "LIVE", factor: 1.5 }, { loadCaseId: "DEAD", factor: 1.2 }],
+    units: "SI",
+    nodeResults: [{
+      nodeId: '=CMD("bad")',
+      displacementM: [0.001, 0, -0.002],
+      rotationRad: [0, 0.003, 0],
+      reactionNAndNm: { forceN: [10, 20, 30], momentNm: [1, 2, 3] },
+    }],
+    memberResults: [{
+      memberId: "B,1",
+      localStartAction: [1, 2, 3, 4, 5, 6],
+      localEndAction: [-1, -2, -3, -4, -5, -6],
+      localAxes: { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] },
+    }],
+    equilibrium: {
+      freeDofForceResidualMaxN: 0,
+      freeDofMomentResidualMaxNm: 0,
+      globalForceResidualN: [0, 0, 0],
+      globalMomentResidualNm: [0, 0, 0],
+      globalForceResidualMagnitudeN: 0,
+      globalMomentResidualMagnitudeNm: 0,
+      withinTolerance: true,
+    },
+    numericalDiagnostics: {
+      freeDofCount: 6, minimumScaledPivot: 0.25, pivotThreshold: 1e-12,
+      estimatedEquilibratedConditionNumber1: 12,
+      conditionEstimateMethod: "test", conditioningWarning: null, pivotMetricNote: "test",
+    },
+    limitations: ["experimental"],
+    ...overrides,
+  };
+}
+
+function csvColumnCount(line: string): number {
+  let count = 1;
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    if (line[i] === '"') {
+      if (quoted && line[i + 1] === '"') i++;
+      else quoted = !quoted;
+    } else if (line[i] === "," && !quoted) count++;
+  }
+  return count;
+}
+
+describe("linear frame analysis CSV", () => {
+  it("exports metadata, SI node results, member actions and local axes", () => {
+    const csv = linearFrameAnalysisResultToCsv(result());
+    expect(csv).toContain('"analysis_kind","analysis_id"');
+    expect(csv).toContain('"load-combination","ULS, primary"');
+    expect(csv).toContain('"DEAD=1.2;LIVE=1.5"');
+    expect(csv).toContain('"member","load-combination","ULS, primary"');
+    expect(csv).toContain('"B,1"');
+    expect(csv).toContain("local_axis_z_z");
+    expect(csv).toContain(",1,0,0,0,1,0,0,0,1");
+  });
+
+  it("sorts node and member records by ID independent of input order", () => {
+    const base = result();
+    const node = { ...base.nodeResults[0]!, nodeId: "A-node" };
+    const member = { ...base.memberResults[0]!, memberId: "A-member" };
+    const first = linearFrameAnalysisResultToCsv({ ...base, nodeResults: [base.nodeResults[0]!, node], memberResults: [base.memberResults[0]!, member] });
+    const second = linearFrameAnalysisResultToCsv({ ...base, nodeResults: [node, base.nodeResults[0]!], memberResults: [member, base.memberResults[0]!] });
+    expect(first).toBe(second);
+  });
+
+  it("neutralizes spreadsheet formulas in model-controlled IDs", () => {
+    const csv = linearFrameAnalysisResultToCsv(result());
+    expect(csv).toContain(',"\'=CMD(""bad"")",');
+  });
+
+  it("rejects non-finite solver values rather than exporting misleading blanks", () => {
+    const base = result();
+    const node = { ...base.nodeResults[0]!, displacementM: [Number.NaN, 0, 0] as const };
+    expect(() => linearFrameAnalysisResultToCsv({ ...base, nodeResults: [node] })).toThrow(/non-finite/);
+  });
+  it("emits the same number of fields in every row", () => {
+    const rows = linearFrameAnalysisResultToCsv(result()).trimEnd().split("\r\n").map(csvColumnCount);
+    expect(new Set(rows).size).toBe(1);
+  });
+
+});
