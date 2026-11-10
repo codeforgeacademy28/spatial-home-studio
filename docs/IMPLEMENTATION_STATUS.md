@@ -224,3 +224,11 @@ The application remains a design/visualization prototype. No generated geometry 
 - Added deterministic preliminary per-wall quantity takeoff: centreline-prism gross volume, hosted door/window void deductions, stable wall rows and aggregate cubic-metre totals. It explicitly reports as an estimating aid; junction overlap, finishes, waste, lintels, reinforcement and certified BOQ rules are not covered.
 
 - Extended preliminary wall takeoff with gross/opening/net one-face finish areas and both-face net area. Hosted openings that overlap in both wall-baseline and vertical intervals are rejected to prevent double-counted void deductions.
+
+
+## Deterministic room area schedule (2026-11-10)
+
+- Added a renderer-independent schedule from authored canonical RoomSpace polygons, supporting legacy single boundaries, multiple disjoint regions and courtyard holes.
+- Reports net room floor area (outer rings minus holes), total boundary perimeter (including hole boundaries), region/hole counts, stable room rows and per-storey totals in metric units.
+- Rejects duplicate/empty room IDs, missing storey references, missing boundaries, malformed/non-finite/degenerate rings and non-positive net room area.
+- The schedule does not infer rooms from walls, validate polygon intersections/containment independently of canonical authoring, account for wall finish offsets or establish statutory floor-area definitions. It is a geometric schedule, not a certified area statement.
