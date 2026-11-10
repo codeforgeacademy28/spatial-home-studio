@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ChangeEvent, type MouseEvent, type P
 import type { BuildingModel, LevelId, RoomBoundaryRegion, RoomSpace, StairConnection, Wall, WallConstraint } from "../domain/building";
 import type { HostedOpening } from "../domain/schema";
 import type { StructuralModel } from "../domain/structural-model";
+import { StructuralDataPanel } from "./StructuralDataPanel";
 import { clientPointToPlan, planWallLength, planWallAngleDegrees, projectPointToSegmentOffset, normalizePlanPolygon, resizePlanSegment, rotatePlanSegment, snapPlanPointToSegments, type PlanBounds, type PlanPoint } from "./plan-editor-geometry";
 import { blueprintPixelToPlan, blueprintSvgMatrix, calibrateBlueprintScale, type BlueprintCalibration, type BlueprintPixel } from "./blueprint-calibration";
 import { splitLongestStairFlight, turnStairFlightAtLanding } from "./stair-authoring";
@@ -809,6 +810,7 @@ export function PlanEditor({
             </>}
           </>
         )}
+        <StructuralDataPanel building={building} selectedMember={selectedStructural} selectedNodeId={selectedStructuralNodeId} onUpdate={onStructuralUpdate} />
         {error && <p className="plan-error" role="alert">{error}</p>}
       </aside>
     </section>
