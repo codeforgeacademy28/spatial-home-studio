@@ -776,7 +776,7 @@ export function solveLinearStaticFrame(
         throw new StructuralSolverError("POINT_LOAD_INTERVAL_METADATA", "Member point forces cannot specify a distributed-load interval", { loadId: load.id });
       }
       if (load.positionRatio === undefined || !Number.isFinite(load.positionRatio) || load.positionRatio < 0 || load.positionRatio > 1) {
-        throw new StructuralSolverError("INVALID_MEMBER_POINT_POSITION", "Member point-force position must be finite and satisfy 0 <= positionRatio <= 1", { loadId: load.id, positionRatio: load.positionRatio });
+        throw new StructuralSolverError("INVALID_MEMBER_POINT_POSITION", "Member point-force position must be finite and satisfy 0 <= positionRatio <= 1", { loadId: load.id, positionRatio: load.positionRatio ?? "missing" });
       }
     }
     if (load.targetKind === "member" && !memberIds.has(load.targetId)) {
