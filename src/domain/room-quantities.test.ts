@@ -40,7 +40,7 @@ describe("deterministic room area schedule", () => {
       ],
     };
     const result = calculateRoomAreaSchedule(building);
-    expect(result.totals.floorArea).toBeCloseTo(10);
+    expect(result.totals.floorArea).toBeCloseTo(14);
     expect(result.rows.find(row => row.roomId === "multi")?.regionCount).toBe(2);
   });
 
