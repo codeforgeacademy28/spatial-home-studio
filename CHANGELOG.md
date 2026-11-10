@@ -326,3 +326,9 @@
 
 - Added versioned browser-local project restore and autosave for validated building edits.
 - Added defensive persisted-model validation and tests for corrupt data and storage failures.
+
+## Unreleased — stair flight topology validation
+
+- Added deterministic validation requiring each consecutive stair-flight pair to connect through a unique intermediate landing at the cumulative riser index.
+- Reject disconnected flight endpoints, missing landings, duplicate indices and orphaned intermediate landings before a model edit is committed.
+- Added regression tests for missing, displaced and duplicate landings.
