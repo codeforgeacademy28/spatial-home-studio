@@ -498,3 +498,8 @@ The safe order and release gates are specified in the workstream document. Do no
 - Partial structural moves that leave connected beam/member endpoints on the wrong storey or elevation are rejected atomically.
 - Added undo/redo and invalid-topology regression coverage.
 - This is currently a domain command; project-explorer bulk selection/preview UI, storey duplication and stair reassignment remain outstanding.
+
+
+## Storey duplication milestone (2026-11-10)
+
+Implemented in the active stack: atomic architectural storey duplication copies floor regions, walls, rooms, hosted openings and wall constraints with collision-checked IDs, project-explorer action, undo/redo and regression tests. Duplication is blocked when structural members/nodes exist on the source storey. Stairs, MEP, roof/ceiling/finish assemblies, furniture and quantities are not copied. Structural topology duplication and bulk reassignment UI remain open.
