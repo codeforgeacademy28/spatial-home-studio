@@ -39,7 +39,12 @@ The test suite includes independent formula comparisons for:
 
 These are analytic formula regression tests. They do not independently validate the entire solver against a second production solver, experimental data or an accredited structural benchmark suite.
 
-## Follow-on conditioning diagnostic increment (2026-11-10)\n\n- Added a deterministic Hager inverse 1-norm estimate on a diagonally equilibrated reduced stiffness matrix, along with an explicit method label and high/unresolved conditioning warning. The diagnostic does not alter the solver's acceptance threshold or claim a certified condition number.\n- Added a regression assertion that the axial-bar benchmark reports a finite estimate, at least one, with the method identified. CI for this follow-on increment is pending.\n\n## CI verification snapshot (2026-11-10)
+## Follow-on conditioning diagnostic increment (2026-11-10)
+
+- Replaced the bounded Hager iteration with a computed inverse 1-norm by evaluating every inverse column from one LU factorization of the diagonally equilibrated reduced stiffness matrix. This avoids a known underestimation mode on small matrices. The result remains a floating-point diagnostic, not a stability certificate.
+- Added exact known-spectrum regression cases (condition numbers 3 and 19), plus malformed and singular matrix rejection tests.
+
+## CI verification snapshot (2026-11-10)
 
 GitHub Actions run 42825438436 passed on commit af749294a02d7ed1316e9d2f18aeabf4bd242e09: dependency installation, npm audit (zero vulnerabilities), TypeScript typecheck, 44 test files / 334 tests, and production build. Vite transformed 2,178 modules and completed the build; it emitted an advisory that the existing minified JavaScript chunk exceeds 500 kB. This CI result verifies the repository's automated code checks, not independent structural-engineering validation.
 
