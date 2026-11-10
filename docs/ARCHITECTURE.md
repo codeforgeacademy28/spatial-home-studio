@@ -282,3 +282,8 @@ The plan editor can create nodes at beam start/end, column base/top and foundati
 ## Structural material and loading data
 
 Members may optionally reference user-defined materials carrying SI density (kg/m³), elastic modulus (Pa), Poisson ratio and optional strength properties (Pa). Load cases contain global XYZ vectors: point force in N, distributed force in N/m (member target only), and moment in N·m. Combinations apply explicit scalar factors to load-case IDs. Validation enforces finite units-aware data and referential integrity, but values and factors are user inputs. The model does not infer self-weight, wind/seismic actions, design combinations or material code values and does not solve structural response.
+
+
+## Materials and loads editor
+
+`StructuralDataPanel` exposes user-defined SI material entry, member material assignment, categorized load-case creation, node force/moment entry, member distributed-force entry, and load-combination factor assembly. Values flow through `structural.set`, so domain validation, undo/redo and local project persistence remain authoritative. The panel deliberately provides no default code grades or load factors. It is an input editor only; there is no solver invocation or code design check.
