@@ -59,7 +59,7 @@ export function solveWallConstraints(building: BuildingModel): BuildingModel {
     if (direction) {
       if (direction.kind === "horizontal") angle = 0;
       else if (direction.kind === "vertical") angle = Math.PI / 2;
-      else angle = direction.value * Math.PI / 180;
+      else angle = (direction.value as number) * Math.PI / 180;
     }
     const length = lengthConstraint?.value ?? currentLength;
     return {
