@@ -326,3 +326,10 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [x] Validate connected member-end elevations and permit explicit upper-storey node attachment at column tops.
 - [ ] Add validated section-shape calculators/catalogues and local-axis roll/orientation semantics.
 - [ ] Connect an independently verified solver adapter to the explicit analytical frame model.
+
+
+## Architectural schedules
+
+- [x] Deterministic hosted door/window schedule and CSV export with geometric area basis.
+- [ ] Expand schedules to frame/door/window hardware, glazing performance, finish types, room finish schedule and specification metadata.
+- [ ] Add kitchen/bathroom/furniture component libraries and editable placement with clear dimensions and provenance.
