@@ -14,7 +14,7 @@ export type BuildingEditCommand =
   | { type: "wallConstraint.update"; constraintId: string; patch: Partial<Omit<WallConstraint, "id">> }
   | { type: "wallConstraint.remove"; constraintId: string }
   | { type: "level.add"; level: Level; index?: number }
-  | { type: "level.update"; levelId: string; patch: Partial<Omit<Level, "id">> }
+  | { type: "level.update"; levelId: string; patch: Partial<Omit<Level, "id">>; /** Exact prior snapshot used by the inverse command. */ structuralSnapshot?: StructuralModel }
   | { type: "room.add"; room: RoomSpace; index?: number }
   | { type: "room.update"; roomId: string; patch: Partial<Omit<RoomSpace, "id">> }
   | { type: "room.remove"; roomId: string }
@@ -125,7 +125,7 @@ function cloneCommand(command: BuildingEditCommand): BuildingEditCommand {
     case "level.add":
       return { ...command, level: cloneLevel(command.level) };
     case "level.update":
-      return { ...command, patch: cloneLevelPatch(command.patch) };
+      return { ...command, patch: cloneLevelPatch(command.patch), ...(command.structuralSnapshot ? { structuralSnapshot: cloneStructuralModel(command.structuralSnapshot) } : {}) };
     case "room.add":
       return { ...command, room: cloneRoom(command.room) };
     case "room.update":
@@ -442,24 +442,59 @@ export function applyBuildingEdit(
       validateLevel(updated);
       validateLevelElevation(updated, building.levels);
       if (updated.floorRegions) validateRegions(updated.floorRegions, `Storey ${updated.id} floor boundary`);
+      let candidateStructural = command.structuralSnapshot
+        ? cloneStructuralModel(command.structuralSnapshot)
+        : building.structural;
       const candidateBuilding = {
         ...building,
         levels: building.levels.map(item => item.id === current.id ? updated : item),
       };
-      if (updated.elevation !== current.elevation) {
+      if (updated.elevation !== current.elevation && !command.structuralSnapshot) {
+        const delta = updated.elevation - current.elevation;
         const structural = building.structural;
-        const hasStructuralReferences = Boolean(structural && (
-          [...structural.columns, ...structural.beams, ...structural.foundations]
-            .some(element => element.levelId === current.id) ||
-          (structural.nodes ?? []).some(node => node.levelId === current.id)
-        ));
-        if (hasStructuralReferences) {
-          throw new Error(
-            `Cannot change storey ${current.id} elevation while structural elements or nodes reference it; coordinated structural elevation propagation is not implemented`
-          );
+        if (structural) {
+          const nodes = (structural.nodes ?? []).map(node => node.levelId === current.id
+            ? { ...node, elevation: node.elevation + delta }
+            : { ...node });
+          const nodeById = new Map(nodes.map(node => [node.id, node]));
+          const topConnectionByMember = new Map((structural.connections ?? [])
+            .filter(connection => connection.memberKind === "column" && connection.memberEnd === "top")
+            .map(connection => [connection.memberId, connection]));
+          const columns = structural.columns.map(column => {
+            const baseElevation = column.baseElevation + (column.levelId === current.id ? delta : 0);
+            const topConnection = topConnectionByMember.get(column.id);
+            const topNode = topConnection ? nodeById.get(topConnection.nodeId) : undefined;
+            const height = topNode
+              ? topNode.elevation - baseElevation
+              : column.height;
+            if (!Number.isFinite(height) || height <= 0) {
+              throw new Error(`Storey elevation change would make structural column ${column.id} non-positive; adjust its connected storey/member geometry first`);
+            }
+            return { ...column, baseElevation, height };
+          });
+          const beams = structural.beams.map(beam => ({
+            ...beam,
+            ...(beam.levelId === current.id ? { baseElevation: beam.baseElevation + delta } : {}),
+          }));
+          const foundations = structural.foundations.map(foundation => ({
+            ...foundation,
+            ...(foundation.levelId === current.id ? { baseElevation: foundation.baseElevation + delta } : {}),
+          }));
+          candidateStructural = { ...structural, columns, beams, foundations, nodes };
+          const structuralIssues = validateStructuralModel(candidateStructural, candidateBuilding.levels);
+          if (structuralIssues.length) {
+            throw new Error(structuralIssues.map(issue => `${issue.code}: ${issue.message}`).join("; "));
+          }
+          candidateBuilding.structural = candidateStructural;
         }
-        // Elevation edits must not silently invalidate an existing vertical connection.
+        // Stair elevation/rise relationships are checked in the same atomic transaction.
         for (const stair of candidateBuilding.stairs) validateStair(stair, candidateBuilding);
+      } else if (candidateStructural) {
+        const structuralIssues = validateStructuralModel(candidateStructural, candidateBuilding.levels);
+        if (structuralIssues.length) {
+          throw new Error(structuralIssues.map(issue => `${issue.code}: ${issue.message}`).join("; "));
+        }
+        candidateBuilding.structural = candidateStructural;
       }
       return {
         building: candidateBuilding,
@@ -472,6 +507,7 @@ export function applyBuildingEdit(
             floorToFloor: current.floorToFloor,
             floorRegions: current.floorRegions ? cloneLevel(current).floorRegions : undefined,
           },
+          ...(building.structural ? { structuralSnapshot: cloneStructuralModel(building.structural) } : {}),
         },
       };
     }
