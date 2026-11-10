@@ -380,3 +380,11 @@
 - Added deterministic validation for element identity, storey references, finite geometry, positive dimensions and degenerate beam baselines.
 - Added stable structural prism volume schedules and regression tests for valid quantities, malformed data, cross-kind duplicate IDs, immutability and deterministic ordering.
 - Structural primitives are not yet persisted, editable or rendered; no structural analysis or code-compliance capability is implied.
+
+## Unreleased — canonical structural model integration
+
+- Added optional structural primitives to the canonical building model with legacy-project compatibility.
+- Added deep-cloned structural set/clear editor commands with validation, undo/redo and storey-reference deletion guards.
+- Extended browser project restoration/autosave validation for structural columns, beams and foundations.
+- Added 2D footprint overlays, 3D prism rendering and basic active-storey add/remove controls.
+- Added persistence and command-history regression tests; engineering analysis and code compliance remain out of scope.

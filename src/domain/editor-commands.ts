@@ -1,5 +1,6 @@
 import type { HostedOpening } from "./schema";
 import type { BuildingModel, Level, RoomSpace, StairConnection, Wall, WallConstraint } from "./building";
+import { validateStructuralModel, type StructuralModel } from "./structural-model";
 import { solveWallConstraints } from "./wall-constraints";
 import { validateRoomBoundaryCoverage } from "../geometry/room-coverage";
 
@@ -7,6 +8,8 @@ export type BuildingEditCommand =
   | { type: "wall.add"; wall: Wall; index?: number }
   | { type: "wall.update"; wallId: string; patch: Partial<Omit<Wall, "id">> }
   | { type: "wall.remove"; wallId: string }
+  | { type: "structural.set"; model: StructuralModel }
+  | { type: "structural.clear" }
   | { type: "wallConstraint.add"; constraint: WallConstraint; index?: number }
   | { type: "wallConstraint.update"; constraintId: string; patch: Partial<Omit<WallConstraint, "id">> }
   | { type: "wallConstraint.remove"; constraintId: string }
@@ -69,6 +72,22 @@ function cloneStairPatch(patch: Partial<Omit<StairConnection, "id">>): Partial<O
   };
 }
 
+function cloneStructuralModel(model: StructuralModel): StructuralModel {
+  return {
+    columns: model.columns.map(item => ({ ...item, center: [...item.center] as [number, number] })),
+    beams: model.beams.map(item => ({ ...item, start: [...item.start] as [number, number], end: [...item.end] as [number, number] })),
+    foundations: model.foundations.map(item => ({ ...item, center: [...item.center] as [number, number] })),
+  };
+}
+
+function validateStructural(model: StructuralModel, building: BuildingModel): void {
+  const issues = validateStructuralModel(model, building.levels);
+  if (issues.length) throw new Error(issues.map(issue => `${issue.code}: ${issue.message}`).join("; "));
+  const structuralIds = new Set([...model.columns, ...model.beams, ...model.foundations].map(item => item.id));
+  const architecturalIds = new Set([...building.walls, ...building.openings, ...building.stairs, ...building.rooms].map(item => item.id));
+  for (const id of structuralIds) if (architecturalIds.has(id)) throw new Error(`Structural element ID ${id} conflicts with an existing building element`);
+}
+
 function cloneOpening(opening: HostedOpening): HostedOpening {
   return { ...opening };
 }
@@ -81,6 +100,10 @@ function insertAt<T>(items: readonly T[], item: T, index?: number): T[] {
 
 function cloneCommand(command: BuildingEditCommand): BuildingEditCommand {
   switch (command.type) {
+    case "structural.set":
+      return { ...command, model: cloneStructuralModel(command.model) };
+    case "structural.clear":
+      return { ...command };
     case "wall.add":
       return { ...command, wall: cloneWall(command.wall) };
     case "wall.update":
@@ -293,6 +316,16 @@ export function applyBuildingEdit(
   command: BuildingEditCommand,
 ): BuildingEditResult {
   switch (command.type) {
+    case "structural.set": {
+      const model = cloneStructuralModel(command.model);
+      validateStructural(model, building);
+      const previous = building.structural;
+      return { building: { ...building, structural: model }, inverse: previous ? { type: "structural.set", model: cloneStructuralModel(previous) } : { type: "structural.clear" } };
+    }
+    case "structural.clear": {
+      if (!building.structural) throw new Error("No structural model exists to clear");
+      return { building: { ...building, structural: undefined }, inverse: { type: "structural.set", model: cloneStructuralModel(building.structural) } };
+    }
     case "wallConstraint.add": {
       if ((building.wallConstraints ?? []).some(item => item.id === command.constraint.id)) throw new Error(`Duplicate wall constraint ID: ${command.constraint.id}`);
       const constraint = { ...command.constraint };
@@ -426,6 +459,9 @@ export function applyBuildingEdit(
       const level = building.levels.find(item => item.id === command.levelId);
       if (!level) throw new Error(`Unknown storey ID: ${command.levelId}`);
       if (building.levels.length <= 1) throw new Error("Cannot remove the final storey");
+      if (building.structural && [...building.structural.columns, ...building.structural.beams, ...building.structural.foundations].some(item => item.levelId === level.id)) {
+        throw new Error("Cannot remove storey " + level.id + " while structural elements reference it");
+      }
       if (building.walls.some(wall => wall.levelId === level.id) ||
           building.rooms.some(room => room.levelId === level.id) ||
           building.stairs.some(stair => stair.fromLevelId === level.id || stair.toLevelId === level.id)) {

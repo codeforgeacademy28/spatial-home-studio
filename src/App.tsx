@@ -4,6 +4,7 @@ import { Canvas } from "@react-three/fiber";
 import { Environment, Grid, OrbitControls, Text } from "@react-three/drei";
 import { ArrowDownToLine, Box, Check, ChevronDown, CircleHelp, Eye, FileText, Layers3, Lightbulb, Maximize2, MousePointer2, Plus, Ruler, Settings2, Share2, Sofa, Sparkles, Sun, Undo2, Redo2, PanelsTopLeft, ZoomIn } from "lucide-react";
 import { demoBuilding, wallPrism, type BuildingModel, type LevelId, type Wall } from "./domain/building";
+import type { StructuralModel } from "./domain/structural-model";
 import { BuildingEditHistory, type BuildingEditCommand } from "./domain/editor-commands";
 import { loadBuildingProject, saveBuildingProject } from "./domain/project-storage";
 import { PlanEditor } from "./editor/PlanEditor";
@@ -134,6 +135,30 @@ function StairMesh({ building }: { building: BuildingModel }) {
   </group>;
 }
 
+function StructuralMesh({ building, visibleLevelIds }: { building: BuildingModel; visibleLevelIds: readonly LevelId[] }) {
+  const visible = new Set(visibleLevelIds);
+  const structural = building.structural;
+  if (!structural) return null;
+  return <group>
+    {structural.columns.filter(item => visible.has(item.levelId)).map(item => <mesh key={item.id} position={[item.center[0], item.baseElevation + item.height / 2, item.center[1]]} rotation={[0, -(item.rotationDegrees ?? 0) * Math.PI / 180, 0]} castShadow receiveShadow>
+      <boxGeometry args={[item.width, item.height, item.depth]} />
+      <meshStandardMaterial color="#778b83" metalness={0.12} roughness={0.68} />
+    </mesh>)}
+    {structural.beams.filter(item => visible.has(item.levelId)).map(item => {
+      const dx = item.end[0] - item.start[0], dz = item.end[1] - item.start[1];
+      const length = Math.hypot(dx, dz);
+      return <mesh key={item.id} position={[(item.start[0] + item.end[0]) / 2, item.baseElevation + item.depth / 2, (item.start[1] + item.end[1]) / 2]} rotation={[0, -Math.atan2(dz, dx), 0]} castShadow receiveShadow>
+        <boxGeometry args={[length, item.depth, item.width]} />
+        <meshStandardMaterial color="#6f7f8b" metalness={0.16} roughness={0.65} />
+      </mesh>;
+    })}
+    {structural.foundations.filter(item => visible.has(item.levelId)).map(item => <mesh key={item.id} position={[item.center[0], item.baseElevation + item.thickness / 2, item.center[1]]} rotation={[0, -(item.rotationDegrees ?? 0) * Math.PI / 180, 0]} castShadow receiveShadow>
+      <boxGeometry args={[item.width, item.thickness, item.depth]} />
+      <meshStandardMaterial color="#a18d78" roughness={0.9} />
+    </mesh>)}
+  </group>;
+}
+
 function WallBoundaryMesh({ face }: { face: WallBoundaryFace }) {
   const geometry = useMemo(() => {
     const result = new BufferGeometry();
@@ -210,6 +235,7 @@ function HouseScene({
         ))}
       </group>
       <StairMesh building={building} />
+      <StructuralMesh building={building} visibleLevelIds={levels.map(level => level.id)} />
       <Grid position={[5, -0.12, 4]} args={[30, 30]} cellSize={1} cellThickness={0.5} cellColor="#c5c9c0" sectionSize={5} sectionThickness={1} sectionColor="#aeb8ac" fadeDistance={30} infiniteGrid />
       <Environment preset="city" />
       {walkthrough ? <WalkthroughControls levelId={activeLevel} onLevelChange={onLevelChange} onRoomChange={onRoomChange} /> : <OrbitControls makeDefault target={[5, 1.7, 4]} minDistance={5} maxDistance={28} maxPolarAngle={Math.PI / 2.05} />}
@@ -273,6 +299,23 @@ export default function App() {
   };
   const undoEdit = () => { const next = history.undo(); setBuilding(next); setHasUnsavedChanges(true); setShowGeometryPreview(false); };
   const redoEdit = () => { const next = history.redo(); setBuilding(next); setHasUnsavedChanges(true); setShowGeometryPreview(false); };
+  const structuralModel: StructuralModel = building.structural ?? { columns: [], beams: [], foundations: [] };
+  const updateStructural = (model: StructuralModel) => applyEdit({ type: "structural.set", model });
+  const activeLevelWalls = building.walls.filter(wall => wall.levelId === activeLevel);
+  const structuralCenter = (() => {
+    if (!activeLevelWalls.length) return [0, 0] as const;
+    const xs = activeLevelWalls.flatMap(wall => [wall.start[0], wall.end[0]]);
+    const zs = activeLevelWalls.flatMap(wall => [wall.start[1], wall.end[1]]);
+    return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2] as const;
+  })();
+  const addStructuralColumn = () => updateStructural({ ...structuralModel, columns: [...structuralModel.columns, { id: "column-" + crypto.randomUUID(), levelId: activeLevel, center: structuralCenter, width: 0.3, depth: 0.3, height: active.floorToFloor, baseElevation: active.elevation }] });
+  const addStructuralBeam = () => updateStructural({ ...structuralModel, beams: [...structuralModel.beams, { id: "beam-" + crypto.randomUUID(), levelId: activeLevel, start: [structuralCenter[0] - 1.5, structuralCenter[1]] as const, end: [structuralCenter[0] + 1.5, structuralCenter[1]] as const, width: 0.25, depth: 0.45, baseElevation: active.elevation + active.floorToFloor - 0.45 }] });
+  const addStructuralFoundation = () => updateStructural({ ...structuralModel, foundations: [...structuralModel.foundations, { id: "foundation-" + crypto.randomUUID(), levelId: activeLevel, kind: "isolated", center: structuralCenter, width: 1.2, depth: 1.2, thickness: 0.4, baseElevation: active.elevation - 0.4 }] });
+  const removeStructuralElement = (kind: "column" | "beam" | "foundation", id: string) => updateStructural({
+    columns: structuralModel.columns.filter(item => kind !== "column" || item.id !== id),
+    beams: structuralModel.beams.filter(item => kind !== "beam" || item.id !== id),
+    foundations: structuralModel.foundations.filter(item => kind !== "foundation" || item.id !== id),
+  });
   const exportRoomSchedule = () => {
     const csv = roomAreaScheduleToCsv(roomAreaSchedule);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
@@ -323,7 +366,7 @@ export default function App() {
             <div className="canvas-zoom"><button><Plus size={15}/></button><button><ZoomIn size={15}/></button></div>
             <div className="model-status"><span className="status-check"><Check size={12}/></span> Concept model <span className="status-divider"/> Dimensions in metres</div>
           </div>
-          <div className="bottom-strip"><div><span className="strip-label">MODEL</span><strong>{building.name}</strong></div><div className="strip-metrics"><span><b>{building.levels.length}</b> levels</span><span><b>{building.walls.length}</b> walls</span><span><b>{building.rooms.length}</b> rooms</span><span><b>{building.stairs.length}</b> stairs</span></div><button className="strip-expand"><Maximize2 size={14}/></button></div>
+          <div className="bottom-strip"><div><span className="strip-label">MODEL</span><strong>{building.name}</strong></div><div className="strip-metrics"><span><b>{building.levels.length}</b> levels</span><span><b>{building.walls.length}</b> walls</span><span><b>{building.rooms.length}</b> rooms</span><span><b>{building.stairs.length}</b> stairs</span><span><b>{structuralModel.columns.length + structuralModel.beams.length + structuralModel.foundations.length}</b> structural</span></div><button className="strip-expand"><Maximize2 size={14}/></button></div>
         </section>
 
         <aside className="right-panel">
@@ -333,6 +376,19 @@ export default function App() {
             <div className="tree-row tree-root"><ChevronDown size={14}/><Layers3 size={16}/><strong>{building.name}</strong><span className="tree-count">{building.levels.length}</span></div>
             {building.levels.map((level) => <div key={level.id} className="level-group"><button className={`tree-row level-row ${activeLevel === level.id ? "tree-selected" : ""}`} onClick={() => {setActiveLevel(level.id);setShowBoth(false);}}><ChevronDown size={13}/><Layers3 size={15}/><span>{level.name}</span><span className="tree-count">{building.walls.filter(wall => wall.levelId === level.id).length}</span></button><div className="tree-children"><button className="tree-row child-row" onClick={() => {setSelected("Walls");setViewMode("plan");}}><span className="tree-bullet wall-bullet"/>Walls <span className="tree-count">{building.walls.filter(wall => wall.levelId === level.id).length}</span></button><button className="tree-row child-row" onClick={() => setSelected("Doors & windows")}><span className="tree-bullet opening-bullet"/>Doors & windows <span className="tree-count">{building.openings.filter(opening => building.walls.find(wall => wall.id === opening.hostWallId)?.levelId === level.id).length}</span></button><button className="tree-row child-row" onClick={() => setSelected("Rooms")}><span className="tree-bullet furniture-bullet"/>Rooms <span className="tree-count">{building.rooms.filter(room => room.levelId === level.id).length}</span></button></div></div>)}
             <button className="add-level" onClick={() => { const index = building.levels.length + 1; const elevation = Math.max(...building.levels.map(level => level.elevation + level.floorToFloor)); const levelId = `level-${crypto.randomUUID()}`; applyEdit({ type: "level.add", level: { id: levelId, name: `Level ${index}`, elevation, floorToFloor: 3 } }); setActiveLevel(levelId); setShowBoth(false); setViewMode("plan"); }}> <Plus size={14}/> Add a level</button>
+          </div>
+          <div className="panel-divider"/>
+          <div className="properties-head"><div><span className="eyebrow">STRUCTURE</span><h2>Structural members</h2></div><span className="selection-icon"><Layers3 size={15}/></span></div>
+          <div className="property-card">
+            <div className="property-label">ADD TO {active.name.toUpperCase()}</div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+              <button className="soft-button" onClick={addStructuralColumn}>+ Column</button>
+              <button className="soft-button" onClick={addStructuralBeam}>+ Beam</button>
+              <button className="soft-button" onClick={addStructuralFoundation}>+ Foundation</button>
+            </div>
+            <div className="property-note">Concept geometry only. Members are saved locally and participate in undo/redo.</div>
+            {[...structuralModel.columns.map(item => ({ id: item.id, kind: "column" as const, levelId: item.levelId })), ...structuralModel.beams.map(item => ({ id: item.id, kind: "beam" as const, levelId: item.levelId })), ...structuralModel.foundations.map(item => ({ id: item.id, kind: "foundation" as const, levelId: item.levelId }))].filter(item => item.levelId === activeLevel).map(item => <div className="plan-floor-region-row" key={item.id}><span>{item.kind}: {item.id.slice(0, 14)}</span><button className="plan-delete" onClick={() => removeStructuralElement(item.kind, item.id)} aria-label={"Remove " + item.kind + " " + item.id}>Remove</button></div>)}
+            <div className="property-label">TOTAL · {structuralModel.columns.length} COLUMNS · {structuralModel.beams.length} BEAMS · {structuralModel.foundations.length} FOUNDATIONS</div>
           </div>
           <div className="panel-divider"/>
           <div className="properties-head"><div><span className="eyebrow">SELECTION</span><h2>{selectedWallId ? "Wall" : selected}</h2></div><span className="selection-icon"><Box size={15}/></span></div>
