@@ -212,8 +212,8 @@ describe("validated stair edit commands", () => {
 describe("persistent wall constraint commands", () => {
   it("adds, updates, undoes and redoes constraints atomically", () => {
     const history = new BuildingEditHistory(demoBuilding);
-    history.execute({ type: "wallConstraint.add", constraint: { id: "g-ext-horizontal", wallId: "g-ext-1", kind: "horizontal" } });
-    expect(history.snapshot.wallConstraints).toEqual([{ id: "g-ext-horizontal", wallId: "g-ext-1", kind: "horizontal" }]);
+    history.execute({ type: "wallConstraint.add", constraint: { id: "g-ext-horizontal", wallId: "g-int-1", kind: "horizontal" } });
+    expect(history.snapshot.wallConstraints).toEqual([{ id: "g-ext-horizontal", wallId: "g-int-1", kind: "horizontal" }]);
     history.execute({ type: "wallConstraint.update", constraintId: "g-ext-horizontal", patch: { kind: "angle", value: 15 } });
     expect(history.snapshot.wallConstraints?.[0]).toMatchObject({ kind: "angle", value: 15 });
     expect(history.undo().wallConstraints?.[0]).toMatchObject({ kind: "horizontal" });
@@ -225,9 +225,9 @@ describe("persistent wall constraint commands", () => {
 
   it("rejects conflicting constraints and prevents deleting referenced walls", () => {
     const history = new BuildingEditHistory(demoBuilding);
-    history.execute({ type: "wallConstraint.add", constraint: { id: "h", wallId: "g-ext-1", kind: "horizontal" } });
-    expect(() => history.execute({ type: "wallConstraint.add", constraint: { id: "v", wallId: "g-ext-1", kind: "vertical" } })).toThrow(/conflicting direction/);
-    expect(() => history.execute({ type: "wall.remove", wallId: "g-ext-1" })).toThrow(/wall constraints/);
+    history.execute({ type: "wallConstraint.add", constraint: { id: "h", wallId: "g-int-1", kind: "horizontal" } });
+    expect(() => history.execute({ type: "wallConstraint.add", constraint: { id: "v", wallId: "g-int-1", kind: "vertical" } })).toThrow(/conflicting direction/);
+    expect(() => history.execute({ type: "wall.remove", wallId: "g-int-1" })).toThrow(/wall constraints/);
     expect(history.snapshot.wallConstraints).toHaveLength(1);
     expect(history.canUndo).toBe(true);
   });
