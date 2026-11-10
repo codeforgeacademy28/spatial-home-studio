@@ -57,7 +57,45 @@ describe("structural frame input contract", () => {
     const result = buildStructuralFrameInput(model, levels);
     expect(result.ok).toBe(false);
     if (result.ok) return;
-    expect(result.issues.map(issue => issue.code)).toContain("PINNED_RELEASE_SEMANTICS_UNDEFINED");
+    expect(result.issues.map(issue => issue.code)).toContain("PINNED_RELEASES_REQUIRED");
+  });
+
+  it("maps explicitly authored rotational releases independently at each member end", () => {
+    const source = frame();
+    const model: StructuralModel = {
+      ...source,
+      connections: source.connections!.map(connection => connection.memberEnd === "top"
+        ? { ...connection, type: "pinned" as const, endReleases: { rx: false, ry: true, rz: true } }
+        : { ...connection, endReleases: { rx: false, ry: false, rz: false } }),
+    };
+    const result = buildStructuralFrameInput(model, levels);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.input.elements[0].startEndReleases).toEqual({ rx: false, ry: false, rz: false });
+    expect(result.input.elements[0].endEndReleases).toEqual({ rx: false, ry: true, rz: true });
+  });
+
+  it("rotates the right-handed local Y/Z axes by the authored local-X roll", () => {
+    const source = frame();
+    const model: StructuralModel = {
+      ...source,
+      columns: source.columns.map(column => ({ ...column, localAxisRollRadians: Math.PI / 2 })),
+    };
+    const result = buildStructuralFrameInput(model, levels);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const { x, y, z } = result.input.elements[0].localAxes;
+    expect(x).toEqual([0, 1, 0]);
+    expect(y[0]).toBeCloseTo(0);
+    expect(y[1]).toBeCloseTo(0);
+    expect(y[2]).toBeCloseTo(-1);
+    expect(z[0]).toBeCloseTo(-1);
+    expect(z[1]).toBeCloseTo(0);
+    expect(z[2]).toBeCloseTo(0);
+    const cross = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]];
+    expect(cross[0]).toBeCloseTo(z[0]);
+    expect(cross[1]).toBeCloseTo(z[1]);
+    expect(cross[2]).toBeCloseTo(z[2]);
   });
 
   it("rejects non-coincident endpoint geometry instead of silently snapping it", () => {
