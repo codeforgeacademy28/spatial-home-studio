@@ -407,3 +407,6 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [ ] Obtain an authorized product/demo capture to verify the actual authoring, model synchronization, VR rendering and export workflows before implementing any competitor-specific feature claims.
 
 - [x] Preserve manually authored dead-load records when refreshing generated member self-weight and reject malformed reserved-ID collisions.
+
+- [x] Preserve structural nodal/member load actions by originating load case and carry authored load-combination factors through the frame-input DTO without expanding them.
+- [ ] Verify global-to-local load transformations and combination semantics against the selected solver and jurisdictional standards.
