@@ -24,7 +24,7 @@ Reviewed 2026-11-10:
 - Converts global uniform member line loads from N/m into local consistent nodal actions; nodal forces use N and nodal moments use N·m.
 - Builds a right-handed local member triad with deterministic vertical-member fallback and user roll about local +X.
 - Implements 3D Euler-Bernoulli axial, torsional and biaxial bending stiffness, explicit local rx/ry/rz end releases, and static condensation for released bending rotations.
-- Applies six-DOF support restraints, estimates the 1-norm condition of a diagonally equilibrated reduced stiffness matrix using a deterministic bounded Hager inverse-norm estimator, solves the reduced dense system using scaled partial-pivot Gaussian elimination, recovers support reactions and local member-end actions, and checks free-DOF and global force/moment residuals.
+- Applies six-DOF support restraints, estimates the 1-norm condition of a diagonally equilibrated reduced stiffness matrix using a deterministic computed inverse-column inverse-norm estimator, solves the reduced dense system using scaled partial-pivot Gaussian elimination, recovers support reactions and local member-end actions, and checks free-DOF and global force/moment residuals.
 - Reports an estimated equilibrated condition number and a warning when it is unresolved or at least 1e10. This is a screening estimate, not a rigorous bound, condition certificate or stability assessment.
 - Fails closed on incomplete connectivity, missing engineering properties, semi-rigid joints, unsupported member load targets, invalid models, mechanisms/singular reduced stiffness and models exceeding the dense solver DOF limit (default 360).
 
@@ -39,7 +39,12 @@ The test suite includes independent formula comparisons for:
 
 These are analytic formula regression tests. They do not independently validate the entire solver against a second production solver, experimental data or an accredited structural benchmark suite.
 
-## Follow-on conditioning diagnostic increment (2026-11-10)\n\n- Added a deterministic Hager inverse 1-norm estimate on a diagonally equilibrated reduced stiffness matrix, along with an explicit method label and high/unresolved conditioning warning. The diagnostic does not alter the solver's acceptance threshold or claim a certified condition number.\n- Added a regression assertion that the axial-bar benchmark reports a finite estimate, at least one, with the method identified. CI for this follow-on increment is pending.\n\n## CI verification snapshot (2026-11-10)
+## Follow-on conditioning diagnostic increment (2026-11-10)
+
+- Replaced the bounded Hager iteration with a computed inverse 1-norm by evaluating every inverse column from one LU factorization of the diagonally equilibrated reduced stiffness matrix. This avoids a known underestimation mode on small matrices. The result remains a floating-point diagnostic, not a stability certificate.
+- Added exact known-spectrum regression cases (condition numbers 3 and 19), plus malformed and singular matrix rejection tests.
+
+## CI verification snapshot (2026-11-10)
 
 GitHub Actions run 42825438436 passed on commit af749294a02d7ed1316e9d2f18aeabf4bd242e09: dependency installation, npm audit (zero vulnerabilities), TypeScript typecheck, 44 test files / 334 tests, and production build. Vite transformed 2,178 modules and completed the build; it emitted an advisory that the existing minified JavaScript chunk exceeds 500 kB. This CI result verifies the repository's automated code checks, not independent structural-engineering validation.
 
@@ -51,7 +56,7 @@ GitHub Actions run 42825438436 passed on commit af749294a02d7ed1316e9d2f18aeabf4
 - One load case per solve; load combinations are not assembled here.
 - Semi-rigid joints and rotational spring stiffness are unsupported and rejected.
 - Foundations/soil and foundation flexibility are not included in the frame stiffness model.
-- Dense solver is deliberately bounded (default 60 nodes / 360 DOFs). The scaled-pivot metric is not a matrix condition number. The Hager 1-norm estimate is computed on a diagonally equilibrated reduced matrix to avoid directly comparing translational and rotational SI scales; it is an estimate and may understate the true condition number.
+- Dense solver is deliberately bounded (default 60 nodes / 360 DOFs). The scaled-pivot metric is not a matrix condition number. The computed inverse 1-norm estimate is computed on a diagonally equilibrated reduced matrix to avoid directly comparing translational and rotational SI scales; it is an estimate and may understate the true condition number.
 - A nonsingular factorization and balanced residual do not establish internal/local stability, member capacity, serviceability, fire/seismic design, code compliance or structural adequacy.
 - Independent comparison against a second solver (e.g. Awatif's TS/WASM reference on identical input), additional truss/frame/release benchmarks, browser worker/performance testing, and qualified structural-engineer review remain mandatory before production use.
 
