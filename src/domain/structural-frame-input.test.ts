@@ -47,10 +47,10 @@ describe("structural frame input contract", () => {
   });
 
   it("refuses pinned joints until axis-specific release semantics exist", () => {
-    const model = frame();
-    model.connections = model.connections!.map(connection =>
-      connection.memberEnd === "top" ? { ...connection, type: "pinned" } : connection,
-    );
+    const base = frame();
+    const model: StructuralModel = { ...base, connections: base.connections!.map(connection =>
+      connection.memberEnd === "top" ? { ...connection, type: "pinned" as const } : connection,
+    ) };
     const result = buildStructuralFrameInput(model, levels);
     expect(result.ok).toBe(false);
     if (result.ok) return;
@@ -58,8 +58,8 @@ describe("structural frame input contract", () => {
   });
 
   it("rejects non-coincident endpoint geometry instead of silently snapping it", () => {
-    const model = frame();
-    model.nodes = model.nodes!.map(node => node.id === "n2" ? { ...node, elevation: 3.2 } : node);
+    const base = frame();
+    const model: StructuralModel = { ...base, nodes: base.nodes!.map(node => node.id === "n2" ? { ...node, elevation: 3.2 } : node) };
     const result = buildStructuralFrameInput(model, levels);
     expect(result.ok).toBe(false);
     if (result.ok) return;
