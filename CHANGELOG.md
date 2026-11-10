@@ -277,3 +277,12 @@
 - Added region selection, individual region/hole removal and protection against deleting the final explicit floor region.
 - Added room/floor coverage diagnostics for uncovered area, outside-target area and room overlap.
 - Geometry changes continue through canonical model validation and undo/redo; browser/device acceptance remains outstanding.
+
+
+## Unreleased — validated straight-flight stair authoring
+
+- Added immutable stair add/update/remove commands with deep-cloned nested data and undo/redo support.
+- Added deterministic validation for ascending storey connections, finite positive dimensions, tread/run capacity, total riser count, storey-rise agreement and landing metadata.
+- Added 2D straight-flight stair placement, target-storey selection, width/headroom editing and deletion; changes synchronize to the 3D stair renderer.
+- Added regression coverage for command lifecycle, history, deep cloning and invalid stair dimensions/topology.
+- Multi-flight/landing UI, rotated slab openings, headroom/collision verification and browser/device acceptance remain outstanding.
