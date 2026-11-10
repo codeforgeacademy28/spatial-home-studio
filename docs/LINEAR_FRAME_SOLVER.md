@@ -36,7 +36,11 @@ The test suite includes independent formula comparisons for:
 - Simply supported beam with central point force: `δ = PL³/(48EI)`, including equal support reactions.
 - Singular/unrestrained mechanism rejection, explicit material/section requirements, torsional end-release behavior and dense-system size guard.
 
-These are analytic formula regression tests. They do not independently validate the entire solver against a second production solver, experimental data or an accredited structural benchmark suite. CI execution is required before this increment is considered verified.
+These are analytic formula regression tests. They do not independently validate the entire solver against a second production solver, experimental data or an accredited structural benchmark suite.
+
+## CI verification snapshot (2026-11-10)
+
+GitHub Actions run 42825438436 passed on commit af749294a02d7ed1316e9d2f18aeabf4bd242e09: dependency installation, npm audit (zero vulnerabilities), TypeScript typecheck, 44 test files / 334 tests, and production build. Vite transformed 2,178 modules and completed the build; it emitted an advisory that the existing minified JavaScript chunk exceeds 500 kB. This CI result verifies the repository's automated code checks, not independent structural-engineering validation.
 
 ## Important limitations and release gates
 
