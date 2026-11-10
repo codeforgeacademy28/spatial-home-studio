@@ -434,3 +434,10 @@ The application remains a design/visualization prototype. No generated geometry 
 - Corrected the structural readiness gate to accept distributed member loads on both beams and columns; previously generated column gravity loads were incorrectly blocked by a beam-only check.
 - Confirmed `buildStructuralFrameInput` already carries member distributed loads onto each frame element and added a regression proving a generated column line load survives DTO mapping.
 - Updated readiness regression coverage and the frame-input contract. The adapter still does not infer load transformations or run a solver.
+
+
+## Competitive VR/presentation reconnaissance (2026-11-10)
+
+- Carried the evidence-led Koodaram Builders public reconnaissance and the user-provided field demonstration observations into the active PR stack.
+- The report distinguishes observed tablet/VR presentation from unverified authoring, blueprint conversion, synchronization, real-time rendering and BIM capabilities; unknowns remain explicitly marked.
+- Added a clean-room black-box study plan and feature-parity checklist. No competitor source code or assets are copied.
