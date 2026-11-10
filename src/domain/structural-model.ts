@@ -363,9 +363,23 @@ export function validateStructuralModel(
       register(load.id, "load");
       const targetExists = load.targetKind === "member" ? memberIds.has(load.targetId) : load.targetKind === "node" ? nodeIds.has(load.targetId) : false;
       if (!targetExists) issues.push({ code: "DANGLING_LOAD_TARGET", elementId: load.id, message: `Load references missing ${load.targetKind} ${load.targetId}` });
-      if (!["point-force", "distributed-force", "moment"].includes(load.kind) ||
-          (load.kind === "distributed-force" && load.targetKind !== "member") ||
-          (load.kind !== "distributed-force" && load.targetKind !== "node") ||
+      const targetKindValid =
+        (load.kind === "distributed-force" && load.targetKind === "member") ||
+        (load.kind === "point-force" && (load.targetKind === "node" || load.targetKind === "member")) ||
+        (load.kind === "moment" && load.targetKind === "node");
+      const memberPointPositionValid = load.targetKind !== "member" || load.kind !== "point-force" ||
+        (load.positionRatio !== undefined && Number.isFinite(load.positionRatio) &&
+          load.positionRatio >= 0 && load.positionRatio <= 1 &&
+          load.startRatio === undefined && load.endRatio === undefined);
+      const locationMetadataValid = load.targetKind !== "node" ||
+        (load.positionRatio === undefined && load.startRatio === undefined && load.endRatio === undefined);
+      const distributedPositionValid = load.kind !== "distributed-force" ||
+        (load.positionRatio === undefined &&
+          Number.isFinite(load.startRatio ?? 0) && Number.isFinite(load.endRatio ?? 1) &&
+          (load.startRatio ?? 0) >= 0 && (load.endRatio ?? 1) <= 1 &&
+          (load.endRatio ?? 1) > (load.startRatio ?? 0));
+      if (!["point-force", "distributed-force", "moment"].includes(load.kind) || !targetKindValid ||
+          !memberPointPositionValid || !locationMetadataValid || !distributedPositionValid ||
           load.components.length !== 3 || !load.components.every(Number.isFinite) ||
           !load.components.some(component => Math.abs(component) > EPSILON)) {
         issues.push({ code: "INVALID_LOAD", elementId: load.id, message: "Load requires a supported type, compatible target and finite non-zero global components" });
