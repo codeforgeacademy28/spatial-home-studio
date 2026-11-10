@@ -96,7 +96,7 @@ describe("linear frame analysis CSV", () => {
   });
 
   it("emits the same number of fields in every row", () => {
-    const rows = linearFrameAnalysisResultToCsv(result()).trimEnd().split("\\r\\n").map(csvColumnCount);
+    const rows = linearFrameAnalysisResultToCsv(result()).trimEnd().split("\r\n").map(csvColumnCount);
     expect(new Set(rows).size).toBe(1);
   });
 });
