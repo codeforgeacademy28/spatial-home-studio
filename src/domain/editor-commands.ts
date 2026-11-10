@@ -100,6 +100,10 @@ function insertAt<T>(items: readonly T[], item: T, index?: number): T[] {
 
 function cloneCommand(command: BuildingEditCommand): BuildingEditCommand {
   switch (command.type) {
+    case "structural.set":
+      return { ...command, model: cloneStructuralModel(command.model) };
+    case "structural.clear":
+      return { ...command };
     case "wall.add":
       return { ...command, wall: cloneWall(command.wall) };
     case "wall.update":
@@ -312,7 +316,17 @@ export function applyBuildingEdit(
   command: BuildingEditCommand,
 ): BuildingEditResult {
   switch (command.type) {
-    case "structural.set": {\n      const model = cloneStructuralModel(command.model);\n      validateStructural(model, building);\n      const previous = building.structural;\n      return { building: { ...building, structural: model }, inverse: previous ? { type: "structural.set", model: cloneStructuralModel(previous) } : { type: "structural.clear" } };\n    }\n    case "structural.clear": {\n      if (!building.structural) throw new Error("No structural model exists to clear");\n      return { building: { ...building, structural: undefined }, inverse: { type: "structural.set", model: cloneStructuralModel(building.structural) } };\n    }\n    case "wallConstraint.add": {
+    case "structural.set": {
+      const model = cloneStructuralModel(command.model);
+      validateStructural(model, building);
+      const previous = building.structural;
+      return { building: { ...building, structural: model }, inverse: previous ? { type: "structural.set", model: cloneStructuralModel(previous) } : { type: "structural.clear" } };
+    }
+    case "structural.clear": {
+      if (!building.structural) throw new Error("No structural model exists to clear");
+      return { building: { ...building, structural: undefined }, inverse: { type: "structural.set", model: cloneStructuralModel(building.structural) } };
+    }
+    case "wallConstraint.add": {
       if ((building.wallConstraints ?? []).some(item => item.id === command.constraint.id)) throw new Error(`Duplicate wall constraint ID: ${command.constraint.id}`);
       const constraint = { ...command.constraint };
       const candidate = { ...building, wallConstraints: insertAt(building.wallConstraints ?? [], constraint, command.index) };
@@ -445,6 +459,9 @@ export function applyBuildingEdit(
       const level = building.levels.find(item => item.id === command.levelId);
       if (!level) throw new Error(`Unknown storey ID: ${command.levelId}`);
       if (building.levels.length <= 1) throw new Error("Cannot remove the final storey");
+      if (building.structural && [...building.structural.columns, ...building.structural.beams, ...building.structural.foundations].some(item => item.levelId === level.id)) {
+        throw new Error("Cannot remove storey " + level.id + " while structural elements reference it");
+      }
       if (building.walls.some(wall => wall.levelId === level.id) ||
           building.rooms.some(room => room.levelId === level.id) ||
           building.stairs.some(stair => stair.fromLevelId === level.id || stair.toLevelId === level.id)) {
