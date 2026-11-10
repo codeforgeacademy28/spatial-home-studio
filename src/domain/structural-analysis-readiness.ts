@@ -107,7 +107,7 @@ export function diagnoseStructuralAnalysisReadiness(
       "Support count is not a stability proof. The solver must detect mechanisms and singular/reduced stiffness matrices and refuse unstable results.");
   }
 
-  const beams = new Set(model.beams.map(member => member.id));
+  const frameMemberIds = new Set([...model.columns, ...model.beams].map(member => member.id));
   for (const loadCase of model.loadCases ?? []) {
     if (loadCase.loads.length === 0) {
       add("EMPTY_LOAD_CASE", "warning", loadCase.id,
@@ -115,9 +115,9 @@ export function diagnoseStructuralAnalysisReadiness(
     }
     for (const load of loadCase.loads) {
       if (load.kind === "distributed-force" &&
-          (load.targetKind !== "member" || !beams.has(load.targetId))) {
+          (load.targetKind !== "member" || !frameMemberIds.has(load.targetId))) {
         add("DISTRIBUTED_LOAD_TARGET_UNSUPPORTED", "blocker", load.id,
-          "The initial frame adapter supports distributed loads on beam members only.");
+          "The initial frame adapter supports distributed loads on beam and column frame members only.");
       }
       if ((load.kind === "point-force" || load.kind === "moment") &&
           (load.targetKind !== "node" || !(model.nodes ?? []).some(node => node.id === load.targetId))) {
