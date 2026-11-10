@@ -341,3 +341,8 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - Require explicit materials, SI section properties, node connections at all beam/column ends, supported rigid/pinned idealizations, explicit supports and beam-only distributed loads.
 - Surface missing load cases/combinations and foundations-as-envelopes as warnings; do not infer code factors or soil stiffness.
 - Next: independently verified solver, mechanism/rank detection, load/result mapping and professional review. Preflight completion does not mean structural analysis is implemented.
+
+
+- Surface the structural analysis input preflight in the editor, including blocker/warning diagnostics.
+- Require a non-empty frame model and at least one explicit support on a frame-connected node; reject non-nodal point-force/moment targets for the initial adapter.
+- Remaining: implement a solver only after independent analytical/reference-solver benchmarks, rank/mechanism detection, complete load mapping and result recovery. Browser/device acceptance and qualified local-code review remain required.
