@@ -289,7 +289,7 @@ export function validateStructuralModel(
       issues.push({ code: "INVALID_MEMBER_END_RELEASES", elementId: connection.id,
         message: "Member-end releases must explicitly define boolean local rx, ry and rz rotational release flags" });
     }
-    if (connection.type === "pinned" && connection.endReleases === undefined) {
+    if (connection.type === "pinned" && (!connection.endReleases || !Object.values(connection.endReleases).some(Boolean))) {
       issues.push({ code: "PINNED_RELEASES_REQUIRED", elementId: connection.id,
         message: "A pinned connection requires explicit local rotational release flags; the generic pinned label is not interpreted as a release pattern" });
     }
