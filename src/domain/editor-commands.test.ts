@@ -59,6 +59,64 @@ describe("building edit commands", () => {
     expect(history.snapshot.levels.some(level => level.id === "attic")).toBe(true);
   });
 
+  it("propagates storey elevation changes through structural members and nodes atomically", () => {
+    const building = {
+      ...demoBuilding,
+      stairs: [],
+      structural: {
+        columns: [{ id: "column-between-levels", levelId: "ground", center: [0, 0] as const, width: 0.3, depth: 0.3, height: 3.2, baseElevation: 0 }],
+        beams: [{ id: "ground-beam", levelId: "ground", start: [0, 1] as const, end: [2, 1] as const, width: 0.2, depth: 0.3, baseElevation: 0 }],
+        foundations: [{ id: "ground-footing", levelId: "ground", kind: "isolated" as const, center: [0, 0] as const, width: 1, depth: 1, thickness: 0.4, baseElevation: -0.4 }],
+        nodes: [
+          { id: "column-base", levelId: "ground", position: [0, 0] as const, elevation: 0 },
+          { id: "column-top", levelId: "first", position: [0, 0] as const, elevation: 3.2 },
+          { id: "beam-start", levelId: "ground", position: [0, 1] as const, elevation: 0 },
+          { id: "beam-end", levelId: "ground", position: [2, 1] as const, elevation: 0 },
+        ],
+        connections: [
+          { id: "column-base-link", nodeId: "column-base", memberKind: "column" as const, memberId: "column-between-levels", memberEnd: "base" as const, type: "rigid" as const },
+          { id: "column-top-link", nodeId: "column-top", memberKind: "column" as const, memberId: "column-between-levels", memberEnd: "top" as const, type: "rigid" as const },
+          { id: "beam-start-link", nodeId: "beam-start", memberKind: "beam" as const, memberId: "ground-beam", memberEnd: "start" as const, type: "rigid" as const },
+          { id: "beam-end-link", nodeId: "beam-end", memberKind: "beam" as const, memberId: "ground-beam", memberEnd: "end" as const, type: "rigid" as const },
+        ],
+      },
+    };
+    const originalStructural = JSON.stringify(building.structural);
+    const history = new BuildingEditHistory(building);
+    history.execute({ type: "level.update", levelId: "ground", patch: { elevation: 0.2 } });
+    expect(history.snapshot.structural?.columns[0]).toMatchObject({ baseElevation: 0.2, height: 3 });
+    expect(history.snapshot.structural?.beams[0].baseElevation).toBe(0.2);
+    expect(history.snapshot.structural?.foundations[0].baseElevation).toBeCloseTo(-0.2);
+    expect(history.snapshot.structural?.nodes?.find(node => node.id === "column-base")?.elevation).toBe(0.2);
+    expect(history.snapshot.structural?.nodes?.find(node => node.id === "column-top")?.elevation).toBe(3.2);
+    expect(history.undo().structural && JSON.stringify(history.snapshot.structural)).toBe(originalStructural);
+    expect(JSON.stringify(history.redo().structural)).not.toBe(originalStructural);
+  });
+
+  it("rejects elevation propagation that would invert a connected column without changing history", () => {
+    const building = {
+      ...demoBuilding,
+      stairs: [],
+      structural: {
+        columns: [{ id: "short-column", levelId: "ground", center: [0, 0] as const, width: 0.3, depth: 0.3, height: 3.2, baseElevation: 0 }],
+        beams: [], foundations: [],
+        nodes: [
+          { id: "base", levelId: "ground", position: [0, 0] as const, elevation: 0 },
+          { id: "top", levelId: "first", position: [0, 0] as const, elevation: 3.2 },
+        ],
+        connections: [
+          { id: "base-link", nodeId: "base", memberKind: "column" as const, memberId: "short-column", memberEnd: "base" as const, type: "rigid" as const },
+          { id: "top-link", nodeId: "top", memberKind: "column" as const, memberId: "short-column", memberEnd: "top" as const, type: "rigid" as const },
+        ],
+      },
+    };
+    const history = new BuildingEditHistory(building);
+    expect(() => history.execute({ type: "level.update", levelId: "ground", patch: { elevation: 4 } }))
+      .toThrow(/non-positive/);
+    expect(history.snapshot).toBe(building);
+    expect(history.canUndo).toBe(false);
+  });
+
   it("rejects overlapping hosted opening cuts without changing history", () => {
     const history = new BuildingEditHistory(demoBuilding);
     expect(() => history.execute({
