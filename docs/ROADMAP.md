@@ -132,3 +132,11 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [ ] Wire the operations into the 2D editor with region selection and safe previews.
 - [ ] Add live floor/room coverage diagnostics and browser/device acceptance.
 
+## Interactive floor-region authoring
+
+- [x] Wire disconnected floor-region drawing and append operations into the 2D plan editor.
+- [x] Add explicit region selection and individual region/courtyard removal controls.
+- [x] Add courtyard-hole drawing with deterministic clockwise winding and canonical model validation.
+- [x] Surface room/floor coverage diagnostics for uncovered, outside-target and overlapping area.
+- [ ] Add browser pointer/touch acceptance and visual regression fixtures.
+- [ ] Add construction-aware slab, drainage, waterproofing and structural checks through independently verified rules and qualified review.
