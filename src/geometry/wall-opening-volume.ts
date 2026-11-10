@@ -376,7 +376,20 @@ export function buildWallOpeningVolume(
       ? { ...sourceRegions, sourcePanelCount: activePanels.length }
       : sourceRegions;
     const regions = toRegionResult(layerGeometry, layerSource, index, tolerance, activePanels);
-    const solids = extrudeWallRegions(regions, lower, upper, tolerance);
+    let solids: WallSolidResult;
+    try {
+      solids = extrudeWallRegions(regions, lower, upper, tolerance);
+    } catch (error) {
+      if (active.length > 0 && error instanceof Error &&
+          error.message.includes("Cannot intersect a degenerate segment")) {
+        const openingIds = active.map(footprint => footprint.opening.id).sort().join(", ");
+        throw new Error(
+          `Opening(s) ${openingIds} create a degenerate wall boundary in vertical band [${lower}, ${upper}]; ` +
+          "a footprint touching a host-wall or junction boundary is unsupported",
+        );
+      }
+      throw error;
+    }
     const layerVolume = solids.solids.reduce((sum, solid) => sum + solid.volume, 0);
     remainingVolume += layerVolume;
     layers.push({
