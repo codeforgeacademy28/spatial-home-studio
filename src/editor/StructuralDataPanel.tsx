@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { BuildingModel } from "../domain/building";
 import type { StructuralElementKind, StructuralLoadCaseCategory, StructuralLoadKind, StructuralMaterialCategory, StructuralModel } from "../domain/structural-model";
+import { diagnoseStructuralAnalysisReadiness } from "../domain/structural-analysis-readiness";
 
 type MemberSelection = { kind: StructuralElementKind; id: string } | null;
 
@@ -15,6 +16,9 @@ const emptyModel = (): StructuralModel => ({ columns: [], beams: [], foundations
 
 export function StructuralDataPanel({ building, selectedMember, selectedNodeId, onUpdate }: StructuralDataPanelProps) {
   const model = building.structural ?? emptyModel();
+  const readinessIssues = diagnoseStructuralAnalysisReadiness(model, building.levels);
+  const readinessBlockers = readinessIssues.filter(issue => issue.severity === "blocker");
+  const readinessWarnings = readinessIssues.filter(issue => issue.severity === "warning");
   const [materialName, setMaterialName] = useState("");
   const [materialCategory, setMaterialCategory] = useState<StructuralMaterialCategory>("concrete");
   const [density, setDensity] = useState("");
@@ -160,6 +164,18 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
     : "";
 
   return <section className="plan-structural-data" aria-label="Structural materials and loading">
+    <div className="plan-inspector-heading"><strong>Analysis readiness</strong><span>Preflight only</span></div>
+    <div role="status" aria-live="polite" style={{ display: "flex", flexDirection: "column", gap: 4, padding: 9, border: "1px solid #e0e7de", borderRadius: 6, background: "#f8faf7", color: "#607064", fontSize: 9 }}>
+      <strong style={{ color: readinessBlockers.length === 0 ? "#45634b" : "#8a5427" }}>{readinessBlockers.length === 0 ? "No input blockers detected" : `${readinessBlockers.length} input blocker(s)`}</strong>
+      <span>{readinessWarnings.length} warning(s). Passing this check does not prove structural stability, adequacy or code compliance.</span>
+    </div>
+    {readinessIssues.length > 0 && <ul aria-label="Structural analysis readiness diagnostics" style={{ display: "flex", flexDirection: "column", gap: 7, margin: "7px 0 10px", paddingLeft: 18, color: "#66766a", fontSize: 9, lineHeight: 1.45 }}>
+      {readinessIssues.map((issue, index) => <li key={issue.code + issue.elementId + index}>
+        <strong style={{ display: "block", color: issue.severity === "blocker" ? "#8a5427" : "#536b79" }}>{issue.severity === "blocker" ? "Blocked" : "Review"} · {issue.code.replaceAll("_", " ").toLowerCase()}</strong>
+        <span>{issue.message}</span>
+      </li>)}
+    </ul>}
+    <div className="plan-help">Preflight is not a solver. Independent benchmarks, mechanism detection and qualified engineer review are required before analysis results can be trusted.</div>
     <div className="plan-inspector-heading"><strong>Materials & loading</strong><span>SI units</span></div>
     {selectedMember && <label>Assigned material
       <select aria-label="Assigned structural material" value={selectedMaterialId} onChange={event => assignMaterial(event.target.value)}>
