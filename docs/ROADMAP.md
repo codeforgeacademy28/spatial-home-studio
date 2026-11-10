@@ -485,7 +485,7 @@ These items are not marked complete by the documentation audit. Preserve explici
 ### CAD / BIM exchange
 
 - [x] Deterministic one-way 2D metric DXF export with explicit units, precision/tolerance validation and provenance disclosure.
-- [ ] DXF import and round-trip geometry comparison.
+- [x] Strict metric AC1015 DXF subset import and deterministic exporter/importer geometry comparison; general DXF interoperability and semantic identity preservation remain open.
 - [ ] IFC schema/library selection with license review, stable GlobalIds and property-set mapping.
 - [ ] IFC round-trip fixtures for architectural, structural and MEP systems; report unsupported/lost data.
 - [ ] Verify exported files in receiving CAD/BIM applications.
