@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clientPointToPlan, normalizePlanPolygon, planWallAngleDegrees, planWallLength, projectPointToSegmentOffset, resizePlanSegment, rotatePlanSegment, snapPlanCoordinate, snapPlanPointToSegments } from "./plan-editor-geometry";
+import { clientPointToPlan, constrainPlanSegment, normalizePlanPolygon, planWallAngleDegrees, planWallLength, projectPointToSegmentOffset, resizePlanSegment, rotatePlanSegment, snapPlanCoordinate, snapPlanPointToSegments } from "./plan-editor-geometry";
 
 describe("plan editor geometry", () => {
   it("snaps plan coordinates to a configurable metric grid", () => {
