@@ -503,3 +503,8 @@ The safe order and release gates are specified in the workstream document. Do no
 ## Storey duplication milestone (2026-11-10)
 
 Implemented in the active stack: atomic architectural storey duplication copies floor regions, walls, rooms, hosted openings and wall constraints with collision-checked IDs, project-explorer action, undo/redo and regression tests. Duplication is blocked when structural members/nodes exist on the source storey. Stairs, MEP, roof/ceiling/finish assemblies, furniture and quantities are not copied. Structural topology duplication and bulk reassignment UI remain open.
+
+
+## CAD exchange milestone (2026-11-10)
+
+Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per-storey wall centreline and opening marker layers, room/floor polylines, provenance comments, precision/tolerance validation, toolbar export and unit tests. Not implemented: DXF import/round-trip, IFC, BIM property mapping, structural/MEP/3D assembly exchange or receiving-CAD application acceptance.
