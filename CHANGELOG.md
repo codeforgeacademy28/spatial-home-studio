@@ -271,3 +271,9 @@
 - Added regression tests for immutability, explicit parent selection and disconnected-region preservation.
 - Interactive plan-editor controls and live room/floor coverage diagnostics remain outstanding.
 
+## Unreleased — interactive floor regions and courtyard authoring
+
+- Added 2D editor tools for appending disconnected floor regions and drawing courtyard holes against an explicitly selected parent region.
+- Added region selection, individual region/hole removal and protection against deleting the final explicit floor region.
+- Added room/floor coverage diagnostics for uncovered area, outside-target area and room overlap.
+- Geometry changes continue through canonical model validation and undo/redo; browser/device acceptance remains outstanding.
