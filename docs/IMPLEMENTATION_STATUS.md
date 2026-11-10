@@ -524,3 +524,13 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - Added a strict metric AC1015 DXF subset importer for LINE and LWPOLYLINE entities, explicit metre-unit enforcement, layer/closure preservation, provenance extraction, fail-closed unsupported-entity handling and tolerance-based geometry comparison.
 - Added exporter/importer regression fixtures for units, malformed streams, unsupported entities, degenerate lines and coordinate drift.
 - This is not a general DXF reader: stable element identity, Z/elevation, semantic BIM relationships, structural/MEP exchange and third-party CAD acceptance remain open.
+
+
+## Bounded structural solver adapter (2026-11-10)
+
+- Added a pure injected-engine boundary for the inspected Awatif 3.4.0 TypeScript API at source commit c962730396ba9cc61b09c588130251f24d9383c6.
+- Mapped the project's X/elevation/plan-Z coordinates and six global DOFs into Awatif axes; converted N/N·m/Pa to kN/kN·m/kN/m²; preserved metre, m² and m⁴ geometry/property units.
+- Mapped authored supports, selected load-case/combination nodal actions, section axes, flexural releases, absolute positions, reactions and member-end actions. Added global force/moment residual and released-moment checks.
+- Fail-closed restrictions: torsional releases, arbitrary local-axis roll, distributed member loads and unsupported/invalid outputs are rejected. Nodal rotations are explicitly unavailable in the upstream result API.
+- No Awatif runtime dependency is installed and no engine was executed. Synthetic adapter tests do not verify the upstream solver. Public package artifact/version/export provenance remains unresolved; see docs/STRUCTURAL_SOLVER_ADAPTER.md.
+- Matrix conditioning/internal mechanism detection, actual engine benchmark runs, independent reference-solver comparisons, per-node action verification and qualified engineering review remain mandatory.

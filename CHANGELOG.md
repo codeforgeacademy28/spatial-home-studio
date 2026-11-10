@@ -659,3 +659,12 @@
 - Unsupported member distributed loads and unresolved nodal references fail closed as incomplete; no support reactions or member forces are fabricated.
 - Added closed-form regression fixtures for restraint rank, equal/opposite forces, non-zero resultant couple, applied moments and incomplete inputs.
 - These are pre-analysis diagnostics only; they do not detect internal mechanisms or replace a verified structural solver.
+
+
+## Unreleased — bounded Awatif linear-static adapter boundary
+
+- Added an injected-engine adapter that maps explicit frame nodes, supports, nodal forces/moments, selected load combinations, material/section properties, flexural end releases and returned positions/reactions/member actions across the project SI and Awatif kN-m conventions.
+- Reproduced the pinned Awatif source local-axis convention and reject arbitrary roll, torsional releases and member distributed loads that the inspected API cannot represent exactly.
+- Added global force/moment residual and released-flexural-moment checks, strict finite/shape validation and deterministic fail-closed engine errors.
+- Pinned source provenance to Awatif commit c962730396ba9cc61b09c588130251f24d9383c6. No solver package was added because the public package artifact/version/export tree remains unverified; tests use synthetic injected responses only.
+- Solver execution, independent engine benchmarks, conditioning/mechanism diagnostics, per-node member-action verification and qualified engineering review remain outstanding.

@@ -498,3 +498,13 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [ ] Detect internal member mechanisms and stiffness singularity/conditioning using a verified solver formulation.
 - [ ] Integrate and pin a reviewed solver; verify reactions, member actions and equilibrium against independent closed-form and reference-solver benchmarks.
 - [ ] Validate second-order effects, local/member stability and applicable jurisdictional design rules with qualified engineering review.
+
+
+## Structural solver adapter boundary (2026-11-10)
+
+- [x] Inspect and pin the Awatif source API/provenance commit; record the MIT/runtime/formulation and compatibility restrictions.
+- [x] Add a pure fail-closed input/output adapter boundary with explicit axes, DOFs, SI-to-kN conversion, supports, load combinations, flexural releases, reaction/member-action mapping and global residual checks.
+- [ ] Verify the published solver package artifact, export surface, complete dependency licences and lockfile before adding a runtime dependency.
+- [ ] Execute the pinned engine against axial/cantilever and subsequently simply-supported/portal benchmarks; retain exact result diffs.
+- [ ] Add stiffness conditioning and internal mechanism detection; verify per-node equilibrium and member-end action recovery independently.
+- [ ] Complete independent solver comparison and qualified engineering review before enabling project-facing structural results.
