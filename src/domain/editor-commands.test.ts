@@ -165,6 +165,7 @@ describe("validated stair edit commands", () => {
       type: "stair.update", stairId: stair.id, patch: { width: 1.35 },
     });
     expect(updated.building.stairs.find(item => item.id === stair.id)?.width).toBe(1.35);
+    expect(updated.building.stairs.find(item => item.id === stair.id)!.openingBounds[0]).toBeLessThan(stair.openingBounds[0]);
     const restored = applyBuildingEdit(updated.building, updated.inverse);
     expect(restored.building.stairs.find(item => item.id === stair.id)?.width).toBe(stair.width);
     const removed = applyBuildingEdit(restored.building, { type: "stair.remove", stairId: stair.id });
