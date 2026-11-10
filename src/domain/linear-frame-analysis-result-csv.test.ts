@@ -43,6 +43,18 @@ function result(overrides: Partial<LinearFrameAnalysisResult> = {}): LinearFrame
   };
 }
 
+function csvColumnCount(line: string): number {
+  let count = 1;
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    if (line[i] === '"') {
+      if (quoted && line[i + 1] === '"') i++;
+      else quoted = !quoted;
+    } else if (line[i] === "," && !quoted) count++;
+  }
+  return count;
+}
+
 describe("linear frame analysis CSV", () => {
   it("exports metadata, SI node results, member actions and local axes", () => {
     const csv = linearFrameAnalysisResultToCsv(result());
@@ -75,7 +87,7 @@ describe("linear frame analysis CSV", () => {
     expect(() => linearFrameAnalysisResultToCsv({ ...base, nodeResults: [node] })).toThrow(/non-finite/);
   });
   it("emits the same number of fields in every row", () => {
-    const rows = linearFrameAnalysisResultToCsv(result()).trimEnd().split("\r\n").map(line => line.split(",").length);
+    const rows = linearFrameAnalysisResultToCsv(result()).trimEnd().split("\r\n").map(csvColumnCount);
     expect(new Set(rows).size).toBe(1);
   });
 
