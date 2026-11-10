@@ -432,7 +432,7 @@ The application remains a design/visualization prototype. No generated geometry 
 ## Column self-weight and frame-readiness compatibility (2026-11-10)
 
 - Corrected the structural readiness gate to accept distributed member loads on both beams and columns; previously generated column gravity loads were incorrectly blocked by a beam-only check.
-- Confirmed `buildStructuralFrameInput` already carries member distributed loads onto each frame element and added a regression proving a generated column line load survives DTO mapping.
+- Confirmed `buildStructuralFrameInput` carries member point and distributed loads onto each frame element and added regressions proving generated column line loads and positioned point forces survive DTO mapping.
 - Updated readiness regression coverage and the frame-input contract. The adapter still does not infer load transformations or run a solver.
 
 
@@ -528,7 +528,7 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 
 ## Experimental linear-static 3D frame solver (2026-11-10)
 
-- Added `solveLinearStaticFrame` with deterministic node/member/support/load ordering; explicit six-DOF nodes and member-end topology; SI material/section requirements; 3D Euler-Bernoulli axial/torsion/biaxial bending stiffness; deterministic local axes and roll; rotational release condensation; nodal actions and uniform global member line loads.
+- Added `solveLinearStaticFrame` with deterministic node/member/support/load ordering; explicit six-DOF nodes and member-end topology; SI material/section requirements; 3D Euler-Bernoulli axial/torsion/biaxial bending stiffness; deterministic local axes and roll; rotational release condensation; nodal actions, positioned member point forces and constant-intensity member line loads over full or partial spans.
 - Added scaled partial-pivot reduced-system solving with explicit singular/mechanism failure, support reaction recovery, local member-end actions, free-DOF residual checks and global force/moment resultant checks.
 - Added closed-form regression fixtures for axial bar, cantilever point force, cantilever uniform load, simply supported central point load, vertical column axial shortening, local-axis roll and released bending/torsion behavior.
 - Candidate review: Awatif 3.4.0 source is MIT and browser-oriented, but the npm package surfaced is 3.2.0 and its release mapping is narrower than this model's six rotational release flags. PORTICO core is AGPL-3.0; OpenSeesJS is a Node native addon. No third-party solver dependency was added.
@@ -553,4 +553,14 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - Added optional `startRatio` / `endRatio` to member distributed loads, defaulting to the full member. Ratios are measured from the member start and validated in [0, 1] with strictly positive span.
 - Replaced the closed-form full-span-only equivalent load vector with two-point Gauss-Legendre integration of local axial and cubic Hermite bending interpolation. This integrates constant-intensity partial-span load vectors exactly in exact arithmetic.
 - Added a cantilever partial-span transverse-load analytical deflection benchmark, reaction/equilibrium checks and invalid-interval rejection test.
-- Variable/trapezoidal loads, member point loads, thermal loads, independent second-solver comparison, larger sparse systems, second-order/buckling/dynamic analysis and professional engineering approval remain outstanding.
+- Variable/trapezoidal and thermal loads, independent second-solver comparison, larger sparse systems, second-order/buckling/dynamic analysis and professional engineering approval remain outstanding.
+
+
+## Member point-force solver increment (2026-11-10)
+
+- Added explicit `positionRatio` to member point-force records, measured from member start and constrained to [0, 1]. Global point-force components are in newtons.
+- Added consistent local axial and cubic Hermite transverse point-load vectors; member point forces share the distributed-load release condensation, transformation, reaction recovery and equilibrium-check path.
+- Added fail-closed validation for missing/out-of-range point positions, conflicting interval metadata, distributed loads targeted at nodes and unsupported member moments.
+- Added member point-force selection and normalized-position entry to the Structural Data panel; manual browser/device interaction acceptance remains outstanding.
+- Added an analytical cantilever interior point-force tip-deflection benchmark with support-reaction and global-equilibrium assertions, plus invalid-position tests.
+- This does not independently verify the solver against a second engine or add variable loads, member couples, load combinations, P-Delta, buckling, dynamics or code design.

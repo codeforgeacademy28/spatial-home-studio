@@ -121,12 +121,44 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
     expect(result.equilibrium.withinTolerance).toBe(true);
   });
 
+  it("matches cantilever response for a transverse point force applied within a member", () => {
+    const length = 3;
+    const force = -1000;
+    const positionRatio = 0.4;
+    const position = length * positionRatio;
+    const model = oneBeam(length, [support("fixed", "n0", FIXED)], [
+      { id: "member-point", targetKind: "member", targetId: "b1", kind: "point-force", components: [0, 0, force], positionRatio },
+    ]);
+    const result = solveLinearStaticFrame(model, LEVELS, "LC1");
+    const tip = result.nodeResults.find(node => node.nodeId === "n1")!;
+    const expected = force * position ** 2 * (3 * length - position) /
+      (6 * MATERIAL.elasticModulusPa * SECTION.inertiaYM4);
+    expect(tip.displacementM[2]).toBeCloseTo(expected, 10);
+    expect(result.nodeResults[0].reactionNAndNm.forceN[2]).toBeCloseTo(-force, 7);
+    expect(result.equilibrium.withinTolerance).toBe(true);
+  });
+
+  it("rejects member point forces without a finite in-span position", () => {
+    const missing = oneBeam(3, [support("fixed", "n0", FIXED)], [
+      { id: "missing-position", targetKind: "member", targetId: "b1", kind: "point-force", components: [0, 0, -1000] },
+    ]);
+    const outside = oneBeam(3, [support("fixed", "n0", FIXED)], [
+      { id: "outside-position", targetKind: "member", targetId: "b1", kind: "point-force", components: [0, 0, -1000], positionRatio: 1.1 },
+    ]);
+    expect(() => solveLinearStaticFrame(missing, LEVELS, "LC1")).toThrowError(
+      expect.objectContaining({ code: "INVALID_STRUCTURAL_MODEL" }),
+    );
+    expect(() => solveLinearStaticFrame(outside, LEVELS, "LC1")).toThrowError(
+      expect.objectContaining({ code: "INVALID_STRUCTURAL_MODEL" }),
+    );
+  });
+
   it("rejects invalid partial-span distributed-load intervals", () => {
     const model = oneBeam(3, [support("fixed", "n0", FIXED)], [
       { id: "bad-interval", targetKind: "member", targetId: "b1", kind: "distributed-force", components: [0, 0, -100], startRatio: 0.8, endRatio: 0.2 },
     ]);
     expect(() => solveLinearStaticFrame(model, LEVELS, "LC1")).toThrowError(
-      expect.objectContaining({ code: "INVALID_MEMBER_LOAD_INTERVAL" }),
+      expect.objectContaining({ code: "INVALID_STRUCTURAL_MODEL" }),
     );
   });
 

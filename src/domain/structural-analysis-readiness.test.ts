@@ -102,15 +102,23 @@ describe("structural analysis readiness", () => {
       .map(issue => issue.code)).toContain("NO_SUPPORT_ON_FRAME_NODE");
   });
 
-  it("blocks point loads that are not attached to explicit structural nodes", () => {
+  it("accepts member point forces only with an explicit normalized position", () => {
     const base = validFrame();
     const model: StructuralModel = { ...base, loadCases: [{
       id: "dead", name: "Dead", category: "dead",
-      loads: [{ id: "bad-load", targetKind: "member", targetId: "column-1",
-        kind: "point-force", components: [0, -100, 0] }],
+      loads: [{ id: "member-point", targetKind: "member", targetId: "column-1",
+        kind: "point-force", components: [0, -100, 0], positionRatio: 0.5 }],
     }] };
     expect(diagnoseStructuralAnalysisReadiness(model, levels)
-      .map(issue => issue.code)).toContain("NODAL_LOAD_TARGET_UNSUPPORTED");
+      .map(issue => issue.code)).not.toContain("NODAL_LOAD_TARGET_UNSUPPORTED");
+    expect(isStructuralAnalysisInputReady(model, levels)).toBe(true);
+
+    const invalid: StructuralModel = { ...model, loadCases: [{
+      ...model.loadCases![0], loads: [{ ...model.loadCases![0].loads[0], positionRatio: undefined }],
+    }] };
+    expect(diagnoseStructuralAnalysisReadiness(invalid, levels)
+      .map(issue => issue.code)).toContain("INVALID_LOAD");
+    expect(isStructuralAnalysisInputReady(invalid, levels)).toBe(false);
   });
 
   it("blocks models without supports and warns that support count is not a stability proof", () => {
