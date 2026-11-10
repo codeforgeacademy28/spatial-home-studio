@@ -318,3 +318,11 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [x] Validate positive finite area, Iy, Iz and torsional constant; persist with source/provenance.
 - [ ] Add manufacturer/standard section catalogues with axis orientation, shear areas and versioned provenance.
 - [ ] Use section records in a frame-only analysis adapter after centreline and node topology conventions are verified.
+
+
+## Structural analysis readiness
+
+- [x] Add user-authored SI section properties (A, Iy, Iz, J), member references, editor authoring and persistence.
+- [x] Validate connected member-end elevations and permit explicit upper-storey node attachment at column tops.
+- [ ] Add validated section-shape calculators/catalogues and local-axis roll/orientation semantics.
+- [ ] Connect an independently verified solver adapter to the explicit analytical frame model.
