@@ -5,7 +5,7 @@ import { calculateOpeningSchedule, openingScheduleToCsv } from "./opening-quanti
 describe("deterministic hosted opening schedule", () => {
   it("schedules authored doors and windows with stable geometric totals", () => {
     const schedule = calculateOpeningSchedule(demoBuilding);
-    expect(schedule.rows.map(row => row.openingId)).toEqual([...schedule.rows.map(row => row.openingId)].sort((a, b) => a.localeCompare(b)));
+    expect(schedule.rows).toEqual([...schedule.rows].sort((a, b) => a.storeyId.localeCompare(b.storeyId) || a.kind.localeCompare(b.kind) || a.openingId.localeCompare(b.openingId)));
     expect(schedule.totals.doorCount).toBe(demoBuilding.openings.filter(item => item.kind === "door").length);
     expect(schedule.totals.windowCount).toBe(demoBuilding.openings.filter(item => item.kind === "window").length);
     expect(schedule.totals.totalAreaM2).toBeCloseTo(schedule.rows.reduce((sum, row) => sum + row.widthM * row.heightM, 0));
@@ -30,6 +30,7 @@ describe("deterministic hosted opening schedule", () => {
     expect(csv).toContain('"front,""door"""');
     expect(csv).toContain("authored-hosted-opening-rectangle");
     expect(csv).toContain("TOTALS");
-    expect(openingScheduleToCsv({ ...schedule, rows: [...schedule.rows].reverse() })).not.toBe(csv);
+    const reversedInput = calculateOpeningSchedule({ ...demoBuilding, openings: [...demoBuilding.openings].reverse().map((item, index) => index === 0 ? { ...item, id: "front,\"door\"" } : item) });
+    expect(openingScheduleToCsv(reversedInput)).toBe(csv);
   });
 });
