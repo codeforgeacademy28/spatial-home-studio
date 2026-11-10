@@ -302,3 +302,8 @@ See `docs/ANALYSIS_ENGINE_EVALUATION.md`. Awatif 3.4.0 is the preferred MIT-lice
 ## Section properties and vertical connectivity
 
 `StructuralSection` stores area (m²), second moments Iy/Iz (m⁴), torsional constant J (m⁴) and source text. Columns and beams may reference a section ID. These are explicit user-supplied values; the app does not derive section properties from envelope dimensions. Member-end topology validation compares plan position and elevation within 0.02 m. Column top connections may target a node on a different storey, but still must coincide in 3D. This is a modelling consistency check, not a load-path or structural adequacy check.
+
+
+## Hosted opening schedule
+
+`calculateOpeningSchedule` derives rows from `BuildingModel.openings` and their host walls. It reports opening rectangular area (width × height), sill/head heights, host/storey identity and aggregate door/window counts and areas. `openingScheduleToCsv` uses locale-independent three-decimal values, CSV escaping and an explicit `authored-hosted-opening-rectangle` basis. It does not infer door/window product specifications, frame/reveal deductions, glazing U-values, hardware or installation waste.
