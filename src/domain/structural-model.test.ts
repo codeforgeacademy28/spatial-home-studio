@@ -47,7 +47,7 @@ describe("deterministic structural primitives", () => {
   it("validates structural nodes, member-end connections and support restraints", () => {
     const topology: StructuralModel = {
       ...model,
-      nodes: [{ id: "node-1", levelId: "ground", position: [0, 0], elevation: 2.75 }],
+      nodes: [{ id: "node-1", levelId: "ground", position: [0, 0], elevation: 2.5 }],
       connections: [{ id: "connection-1", nodeId: "node-1", memberKind: "beam", memberId: "b1", memberEnd: "start", type: "pinned" }],
       supports: [{ id: "support-1", nodeId: "node-1", kind: "fixed", restraints: { ux: true, uy: true, uz: true, rx: true, ry: true, rz: true } }],
     };
