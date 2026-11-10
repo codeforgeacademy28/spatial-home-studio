@@ -388,3 +388,10 @@
 - Extended browser project restoration/autosave validation for structural columns, beams and foundations.
 - Added 2D footprint overlays, 3D prism rendering and basic active-storey add/remove controls.
 - Added persistence and command-history regression tests; engineering analysis and code compliance remain out of scope.
+
+## Unreleased — structural member inspector and quantity export
+
+- Added numeric dimensional editing for column, beam and foundation placement/size/elevation/rotation through validated undoable model commands.
+- Added stable structural prism-volume CSV export with per-element rows and totals.
+- Added tests for CSV escaping, deterministic ordering, totals and empty schedules.
+- Exported volumes remain preliminary geometric estimates, not a certified structural BOQ.
