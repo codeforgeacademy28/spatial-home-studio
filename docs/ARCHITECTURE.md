@@ -227,3 +227,9 @@ The preliminary wall takeoff also reports gross face area, hosted opening face d
 ## Room schedule export boundary
 
 The room schedule CSV adapter serializes the deterministic domain schedule without re-deriving geometry in the UI. It emits stable columns, locale-independent three-decimal values, RFC-style quoted text fields and an area-basis disclosure. Browser download is a presentation adapter; the domain schedule remains independently testable and authoritative for the exported values. The exported geometric area is not a jurisdiction-specific statutory, carpet, built-up or saleable area definition.
+
+## Structural primitive domain foundation
+
+The structural-model module defines renderer-neutral metric rectangular column, straight prismatic beam and rectangular foundation-envelope records. Its validator checks cross-kind ID uniqueness, storey references, finite placement/elevation, positive dimensions, supported foundation categories and non-degenerate beam baselines. Its quantity schedule derives deterministic prism volumes and stable sorted rows without mutating source geometry.
+
+This module is deliberately isolated from BuildingModel at this stage: it is not persisted, editable in the UI, rendered, or included in project autosave. The foundation geometry is a simplified envelope, not footing design or soil contact analysis. The schedule is a geometric quantity estimate only. There are no member connections, load paths, material strengths, load combinations, reinforcement, stability checks, deflection checks or jurisdictional code checks. No structural safety or construction suitability may be inferred from these primitives.

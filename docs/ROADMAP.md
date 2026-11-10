@@ -206,3 +206,13 @@ No external dependency adoption is marked complete by this review. All proof-of-
 
 - [x] Export deterministic room area/perimeter schedule as CSV from the project toolbar.
 - [ ] Add selectable area conventions and jurisdiction-specific definitions only with explicit local requirements and professional review.
+
+### Structural model foundation
+
+- [x] Define renderer-neutral metric column, beam and foundation prism primitives.
+- [x] Validate structural IDs, storey references, placement and positive dimensions deterministically.
+- [x] Calculate preliminary structural-prism geometric volume schedules with regression tests.
+- [ ] Integrate structural primitives into canonical BuildingModel, project schema/version migration, immutable commands and undo/redo.
+- [ ] Add plan/3D rendering, selection and dimension editing for columns, beams and foundations.
+- [ ] Add explicit member connectivity, support conditions, load cases and material properties before any analysis adapter.
+- [ ] Add independent structural-analysis verification, applicable local code packs and qualified engineer review; never infer construction safety from geometric validity.
