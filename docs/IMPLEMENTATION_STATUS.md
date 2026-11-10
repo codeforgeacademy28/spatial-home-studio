@@ -190,3 +190,12 @@ The application remains a design/visualization prototype. No generated geometry 
 - Landing elevation uses the lower storey's absolute elevation plus the cumulative rise of preceding flights and the split flight segment.
 - Regression tests cover flight continuity, riser/rise preservation, landing datum, immutability and insufficient-riser rejection.
 - Scope is intentionally limited to collinear splits. User-positioned turns, switchbacks, winders, rotated floor openings, full stair collision and browser/touch acceptance remain outstanding.
+
+
+## Browser-local project persistence
+
+- Added a versioned JSON envelope (schemaVersion 1) for the canonical building model, with defensive validation of storeys, wall geometry, hosted-opening references, stair references and required collections before restoration.
+- The app restores a valid saved project on startup and autosaves validated edits, undo and redo to browser local storage.
+- Corrupt or unsupported saved data is not silently overwritten; the app falls back to the demo model and surfaces a restore warning. Storage quota/security failures are surfaced as local-save-unavailable status.
+- Automated tests cover round-trip encoding, restore/save, unsupported versions, malformed JSON, duplicate storeys, degenerate walls, missing host references and storage failures.
+- This is device/browser-local persistence only. It does not provide cloud sync, collaboration, multi-project management, schema migration beyond version 1, or persistence of undo/redo history.
