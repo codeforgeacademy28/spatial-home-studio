@@ -50,6 +50,8 @@ export function PlanEditor({
   const [selectedFloorRegionIndex, setSelectedFloorRegionIndex] = useState(0);
   const [selectedStairId, setSelectedStairId] = useState<string | null>(null);
   const [selectedStructural, setSelectedStructural] = useState<{ kind: "column" | "beam" | "foundation"; id: string } | null>(null);
+  const [selectedStructuralNodeId, setSelectedStructuralNodeId] = useState<string | null>(null);
+  const [newConnectionType, setNewConnectionType] = useState<"rigid" | "pinned" | "semi-rigid">("pinned");
   const [draggingStructural, setDraggingStructural] = useState<{ kind: "column" | "beam" | "foundation"; id: string; start: PlanPoint } | null>(null);
   const [structuralDragPoint, setStructuralDragPoint] = useState<PlanPoint | null>(null);
   const [stairToLevelId, setStairToLevelId] = useState("");
@@ -135,9 +137,56 @@ export function PlanEditor({
     if (!svg) return;
     svg.setPointerCapture(event.pointerId);
     const start = snapPoint(clientPointToPlan(event.clientX, event.clientY, svg.getBoundingClientRect(), viewBounds, 0.25));
-    setSelectedStructural({ kind, id }); setSelectedRoomId(null); setSelectedStairId(null);
+    setSelectedStructural({ kind, id }); setSelectedStructuralNodeId(null); setSelectedRoomId(null); setSelectedStairId(null);
     onSelectWall(null); onSelectOpening(null);
     setDraggingStructural({ kind, id, start }); setStructuralDragPoint(start);
+  }
+
+  function createNodesForSelectedStructural() {
+    const model = building.structural;
+    if (!model || !selectedStructural) return;
+    const attachments: Array<{ memberEnd: "start" | "end" | "base" | "top" | "center"; position: PlanPoint; elevation: number }> = [];
+    if (selectedStructural.kind === "beam") {
+      const beam = model.beams.find(item => item.id === selectedStructural.id);
+      if (!beam) return;
+      attachments.push({ memberEnd: "start", position: beam.start, elevation: beam.baseElevation + beam.depth / 2 });
+      attachments.push({ memberEnd: "end", position: beam.end, elevation: beam.baseElevation + beam.depth / 2 });
+    } else if (selectedStructural.kind === "column") {
+      const column = model.columns.find(item => item.id === selectedStructural.id);
+      if (!column) return;
+      attachments.push({ memberEnd: "base", position: column.center, elevation: column.baseElevation });
+      attachments.push({ memberEnd: "top", position: column.center, elevation: column.baseElevation + column.height });
+    } else {
+      const foundation = model.foundations.find(item => item.id === selectedStructural.id);
+      if (!foundation) return;
+      attachments.push({ memberEnd: "center", position: foundation.center, elevation: foundation.baseElevation + foundation.thickness });
+    }
+    const existing = model.connections ?? [];
+    const missing = attachments.filter(item => !existing.some(connection => connection.memberId === selectedStructural.id && connection.memberEnd === item.memberEnd));
+    if (!missing.length) { setError("All valid member ends already have structural nodes."); return; }
+    const nodes = [...(model.nodes ?? [])];
+    const connections = [...existing];
+    for (const attachment of missing) {
+      const nodeId = `node-${crypto.randomUUID()}`;
+      nodes.push({ id: nodeId, levelId: activeLevelId, position: attachment.position, elevation: attachment.elevation });
+      connections.push({ id: `connection-${crypto.randomUUID()}`, nodeId, memberKind: selectedStructural.kind, memberId: selectedStructural.id, memberEnd: attachment.memberEnd, type: newConnectionType });
+    }
+    if (onStructuralUpdate({ ...model, nodes, connections })) setError(null);
+    else setError("Node/connection authoring was rejected by structural validation.");
+  }
+
+  function setNodeSupport(kind: "fixed" | "pinned" | "roller") {
+    const model = building.structural;
+    if (!model || !selectedStructuralNodeId) return;
+    const restraints = kind === "fixed"
+      ? { ux: true, uy: true, uz: true, rx: true, ry: true, rz: true }
+      : kind === "pinned"
+        ? { ux: true, uy: true, uz: true, rx: false, ry: false, rz: false }
+        : { ux: false, uy: true, uz: false, rx: false, ry: false, rz: false };
+    const support = { id: `support-${crypto.randomUUID()}`, nodeId: selectedStructuralNodeId, kind, restraints };
+    const supports = [...(model.supports ?? []).filter(item => item.nodeId !== selectedStructuralNodeId), support];
+    if (onStructuralUpdate({ ...model, supports })) setError(null);
+    else setError("Support condition was rejected by structural validation.");
   }
 
   function handleCalibrationClick(event: MouseEvent<SVGSVGElement>) {
@@ -195,6 +244,7 @@ export function PlanEditor({
         const dx = point[0] - draggingStructural.start[0], dz = point[1] - draggingStructural.start[1];
         if (Math.hypot(dx, dz) > 1e-6) {
           const current = building.structural ?? { columns: [], beams: [], foundations: [] };
+          if ((current.connections ?? []).some(connection => connection.memberId === draggingStructural.id)) throw new Error("Disconnect this member from its structural nodes before moving it; connected-member propagation is not yet available.");
           const moved = {
             columns: current.columns.map(item => item.id === draggingStructural.id ? { ...item, center: [item.center[0] + dx, item.center[1] + dz] as const } : item),
             beams: current.beams.map(item => item.id === draggingStructural.id ? { ...item, start: [item.start[0] + dx, item.start[1] + dz] as const, end: [item.end[0] + dx, item.end[1] + dz] as const } : item),
@@ -242,7 +292,7 @@ export function PlanEditor({
     setDrawPoints([]);
     setSelectedRoomId(null);
     setSelectedStairId(null);
-    if (next !== "select") setSelectedStructural(null);
+    if (next !== "select") { setSelectedStructural(null); setSelectedStructuralNodeId(null); }
     if (next === "floor-boundary" || next === "floor-region" || next === "floor-hole" || next === "room" || next === "stair") { onSelectWall(null); onSelectOpening(null); }
     if (next === "floor-region") setSelectedFloorRegionIndex(floorRegions.length);
     if (next === "floor-hole" && floorRegions.length > 0) setSelectedFloorRegionIndex(Math.min(selectedFloorRegionIndex, floorRegions.length - 1));
@@ -498,6 +548,10 @@ export function PlanEditor({
             const selected = selectedStructural?.kind === "column" && selectedStructural.id === item.id;
             return <rect key={item.id} x={center[0] - item.width / 2} y={center[1] - item.depth / 2} width={item.width} height={item.depth} transform={`rotate(${-(item.rotationDegrees ?? 0)} ${center[0]} ${center[1]})`} fill="#6f8b7f" stroke={selected ? "#2f7650" : "#3e6255"} strokeWidth={selected ? "0.1" : "0.06"} pointerEvents="all" style={{ cursor: mode === "select" ? "move" : "default" }} onPointerDown={event => beginStructuralDrag("column", item.id, event)} />;
           })}
+          {(building.structural?.nodes ?? []).filter(node => node.levelId === activeLevelId).map(node => {
+            const selected = selectedStructuralNodeId === node.id;
+            return <g key={node.id}><circle cx={node.position[0]} cy={node.position[1]} r={selected ? "0.16" : "0.11"} fill={selected ? "#f2a93b" : "#fff"} stroke="#8a5d24" strokeWidth="0.055" pointerEvents="all" style={{ cursor: "pointer" }} onClick={event => { if (mode === "select") { event.stopPropagation(); setSelectedStructuralNodeId(node.id); setSelectedStructural(null); setSelectedRoomId(null); setSelectedStairId(null); onSelectWall(null); onSelectOpening(null); } }} /><text x={node.position[0] + 0.14} y={node.position[1] - 0.14} fontSize="0.12" fill="#795323" pointerEvents="none">{node.id.slice(0, 8)}</text></g>;
+          })}
           {walls.map(wall => {
             const selected = wall.id === selectedWallId;
             const length = planWallLength(wall.start, wall.end);
@@ -583,6 +637,32 @@ export function PlanEditor({
             {calibration && <button onClick={() => { setCalibration(null); setCalibrationPoints([]); setMode("calibrate"); }}>Recalibrate</button>}
           </div>
         )}
+        {selectedStructuralNodeId && (() => {
+          const model = building.structural;
+          const node = model?.nodes?.find(item => item.id === selectedStructuralNodeId);
+          if (!model || !node) return null;
+          const connections = (model.connections ?? []).filter(item => item.nodeId === node.id);
+          const support = (model.supports ?? []).find(item => item.nodeId === node.id);
+          return <><div className="plan-inspector-heading"><strong>Structural node</strong><span>{node.id}</span></div>
+            <div className="plan-wall-measure"><span>Plan position</span><strong>{node.position[0].toFixed(3)}, {node.position[1].toFixed(3)} m</strong></div>
+            <div className="plan-wall-measure"><span>Elevation</span><strong>{node.elevation.toFixed(3)} m</strong></div>
+            <strong>Member connections</strong>
+            {connections.map(connection => <label key={connection.id}>{connection.memberKind} · {connection.memberEnd}
+              <select aria-label={`Connection type for ${connection.memberId} ${connection.memberEnd}`} value={connection.type} onChange={event => {
+                const next = { ...model, connections: (model.connections ?? []).map(item => item.id === connection.id ? { ...item, type: event.target.value as "rigid" | "pinned" | "semi-rigid" } : item) };
+                if (!onStructuralUpdate(next)) setError("Connection edit rejected by validation.");
+              }}><option value="rigid">Rigid</option><option value="pinned">Pinned</option><option value="semi-rigid">Semi-rigid</option></select>
+            </label>)}
+            <strong>Support condition</strong>
+            {support ? <><span>{support.kind} · restrained: {Object.entries(support.restraints).filter(([, value]) => value).map(([key]) => key.toUpperCase()).join(", ")}</span><button className="plan-delete" onClick={() => onStructuralUpdate({ ...model, supports: (model.supports ?? []).filter(item => item.id !== support.id) })}>Remove support</button></> : <div className="plan-opening-actions"><button onClick={() => setNodeSupport("fixed")}>Fixed</button><button onClick={() => setNodeSupport("pinned")}>Pinned</button><button onClick={() => setNodeSupport("roller")}>Roller</button></div>}
+            <button className="plan-delete" onClick={() => {
+              const remainingConnections = (model.connections ?? []).filter(item => item.nodeId !== node.id);
+              const remainingSupports = (model.supports ?? []).filter(item => item.nodeId !== node.id);
+              if (onStructuralUpdate({ ...model, nodes: (model.nodes ?? []).filter(item => item.id !== node.id), connections: remainingConnections, supports: remainingSupports })) setSelectedStructuralNodeId(null);
+              else setError("Unable to remove node and dependent topology records.");
+            }}>Delete node and attached links</button>
+            <p className="plan-help">Support restraints and connection types are modelling assumptions, not verified physical connection designs.</p></>;
+        })()}
         {selectedStructural && (() => {
           const model = building.structural;
           const beamElement = selectedStructural.kind === "beam" ? model?.beams.find(item => item.id === selectedStructural.id) : undefined;
@@ -598,7 +678,9 @@ export function PlanEditor({
             {selectedStructural.kind === "beam" ? <><label>Start X (m)<input type="number" step="0.05" defaultValue={beamElement!.start[0]} key={element.id + "sx"} onBlur={event => commit({ start: [Number(event.currentTarget.value), beamElement!.start[1]] })} /></label><label>Start Z (m)<input type="number" step="0.05" defaultValue={beamElement!.start[1]} key={element.id + "sz"} onBlur={event => commit({ start: [beamElement!.start[0], Number(event.currentTarget.value)] })} /></label><label>End X (m)<input type="number" step="0.05" defaultValue={beamElement!.end[0]} key={element.id + "ex"} onBlur={event => commit({ end: [Number(event.currentTarget.value), beamElement!.end[1]] })} /></label><label>End Z (m)<input type="number" step="0.05" defaultValue={beamElement!.end[1]} key={element.id + "ez"} onBlur={event => commit({ end: [beamElement!.end[0], Number(event.currentTarget.value)] })} /></label></> : <><label>Center X (m)<input type="number" step="0.05" defaultValue={planarElement!.center[0]} key={element.id + "cx"} onBlur={event => commit({ center: [Number(event.currentTarget.value), planarElement!.center[1]] })} /></label><label>Center Z (m)<input type="number" step="0.05" defaultValue={planarElement!.center[1]} key={element.id + "cz"} onBlur={event => commit({ center: [planarElement!.center[0], Number(event.currentTarget.value)] })} /></label></>}
             <label>Width (m)<input type="number" min="0.05" step="0.05" defaultValue={element.width} key={element.id + "w"} onBlur={event => commit({ width: Number(event.currentTarget.value) })} /></label>
             <label>Depth (m)<input type="number" min="0.05" step="0.05" defaultValue={element.depth} key={element.id + "d"} onBlur={event => commit({ depth: Number(event.currentTarget.value) })} /></label>
-            <button className="plan-delete" onClick={() => { const next = { ...model, [collection]: model[collection].filter(item => item.id !== element.id) }; if (onStructuralUpdate(next)) setSelectedStructural(null); else setError("Unable to delete structural member."); }}>Delete {selectedStructural.kind}</button>
+            <label>New connection idealization<select value={newConnectionType} onChange={event => setNewConnectionType(event.target.value as "rigid" | "pinned" | "semi-rigid")}><option value="rigid">Rigid</option><option value="pinned">Pinned</option><option value="semi-rigid">Semi-rigid</option></select></label>
+            <button onClick={createNodesForSelectedStructural}>Create member nodes and connections</button>
+            <button className="plan-delete" onClick={() => { const remainingConnections = (model.connections ?? []).filter(item => item.memberId !== element.id); const usedNodeIds = new Set(remainingConnections.map(item => item.nodeId)); const next = { ...model, [collection]: model[collection].filter(item => item.id !== element.id), connections: remainingConnections, nodes: (model.nodes ?? []).filter(item => usedNodeIds.has(item.id)), supports: (model.supports ?? []).filter(item => usedNodeIds.has(item.nodeId)) }; if (onStructuralUpdate(next)) setSelectedStructural(null); else setError("Unable to delete structural member."); }}>Delete {selectedStructural.kind}</button>
             <p className="plan-help">Conceptual geometric member only; dimensions are not verified structural design values.</p></>;
         })()}
         {selectedStair ? (
