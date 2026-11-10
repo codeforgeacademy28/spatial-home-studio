@@ -58,7 +58,7 @@ export function diagnoseStructuralAnalysisReadiness(
   const connections = model.connections ?? [];
   const frameMemberIds = new Set(members.map(member => member.id));
   if (members.length === 0) {
-    add("NO_FRAME_MEMBERS", "warning", "",
+    add("NO_FRAME_MEMBERS", "blocker", "",
       "No beam or column frame members are authored. Foundation envelopes alone cannot be analysed by the initial frame adapter.");
   }
   for (const member of members) {
