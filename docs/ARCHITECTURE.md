@@ -267,3 +267,8 @@ The 2D plan editor supports click placement of columns and isolated foundation e
 ## Structural plan selection and editing
 
 Structural primitives can be selected and translated in the 2D plan. A drag previews a whole-member translation and commits a single canonical `structural.set` edit on pointer release. Beam endpoints are translated together, preserving baseline direction and length. The inspector edits plan coordinates and basic width/depth values and supports deletion. The canonical structural model validator remains authoritative; this interaction does not infer joints, supports or load paths. Grid/node/endpoint snapping and connected-member propagation are not yet implemented.
+
+
+## Structural topology data
+
+`StructuralModel` may contain optional `nodes`, `connections` and `supports`. Nodes carry storey, plan coordinates and elevation. Connections attach one member end to one node and label the idealized joint as rigid, pinned or semi-rigid. Supports constrain explicit translational/rotational degrees of freedom (`ux`, `uy`, `uz`, `rx`, `ry`, `rz`). Validation enforces referential integrity and 2D attachment coincidence but does not derive physical stiffness or solve structural response. These records are persisted and deep-cloned with the model.
