@@ -10,6 +10,7 @@ Reviewed 2026-11-10:
 - The published npm package `@awatif/components` surfaced as version 3.2.0, not the reviewed 3.4.0 source. The current 3.4.0 source is a monorepo subdirectory with workspace-relative imports; direct npm installation would therefore silently select an older package/API, while a Git URL to the monorepo root is not a clean standalone dependency boundary. We did not add this dependency.
 - The reviewed Awatif reference solver uses MathJS LU and the WASM solver uses Eigen sparse LU. Its public API returns positions/internal member actions; reaction recovery is a separate helper. It does not expose a verified condition-number/stability certificate through the reviewed adapter API. Its source uses a narrower four-flag bending-release contract (My/Mz at both ends) than this project's six local rotational release flags.
 - **PORTICO core** is browser-based and advertises broader frame/area and nonlinear capabilities, but is AGPL-3.0. That is a material distribution/compliance decision for this product, so it was not adopted.
+- **Stabileo** is an actively updated browser-first Rust/WebAssembly structural engine. Its primary README describes 2D/3D frame and truss analysis, a direct-stiffness formulation and sparse Cholesky for larger models, plus a verification suite; the repository declares AGPL-3.0. The repository is a full application workspace with a Rust/WASM build step rather than a documented stable standalone TypeScript/npm solver API. It is not integrated because the AGPL obligations and adapter/build boundary require a separate legal and technical decision. Its published benchmark claims have not been independently audited in this increment; it remains a possible manual reference candidate only.
 - **OpenSees** is a mature framework, but the reviewed OpenSeesJS npm wrapper is a Node native addon, not a browser WASM adapter; it is not the best fit for this browser-first runtime.
 - Decision: do not add an unverified or mismatched binary/package dependency. Implement a small, explicit experimental in-repository linear frame engine with independent closed-form regression fixtures, while retaining solver-candidate provenance. Revisit Awatif only after a versioned 3.4 package/API is published or a reproducible source-vendoring and license/provenance process is approved.
 
@@ -39,7 +40,20 @@ The test suite includes independent formula comparisons for:
 
 These are analytic formula regression tests. They do not independently validate the entire solver against a second production solver, experimental data or an accredited structural benchmark suite.
 
-## Follow-on conditioning diagnostic increment (2026-11-10)\n\n- Added a deterministic Hager inverse 1-norm estimate on a diagonally equilibrated reduced stiffness matrix, along with an explicit method label and high/unresolved conditioning warning. The diagnostic does not alter the solver's acceptance threshold or claim a certified condition number.\n- Added a regression assertion that the axial-bar benchmark reports a finite estimate, at least one, with the method identified. CI for this follow-on increment is pending.\n\n## CI verification snapshot (2026-11-10)
+## Follow-on conditioning diagnostic increment (2026-11-10)
+
+- Added a deterministic Hager inverse 1-norm estimate on a diagonally equilibrated reduced stiffness matrix, along with an explicit method label and high/unresolved conditioning warning. The diagnostic does not alter the solver's acceptance threshold or claim a certified condition number.
+- Added an axial-bar regression where the reduced system has one free DOF and the equilibrated condition estimate is exactly 1.
+- Singular/mechanism failures now carry the unresolved/high-condition estimate, estimator identity and a warning in the structured error details. No displacement or reaction result is returned after a rejected factorization.
+
+## Additional benchmark and failure-diagnostic increment (2026-11-10)
+
+- Added a two-element simply supported beam under full-span uniform load and compared midspan deflection with `5qL⁴/(384EI)`, vertical support reactions with `|q|L/2`, zero support-end bending moments, internal member-action continuity and global force/moment residuals.
+- Added a fixed-fixed beam under full-span uniform load and compared midspan deflection with `qL⁴/(384EI)`, end-moment magnitudes with `|q|L²/12`, vertical support reactions with `|q|L/2`, internal action continuity and equilibrium.
+- Added a synthetic three-member axial chain with a 10¹⁰ member axial-stiffness ratio. It exercises the diagonally equilibrated condition warning threshold; it is a numerical stress fixture, not a realistic structure or design recommendation.
+- These additions improve regression coverage of load conversion, support reactions and member-action recovery. They do not independently validate the solver against a second engine or accredited benchmark set.
+
+## CI verification snapshot (2026-11-10)
 
 GitHub Actions run 42825438436 passed on commit af749294a02d7ed1316e9d2f18aeabf4bd242e09: dependency installation, npm audit (zero vulnerabilities), TypeScript typecheck, 44 test files / 334 tests, and production build. Vite transformed 2,178 modules and completed the build; it emitted an advisory that the existing minified JavaScript chunk exceeds 500 kB. This CI result verifies the repository's automated code checks, not independent structural-engineering validation.
 
@@ -65,6 +79,7 @@ GitHub Actions run 42825438436 passed on commit af749294a02d7ed1316e9d2f18aeabf4
 - Awatif separate reaction recovery: https://github.com/madil4/awatif/blob/c962730396ba9cc61b09c588130251f24d9383c6/components/analysis/l-solver/getReactions.ts
 - Published npm package metadata: https://www.npmjs.com/package/@awatif/components
 - PORTICO core repository/license: https://github.com/jpreyes/portico-core
+- Stabileo repository README/license and engine overview: https://github.com/lambdaclass/stabileo
 - OpenSees framework documentation: https://opensees.github.io/OpenSeesDocumentation/
 
 The in-repository solver added here is original TypeScript code and does not import or vendor Awatif. Awatif is documented as a candidate/reference for a future independent cross-solver comparison; its MIT license does not make its numerical outputs independent verification by itself.
@@ -73,3 +88,7 @@ The in-repository solver added here is original TypeScript code and does not imp
 ## Conditioning diagnostic CI verification (2026-11-10)
 
 GitHub Actions run 42828679753 completed successfully on commit f087585f87e7e5578acdc55bcb2fcec968fab6fa. Dependency installation/audit, typecheck, unit tests and production build all passed. This verifies the automated code checks and regression assertion; it does not validate the Hager estimate against a broad matrix-spectrum benchmark set or independently validate structural response.
+
+## Additional benchmark CI verification
+
+Pending for the benchmark-expansion branch. Record the exact GitHub Actions run and commit after it completes; do not infer success from the earlier conditioning-only run.
