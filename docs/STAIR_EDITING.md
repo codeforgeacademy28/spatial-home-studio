@@ -40,5 +40,6 @@ The domain command checks stable IDs, distinct existing storeys, ascending eleva
 ## Slab opening envelope validation
 
 - Canonical stair commands now verify that the axis-aligned upper-storey opening contains the full plan footprint of every flight (including stair width) and every intermediate landing rectangle.
+- Increasing stair width through a validated stair update expands the conservative opening envelope to contain the wider flight footprints; shrinking or manually narrowing an opening never silently repairs an invalid cut.
 - An opening that clips any stair footprint is rejected atomically before it reaches rendering or project persistence.
 - This validates only the authored 2D envelope. It does not subtract an exact polygonal void, inspect slab thickness/reinforcement, verify headroom or collision, or certify structural/fire/accessibility compliance.
