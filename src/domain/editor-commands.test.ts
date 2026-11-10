@@ -380,4 +380,26 @@ describe("storey authoring commands", () => {
     expect(() => history.execute({ type: "level.remove", levelId: "attic" })).toThrow(/structural elements reference it/);
   });
 
+  it("allows metadata-only edits without revalidating unrelated legacy stair geometry", () => {
+    const invalidStair = { ...demoBuilding.stairs[0], riserHeight: demoBuilding.stairs[0].riserHeight * 1.1 };
+    const building = { ...demoBuilding, stairs: [invalidStair] };
+    const history = new BuildingEditHistory(building);
+    history.execute({ type: "level.update", levelId: "ground", patch: { name: "Lower floor" } });
+    expect(history.snapshot.levels[0].name).toBe("Lower floor");
+  });
+
+  it("blocks storey elevation changes while explicit structural geometry would become vertically stale", () => {
+    const structural = {
+      columns: [{ id: "column-ground", levelId: "ground", center: [0, 0] as const, width: 0.3, depth: 0.3, height: 3, baseElevation: 0 }],
+      beams: [], foundations: [],
+      nodes: [{ id: "ground-node", levelId: "ground", position: [0, 0] as const, elevation: 0 }],
+    };
+    const history = new BuildingEditHistory({ ...demoBuilding, structural });
+    expect(() => history.execute({
+      type: "level.update", levelId: "ground", patch: { elevation: 0.2 },
+    })).toThrow(/coordinated structural elevation propagation is not implemented/);
+    expect(history.snapshot.levels[0].elevation).toBe(0);
+    expect(history.canUndo).toBe(false);
+  });
+
 });

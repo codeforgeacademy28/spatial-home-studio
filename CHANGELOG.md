@@ -584,3 +584,10 @@
 - Added empty-storey removal with UI/domain guards for floor regions, walls, rooms, stairs, structural members and structural nodes.
 - Enforced distinct storey elevation datums and revalidated stair rise/direction before accepting elevation edits.
 - Added immutable command/undo/redo regression tests, storey authoring documentation and manual acceptance checks.
+
+
+## Unreleased — prevent stale structural elevations on storey edits
+
+- Locked storey base-elevation editing while structural members or nodes reference that storey, preventing the storey datum from diverging from explicit structural elevations.
+- Kept the same protection in domain commands and added regression coverage; the UI explains the blocker.
+- Limited stair revalidation to actual elevation changes so name/floor-to-floor metadata edits are not blocked by unrelated legacy stair geometry.

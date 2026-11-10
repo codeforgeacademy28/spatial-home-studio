@@ -9,6 +9,7 @@ Use this once the stacked walkthrough PRs have been integrated and the applicati
 - [ ] Edit a storey base elevation without connected stairs; confirm views move to the new elevation without changing plan coordinates.
 - [ ] Attempt an elevation equal to or within 1e-6 m of another storey; confirm rejection and unchanged prior value.
 - [ ] Move a connected stair's destination storey so its rise no longer matches; confirm rejection is atomic.
+- [ ] Confirm the storey datum field is locked and domain commands reject changes while structural members/nodes reference the storey.
 - [ ] Delete an empty storey and verify undo/redo restores/removes it in the original collection position.
 - [ ] Confirm storeys with walls, rooms, floor regions, structural elements/nodes or connected stairs cannot be deleted.
 - [ ] Confirm floor-to-floor metadata edits do not silently move adjacent storeys.

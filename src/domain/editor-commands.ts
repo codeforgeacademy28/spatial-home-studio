@@ -446,8 +446,21 @@ export function applyBuildingEdit(
         ...building,
         levels: building.levels.map(item => item.id === current.id ? updated : item),
       };
-      // Elevation edits must not silently invalidate an existing vertical connection.
-      for (const stair of candidateBuilding.stairs) validateStair(stair, candidateBuilding);
+      if (updated.elevation !== current.elevation) {
+        const structural = building.structural;
+        const hasStructuralReferences = Boolean(structural && (
+          [...structural.columns, ...structural.beams, ...structural.foundations]
+            .some(element => element.levelId === current.id) ||
+          (structural.nodes ?? []).some(node => node.levelId === current.id)
+        ));
+        if (hasStructuralReferences) {
+          throw new Error(
+            `Cannot change storey ${current.id} elevation while structural elements or nodes reference it; coordinated structural elevation propagation is not implemented`
+          );
+        }
+        // Elevation edits must not silently invalidate an existing vertical connection.
+        for (const stair of candidateBuilding.stairs) validateStair(stair, candidateBuilding);
+      }
       return {
         building: candidateBuilding,
         inverse: {

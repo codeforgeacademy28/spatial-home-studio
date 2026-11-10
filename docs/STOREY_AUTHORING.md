@@ -14,7 +14,8 @@
 
 - Storey IDs and names must be non-empty; elevation and floor-to-floor values must be finite; floor-to-floor height must be positive.
 - Storey elevation datums must be separated by more than 1e-6 m.
-- Every existing stair is revalidated against candidate storey elevations before an elevation edit is committed. Stair direction and declared total riser rise must remain valid.
+- Every existing stair is revalidated against candidate storey elevations before an elevation edit is committed. Stair direction and declared total riser rise must remain valid. Metadata-only name/floor-to-floor edits do not revalidate unrelated legacy stair geometry.
+- A storey datum cannot be changed while structural members or structural nodes reference it. Their authored base/elevation values are explicit and coordinated propagation is not implemented; the UI locks the field and the domain command rejects programmatic attempts.
 - A failed command leaves the building snapshot and undo/redo history unchanged.
 - Removing a storey referenced by walls, rooms, explicit floor regions, stairs, structural members or structural nodes is rejected by the domain command; the UI disables removal while those references exist.
 

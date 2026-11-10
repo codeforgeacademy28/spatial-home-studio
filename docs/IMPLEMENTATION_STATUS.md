@@ -447,3 +447,5 @@ The application remains a design/visualization prototype. No generated geometry 
 - Corrected the frame-input DTO so distributed member actions remain grouped by their originating load case; load-combination IDs and authored factors are now preserved in the DTO without expansion. This avoids losing action-case identity before any solver integration.
 
 - Ported the missing storey authoring feature from the parallel PR #55 branch into the active stack: project explorer controls now edit storey name/base elevation/floor-to-floor metadata and safely remove only empty storeys. Domain validation enforces unique elevation datums, revalidates stair connections on elevation changes, and protects floor regions plus structural members/nodes from deletion. Undo/redo tests and manual browser acceptance scenarios were added.
+
+- Tightened storey elevation safety: datum edits are blocked while structural members/nodes are attached because their explicit elevations are not automatically propagated; metadata-only edits no longer fail due to unrelated legacy stair geometry.
