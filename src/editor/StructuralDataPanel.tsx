@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { BuildingModel } from "../domain/building";
 import type { StructuralElementKind, StructuralLoadCaseCategory, StructuralLoadKind, StructuralMaterialCategory, StructuralModel } from "../domain/structural-model";
+import { diagnoseStructuralAnalysisReadiness } from "../domain/structural-analysis-readiness";
 
 type MemberSelection = { kind: StructuralElementKind; id: string } | null;
 
@@ -15,6 +16,9 @@ const emptyModel = (): StructuralModel => ({ columns: [], beams: [], foundations
 
 export function StructuralDataPanel({ building, selectedMember, selectedNodeId, onUpdate }: StructuralDataPanelProps) {
   const model = building.structural ?? emptyModel();
+  const readinessIssues = diagnoseStructuralAnalysisReadiness(model, building.levels);
+  const readinessBlockers = readinessIssues.filter(issue => issue.severity === "blocker");
+  const readinessWarnings = readinessIssues.filter(issue => issue.severity === "warning");
   const [materialName, setMaterialName] = useState("");
   const [materialCategory, setMaterialCategory] = useState<StructuralMaterialCategory>("concrete");
   const [density, setDensity] = useState("");
@@ -160,6 +164,18 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
     : "";
 
   return <section className="plan-structural-data" aria-label="Structural materials and loading">
+    <div className="plan-inspector-heading"><strong>Analysis readiness</strong><span>Preflight only</span></div>
+    <div className="plan-property-note" role="status" aria-live="polite">
+      <strong>{readinessBlockers.length === 0 ? "No input blockers detected" : `${readinessBlockers.length} input blocker(s)`}</strong>
+      <span>{readinessWarnings.length} warning(s). Passing this check does not prove structural stability, adequacy or code compliance.</span>
+    </div>
+    {readinessIssues.length > 0 && <ul aria-label="Structural analysis readiness diagnostics" className="plan-structural-diagnostics">
+      {readinessIssues.map((issue, index) => <li key={issue.code + issue.elementId + index} data-severity={issue.severity}>
+        <strong>{issue.severity === "blocker" ? "Blocked" : "Review"} · {issue.code.replaceAll("_", " ").toLowerCase()}</strong>
+        <span>{issue.message}</span>
+      </li>)}
+    </ul>}
+    <div className="plan-help">Preflight is not a solver. Independent benchmarks, mechanism detection and qualified engineer review are required before analysis results can be trusted.</div>
     <div className="plan-inspector-heading"><strong>Materials & loading</strong><span>SI units</span></div>
     {selectedMember && <label>Assigned material
       <select aria-label="Assigned structural material" value={selectedMaterialId} onChange={event => assignMaterial(event.target.value)}>
