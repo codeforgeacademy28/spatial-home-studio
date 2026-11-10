@@ -1,6 +1,6 @@
 # Stair authoring contract
 
-Status: validated straight-flight authoring is implemented in the 2D plan editor; multi-flight editing, code checks and browser acceptance remain outstanding.
+Status: straight-flight authoring and insertion of collinear intermediate landings are implemented in the 2D plan editor; turned/switchback routing, code checks and browser acceptance remain outstanding.
 
 ## Authoring workflow
 
@@ -17,7 +17,8 @@ The domain command checks stable IDs, distinct existing storeys, ascending eleva
 
 ## Explicit limitations
 
-- The current editor creates one straight flight without intermediate landings. The model retains multi-flight/landing metadata, but the UI does not yet author switchbacks, quarter-turns, winders or intermediate landings.
+- The editor can split the longest eligible flight at a riser boundary and insert an intermediate landing. The split preserves total risers, rise, run-per-riser and command-history undo/redo. Repeated splits can create several collinear flights and landings.
+- This first multi-flight increment is collinear only: it does not yet create quarter-turns, switchbacks, winders or user-positioned flight geometry. Landing footprints are axis-aligned rectangles.
 - The upper-floor opening is an axis-aligned bounding rectangle; diagonal stairs can therefore reserve more slab area than the exact stair footprint.
 - Headroom is stored and editable but is not measured against overhead solids. Handrail/guard geometry and collision are not validated by this command.
 - No jurisdictional stair width, riser/tread, landing, handrail, guard, fire or accessibility compliance is certified. Project-specific review by qualified professionals is required.

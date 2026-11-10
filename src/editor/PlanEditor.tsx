@@ -3,6 +3,7 @@ import type { BuildingModel, LevelId, RoomBoundaryRegion, RoomSpace, StairConnec
 import type { HostedOpening } from "../domain/schema";
 import { clientPointToPlan, constrainPlanSegment, planWallLength, planWallAngleDegrees, projectPointToSegmentOffset, normalizePlanPolygon, resizePlanSegment, rotatePlanSegment, snapPlanPointToSegments, type PlanBounds, type PlanPoint } from "./plan-editor-geometry";
 import { blueprintPixelToPlan, blueprintSvgMatrix, calibrateBlueprintScale, type BlueprintCalibration, type BlueprintPixel } from "./blueprint-calibration";
+import { splitLongestStairFlight } from "./stair-authoring";
 import { appendFloorRegion, appendFloorRegionHole, removeFloorRegion, removeFloorRegionHole } from "./floor-region-editing";
 import { validateRoomBoundaryCoverage, type RoomCoverageReport, type RoomCoverageRegion, type RoomCoverageSpace } from "../geometry/room-coverage";
 
@@ -484,6 +485,19 @@ export function PlanEditor({
             <label>Width (m)<input aria-label="Stair width in metres" type="number" min="0.7" max="3" step="0.05" defaultValue={selectedStair.width} key={`${selectedStair.id}-width`} onBlur={event => { const width = Number(event.currentTarget.value); if (!Number.isFinite(width) || width < 0.7 || width > 3 || !onStairUpdate(selectedStair.id, { width })) { event.currentTarget.value = String(selectedStair.width); setError("Stair width must be between 0.70 m and 3.00 m."); } else setError(null); }} /></label>
             <label>Headroom (m)<input aria-label="Stair headroom in metres" type="number" min="1.8" max="3" step="0.05" defaultValue={selectedStair.headroom} key={`${selectedStair.id}-headroom`} onBlur={event => { const headroom = Number(event.currentTarget.value); if (!Number.isFinite(headroom) || headroom < 1.8 || headroom > 3 || !onStairUpdate(selectedStair.id, { headroom })) { event.currentTarget.value = String(selectedStair.headroom); setError("Stair headroom must be between 1.80 m and 3.00 m."); } else setError(null); }} /></label>
             <div className="plan-wall-measure"><span>Risers / rise</span><strong>{selectedStair.riserCount} · {(selectedStair.riserCount * selectedStair.riserHeight).toFixed(2)} m</strong></div>
+            <div className="plan-wall-measure"><span>Flights / landings</span><strong>{selectedStair.flights?.length ?? 1} / {selectedStair.landings?.length ?? 0}</strong></div>
+            <button type="button" disabled={selectedStair.riserCount < 2} onClick={() => {
+              try {
+                const fromLevel = building.levels.find(level => level.id === selectedStair.fromLevelId);
+                if (!fromLevel) throw new Error("The lower storey for this stair no longer exists.");
+                const split = splitLongestStairFlight(selectedStair, fromLevel.elevation);
+                if (!onStairUpdate(selectedStair.id, split)) throw new Error("The intermediate landing was rejected by stair validation.");
+                setError(null);
+              } catch (cause) {
+                setError(cause instanceof Error ? cause.message : "Unable to add an intermediate landing.");
+              }
+            }}>+ Add intermediate landing</button>
+            <p className="plan-help">Splits the longest eligible flight into two collinear runs and inserts a landing. Turned or switchback routing is not yet supported.</p>
             <div className="plan-wall-measure"><span>Target floor opening</span><strong>{(selectedStair.openingBounds[2] - selectedStair.openingBounds[0]).toFixed(2)} × {(selectedStair.openingBounds[3] - selectedStair.openingBounds[1]).toFixed(2)} m</strong></div>
             <button className="plan-delete" onClick={() => { if (onStairRemove(selectedStair.id)) setSelectedStairId(null); }}>Delete stair</button>
           </>
