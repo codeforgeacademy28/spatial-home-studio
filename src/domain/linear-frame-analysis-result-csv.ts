@@ -44,7 +44,7 @@ export function linearFrameAnalysisResultToCsv(result: LinearFrameAnalysisResult
       result.numericalDiagnostics.minimumScaledPivot, result.numericalDiagnostics.pivotThreshold,
       result.numericalDiagnostics.estimatedEquilibratedConditionNumber1, node.nodeId,
       ...node.displacementM, ...node.rotationRad, ...node.reactionNAndNm.forceN, ...node.reactionNAndNm.momentNm,
-      ...Array(24).fill(null),
+      ...Array(21).fill(null),
     ]);
   }
   for (const member of [...result.memberResults].sort((a, b) => a.memberId < b.memberId ? -1 : a.memberId > b.memberId ? 1 : 0)) {
