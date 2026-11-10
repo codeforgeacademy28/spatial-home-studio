@@ -58,6 +58,28 @@ describe("structural frame input contract", () => {
     });
   });
 
+  it("preserves variable member-load end intensity in the frame input DTO", () => {
+    const source = frame();
+    const model: StructuralModel = {
+      ...source,
+      loadCases: [{
+        id: "dead", name: "Dead", category: "dead",
+        loads: [{
+          id: "variable-line", targetKind: "member", targetId: "c1",
+          kind: "distributed-force", components: [0, -400, 0], endComponents: [0, -900, 0],
+          startRatio: 0.2, endRatio: 0.8,
+        }],
+      }],
+    };
+    const result = buildStructuralFrameInput(model, levels);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.input.loadCases[0].memberLoads[0]).toMatchObject({
+      id: "variable-line", startRatio: 0.2, endRatio: 0.8,
+      components: [0, -400, 0], endComponents: [0, -900, 0],
+    });
+  });
+
   it("produces a deterministic right-handed local frame for a vertical column", () => {
     const result = buildStructuralFrameInput(frame(), levels);
     expect(result.ok).toBe(true);
