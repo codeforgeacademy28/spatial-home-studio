@@ -399,3 +399,17 @@ No external dependency adoption is marked complete by this review. All proof-of-
 
 
 - [x] Accept and map explicit distributed member loads on both beams and columns, including generated column self-weight.
+
+
+## Competitive presentation research
+
+- [x] Preserve public Koodaram Builders and Interiors reconnaissance, user-provided field-demo observations, evidence ledger and clean-room study plan in the active documentation stack.
+- [ ] Obtain an authorized product/demo capture to verify the actual authoring, model synchronization, VR rendering and export workflows before implementing any competitor-specific feature claims.
+
+- [x] Preserve manually authored dead-load records when refreshing generated member self-weight and reject malformed reserved-ID collisions.
+
+- [x] Preserve structural nodal/member load actions by originating load case and carry authored load-combination factors through the frame-input DTO without expanding them.
+- [ ] Verify global-to-local load transformations and combination semantics against the selected solver and jurisdictional standards.
+
+- [x] Port storey lifecycle/elevation authoring into the active stack with unique elevation datums, stair dependency revalidation, guarded deletion and undo/redo.
+- [ ] Storey duplication, bulk element reassignment, coordinated structural regeneration and manual browser/device acceptance remain outstanding.

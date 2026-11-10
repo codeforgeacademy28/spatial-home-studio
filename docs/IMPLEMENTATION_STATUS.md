@@ -434,3 +434,16 @@ The application remains a design/visualization prototype. No generated geometry 
 - Corrected the structural readiness gate to accept distributed member loads on both beams and columns; previously generated column gravity loads were incorrectly blocked by a beam-only check.
 - Confirmed `buildStructuralFrameInput` already carries member distributed loads onto each frame element and added a regression proving a generated column line load survives DTO mapping.
 - Updated readiness regression coverage and the frame-input contract. The adapter still does not infer load transformations or run a solver.
+
+
+## Competitive VR/presentation reconnaissance (2026-11-10)
+
+- Carried the evidence-led Koodaram Builders public reconnaissance and the user-provided field demonstration observations into the active PR stack.
+- The report distinguishes observed tablet/VR presentation from unverified authoring, blueprint conversion, synchronization, real-time rendering and BIM capabilities; unknowns remain explicitly marked.
+- Added a clean-room black-box study plan and feature-parity checklist. No competitor source code or assets are copied.
+
+- Hardened generated member self-weight refresh: user-authored loads in the reserved dead-load case are preserved; malformed records occupying the reserved `self-weight:` ID namespace block refresh rather than being silently replaced. Updated the editor explanation and regression tests.
+
+- Corrected the frame-input DTO so distributed member actions remain grouped by their originating load case; load-combination IDs and authored factors are now preserved in the DTO without expansion. This avoids losing action-case identity before any solver integration.
+
+- Ported the missing storey authoring feature from the parallel PR #55 branch into the active stack: project explorer controls now edit storey name/base elevation/floor-to-floor metadata and safely remove only empty storeys. Domain validation enforces unique elevation datums, revalidates stair connections on elevation changes, and protects floor regions plus structural members/nodes from deletion. Undo/redo tests and manual browser acceptance scenarios were added.

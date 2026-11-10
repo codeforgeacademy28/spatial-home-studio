@@ -350,3 +350,18 @@ The structural data panel supports editing existing material and analytical sect
 ## Distributed frame-member loads
 
 The structural readiness preflight and frame-input DTO support explicit distributed-force records on both beam and column members. The adapter preserves the global XYZ vector as authored and does not transform it into local axes or infer tributary loads. The deterministic member self-weight generator uses assigned material density, section area and explicit gravity to create global negative-Y line loads for beams and columns. Foundations and non-frame components remain outside this generator and frame formulation.
+
+
+## Generated member self-weight refresh safety
+
+The deterministic member self-weight helper uses a reserved `self-weight:<memberId>` load-ID namespace. Refresh replaces only records in that namespace, preserves other user-authored loads in the same generated dead-load case, and rejects malformed records that claim the reserved prefix. The UI explicitly communicates that other authored loads in the case are retained. This protects data during refresh; it does not validate load combinations or establish a complete building dead-load model.
+
+
+## Structural frame DTO load-case semantics
+
+`buildStructuralFrameInput` now carries nodal and member-targeted actions within their original load-case records and preserves load-combination IDs/factors as explicit, unexpanded data. The DTO no longer flattens member actions onto elements, which previously discarded their load-case identity. Global components remain global; no solver-specific local transformation or combination expansion is implied.
+
+
+## Storey authoring and lifecycle
+
+Storey metadata and lifecycle edits are part of the canonical building edit command system. The project explorer supports creating a storey above the current highest declared datum, editing name/base elevation/floor-to-floor metadata, and removing a truly empty storey. Elevation datums are unique within 1e-6 m; elevation changes revalidate every modeled stair before commit. Storey deletion is rejected while walls, rooms, floor domains, stairs, structural members or structural nodes reference it. The command history provides undo/redo. See `docs/STOREY_AUTHORING.md` for the full contract and limitations.

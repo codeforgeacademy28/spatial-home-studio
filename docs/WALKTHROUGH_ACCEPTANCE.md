@@ -2,6 +2,17 @@
 
 Use this once the stacked walkthrough PRs have been integrated and the application is deployed locally or in a preview environment. This is a manual browser/device checklist; passing automated unit tests does not replace it.
 
+## Storey authoring and elevation
+
+- [ ] Add a new storey and confirm its default elevation is above the highest declared storey datum.
+- [ ] Edit the active storey's name and floor-to-floor metadata; confirm the project explorer and model summary update.
+- [ ] Edit a storey base elevation without connected stairs; confirm views move to the new elevation without changing plan coordinates.
+- [ ] Attempt an elevation equal to or within 1e-6 m of another storey; confirm rejection and unchanged prior value.
+- [ ] Move a connected stair's destination storey so its rise no longer matches; confirm rejection is atomic.
+- [ ] Delete an empty storey and verify undo/redo restores/removes it in the original collection position.
+- [ ] Confirm storeys with walls, rooms, floor regions, structural elements/nodes or connected stairs cannot be deleted.
+- [ ] Confirm floor-to-floor metadata edits do not silently move adjacent storeys.
+
 ## Desktop
 - [ ] Enter Walkthrough from the 3D model and confirm pointer lock starts only after clicking the viewport.
 - [ ] Look around with the mouse; confirm pitch is bounded and Escape releases pointer lock.

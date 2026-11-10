@@ -556,3 +556,31 @@
 
 - Corrected the readiness gate to accept explicit distributed-force records on columns as well as beams.
 - Added regression coverage proving a column self-weight line load is retained on the corresponding frame element DTO.
+
+
+## Unreleased — competitive VR presentation reconnaissance
+
+- Carried the Koodaram public competitive research and user-provided field demonstration observations into the cumulative feature stack.
+- Preserved evidence boundaries, unresolved product identity/capability questions and a clean-room functional study plan.
+
+
+## Unreleased — protect authored dead loads during self-weight refresh
+
+- Preserve non-generated user-authored loads in the generated dead-load case when refreshing member self-weight.
+- Reject malformed records that occupy the reserved `self-weight:` identifier namespace rather than silently overwriting them.
+- Clarify the editor's refresh behavior and add regression tests for preservation and reserved-ID conflicts.
+
+
+## Unreleased — preserve load-case identity in structural frame DTO
+
+- Moved member distributed actions into their originating frame-input load-case records instead of flattening them onto elements.
+- Preserved explicit load-combination IDs and factors as unexpanded DTO data.
+- Added regression tests for multiple load cases and deterministic factor ordering; solver-specific transformations remain gated.
+
+
+## Unreleased — integrate storey authoring into the active stack
+
+- Added project-explorer controls for storey name, absolute base elevation and floor-to-floor metadata.
+- Added empty-storey removal with UI/domain guards for floor regions, walls, rooms, stairs, structural members and structural nodes.
+- Enforced distinct storey elevation datums and revalidated stair rise/direction before accepting elevation edits.
+- Added immutable command/undo/redo regression tests, storey authoring documentation and manual acceptance checks.
