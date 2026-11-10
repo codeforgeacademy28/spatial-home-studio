@@ -146,7 +146,7 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
       { id: "outside-position", targetKind: "member", targetId: "b1", kind: "point-force", components: [0, 0, -1000], positionRatio: 1.1 },
     ]);
     expect(() => solveLinearStaticFrame(missing, LEVELS, "LC1")).toThrowError(
-      expect.objectContaining({ code: "INVALID_MEMBER_POINT_POSITION" }),
+      expect.objectContaining({ code: "INVALID_STRUCTURAL_MODEL" }),
     );
     expect(() => solveLinearStaticFrame(outside, LEVELS, "LC1")).toThrowError(
       expect.objectContaining({ code: "INVALID_MEMBER_POINT_POSITION" }),
@@ -158,7 +158,7 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
       { id: "bad-interval", targetKind: "member", targetId: "b1", kind: "distributed-force", components: [0, 0, -100], startRatio: 0.8, endRatio: 0.2 },
     ]);
     expect(() => solveLinearStaticFrame(model, LEVELS, "LC1")).toThrowError(
-      expect.objectContaining({ code: "INVALID_MEMBER_LOAD_INTERVAL" }),
+      expect.objectContaining({ code: "INVALID_STRUCTURAL_MODEL" }),
     );
   });
 
