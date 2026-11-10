@@ -72,3 +72,8 @@ Keep four concerns separate:
 Before a dependency is merged: pin exact version; inspect package metadata and all transitive dependencies; record SPDX licence and required notices; check advisories and maintenance; measure browser/WASM payload; verify Vite asset/worker loading; and run clean-install, typecheck, tests and production build. MPL-2.0 and LGPL/GPL components require review of the exact files and distribution model by the project owner/legal reviewer. This register is engineering guidance, not legal advice.
 
 No external runtime dependency or source file was added in this review. The decisions above are evaluation outcomes; the integration spikes and product capabilities remain explicitly unimplemented until verified.
+
+
+## Competitive presentation reconnaissance
+
+See [`docs/research/KOODARAM_PUBLIC_RECONNAISSANCE.md`](research/KOODARAM_PUBLIC_RECONNAISSANCE.md) for evidence-led public research into Koodaram Builders and Interiors' publicly described VR presentation workflow, user-provided demonstration observations, explicit unknowns, and a clean-room study plan. This is research only: it does not establish a proprietary software product or justify copying source/assets.
