@@ -33,6 +33,9 @@ describe("structural frame input contract", () => {
     expect(result.input.elements[0].lengthM).toBe(3);
     expect(result.input.elements[0].material.elasticModulusPa).toBe(200e9);
     expect(result.input.loadCases[0].nodalLoads[0].components).toEqual([0, -1000, 0]);
+    expect(result.input.loadCombinations).toEqual([
+      { id: "lc1", name: "Service", factors: [{ loadCaseId: "dead", factor: 1 }] },
+    ]);
   });
 
   it("produces a deterministic right-handed local frame for a vertical column", () => {
@@ -104,15 +107,49 @@ describe("structural frame input contract", () => {
     const result = buildStructuralFrameInput(withColumnWeight, levels);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.input.elements[0].distributedLoads).toEqual([
-      expect.objectContaining({
+    expect(result.input.elements[0]).not.toHaveProperty("distributedLoads");
+    expect(result.input.loadCases).toEqual([{
+      id: "dead",
+      name: "Generated member self-weight",
+      category: "dead",
+      nodalLoads: [],
+      memberLoads: [{
         id: "self-weight:c1",
         targetKind: "member",
         targetId: "c1",
         kind: "distributed-force",
         components: [0, -769.8, 0],
-      }),
-    ]);
+      }],
+    }]);
+  });
+
+  it("keeps each member load attached to its original case and preserves combination factors", () => {
+    const source = frame();
+    const model: StructuralModel = {
+      ...source,
+      loadCases: [
+        { id: "wind", name: "Wind", category: "wind", loads: [{
+          id: "wind-column", targetKind: "member", targetId: "c1", kind: "distributed-force", components: [25, 0, 0],
+        }] },
+        { id: "dead", name: "Dead", category: "dead", loads: [{
+          id: "self-weight-column", targetKind: "member", targetId: "c1", kind: "distributed-force", components: [0, -769.8, 0],
+        }] },
+      ],
+      loadCombinations: [{ id: "ultimate", name: "Ultimate", factors: [
+        { loadCaseId: "wind", factor: 1.5 }, { loadCaseId: "dead", factor: 1.2 },
+      ] }],
+    };
+    const result = buildStructuralFrameInput(model, levels);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.input.loadCases.map(item => item.id)).toEqual(["dead", "wind"]);
+    expect(result.input.loadCases.find(item => item.id === "wind")?.memberLoads[0].id).toBe("wind-column");
+    expect(result.input.loadCases.find(item => item.id === "dead")?.memberLoads[0].id).toBe("self-weight-column");
+    expect(result.input.loadCombinations[0]).toEqual({
+      id: "ultimate", name: "Ultimate", factors: [
+        { loadCaseId: "dead", factor: 1.2 }, { loadCaseId: "wind", factor: 1.5 },
+      ],
+    });
   });
 
 });
