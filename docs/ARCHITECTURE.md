@@ -217,3 +217,8 @@ When a canonical stair update increases width, the command layer expands the axi
 ## Wall finish-area schedule and opening validation
 
 The preliminary wall takeoff also reports gross face area, hosted opening face deductions, net one-face area and both-face net area in square metres. It rejects hosted opening rectangles that overlap in both baseline and vertical intervals; edge-touching and vertically separated openings are permitted. The output remains a per-wall approximation: wall junction overlap, opening reveals/returns, material-specific finish sides, waste and applicable BOQ rules are not modelled.
+
+
+## Deterministic room area schedule
+
+`calculateRoomAreaSchedule` consumes authored canonical room polygons and reports net plan area and boundary perimeter per room and storey. Multiple disjoint outer regions are summed; hole areas are deducted and hole boundaries contribute to perimeter. Legacy single-boundary rooms remain supported. The function is renderer-independent and deterministic; it does not infer semantic rooms from wall topology or independently replace the canonical polygon validation pipeline. Reported area is geometric plan area, not a jurisdiction-specific statutory, carpet, built-up or saleable area calculation.

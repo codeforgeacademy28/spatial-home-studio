@@ -193,3 +193,10 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [x] Report gross, opening-deducted and net wall-face areas for one face and both faces.
 - [x] Reject intersecting hosted opening rectangles before volume/area aggregation.
 - [ ] Account for wall junction unions, reveal returns, material layers, finish-specific sides, waste and BOQ measurement standards.
+
+
+### Room area schedule
+
+- [x] Add deterministic room plan-area and boundary-perimeter schedule for authored polygons, multiple regions and courtyard holes.
+- [x] Aggregate room totals by storey and reject malformed or unresolved room geometry references.
+- [ ] Add user-facing schedule/export UI and clearly label geometric area versus jurisdiction-specific statutory/carpet/built-up area definitions.

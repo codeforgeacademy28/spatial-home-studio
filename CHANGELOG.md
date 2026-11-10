@@ -357,3 +357,11 @@
 - Rejects hosted door/window rectangles that overlap in both wall-baseline and vertical intervals, preventing double-counted deductions.
 - Added tests for finish area totals, true overlap rejection and vertically separated openings.
 - Remains preliminary: junctions, reveals, finish layers/sides, waste and certified BOQ conventions are not included.
+
+
+## Unreleased — deterministic room area schedule
+
+- Added a renderer-independent room schedule for authored room polygons, including legacy single boundaries, disjoint regions and courtyard holes.
+- Reports net plan area, boundary perimeter (including hole boundaries), stable per-room rows and per-storey totals.
+- Added regression tests for area/perimeter calculations, hole deductions, multiple regions, legacy boundaries and malformed references/rings.
+- The output is geometric plan area only; it does not infer rooms, calculate statutory/carpet/built-up area or provide a certified area statement.
