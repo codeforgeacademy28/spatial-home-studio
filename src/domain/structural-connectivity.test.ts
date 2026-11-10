@@ -27,7 +27,7 @@ describe("structural connectivity diagnostics", () => {
     };
     expect(diagnoseStructuralConnectivity(model).map(issue => [issue.code, issue.elementId])).toEqual([
       ["UNSUPPORTED_BEAM_END", "b1"],
-      ["COLUMN_WITHOUT_FOUNDATION", "c-right"],
+      ["UNSUPPORTED_COLUMN_BASE", "c-right"],
     ]);
   });
 
