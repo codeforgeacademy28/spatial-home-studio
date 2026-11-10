@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import { buildStructuralFrameInput } from "./structural-frame-input";
+import type { StructuralModel } from "./structural-model";
+
+const levels = [{ id: "ground" }];
+function frame(): StructuralModel {
+  return {
+    columns: [{ id: "c1", levelId: "ground", center: [0, 0], width: 0.3, depth: 0.3, height: 3, baseElevation: 0, materialId: "steel", sectionId: "s1" }],
+    beams: [],
+    foundations: [],
+    nodes: [
+      { id: "n1", levelId: "ground", position: [0, 0], elevation: 0 },
+      { id: "n2", levelId: "ground", position: [0, 0], elevation: 3 },
+    ],
+    connections: [
+      { id: "cn1", nodeId: "n1", memberKind: "column", memberId: "c1", memberEnd: "base", type: "rigid" },
+      { id: "cn2", nodeId: "n2", memberKind: "column", memberId: "c1", memberEnd: "top", type: "rigid" },
+    ],
+    supports: [{ id: "sp1", nodeId: "n1", kind: "fixed", restraints: { ux: true, uy: true, uz: true, rx: true, ry: true, rz: true } }],
+    materials: [{ id: "steel", name: "User material", category: "steel", densityKgPerM3: 7850, elasticModulusPa: 200e9, poissonRatio: 0.3 }],
+    sections: [{ id: "s1", name: "User section", areaM2: 0.01, inertiaYM4: 8e-6, inertiaZM4: 8e-6, torsionalConstantM4: 1e-5 }],
+    loadCases: [{ id: "dead", name: "Dead", category: "dead", loads: [{ id: "p1", targetKind: "node", targetId: "n2", kind: "point-force", components: [0, -1000, 0] }] }],
+    loadCombinations: [{ id: "lc1", name: "Service", factors: [{ loadCaseId: "dead", factor: 1 }] }],
+  };
+}
+
+describe("structural frame input contract", () => {
+  it("maps plan X/elevation/plan Z to solver X/Y/Z and retains SI values", () => {
+    const result = buildStructuralFrameInput(frame(), levels);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.input.nodes.find(node => node.id === "n2")?.positionM).toEqual([0, 3, 0]);
+    expect(result.input.elements[0].lengthM).toBe(3);
+    expect(result.input.elements[0].material.elasticModulusPa).toBe(200e9);
+    expect(result.input.loadCases[0].nodalLoads[0].components).toEqual([0, -1000, 0]);
+  });
+
+  it("produces a deterministic right-handed local frame for a vertical column", () => {
+    const result = buildStructuralFrameInput(frame(), levels);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const { x, y, z } = result.input.elements[0].localAxes;
+    const cross = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]];
+    expect(cross[0]).toBeCloseTo(z[0]);
+    expect(cross[1]).toBeCloseTo(z[1]);
+    expect(cross[2]).toBeCloseTo(z[2]);
+  });
+
+  it("refuses pinned joints until axis-specific release semantics exist", () => {
+    const model = frame();
+    model.connections = model.connections!.map(connection =>
+      connection.memberEnd === "top" ? { ...connection, type: "pinned" } : connection,
+    );
+    const result = buildStructuralFrameInput(model, levels);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.issues.map(issue => issue.code)).toContain("PINNED_RELEASE_SEMANTICS_UNDEFINED");
+  });
+
+  it("rejects non-coincident endpoint geometry instead of silently snapping it", () => {
+    const model = frame();
+    model.nodes = model.nodes!.map(node => node.id === "n2" ? { ...node, elevation: 3.2 } : node);
+    const result = buildStructuralFrameInput(model, levels);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.issues.map(issue => issue.code)).toContain("CONNECTION_ELEVATION_MISMATCH");
+  });
+
+  it("sorts node and element records deterministically", () => {
+    const model = frame();
+    const result = buildStructuralFrameInput(model, levels);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.input.nodes.map(node => node.id)).toEqual(["n1", "n2"]);
+    expect(result.input.elements.map(element => element.id)).toEqual(["c1"]);
+  });
+});
