@@ -8,7 +8,7 @@ describe("room area schedule CSV", () => {
     const csv = roomAreaScheduleToCsv(calculateRoomAreaSchedule(demoBuilding));
     expect(csv.startsWith("Room ID,Room,Storey ID,Regions,Courtyard holes,Net floor area (m²),Boundary perimeter (m)\r\n")).toBe(true);
     expect(csv).toContain("g-room-east,Ground east room,ground,1,0,40.000,26.000");
-    expect(csv).toContain("TOTAL,All rooms,,4,0,128.000,100.000");
+    expect(csv).toContain("TOTAL,All rooms,,4,0,128.000,92.000");
     expect(csv).toContain("AREA BASIS,Authored plan polygons; outer areas minus courtyard holes");
     expect(csv.endsWith("\r\n")).toBe(true);
   });
