@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type MouseEvent, type PointerEvent } from "react";
-import type { BuildingModel, LevelId, RoomBoundaryRegion, RoomSpace, StairConnection, Wall } from "../domain/building";
+import type { BuildingModel, LevelId, RoomBoundaryRegion, RoomSpace, StairConnection, Wall, WallConstraint } from "../domain/building";
 import type { HostedOpening } from "../domain/schema";
 import { clientPointToPlan, constrainPlanSegment, planWallLength, planWallAngleDegrees, projectPointToSegmentOffset, normalizePlanPolygon, resizePlanSegment, rotatePlanSegment, snapPlanPointToSegments, type PlanBounds, type PlanPoint } from "./plan-editor-geometry";
 import { blueprintPixelToPlan, blueprintSvgMatrix, calibrateBlueprintScale, type BlueprintCalibration, type BlueprintPixel } from "./blueprint-calibration";
