@@ -222,3 +222,8 @@ The preliminary wall takeoff also reports gross face area, hosted opening face d
 ## Deterministic room area schedule
 
 `calculateRoomAreaSchedule` consumes authored canonical room polygons and reports net plan area and boundary perimeter per room and storey. Multiple disjoint outer regions are summed; hole areas are deducted and hole boundaries contribute to perimeter. Legacy single-boundary rooms remain supported. The function is renderer-independent and deterministic; it does not infer semantic rooms from wall topology or independently replace the canonical polygon validation pipeline. Reported area is geometric plan area, not a jurisdiction-specific statutory, carpet, built-up or saleable area calculation.
+
+
+## Room schedule export boundary
+
+The room schedule CSV adapter serializes the deterministic domain schedule without re-deriving geometry in the UI. It emits stable columns, locale-independent three-decimal values, RFC-style quoted text fields and an area-basis disclosure. Browser download is a presentation adapter; the domain schedule remains independently testable and authoritative for the exported values. The exported geometric area is not a jurisdiction-specific statutory, carpet, built-up or saleable area definition.
