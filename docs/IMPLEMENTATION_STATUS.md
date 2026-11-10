@@ -337,3 +337,11 @@ The application remains a design/visualization prototype. No generated geometry 
 - Evaluated browser-oriented open-source candidates and recorded licence/provenance, current solver scope, integration blockers and independent verification gates in `docs/ANALYSIS_ENGINE_EVALUATION.md`.
 - Awatif 3.4.0 (MIT) is the preferred contained frame-only linear-static prototype candidate; no solver code or results are integrated yet.
 - AGPL-3.0 alternatives are not embedded pending product/legal review. Frame-only analysis cannot replace shell/foundation/soil/seismic/code design or qualified engineering review.
+
+
+## Unreleased — explicit analytical section properties
+
+- Added user-defined section records carrying SI area (m²), second moments of area Iy/Iz (m⁴), torsional constant J (m⁴) and source/provenance text.
+- Columns and beams can reference a section ID; validation checks positive finite properties and rejects dangling section references.
+- Section definitions are deep-cloned and persisted with existing structural data. UI now exposes section entry and assignment to selected frame members.
+- Section values are not inferred from member envelope width/depth; users must enter or import authoritative section properties with local-axis orientation and source verified.
