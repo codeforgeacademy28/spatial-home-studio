@@ -265,3 +265,13 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [x] Structural element selection, whole-member drag translation, coordinate/dimension inspector and delete.
 - [ ] Grid/node/face/endpoint snapping, rotation handles and connected-member propagation.
 - [ ] Explicit nodes, member connectivity graph, connection types, releases and support conditions.
+
+
+## Structural topology
+
+- [x] Define optional structural node, member-end connection and support-condition entities.
+- [x] Validate references, member-end compatibility, plan coincidence, duplicate links/supports and restraint degrees of freedom.
+- [x] Persist topology with legacy-compatible optional fields.
+- [ ] Add interactive node/connection/support authoring and visualization.
+- [ ] Add material properties, section definitions, load cases and combinations.
+- [ ] Independently verified analysis engine and benchmark validation.
