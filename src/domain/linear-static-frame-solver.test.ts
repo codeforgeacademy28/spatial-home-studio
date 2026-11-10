@@ -117,7 +117,7 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
     const expected = q * (length * (b ** 3 - a ** 3) / 3 - (b ** 4 - a ** 4) / 4) /
       (6 * MATERIAL.elasticModulusPa * SECTION.inertiaYM4);
     expect(tip.displacementM[2]).toBeCloseTo(expected, 10);
-    expect(result.nodeResults[0].reactionNAndMoment.forceN[2]).toBeCloseTo(-q * (b - a), 7);
+    expect(result.nodeResults[0].reactionNAndNm.forceN[2]).toBeCloseTo(-q * (b - a), 7);
     expect(result.equilibrium.withinTolerance).toBe(true);
   });
 
