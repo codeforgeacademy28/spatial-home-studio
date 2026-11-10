@@ -1,0 +1,208 @@
+import type { Level } from "./building";
+import {
+  validateStructuralModel,
+  type StructuralLoad,
+  type StructuralMaterial,
+  type StructuralModel,
+  type StructuralSection,
+  type StructuralSupportRestraints,
+} from "./structural-model";
+import { diagnoseStructuralAnalysisReadiness } from "./structural-analysis-readiness";
+
+export type Vector3 = readonly [number, number, number];
+
+export interface FrameInputNode {
+  id: string;
+  /** Solver global axes are X=east/plan-X, Y=vertical elevation, Z=plan-Z; units metres. */
+  positionM: Vector3;
+  restraints?: StructuralSupportRestraints;
+}
+
+export interface FrameInputElement {
+  id: string;
+  startNodeId: string;
+  endNodeId: string;
+  material: Pick<StructuralMaterial, "id" | "elasticModulusPa" | "poissonRatio" | "densityKgPerM3">;
+  section: Pick<StructuralSection, "id" | "areaM2" | "inertiaYM4" | "inertiaZM4" | "torsionalConstantM4">;
+  /** Deterministic right-handed member axes; section properties refer to local Y/Z. */
+  localAxes: { x: Vector3; y: Vector3; z: Vector3 };
+  lengthM: number;
+  distributedLoads: readonly StructuralLoad[];
+}
+
+export interface FrameInputLoadCase {
+  id: string;
+  name: string;
+  category: string;
+  nodalLoads: readonly StructuralLoad[];
+}
+
+export interface StructuralFrameInput {
+  coordinateConvention: "global-X-planX-Y-elevation-Z-planZ";
+  units: "SI";
+  nodes: readonly FrameInputNode[];
+  elements: readonly FrameInputElement[];
+  loadCases: readonly FrameInputLoadCase[];
+  warnings: readonly string[];
+}
+
+export interface StructuralFrameInputIssue {
+  code: string;
+  elementId: string;
+  message: string;
+}
+
+export type StructuralFrameInputResult =
+  | { ok: true; input: StructuralFrameInput; issues: readonly [] }
+  | { ok: false; input: null; issues: readonly StructuralFrameInputIssue[] };
+
+const EPS = 1e-10;
+const dot = (a: Vector3, b: Vector3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a: Vector3, b: Vector3): Vector3 => [
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
+];
+const scale = (a: Vector3, factor: number): Vector3 => [a[0] * factor, a[1] * factor, a[2] * factor];
+const subtract = (a: Vector3, b: Vector3): Vector3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const norm = (a: Vector3) => Math.hypot(a[0], a[1], a[2]);
+const normalize = (a: Vector3): Vector3 => {
+  const length = norm(a);
+  if (!Number.isFinite(length) || length <= EPS) throw new Error("Cannot normalize a zero-length vector");
+  return scale(a, 1 / length);
+};
+
+function localAxes(start: Vector3, end: Vector3): { x: Vector3; y: Vector3; z: Vector3 } {
+  const x = normalize(subtract(end, start));
+  // Prefer global up for horizontal/sloping members. For near-vertical members,
+  // use global X to avoid a numerically singular projection.
+  const reference: Vector3 = Math.abs(dot(x, [0, 1, 0])) < 0.95 ? [0, 1, 0] : [1, 0, 0];
+  const projected = subtract(reference, scale(x, dot(reference, x)));
+  const y = normalize(projected);
+  const z = normalize(cross(x, y));
+  return { x, y, z };
+}
+
+/**
+ * Converts the authored structural submodel into an explicit 3D frame-input DTO.
+ * This is not an Awatif binding or a solver. It never snaps coordinates, invents
+ * material/section data, or guesses connection releases.
+ */
+export function buildStructuralFrameInput(
+  model: StructuralModel,
+  levels: readonly Pick<Level, "id">[],
+): StructuralFrameInputResult {
+  const issues: StructuralFrameInputIssue[] = [];
+  const add = (code: string, elementId: string, message: string) =>
+    issues.push({ code, elementId, message });
+
+  for (const issue of validateStructuralModel(model, levels)) {
+    add(issue.code, issue.elementId, issue.message);
+  }
+  for (const issue of diagnoseStructuralAnalysisReadiness(model, levels)) {
+    if (issue.severity === "blocker") add(issue.code, issue.elementId, issue.message);
+  }
+
+  const frameMembers = [
+    ...model.columns.map(member => ({ id: member.id, kind: "column" as const, startEnd: "base" as const, endEnd: "top" as const })),
+    ...model.beams.map(member => ({ id: member.id, kind: "beam" as const, startEnd: "start" as const, endEnd: "end" as const })),
+  ];
+  const connectionByEnd = new Map(
+    (model.connections ?? []).map(connection => [`${connection.memberId}:${connection.memberEnd}`, connection]),
+  );
+  for (const member of frameMembers) {
+    for (const end of [member.startEnd, member.endEnd]) {
+      const connection = connectionByEnd.get(`${member.id}:${end}`);
+      if (connection?.type === "pinned") {
+        add("PINNED_RELEASE_SEMANTICS_UNDEFINED", connection.id,
+          "Pinned joint labels do not specify which 3D rotational degrees of freedom are released. Explicit per-axis member-end releases are required; no release is inferred.");
+      } else if (connection?.type === "semi-rigid") {
+        add("SEMI_RIGID_STIFFNESS_UNAVAILABLE", connection.id,
+          "Semi-rigid joints require explicit rotational spring stiffness, which is not represented by the current model.");
+      }
+    }
+  }
+
+  if (issues.length) {
+    const unique = new Map(issues.map(issue => [`${issue.code}:${issue.elementId}:${issue.message}`, issue]));
+    return { ok: false, input: null, issues: [...unique.values()].sort((a, b) =>
+      a.code.localeCompare(b.code) || a.elementId.localeCompare(b.elementId) || a.message.localeCompare(b.message),
+    ) };
+  }
+
+  const nodeById = new Map((model.nodes ?? []).map(node => [node.id, node]));
+  const supportByNode = new Map((model.supports ?? []).map(support => [support.nodeId, support]));
+  const nodes: FrameInputNode[] = (model.nodes ?? [])
+    .filter(node => frameMembers.some(member =>
+      (connectionByEnd.get(`${member.id}:${member.startEnd}`)?.nodeId === node.id) ||
+      (connectionByEnd.get(`${member.id}:${member.endEnd}`)?.nodeId === node.id),
+    ))
+    .map(node => {
+      const support = supportByNode.get(node.id);
+      return {
+        id: node.id,
+        positionM: [node.position[0], node.elevation, node.position[1]],
+        ...(support ? { restraints: { ...support.restraints } } : {}),
+      };
+    })
+    .sort((a, b) => a.id.localeCompare(b.id));
+
+  const materials = new Map((model.materials ?? []).map(material => [material.id, material]));
+  const sections = new Map((model.sections ?? []).map(section => [section.id, section]));
+  const elements: FrameInputElement[] = frameMembers.map(member => {
+    const authored = member.kind === "column"
+      ? model.columns.find(item => item.id === member.id)!
+      : model.beams.find(item => item.id === member.id)!;
+    const startConnection = connectionByEnd.get(`${member.id}:${member.startEnd}`)!;
+    const endConnection = connectionByEnd.get(`${member.id}:${member.endEnd}`)!;
+    const startNode = nodeById.get(startConnection.nodeId)!;
+    const endNode = nodeById.get(endConnection.nodeId)!;
+    const start: Vector3 = [startNode.position[0], startNode.elevation, startNode.position[1]];
+    const end: Vector3 = [endNode.position[0], endNode.elevation, endNode.position[1]];
+    const material = materials.get(authored.materialId!)!;
+    const section = sections.get(authored.sectionId!)!;
+    return {
+      id: member.id,
+      startNodeId: startNode.id,
+      endNodeId: endNode.id,
+      material: {
+        id: material.id, elasticModulusPa: material.elasticModulusPa,
+        poissonRatio: material.poissonRatio, densityKgPerM3: material.densityKgPerM3,
+      },
+      section: {
+        id: section.id, areaM2: section.areaM2, inertiaYM4: section.inertiaYM4,
+        inertiaZM4: section.inertiaZM4, torsionalConstantM4: section.torsionalConstantM4,
+      },
+      localAxes: localAxes(start, end),
+      lengthM: norm(subtract(end, start)),
+      distributedLoads: (model.loadCases ?? []).flatMap(loadCase =>
+        loadCase.loads.filter(load => load.targetKind === "member" && load.targetId === member.id && load.kind === "distributed-force"),
+      ),
+    };
+  }).sort((a, b) => a.id.localeCompare(b.id));
+
+  const loadCases: FrameInputLoadCase[] = (model.loadCases ?? []).map(loadCase => ({
+    id: loadCase.id,
+    name: loadCase.name,
+    category: loadCase.category,
+    nodalLoads: loadCase.loads.filter(load => load.targetKind === "node"),
+  })).sort((a, b) => a.id.localeCompare(b.id));
+
+  return {
+    ok: true,
+    issues: [],
+    input: {
+      coordinateConvention: "global-X-planX-Y-elevation-Z-planZ",
+      units: "SI",
+      nodes,
+      elements,
+      loadCases,
+      warnings: [
+        "No solver has been invoked; this DTO is not an analysis result.",
+        "Local member axes use a deterministic global-reference convention; verify it against the selected solver before mapping section Iy/Iz.",
+        "Pinned joints are blocked until explicit per-axis end-release data is modelled.",
+        "Load combinations are not expanded; jurisdictional factors must be authored and reviewed separately.",
+      ],
+    },
+  };
+}
