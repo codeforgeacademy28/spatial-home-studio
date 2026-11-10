@@ -69,6 +69,7 @@ describe("deterministic structural primitives", () => {
     expect(validateStructuralModel(wrongBeamElevation, demoBuilding.levels).map(issue => issue.code)).toContain("CONNECTION_ELEVATION_MISMATCH");
     const multiStoreyColumn: StructuralModel = {
       ...model,
+      columns: [{ ...model.columns[0], height: 3.2 }],
       nodes: [{ id: "upper-node", levelId: "first", position: [1, 2], elevation: 3.2 }],
       connections: [{ id: "column-top", nodeId: "upper-node", memberKind: "column", memberId: "c1", memberEnd: "top", type: "rigid" }],
     };
