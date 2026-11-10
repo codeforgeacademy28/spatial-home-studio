@@ -182,10 +182,33 @@ function validateStair(stair: StairConnection, building: BuildingModel): void {
   }
   if (risers !== stair.riserCount) throw new Error(`Stair ${stair.id} flight riser counts must sum to the total riser count`);
   if (Math.abs(rise - (to.elevation - from.elevation)) > 0.02 || Math.abs(stair.riserHeight * stair.riserCount - (to.elevation - from.elevation)) > 0.02) throw new Error(`Stair ${stair.id} total riser rise must match the storey elevation difference within 0.02 m`);
-  for (const [index, landing] of (stair.landings ?? []).entries()) {
+  const landings = stair.landings ?? [];
+  const landingByRiser = new Map<number, typeof landings[number]>();
+  for (const [index, landing] of landings.entries()) {
     if (![...landing.center, landing.width, landing.depth, landing.elevation, landing.riserIndex].every(Number.isFinite) ||
         landing.width <= 0 || landing.depth <= 0 || !Number.isInteger(landing.riserIndex) ||
-        landing.riserIndex < 0 || landing.riserIndex > stair.riserCount) throw new Error(`Stair ${stair.id} landing ${index + 1} has invalid dimensions or riser index`);
+        landing.riserIndex <= 0 || landing.riserIndex >= stair.riserCount || landingByRiser.has(landing.riserIndex)) {
+      throw new Error(`Stair ${stair.id} landing ${index + 1} has invalid dimensions or riser index`);
+    }
+    landingByRiser.set(landing.riserIndex, landing);
+  }
+  let completedRisers = 0;
+  for (let index = 0; index < flights.length - 1; index += 1) {
+    completedRisers += flights[index].riserCount;
+    const landing = landingByRiser.get(completedRisers);
+    if (!landing) throw new Error(`Stair ${stair.id} requires a landing between flights at riser ${completedRisers}`);
+    const clearance = Math.hypot(landing.width / 2 + stair.width / 2, landing.depth / 2 + stair.width / 2) + 1e-6;
+    for (const [label, point] of [["incoming", flights[index].end], ["outgoing", flights[index + 1].start]] as const) {
+      if (Math.hypot(point[0] - landing.center[0], point[1] - landing.center[1]) > clearance) {
+        throw new Error(`Stair ${stair.id} ${label} flight does not connect to landing at riser ${completedRisers}`);
+      }
+    }
+  }
+  for (const landing of landings) {
+    if (landing.riserIndex > 0 && landing.riserIndex < stair.riserCount && !flights.slice(0, -1).some((_, index) =>
+      flights.slice(0, index + 1).reduce((sum, flight) => sum + flight.riserCount, 0) === landing.riserIndex)) {
+      throw new Error(`Stair ${stair.id} contains an unconnected intermediate landing at riser ${landing.riserIndex}`);
+    }
   }
 }
 
