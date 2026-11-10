@@ -1,11 +1,13 @@
 import {
   classifySegmentIntersection,
+  orient2d,
   pointInRing,
   signedRingArea,
   validateSimpleRing,
   type GeometryTolerance,
   type Point2,
   type Ring2,
+  type Segment2,
 } from "./primitives";
 
 export interface SourceBoundaryRing {
@@ -22,6 +24,15 @@ export interface NestedBoundaryRegion {
   sourceHoleRingIds: readonly string[];
 }
 
+export interface NestedRingOptions {
+  /**
+   * Permit adjacent faces to share a collinear edge when their interiors lie
+   * on opposite sides. Point-only touches, crossings and nested touching rings
+   * remain invalid. Disabled by default for backwards-compatible strict input.
+   */
+  allowSharedBoundaries?: boolean;
+}
+
 interface IndexedRing extends SourceBoundaryRing {
   area: number;
   parentId?: string;
@@ -33,17 +44,75 @@ function normalized(ring: Ring2, counterClockwise: boolean): Point2[] {
   return isCounterClockwise === counterClockwise ? [...ring] : [...ring].reverse();
 }
 
-function ringsIntersect(first: Ring2, second: Ring2, tolerance: GeometryTolerance): boolean {
-  for (let a = 0; a < first.length; a += 1) {
-    for (let b = 0; b < second.length; b += 1) {
-      if (classifySegmentIntersection({
-        a: first[a], b: first[(a + 1) % first.length],
-      }, {
-        a: second[b], b: second[(b + 1) % second.length],
-      }, tolerance) !== "none") return true;
+function pointOnSegment(point: Point2, segment: Segment2, tolerance: GeometryTolerance): boolean {
+  return Math.abs(orient2d(segment.a, segment.b, point)) <= tolerance.area &&
+    point.x >= Math.min(segment.a.x, segment.b.x) - tolerance.linear &&
+    point.x <= Math.max(segment.a.x, segment.b.x) + tolerance.linear &&
+    point.y >= Math.min(segment.a.y, segment.b.y) - tolerance.linear &&
+    point.y <= Math.max(segment.a.y, segment.b.y) + tolerance.linear;
+}
+
+function pairError(first: SourceBoundaryRing, second: SourceBoundaryRing): Error {
+  return new Error(`Boundary rings ${first.id} and ${second.id} intersect or touch`);
+}
+
+/**
+ * Validates pairwise ring relationships. Shared edges are valid only for
+ * adjacent faces with opposite interior sides; a nested ring that touches its
+ * parent cannot be represented as a strict polygon hole and is rejected.
+ */
+function validateRingPair(
+  first: SourceBoundaryRing,
+  second: SourceBoundaryRing,
+  tolerance: GeometryTolerance,
+  allowSharedBoundaries: boolean,
+): void {
+  const overlaps: Array<{ first: Segment2; second: Segment2 }> = [];
+  const touches: Array<{ first: Segment2; second: Segment2 }> = [];
+  for (let a = 0; a < first.points.length; a += 1) {
+    const firstEdge = { a: first.points[a], b: first.points[(a + 1) % first.points.length] };
+    for (let b = 0; b < second.points.length; b += 1) {
+      const secondEdge = { a: second.points[b], b: second.points[(b + 1) % second.points.length] };
+      const relation = classifySegmentIntersection(firstEdge, secondEdge, tolerance);
+      if (relation === "cross") throw pairError(first, second);
+      if (relation === "overlap") overlaps.push({ first: firstEdge, second: secondEdge });
+      if (relation === "touch") touches.push({ first: firstEdge, second: secondEdge });
     }
   }
-  return false;
+  if (overlaps.length === 0 && touches.length === 0) return;
+  if (!allowSharedBoundaries || overlaps.length === 0) throw pairError(first, second);
+
+  // Normalize edge direction to CCW. Adjacent polygon interiors must be on
+  // opposite sides of every shared edge; same-side overlap is not adjacency.
+  const firstSign = signedRingArea(first.points) > 0 ? 1 : -1;
+  const secondSign = signedRingArea(second.points) > 0 ? 1 : -1;
+  for (const overlap of overlaps) {
+    const ax = (overlap.first.b.x - overlap.first.a.x) * firstSign;
+    const ay = (overlap.first.b.y - overlap.first.a.y) * firstSign;
+    const bx = (overlap.second.b.x - overlap.second.a.x) * secondSign;
+    const by = (overlap.second.b.y - overlap.second.a.y) * secondSign;
+    if (ax * bx + ay * by >= 0) throw pairError(first, second);
+  }
+
+  // Endpoint touches are acceptable only when they are endpoints of a shared
+  // edge; isolated point contacts create a non-manifold room boundary.
+  for (const touch of touches) {
+    const candidates = [touch.first.a, touch.first.b, touch.second.a, touch.second.b]
+      .filter(point =>
+        pointOnSegment(point, touch.first, tolerance) &&
+        pointOnSegment(point, touch.second, tolerance));
+    const belongsToSharedEdge = candidates.some(point =>
+      overlaps.some(overlap => pointOnSegment(point, overlap.first, tolerance)));
+    if (!belongsToSharedEdge) throw pairError(first, second);
+  }
+
+  const firstInSecond = first.points.map(point => pointInRing(point, second.points, tolerance));
+  const secondInFirst = second.points.map(point => pointInRing(point, first.points, tolerance));
+  const firstTouchesContainingRing = firstInSecond.every(value => value !== "outside") &&
+    firstInSecond.some(value => value === "inside");
+  const secondTouchesContainingRing = secondInFirst.every(value => value !== "outside") &&
+    secondInFirst.some(value => value === "inside");
+  if (firstTouchesContainingRing || secondTouchesContainingRing) throw pairError(first, second);
 }
 
 /**
@@ -58,6 +127,7 @@ function ringsIntersect(first: Ring2, second: Ring2, tolerance: GeometryToleranc
 export function buildRegionsFromNestedRings(
   input: readonly SourceBoundaryRing[],
   tolerance: GeometryTolerance,
+  options: NestedRingOptions = {},
 ): NestedBoundaryRegion[] {
   if (![tolerance.linear, tolerance.area].every(Number.isFinite) ||
       tolerance.linear < 0 || tolerance.area < 0) {
@@ -78,9 +148,7 @@ export function buildRegionsFromNestedRings(
 
   for (let first = 0; first < rings.length; first += 1) {
     for (let second = first + 1; second < rings.length; second += 1) {
-      if (ringsIntersect(rings[first].points, rings[second].points, tolerance)) {
-        throw new Error(`Boundary rings ${rings[first].id} and ${rings[second].id} intersect or touch`);
-      }
+      validateRingPair(rings[first], rings[second], tolerance, options.allowSharedBoundaries === true);
     }
   }
 
