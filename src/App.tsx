@@ -16,13 +16,15 @@ import { roomAreaScheduleToCsv } from "./domain/room-quantities-csv";
 import type { WallBoundaryFace, WallUnifiedBoundaryShell } from "./geometry/wall-volume-shell";
 import { WalkthroughControls } from "./viewer/WalkthroughControls";
 
-function StructuralNumberField({ label, value, step = 0.05, onCommit }: { label: string; value: number; step?: number; onCommit: (value: number) => void }) {
+function StructuralNumberField({ label, value, step = 0.05, onCommit }: { label: string; value: number; step?: number; onCommit: (value: number) => boolean | void }) {
   const [draft, setDraft] = useState(String(value));
   useEffect(() => setDraft(String(value)), [value]);
   const commit = () => {
     const parsed = Number(draft);
-    if (draft.trim() !== "" && Number.isFinite(parsed)) onCommit(parsed);
-    else setDraft(String(value));
+    if (draft.trim() !== "" && Number.isFinite(parsed)) {
+      const accepted = onCommit(parsed);
+      setDraft(String(accepted === false ? value : parsed));
+    } else setDraft(String(value));
   };
   return <label style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0, fontSize: 11, color: "#69756b" }}>
     {label}
