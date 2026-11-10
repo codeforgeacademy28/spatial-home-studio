@@ -275,3 +275,11 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [ ] Add interactive node/connection/support authoring and visualization.
 - [ ] Add material properties, section definitions, load cases and combinations.
 - [ ] Independently verified analysis engine and benchmark validation.
+
+
+## Structural topology authoring
+
+- [x] Create member-end nodes and explicit connection records from selected columns, beams and foundations.
+- [x] Visualize/select nodes; edit connection idealization and add/remove fixed, pinned and roller support presets.
+- [x] Cascade member deletion through dependent connections and orphaned nodes/supports; prevent unsafe drag edits of connected members until propagation exists.
+- [ ] Add node merge/split tools, connected-member propagation and graphical joint editing.
