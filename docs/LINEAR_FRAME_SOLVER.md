@@ -55,7 +55,7 @@ GitHub Actions run 42825438436 passed on commit af749294a02d7ed1316e9d2f18aeabf4
 - The result records the exact selection, nullable `loadCaseId` / `loadCombinationId`, and the sorted factor list used. A combination result never masquerades as a single load case.
 - Negative factors are allowed when explicitly authored. Non-finite scaled load components fail with a stable `COMBINATION_LOAD_OVERFLOW` error. Unknown combinations/cases fail without returning results.
 - The combination regression compares against independent closed-form cantilever superposition for a nodal tip force, an interior member point force and a linearly varying distributed load; it also checks support reaction, global equilibrium, factor-order determinism and legacy single-case compatibility.
-- This is linear superposition only. No load factors are generated from IS 456, IS 875, IS 1893 or any other jurisdiction/standard; no design combination, envelope, accidental combination or code compliance is claimed. The UI selection/run workflow is not yet wired to this solver API.
+- This is linear superposition only. No load factors are generated from IS 456, IS 875, IS 1893 or any other jurisdiction/standard; no design combination, envelope, accidental combination or code compliance is claimed. The project inspector now exposes a load-case/load-combination selector and explicit run action for this solver API. Load-case/load-combination authoring controls are not yet implemented in the inspector.
 
 ## Important limitations and release gates
 
@@ -115,3 +115,13 @@ GitHub Actions run 42828679753 completed successfully on commit f087585f87e7e557
 ## Load-combination CI verification (2026-11-10)
 
 GitHub Actions PR run 42836585563 passed on commit 3df4b75f61d03492b5e0bb1efe3487ed1af9c956: dependency installation, npm audit (zero vulnerabilities), TypeScript typecheck, 44 test files / 345 tests, and production build. Vite transformed 2,178 modules and completed in 8.54 s. It emitted the existing bundle-size advisory (1,595.26 kB minified, 464.86 kB gzip); the build succeeded. GitHub also emitted a non-fatal Node.js 20 deprecation warning for checkout/setup-node actions. This CI result verifies automated software checks and regression fixtures, not independent structural-engineering validation.
+
+
+## Inspector analysis workflow (2026-11-10)
+
+- Added an explicit selector for already-authored load cases and load combinations in the Structural inspector. Options are deterministically ordered by their stable UI keys; selection IDs are encoded/decoded without conflating load cases and combinations.
+- Added an explicit **Run experimental analysis** action. It invokes the existing solver against the current canonical structural model and current storey list; solver validation remains authoritative and failures are shown without rendering fabricated results.
+- Results display the solved node/member counts, free DOF count, computed equilibrated condition estimate, global force/moment residuals, non-zero support reactions, local member-end actions and the exact applied combination factors.
+- The panel labels units (m, rad, N, N·m, SI) and explicitly states that equilibrium/tolerance and numerical factorization do not certify stability, strength, serviceability, safety or code compliance. The solver result remains experimental and professional review is mandatory.
+- Results are invalidated when the structural model changes or the selected input is changed. No result is persisted as a model property.
+- Load-case/load-combination authoring, material/section editing, support/node/connection authoring and browser/device acceptance remain outstanding. The selector is intentionally empty when the project has no authored analysis inputs; it does not synthesize loads or defaults.
