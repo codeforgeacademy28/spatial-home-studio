@@ -46,7 +46,7 @@
 - [x] Add an immutable edit-command and in-memory undo/redo foundation for walls, storeys and hosted openings; connect wall editing and toolbar undo/redo to the live UI.
 - [x] Synchronize authored wall changes from the 2D editor to the standard 3D wall/slab viewport.
 - [x] Add, select, edit and remove rectangular hosted door/window openings through validated commands; render their voids in standard 3D wall solids and reject overlapping cuts.
-- [ ] Extend synchronized editing to stairs, rooms, floor boundaries and parametric components; persistent history/storage remains separate.
+- [x] Extend synchronized editing to rooms, floor boundaries and basic straight-flight stairs; parametric components and persistent history/storage remain separate.
 - [ ] Parametric component catalogue and material system.
 - [ ] Design alternatives and non-destructive history.
 - [x] First-person walkthrough with deterministic transforms, stair-path traversal and joined wall collision (automated CI passed; browser/device acceptance remains open).
@@ -96,7 +96,7 @@ No external dependency adoption is marked complete by this review. All proof-of-
 
 - [x] Add direct metric wall-length editing that preserves the wall fixed start point and current direction.
 - [ ] Add angular constraints and dimension annotations with deterministic constraint conflict diagnostics.
-- [ ] Add explicit floor-boundary drawing/editing and semantic room assignment controls.
+- [x] Add explicit floor-boundary drawing/editing controls.\n- [ ] Add guided semantic room assignment controls for imported/nested regions.
 - [ ] Add browser acceptance for dimension edits, blueprint alignment and synchronized 3D updates.
 
 
@@ -140,3 +140,15 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [x] Surface room/floor coverage diagnostics for uncovered, outside-target and overlapping area.
 - [ ] Add browser pointer/touch acceptance and visual regression fixtures.
 - [ ] Add construction-aware slab, drainage, waterproofing and structural checks through independently verified rules and qualified review.
+
+
+## Validated stair authoring
+
+- [x] Add immutable stair add/update/remove commands with deep-cloned inverse history operations.
+- [x] Validate storey references/elevation, riser totals, tread/run constraints, floor opening bounds and landing metadata.
+- [x] Add 2D straight-flight placement between lower and upper storeys and synchronize it to the 3D stair renderer.
+- [x] Add stair width/headroom editing, deletion and undo/redo.
+- [ ] Add multi-flight, intermediate landing, switchback and winder authoring UI.
+- [ ] Replace conservative axis-aligned upper-floor opening with a validated rotated polygon opening.
+- [ ] Add stair/headroom/handrail collision checks and browser/touch acceptance.
+- [ ] Add applicable local stair/fire/accessibility code checks with source/version provenance and professional review.

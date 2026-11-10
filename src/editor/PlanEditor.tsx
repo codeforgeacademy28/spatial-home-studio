@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type MouseEvent, type PointerEvent } from "react";
-import type { BuildingModel, LevelId, RoomBoundaryRegion, RoomSpace, Wall } from "../domain/building";
+import type { BuildingModel, LevelId, RoomBoundaryRegion, RoomSpace, StairConnection, Wall } from "../domain/building";
 import type { HostedOpening } from "../domain/schema";
 import { clientPointToPlan, planWallLength, projectPointToSegmentOffset, normalizePlanPolygon, resizePlanSegment, snapPlanPointToSegments, type PlanBounds, type PlanPoint } from "./plan-editor-geometry";
 import { blueprintPixelToPlan, blueprintSvgMatrix, calibrateBlueprintScale, type BlueprintCalibration, type BlueprintPixel } from "./blueprint-calibration";
 import { appendFloorRegion, appendFloorRegionHole, removeFloorRegion, removeFloorRegionHole } from "./floor-region-editing";
 import { validateRoomBoundaryCoverage, type RoomCoverageReport, type RoomCoverageRegion, type RoomCoverageSpace } from "../geometry/room-coverage";
 
-type ToolMode = "select" | "wall" | "calibrate" | "floor-boundary" | "floor-region" | "floor-hole" | "room";
+type ToolMode = "select" | "wall" | "calibrate" | "floor-boundary" | "floor-region" | "floor-hole" | "room" | "stair";
 
 interface PlanEditorProps {
   building: BuildingModel;
@@ -25,6 +25,9 @@ interface PlanEditorProps {
   onRoomAdd: (room: RoomSpace) => boolean;
   onRoomUpdate: (roomId: string, patch: Partial<Omit<RoomSpace, "id">>) => boolean;
   onRoomRemove: (roomId: string) => boolean;
+  onStairAdd: (stair: StairConnection) => boolean;
+  onStairUpdate: (stairId: string, patch: Partial<Omit<StairConnection, "id">>) => boolean;
+  onStairRemove: (stairId: string) => boolean;
 }
 
 function formatMetres(value: number): string {
@@ -32,7 +35,7 @@ function formatMetres(value: number): string {
 }
 
 export function PlanEditor({
-  building, activeLevelId, selectedWallId, selectedOpeningId, onSelectWall, onSelectOpening, onWallAdd, onWallUpdate, onWallRemove, onOpeningAdd, onOpeningUpdate, onOpeningRemove, onFloorBoundaryUpdate, onRoomAdd, onRoomUpdate, onRoomRemove,
+  building, activeLevelId, selectedWallId, selectedOpeningId, onSelectWall, onSelectOpening, onWallAdd, onWallUpdate, onWallRemove, onOpeningAdd, onOpeningUpdate, onOpeningRemove, onFloorBoundaryUpdate, onRoomAdd, onRoomUpdate, onRoomRemove, onStairAdd, onStairUpdate, onStairRemove,
 }: PlanEditorProps) {
   const [mode, setMode] = useState<ToolMode>("select");
   const [firstPoint, setFirstPoint] = useState<PlanPoint | null>(null);
@@ -40,6 +43,11 @@ export function PlanEditor({
   const [roomName, setRoomName] = useState("New room");
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
   const [selectedFloorRegionIndex, setSelectedFloorRegionIndex] = useState(0);
+  const [selectedStairId, setSelectedStairId] = useState<string | null>(null);
+  const [stairToLevelId, setStairToLevelId] = useState("");
+  const [stairWidth, setStairWidth] = useState("1.0");
+  const [stairTreadDepth, setStairTreadDepth] = useState("0.28");
+  const [stairHeadroom, setStairHeadroom] = useState("2.1");
   const [error, setError] = useState<string | null>(null);
   const [draggingEndpoint, setDraggingEndpoint] = useState<{ wallId: string; endpoint: "start" | "end" } | null>(null);
   const [dragPoint, setDragPoint] = useState<PlanPoint | null>(null);
@@ -62,6 +70,9 @@ export function PlanEditor({
   const selectedOpening = building.openings.find(opening => opening.id === selectedOpeningId && building.walls.find(wall => wall.id === opening.hostWallId)?.levelId === activeLevelId) ?? null;
   const selectedRoom = building.rooms.find(room => room.id === selectedRoomId && room.levelId === activeLevelId) ?? null;
   const activeLevel = building.levels.find(level => level.id === activeLevelId);
+  const selectedStair = building.stairs.find(stair => stair.id === selectedStairId && (stair.fromLevelId === activeLevelId || stair.toLevelId === activeLevelId)) ?? null;
+  const higherLevels = building.levels.filter(level => level.elevation > (activeLevel?.elevation ?? 0));
+  const stairTargetLevel = higherLevels.find(level => level.id === stairToLevelId) ?? higherLevels[0];
   const floorRegions = activeLevel?.floorRegions ?? [];
   const floorCoverage = useMemo<RoomCoverageReport | { error: string } | null>(() => {
     if (floorRegions.length === 0) return null;
@@ -188,7 +199,8 @@ export function PlanEditor({
     setFirstPoint(null);
     setDrawPoints([]);
     setSelectedRoomId(null);
-    if (next === "floor-boundary" || next === "floor-region" || next === "floor-hole" || next === "room") { onSelectWall(null); onSelectOpening(null); }
+    setSelectedStairId(null);
+    if (next === "floor-boundary" || next === "floor-region" || next === "floor-hole" || next === "room" || next === "stair") { onSelectWall(null); onSelectOpening(null); }
     if (next === "floor-region") setSelectedFloorRegionIndex(floorRegions.length);
     if (next === "floor-hole" && floorRegions.length > 0) setSelectedFloorRegionIndex(Math.min(selectedFloorRegionIndex, floorRegions.length - 1));
     setError(null);
@@ -227,6 +239,39 @@ export function PlanEditor({
       handleCalibrationClick(event);
       return;
     }
+    if (mode === "stair") {
+      try {
+        const point = clientPointToPlan(event.clientX, event.clientY, event.currentTarget.getBoundingClientRect(), viewBounds, 0.25);
+        const snapped = snapPoint(point);
+        if (!firstPoint) { setFirstPoint(snapped); setError(null); return; }
+        if (!stairTargetLevel || !activeLevel) throw new Error("Choose a higher target storey before drawing a stair.");
+        const rise = stairTargetLevel.elevation - activeLevel.elevation;
+        const riserCount = Math.max(1, Math.round(rise / 0.18));
+        const treadDepth = Number(stairTreadDepth), width = Number(stairWidth), headroom = Number(stairHeadroom);
+        const run = planWallLength(firstPoint, snapped);
+        if (![treadDepth, width, headroom].every(Number.isFinite) || treadDepth <= 0 || width <= 0 || headroom <= 0) throw new Error("Stair width, tread depth and headroom must be positive finite dimensions.");
+        if (run + 1e-7 < riserCount * treadDepth) throw new Error(`Stair run must be at least ${(riserCount * treadDepth).toFixed(2)} m for ${riserCount} risers at this tread depth.`);
+        const ux = (snapped[0] - firstPoint[0]) / run, uz = (snapped[1] - firstPoint[1]) / run;
+        const halfWidth = width / 2 + 0.05, px = -uz * halfWidth, pz = ux * halfWidth, extension = 0.3;
+        const corners = [
+          [firstPoint[0] - ux * extension + px, firstPoint[1] - uz * extension + pz],
+          [firstPoint[0] - ux * extension - px, firstPoint[1] - uz * extension - pz],
+          [snapped[0] + ux * extension + px, snapped[1] + uz * extension + pz],
+          [snapped[0] + ux * extension - px, snapped[1] + uz * extension - pz],
+        ];
+        const xs = corners.map(point => point[0]), zs = corners.map(point => point[1]);
+        const riserHeight = rise / riserCount;
+        const stair: StairConnection = {
+          id: `stair-${crypto.randomUUID()}`, fromLevelId: activeLevelId, toLevelId: stairTargetLevel.id,
+          start: firstPoint, end: snapped, width, riserCount, treadDepth, riserHeight, headroom,
+          openingBounds: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)],
+          flights: [{ start: firstPoint, end: snapped, riserCount, treadDepth, riserHeight }], landings: [],
+        };
+        if (!onStairAdd(stair)) throw new Error("Stair was rejected by the building model.");
+        setSelectedStairId(stair.id); setFirstPoint(null); setMode("select"); setError(null);
+      } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to create stair."); }
+      return;
+    }
     if (mode === "floor-boundary" || mode === "floor-region" || mode === "floor-hole" || mode === "room") {
       try {
         const point = clientPointToPlan(event.clientX, event.clientY, event.currentTarget.getBoundingClientRect(), viewBounds, 0.25);
@@ -239,6 +284,7 @@ export function PlanEditor({
       onSelectWall(null);
       onSelectOpening(null);
       setSelectedRoomId(null);
+      setSelectedStairId(null);
       return;
     }
     try {
@@ -292,12 +338,13 @@ export function PlanEditor({
           <button className={mode === "floor-region" ? "plan-tool active" : "plan-tool"} onClick={() => chooseMode("floor-region")}>+ Floor region</button>
           <button className={mode === "floor-hole" ? "plan-tool active" : "plan-tool"} disabled={floorRegions.length === 0} onClick={() => chooseMode("floor-hole")}>+ Courtyard</button>
           <button className={mode === "room" ? "plan-tool active" : "plan-tool"} onClick={() => chooseMode("room")}>Draw room</button>
+          <button className={mode === "stair" ? "plan-tool active" : "plan-tool"} disabled={higherLevels.length === 0} onClick={() => chooseMode("stair")}>Draw stair</button>
           {(mode === "floor-boundary" || mode === "floor-region" || mode === "floor-hole" || mode === "room") && <><button className="plan-tool active" disabled={drawPoints.length < 3} onClick={finishPolygon}>Finish ({drawPoints.length})</button><button className="plan-tool" onClick={() => { setDrawPoints([]); setMode("select"); setError(null); }}>Cancel</button></>}
           <label className="plan-tool plan-upload">Blueprint<input aria-label="Upload blueprint image" type="file" accept="image/png,image/jpeg,image/webp" onChange={handleBlueprintFile} /></label>
           {blueprintUrl && <button className={mode === "calibrate" ? "plan-tool active" : "plan-tool"} onClick={() => { setCalibration(null); setMode("calibrate"); setCalibrationPoints([]); setError(null); }}>Calibrate image</button>}
         </div>
         <span className="plan-instructions">
-          {mode === "wall" ? firstPoint ? "Choose the wall end point" : "Choose the wall start point" : mode === "calibrate" ? `Choose calibration point ${calibrationPoints.length + 1} of 2` : mode === "floor-boundary" ? "Draw a replacement floor perimeter" : mode === "floor-region" ? "Draw another disconnected floor island" : mode === "floor-hole" ? `Draw a courtyard inside floor region ${selectedFloorRegionIndex + 1}` : mode === "room" ? "Click room perimeter vertices, then finish and name the room" : "Select walls, openings or rooms; author floor regions and courtyards"}
+          {mode === "wall" ? firstPoint ? "Choose the wall end point" : "Choose the wall start point" : mode === "stair" ? firstPoint ? "Choose the stair run end point" : "Choose the stair run start point" : mode === "calibrate" ? `Choose calibration point ${calibrationPoints.length + 1} of 2` : mode === "floor-boundary" ? "Draw a replacement floor perimeter" : mode === "floor-region" ? "Draw another disconnected floor island" : mode === "floor-hole" ? `Draw a courtyard inside floor region ${selectedFloorRegionIndex + 1}` : mode === "room" ? "Click room perimeter vertices, then finish and name the room" : "Select walls, openings, stairs or rooms; author floor regions and courtyards"}
         </span>
         <span className="plan-grid-label">SNAP 0.25 m</span>
       </div>
@@ -398,6 +445,15 @@ export function PlanEditor({
               }} onClick={event => { if (mode === "select") { event.stopPropagation(); onSelectOpening(opening.id); onSelectWall(null); } }} />
             </g>;
           })}
+          {building.stairs.filter(stair => stair.fromLevelId === activeLevelId || stair.toLevelId === activeLevelId).map(stair => {
+            const flights = stair.flights ?? [{ start: stair.start, end: stair.end, riserCount: stair.riserCount, treadDepth: stair.treadDepth, riserHeight: stair.riserHeight }];
+            const selected = stair.id === selectedStairId;
+            return <g key={stair.id}>
+              {flights.map((flight, index) => <line key={index} x1={flight.start[0]} y1={flight.start[1]} x2={flight.end[0]} y2={flight.end[1]} stroke={selected ? "#9a6b37" : "#b18d61"} strokeWidth={Math.max(0.16, stair.width)} strokeOpacity="0.28" />)}
+              {flights.map((flight, index) => <line key={`hit-${index}`} x1={flight.start[0]} y1={flight.start[1]} x2={flight.end[0]} y2={flight.end[1]} stroke="transparent" strokeWidth={Math.max(0.3, stair.width)} onClick={event => { if (mode === "select") { event.stopPropagation(); setSelectedStairId(stair.id); setSelectedRoomId(null); onSelectWall(null); onSelectOpening(null); } }} />)}
+              <text x={stair.start[0]} y={stair.start[1] - 0.22} fontSize="0.17" fill="#87683f" pointerEvents="none">STAIR ↑</text>
+            </g>;
+          })}
           {firstPoint && <g pointerEvents="none"><circle cx={firstPoint[0]} cy={firstPoint[1]} r="0.09" fill="#2f7650" /><circle cx={firstPoint[0]} cy={firstPoint[1]} r="0.17" fill="none" stroke="#2f7650" strokeWidth="0.025" /></g>}
         </svg>
         {blueprintUrl && <div className="plan-blueprint-controls"><strong>{blueprintName}</strong><label>Opacity <input aria-label="Blueprint opacity" type="range" min="0.05" max="1" step="0.05" value={blueprintOpacity} onChange={event => setBlueprintOpacity(Number(event.target.value))} /></label><button onClick={() => { if (blueprintUrl) URL.revokeObjectURL(blueprintUrl); setBlueprintUrl(null); setBlueprintSize(null); setBlueprintName(null); setCalibration(null); setCalibrationPoints([]); setMode("select"); }}>Remove</button></div>}
@@ -422,7 +478,16 @@ export function PlanEditor({
             {calibration && <button onClick={() => { setCalibration(null); setCalibrationPoints([]); setMode("calibrate"); }}>Recalibrate</button>}
           </div>
         )}
-        {selectedRoom ? (
+        {selectedStair ? (
+          <>
+            <div className="plan-inspector-heading"><strong>Stair properties</strong><span>{selectedStair.fromLevelId} → {selectedStair.toLevelId}</span></div>
+            <label>Width (m)<input aria-label="Stair width in metres" type="number" min="0.7" max="3" step="0.05" defaultValue={selectedStair.width} key={`${selectedStair.id}-width`} onBlur={event => { const width = Number(event.currentTarget.value); if (!Number.isFinite(width) || width < 0.7 || width > 3 || !onStairUpdate(selectedStair.id, { width })) { event.currentTarget.value = String(selectedStair.width); setError("Stair width must be between 0.70 m and 3.00 m."); } else setError(null); }} /></label>
+            <label>Headroom (m)<input aria-label="Stair headroom in metres" type="number" min="1.8" max="3" step="0.05" defaultValue={selectedStair.headroom} key={`${selectedStair.id}-headroom`} onBlur={event => { const headroom = Number(event.currentTarget.value); if (!Number.isFinite(headroom) || headroom < 1.8 || headroom > 3 || !onStairUpdate(selectedStair.id, { headroom })) { event.currentTarget.value = String(selectedStair.headroom); setError("Stair headroom must be between 1.80 m and 3.00 m."); } else setError(null); }} /></label>
+            <div className="plan-wall-measure"><span>Risers / rise</span><strong>{selectedStair.riserCount} · {(selectedStair.riserCount * selectedStair.riserHeight).toFixed(2)} m</strong></div>
+            <div className="plan-wall-measure"><span>Target floor opening</span><strong>{(selectedStair.openingBounds[2] - selectedStair.openingBounds[0]).toFixed(2)} × {(selectedStair.openingBounds[3] - selectedStair.openingBounds[1]).toFixed(2)} m</strong></div>
+            <button className="plan-delete" onClick={() => { if (onStairRemove(selectedStair.id)) setSelectedStairId(null); }}>Delete stair</button>
+          </>
+        ) : selectedRoom ? (
           <>
             <div className="plan-inspector-heading"><strong>Room properties</strong><span>semantic space</span></div>
             <label>Room name<input aria-label="Room name" defaultValue={selectedRoom.name} key={selectedRoom.id} onBlur={event => { try { if (!onRoomUpdate(selectedRoom.id, { name: event.currentTarget.value.trim() })) throw new Error("Room name was rejected."); setError(null); } catch (cause) { setError(cause instanceof Error ? cause.message : "Invalid room name."); } }} /></label>
@@ -460,6 +525,12 @@ export function PlanEditor({
           <>
             <div className="plan-empty-selection"><strong>No element selected</strong><span>Draw walls, define an explicit floor boundary, create named room polygons, or select an existing element to edit it.</span></div>
             {mode === "room" && <label>New room name<input aria-label="New room name" value={roomName} onChange={event => setRoomName(event.target.value)} /></label>}
+            {mode === "stair" && <>
+              <label>Upper storey<select aria-label="Stair target storey" value={stairTargetLevel?.id ?? ""} onChange={event => setStairToLevelId(event.target.value)}>{higherLevels.map(level => <option key={level.id} value={level.id}>{level.name}</option>)}</select></label>
+              <label>Stair width (m)<input aria-label="New stair width in metres" type="number" min="0.7" max="3" step="0.05" value={stairWidth} onChange={event => setStairWidth(event.target.value)} /></label>
+              <label>Tread depth (m)<input aria-label="New stair tread depth in metres" type="number" min="0.2" max="0.4" step="0.01" value={stairTreadDepth} onChange={event => setStairTreadDepth(event.target.value)} /></label>
+              <label>Headroom (m)<input aria-label="New stair headroom in metres" type="number" min="1.8" max="3" step="0.05" value={stairHeadroom} onChange={event => setStairHeadroom(event.target.value)} /></label>
+            </>}
             {floorRegions.length > 0 && <>
               <div className="plan-inspector-heading"><strong>Floor regions</strong><span>{floorRegions.length} islands</span></div>
               {floorRegions.map((region, index) => <div className="plan-floor-region-row" key={index}>
