@@ -507,7 +507,7 @@ export function applyBuildingEdit(
           .some(item => item.levelId === level.id) ||
         (building.structural.nodes ?? []).some(node => node.levelId === level.id)
       )) {
-        throw new Error("Cannot remove storey " + level.id + " while structural elements or nodes reference it");
+        throw new Error("Cannot remove storey " + level.id + " while structural elements reference it, including standalone structural nodes");
       }
       if ((level.floorRegions?.length ?? 0) > 0 ||
           building.walls.some(wall => wall.levelId === level.id) ||
