@@ -241,3 +241,9 @@ The optional structural field on BuildingModel preserves compatibility with exis
 Project schema version 1 accepts the optional structural member collections and validates their shape and geometry during restoration. The app autosaves these members through the same canonical project snapshot. The 2D plan shows column/foundation footprints and beam baselines; the 3D scene renders prism envelopes. Basic project-panel actions add starter members at the active storey's wall-bounds centre and remove them.
 
 The current placement actions are scaffolding, not a complete structural editor: there is no pointer-based placement, snapping, member selection, dimension inspector, node/member connectivity, support conditions, load cases, materials, analysis, reinforcement or code-compliance validation. Foundation rectangles are envelopes only, not footing/raft structural designs or soil-contact models. Neither geometric validation nor quantity estimates indicate construction safety.
+
+## Structural member inspector and quantity export
+
+The project-panel inspector edits metric structural placement and dimensions through canonical structural set commands. Column fields include plan centre, rectangular section, height, base elevation and rotation; beam fields include both endpoints, width/depth and base elevation; foundation fields include plan centre, envelope dimensions, thickness, base elevation and rotation. Numeric drafts commit on blur; invalid model updates are rejected by the domain validator and the previous value is restored. Successful edits are undoable and autosaved.
+
+The structural quantity CSV adapter serializes the deterministic primitive volume schedule as stable per-element rows plus a total, with locale-independent three-decimal formatting and escaped identifiers. It reports geometric envelope volume only, not unioned solids or a certified BOQ.

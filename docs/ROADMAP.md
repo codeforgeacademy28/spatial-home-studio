@@ -227,3 +227,12 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [ ] Add pointer-based plan placement, snapping, selection, dimensional editing and member property inspectors.
 - [ ] Add connected-member topology, support conditions, material properties and explicit design assumptions.
 - [ ] Integrate a separately verified structural analysis workflow and jurisdiction-specific code packs with qualified engineer review.
+
+### Structural member authoring and quantities
+
+- [x] Add dimensional inspector fields for column placement/size/elevation/rotation, beam endpoints/section/elevation and foundation envelope dimensions.
+- [x] Route dimensional edits through validated immutable commands, undo/redo and local autosave.
+- [x] Export deterministic per-member geometric structural volume schedule as CSV.
+- [ ] Add pointer-based placement and snapping in the plan editor, with selectable structural members.
+- [ ] Add connectivity graph, node alignment, member support conditions and load/material metadata.
+- [ ] Validate quantity schedule against unioned solid geometry and project-specific BOQ conventions.
