@@ -3,7 +3,7 @@ import { BufferGeometry, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, Pa
 import { Canvas } from "@react-three/fiber";
 import { Environment, Grid, OrbitControls, Text } from "@react-three/drei";
 import { ArrowDownToLine, Box, Check, ChevronDown, CircleHelp, Eye, FileText, Layers3, Lightbulb, Maximize2, MousePointer2, Plus, Ruler, Settings2, Share2, Sofa, Sparkles, Sun, Undo2, Redo2, PanelsTopLeft, ZoomIn } from "lucide-react";
-import { demoBuilding, wallPrism, type BuildingModel, type LevelId, type StairConnection, type Wall } from "./domain/building";
+import { demoBuilding, wallPrism, type BuildingModel, type LevelId, type Wall } from "./domain/building";
 import { BuildingEditHistory, type BuildingEditCommand } from "./domain/editor-commands";
 import { PlanEditor } from "./editor/PlanEditor";
 import { buildDemoWallVolumeShells } from "./geometry/demo-wall-volume-shells";
