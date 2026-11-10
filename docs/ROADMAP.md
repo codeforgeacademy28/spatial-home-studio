@@ -172,3 +172,10 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [x] Reject disconnected flight endpoints and orphaned/duplicate intermediate landings in canonical edit commands.
 - [ ] Add user-authored turned/switchback flight routing and exact rotated slab openings.
 - [ ] Add 3D stair/headroom/guard collision and browser/device acceptance.
+
+### Turned stair flight editing
+
+- [x] Add left/right quarter-turn editing for the outgoing flight at each intermediate landing.
+- [x] Preserve flight run/riser geometry and expand the conservative slab-opening envelope after turns.
+- [ ] Add arbitrary user-positioned turn angles, switchback layout tools and exact polygonal slab openings.
+- [ ] Add full 3D stair/headroom/guard collision and jurisdiction-specific compliance workflows.
