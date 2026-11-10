@@ -243,3 +243,9 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [x] Surface geometric support-gap diagnostics in the structural inspector and clearly label the non-engineering scope.
 - [ ] Introduce explicit analytical nodes, member end offsets, support conditions, connectivity graph and load-path assumptions.
 - [ ] Add independently verified structural analysis, load/material definitions, local code packs and qualified engineer review.
+
+### Multi-storey column continuity
+
+- [x] Recognize vertical column-to-column contact across storeys using elevation tolerance and oriented footprint overlap.
+- [x] Avoid requiring upper-storey columns to have direct foundation envelopes when a lower column geometrically supports them.
+- [ ] Add explicit structural nodes, member offsets, joint eccentricity, connection detailing and load-path validation.
