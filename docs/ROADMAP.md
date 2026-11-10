@@ -283,3 +283,12 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [x] Visualize/select nodes; edit connection idealization and add/remove fixed, pinned and roller support presets.
 - [x] Cascade member deletion through dependent connections and orphaned nodes/supports; prevent unsafe drag edits of connected members until propagation exists.
 - [ ] Add node merge/split tools, connected-member propagation and graphical joint editing.
+
+
+## Structural materials and loads
+
+- [x] User-defined material definitions and member material references.
+- [x] Categorized dead/live/wind/seismic/snow/other load cases with point-force, member distributed-force and moment vectors.
+- [x] Explicit load combinations and factor/reference validation.
+- [ ] Material/section catalogue with jurisdiction-specific provenance and UI authoring.
+- [ ] Prescribed load generation, national annex/code factors and independent analysis verification.
