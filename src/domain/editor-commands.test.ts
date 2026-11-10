@@ -59,6 +59,60 @@ describe("building edit commands", () => {
     expect(history.snapshot.levels.some(level => level.id === "attic")).toBe(true);
   });
 
+  it("duplicates a storey with remapped architectural IDs, hosted openings and constraints atomically", () => {
+    const source = {
+      ...demoBuilding,
+      wallConstraints: [{ id: "ground-horizontal", wallId: "g-int-1", kind: "horizontal" as const }],
+    };
+    const history = new BuildingEditHistory(source);
+    history.execute({
+      type: "level.duplicate",
+      sourceLevelId: "ground",
+      duplicateLevel: { id: "ground-copy", name: "Ground copy", elevation: 6.2, floorToFloor: 3.2 },
+      idPrefix: "copy-",
+    });
+    expect(history.snapshot.levels.some(item => item.id === "ground-copy")).toBe(true);
+    expect(history.snapshot.walls.filter(item => item.levelId === "ground-copy")).toHaveLength(5);
+    expect(history.snapshot.rooms.filter(item => item.levelId === "ground-copy")).toHaveLength(2);
+    expect(history.snapshot.openings.filter(item => item.hostWallId.startsWith("copy-"))).toHaveLength(4);
+    expect(history.snapshot.wallConstraints?.find(item => item.id === "copy-ground-horizontal")?.wallId).toBe("copy-g-int-1");
+    expect(new Set([...history.snapshot.walls, ...history.snapshot.rooms, ...history.snapshot.openings].map(item => item.id)).size)
+      .toBe(history.snapshot.walls.length + history.snapshot.rooms.length + history.snapshot.openings.length);
+    history.undo();
+    expect(history.snapshot.levels.some(item => item.id === "ground-copy")).toBe(false);
+    expect(history.snapshot.walls.some(item => item.id.startsWith("copy-"))).toBe(false);
+    history.redo();
+    expect(history.snapshot.levels.some(item => item.id === "ground-copy")).toBe(true);
+  });
+
+  it("rejects storey duplication when source structural topology would be silently omitted", () => {
+    const source = {
+      ...demoBuilding,
+      structural: {
+        columns: [{ id: "ground-column", levelId: "ground", center: [1, 1] as const, width: 0.3, depth: 0.3, height: 3, baseElevation: 0 }],
+        beams: [], foundations: [],
+      },
+    };
+    const history = new BuildingEditHistory(source);
+    expect(() => history.execute({
+      type: "level.duplicate",
+      sourceLevelId: "ground",
+      duplicateLevel: { id: "ground-copy", name: "Ground copy", elevation: 6.2, floorToFloor: 3.2 },
+      idPrefix: "copy-",
+    })).toThrow(/structural members or nodes/);
+    expect(history.snapshot).toBe(source);
+    expect(history.canUndo).toBe(false);
+  });
+
+  it("rejects duplicate storey ID prefixes that collide with existing element IDs", () => {
+    expect(() => applyBuildingEdit(demoBuilding, {
+      type: "level.duplicate",
+      sourceLevelId: "ground",
+      duplicateLevel: { id: "ground-copy", name: "Ground copy", elevation: 6.2, floorToFloor: 3.2 },
+      idPrefix: "g-",
+    })).toThrow(/ID collision/);
+  });
+
   it("bulk-reassigns walls, rooms and connected structural elements between storeys atomically", () => {
     const building = {
       ...demoBuilding,
