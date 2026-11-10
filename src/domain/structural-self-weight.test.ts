@@ -90,4 +90,26 @@ describe("deterministic structural self-weight generation", () => {
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.issues[0].code).toBe("SELF_WEIGHT_CASE_CATEGORY_CONFLICT");
   });
+  it("blocks an empty frame and collisions with user-authored load IDs", () => {
+    const empty = generateStructuralSelfWeightLoadCase({
+      columns: [], beams: [], foundations: [],
+    }, levels);
+    expect(empty.ok).toBe(false);
+    if (!empty.ok) expect(empty.issues.map(issue => issue.code)).toContain("SELF_WEIGHT_NO_FRAME_MEMBERS");
+
+    const source = {
+      ...model(),
+      loadCases: [{
+        id: "user-dead", name: "User dead", category: "dead" as const,
+        loads: [{
+          id: "self-weight:c1", targetKind: "member" as const, targetId: "b1",
+          kind: "distributed-force" as const, components: [0, -10, 0] as const,
+        }],
+      }],
+    };
+    const collision = generateStructuralSelfWeightLoadCase(source, levels);
+    expect(collision.ok).toBe(false);
+    if (!collision.ok) expect(collision.issues.map(issue => issue.code)).toContain("SELF_WEIGHT_LOAD_ID_CONFLICT");
+  });
+
 });
