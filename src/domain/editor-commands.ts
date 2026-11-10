@@ -172,6 +172,21 @@ function validateLevel(level: Level): void {
   }
 }
 
+const STOREY_ELEVATION_TOLERANCE = 1e-6;
+
+/** Storeys need distinct absolute elevation datums for unambiguous vertical ownership. */
+function validateLevelElevation(level: Level, existing: readonly Level[]): void {
+  const duplicate = existing.find(item =>
+    item.id !== level.id &&
+    Math.abs(item.elevation - level.elevation) <= STOREY_ELEVATION_TOLERANCE
+  );
+  if (duplicate) {
+    throw new Error(
+      `Storey ${level.id} elevation must be distinct from storey ${duplicate.id} by more than ${STOREY_ELEVATION_TOLERANCE} m`
+    );
+  }
+}
+
 function validateRegions(regions: NonNullable<Level["floorRegions"]>, label: string): void {
   if (regions.length === 0) throw new Error(`${label} must contain at least one polygon region`);
   const target = { regions: regions.map(region => ({ outer: region.outer.map(([x, y]) => ({ x, y })), holes: region.holes.map(hole => hole.map(([x, y]) => ({ x, y }))) })) };
@@ -412,10 +427,12 @@ export function applyBuildingEdit(
       if (building.levels.some(level => level.id === command.level.id)) {
         throw new Error(`Duplicate storey ID: ${command.level.id}`);
       }
-      validateLevel(command.level);
+      const level = cloneLevel(command.level);
+      validateLevel(level);
+      validateLevelElevation(level, building.levels);
       return {
-        building: { ...building, levels: insertAt(building.levels, { ...command.level }, command.index) },
-        inverse: { type: "level.remove", levelId: command.level.id },
+        building: { ...building, levels: insertAt(building.levels, level, command.index) },
+        inverse: { type: "level.remove", levelId: level.id },
       };
     }
     case "level.update": {
@@ -423,8 +440,27 @@ export function applyBuildingEdit(
       if (!current) throw new Error(`Unknown storey ID: ${command.levelId}`);
       const updated = cloneLevel({ ...current, ...command.patch, id: current.id });
       validateLevel(updated);
+      validateLevelElevation(updated, building.levels);
       if (updated.floorRegions) validateRegions(updated.floorRegions, `Storey ${updated.id} floor boundary`);
-      return { building: { ...building, levels: building.levels.map(item => item.id === current.id ? updated : item) }, inverse: { type: "level.update", levelId: current.id, patch: { name: current.name, elevation: current.elevation, floorToFloor: current.floorToFloor, floorRegions: current.floorRegions ? cloneLevel(current).floorRegions : undefined } } };
+      const candidateBuilding = {
+        ...building,
+        levels: building.levels.map(item => item.id === current.id ? updated : item),
+      };
+      // Elevation edits must not silently invalidate an existing vertical connection.
+      for (const stair of candidateBuilding.stairs) validateStair(stair, candidateBuilding);
+      return {
+        building: candidateBuilding,
+        inverse: {
+          type: "level.update",
+          levelId: current.id,
+          patch: {
+            name: current.name,
+            elevation: current.elevation,
+            floorToFloor: current.floorToFloor,
+            floorRegions: current.floorRegions ? cloneLevel(current).floorRegions : undefined,
+          },
+        },
+      };
     }
     case "room.add": {
       if (building.rooms.some(room => room.id === command.room.id)) throw new Error(`Duplicate room ID: ${command.room.id}`);
@@ -469,7 +505,8 @@ export function applyBuildingEdit(
       if (building.structural && [...building.structural.columns, ...building.structural.beams, ...building.structural.foundations].some(item => item.levelId === level.id)) {
         throw new Error("Cannot remove storey " + level.id + " while structural elements reference it");
       }
-      if (building.walls.some(wall => wall.levelId === level.id) ||
+      if ((level.floorRegions?.length ?? 0) > 0 ||
+          building.walls.some(wall => wall.levelId === level.id) ||
           building.rooms.some(room => room.levelId === level.id) ||
           building.stairs.some(stair => stair.fromLevelId === level.id || stair.toLevelId === level.id)) {
         throw new Error(`Cannot remove storey ${level.id} while building elements reference it`);
