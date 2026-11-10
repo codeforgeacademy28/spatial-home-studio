@@ -236,3 +236,10 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [ ] Add pointer-based placement and snapping in the plan editor, with selectable structural members.
 - [ ] Add connectivity graph, node alignment, member support conditions and load/material metadata.
 - [ ] Validate quantity schedule against unioned solid geometry and project-specific BOQ conventions.
+
+### Structural connectivity screening
+
+- [x] Add deterministic beam-endpoint-to-column-footprint and column-to-foundation-envelope contact diagnostics with configurable metric tolerance.
+- [x] Surface geometric support-gap diagnostics in the structural inspector and clearly label the non-engineering scope.
+- [ ] Introduce explicit analytical nodes, member end offsets, support conditions, connectivity graph and load-path assumptions.
+- [ ] Add independently verified structural analysis, load/material definitions, local code packs and qualified engineer review.
