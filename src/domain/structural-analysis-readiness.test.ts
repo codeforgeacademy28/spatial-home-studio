@@ -88,7 +88,7 @@ describe("structural analysis readiness", () => {
     const codes = diagnoseStructuralAnalysisReadiness(model, levels).map(issue => issue.code);
     expect(codes).toContain("NO_FRAME_MEMBERS");
     expect(codes).not.toContain("NO_EXPLICIT_SUPPORTS");
-    expect(isStructuralAnalysisInputReady(model, levels)).toBe(true);
+    expect(isStructuralAnalysisInputReady(model, levels)).toBe(false);
   });
 
   it("requires supports to be attached to a frame-connected node", () => {
