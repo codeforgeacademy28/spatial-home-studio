@@ -322,3 +322,11 @@ The application remains a design/visualization prototype. No generated geometry 
 - Validation checks material property ranges, dangling material/load targets, supported load/target combinations, finite non-zero load vectors, combination references and duplicate factors.
 - Definitions are deep-cloned and persisted in the legacy-compatible project envelope. No default material strengths, code factors or load values are asserted as universally valid.
 - These records are inputs only; no load generation, load path, combinations per jurisdiction, stiffness analysis or design verification is implemented.
+
+
+## Unreleased — structural material and load authoring UI
+
+- Added an editor panel to create user-defined material definitions with SI density, modulus, Poisson ratio, optional strengths and source/provenance text; selected structural members can be assigned a saved material.
+- Added categorized load-case creation, node point-force/moment input, member distributed-force input, and user-built load combinations with explicit factors.
+- Inputs commit through canonical structural model validation, history and local autosave. Unsupported target/type combinations are rejected.
+- The UI does not supply code-prescribed material grades, loads or factors and does not run analysis.

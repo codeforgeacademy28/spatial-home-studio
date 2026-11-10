@@ -446,3 +446,11 @@
 - Added categorized point/distributed/moment load records and explicit load combinations with validated factors.
 - Added persistence, deep-clone and validation tests for material/load references and invalid values.
 - No code-prescribed loads, material catalogue certification or structural analysis is included.
+
+
+## Unreleased — structural materials and load authoring UI
+
+- Added editor controls for SI material definitions and member material assignment.
+- Added categorized load-case creation, node point-force/moment input, member distributed-force input and user-authored combinations.
+- Enforced target-kind/load-kind compatibility and preserved canonical validation/history/autosave.
+- No prescribed loads, automatic self-weight, code factors or structural analysis are provided.

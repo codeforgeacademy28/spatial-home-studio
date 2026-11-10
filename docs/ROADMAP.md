@@ -292,3 +292,12 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [x] Explicit load combinations and factor/reference validation.
 - [ ] Material/section catalogue with jurisdiction-specific provenance and UI authoring.
 - [ ] Prescribed load generation, national annex/code factors and independent analysis verification.
+
+
+## Materials and loading UI
+
+- [x] Create user-defined material definitions and assign materials to structural members.
+- [x] Create categorized load cases; add nodal point forces/moments and member distributed loads in global SI axes.
+- [x] Build explicit load combinations from selected cases and factors.
+- [ ] Add editable/deletable material/load library management, self-weight generation and code-specific load generators.
+- [ ] Connect validated load/material inputs to an independently verified analysis engine.
