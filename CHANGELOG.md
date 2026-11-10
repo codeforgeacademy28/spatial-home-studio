@@ -460,3 +460,10 @@
 
 - Recorded a licence-aware comparison of browser-oriented analysis engines, preferred MIT candidate, integration blockers and independent benchmark gates.
 - No solver has been integrated or certified by this documentation-only milestone.
+
+
+## Unreleased — analytical section properties
+
+- Added explicit SI section records (area, Iy, Iz, torsional constant) with provenance and member references.
+- Added validation, persistence/deep-clone coverage and editor UI for creating/assigning sections.
+- No solver consumes these properties yet; they must be sourced and reviewed before analysis.
