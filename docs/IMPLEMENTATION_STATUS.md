@@ -507,7 +507,7 @@ Implemented in the active stack: atomic architectural storey duplication copies 
 
 ## CAD exchange milestone (2026-11-10)
 
-Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per-storey wall centreline and opening marker layers, room/floor polylines, provenance comments, precision/tolerance validation, toolbar export and unit tests. Not implemented: DXF import/round-trip, IFC, BIM property mapping, structural/MEP/3D assembly exchange or receiving-CAD application acceptance.
+Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per-storey wall centreline and opening marker layers, room/floor polylines, provenance comments, precision/tolerance validation, toolbar export and unit tests. Not implemented: general DXF interoperability, IFC, BIM property mapping, structural/MEP/3D assembly exchange or receiving-CAD application acceptance.
 
 
 ## Structural pre-analysis diagnostics (2026-11-10)
