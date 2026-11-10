@@ -228,8 +228,8 @@ function addInto(target: number[], source: readonly number[]): void {
 }
 
 /**
- * Hager 1-norm inverse estimator on a diagonally equilibrated stiffness matrix.
- * This is a deterministic estimate, not a certified bound or stability proof.
+ * Computes the inverse 1-norm from all LU inverse columns after diagonal equilibration.
+ * This floating-point diagnostic is not a stability certificate.
  */
 export function estimateEquilibratedConditionNumber1(matrix: readonly (readonly number[])[]): number {
   const n = matrix.length;
@@ -295,7 +295,7 @@ export function estimateEquilibratedConditionNumber1(matrix: readonly (readonly 
   };
 
   // Compute every inverse column from the same LU factorization. Unlike a
-  // bounded Hager iteration, this obtains the 1-norm of the computed inverse
+  // bounded iterative estimator, this obtains the 1-norm of the computed inverse
   // directly and avoids a potentially severe underestimate on small matrices.
   let inverseNorm = 0;
   for (let column = 0; column < n; column++) {
