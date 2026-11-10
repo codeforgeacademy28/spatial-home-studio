@@ -1,5 +1,5 @@
 import type { BuildingModel } from "../domain/building";
-import { validateStructuralModel, type StructuralElementKind, type StructuralModel, type StructuralLoadCase } from "../domain/structural-model";
+import { validateStructuralModel, type StructuralModel, type StructuralLoadCase } from "../domain/structural-model";
 import { getPositionsAndForces } from "./awatif-frame/l-solver/getPositionsAndForces";
 import { getReactions } from "./awatif-frame/l-solver/getReactions";
 import type { FrameElement, FrameElementProps, FrameInternalForces, FrameNode, FrameVector6 } from "./awatif-frame/mesh-types";
