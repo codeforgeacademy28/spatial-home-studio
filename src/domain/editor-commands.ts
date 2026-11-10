@@ -15,6 +15,8 @@ export type BuildingEditCommand =
   | { type: "wallConstraint.remove"; constraintId: string }
   | { type: "level.add"; level: Level; index?: number }
   | { type: "level.update"; levelId: string; patch: Partial<Omit<Level, "id">>; /** Exact prior snapshot used by the inverse command. */ structuralSnapshot?: StructuralModel }
+  | { type: "level.duplicate"; sourceLevelId: string; duplicateLevel: Level; idPrefix: string }
+  | { type: "level.duplicate.remove"; levelId: string; wallIds: readonly string[]; roomIds: readonly string[]; openingIds: readonly string[]; constraintIds: readonly string[] }
   | { type: "level.reassign"; sourceLevelId: string; targetLevelId: string; wallIds: readonly string[]; roomIds: readonly string[]; structuralMemberIds: readonly string[]; structuralNodeIds: readonly string[] }
   | { type: "room.add"; room: RoomSpace; index?: number }
   | { type: "room.update"; roomId: string; patch: Partial<Omit<RoomSpace, "id">> }
@@ -127,6 +129,10 @@ function cloneCommand(command: BuildingEditCommand): BuildingEditCommand {
       return { ...command, level: cloneLevel(command.level) };
     case "level.update":
       return { ...command, patch: cloneLevelPatch(command.patch), ...(command.structuralSnapshot ? { structuralSnapshot: cloneStructuralModel(command.structuralSnapshot) } : {}) };
+    case "level.duplicate":
+      return { ...command, duplicateLevel: cloneLevel(command.duplicateLevel) };
+    case "level.duplicate.remove":
+      return { ...command, wallIds: [...command.wallIds], roomIds: [...command.roomIds], openingIds: [...command.openingIds], constraintIds: [...command.constraintIds] };
     case "level.reassign":
       return { ...command, wallIds: [...command.wallIds], roomIds: [...command.roomIds], structuralMemberIds: [...command.structuralMemberIds], structuralNodeIds: [...command.structuralNodeIds] };
     case "room.add":
@@ -513,6 +519,100 @@ export function applyBuildingEdit(
           ...(building.structural ? { structuralSnapshot: cloneStructuralModel(building.structural) } : {}),
         },
       };
+    }
+    case "level.duplicate": {
+      const source = building.levels.find(level => level.id === command.sourceLevelId);
+      if (!source) throw new Error(`Cannot duplicate unknown storey ${command.sourceLevelId}`);
+      if (!command.idPrefix.trim()) throw new Error("Storey duplication requires a non-empty ID prefix");
+      if (building.structural && (
+        [...building.structural.columns, ...building.structural.beams, ...building.structural.foundations].some(item => item.levelId === source.id) ||
+        (building.structural.nodes ?? []).some(node => node.levelId === source.id)
+      )) throw new Error("Storey duplication is blocked while structural members or nodes belong to the source storey; duplicate its connected frame topology as a reviewed operation first");
+      const duplicateLevel = cloneLevel(command.duplicateLevel);
+      validateLevel(duplicateLevel);
+      validateLevelElevation(duplicateLevel, building.levels);
+      if (building.levels.some(level => level.id === duplicateLevel.id)) throw new Error(`Duplicate storey ID: ${duplicateLevel.id}`);
+      if (duplicateLevel.id === source.id) throw new Error("Duplicated storey must have a new ID");
+      const sourceWalls = building.walls.filter(item => item.levelId === source.id);
+      const sourceRooms = building.rooms.filter(item => item.levelId === source.id);
+      const sourceWallIds = new Set(sourceWalls.map(item => item.id));
+      const sourceOpenings = building.openings.filter(item => sourceWallIds.has(item.hostWallId));
+      const sourceConstraints = (building.wallConstraints ?? []).filter(item => sourceWallIds.has(item.wallId));
+      const walls = sourceWalls.map(item => cloneWall({ ...item, id: command.idPrefix + item.id, levelId: duplicateLevel.id }));
+      const rooms = sourceRooms.map(item => cloneRoom({ ...item, id: command.idPrefix + item.id, levelId: duplicateLevel.id }));
+      const wallIdMap = new Map(sourceWalls.map(item => [item.id, command.idPrefix + item.id]));
+      const openings = sourceOpenings.map(item => cloneOpening({ ...item, id: command.idPrefix + item.id, hostWallId: wallIdMap.get(item.hostWallId)! }));
+      const constraints = sourceConstraints.map(item => ({ ...item, id: command.idPrefix + item.id, wallId: wallIdMap.get(item.wallId)! }));
+      const allIds = [...walls.map(item => item.id), ...rooms.map(item => item.id), ...openings.map(item => item.id), ...constraints.map(item => item.id)];
+      if (new Set(allIds).size !== allIds.length) throw new Error("Storey duplication generated colliding element IDs");
+      const existingIds = new Set([
+        ...building.levels.map(item => item.id), ...building.walls.map(item => item.id), ...building.rooms.map(item => item.id),
+        ...building.openings.map(item => item.id), ...building.stairs.map(item => item.id),
+        ...(building.wallConstraints ?? []).map(item => item.id),
+        ...(building.structural ? [...building.structural.columns, ...building.structural.beams, ...building.structural.foundations].map(item => item.id) : []),
+        ...(building.structural?.nodes ?? []).map(item => item.id),
+      ]);
+      if (existingIds.has(duplicateLevel.id)) {
+        throw new Error("Storey duplication generated an ID collision with an existing building entity");
+      }
+      const collision = allIds.find(id => existingIds.has(id));
+      if (collision) throw new Error(`Storey duplication ID collision: ${collision}`);
+      const candidate = {
+        ...building,
+        levels: insertAt(building.levels, duplicateLevel),
+        walls: [...building.walls, ...walls],
+        rooms: [...building.rooms, ...rooms],
+        openings: [...building.openings, ...openings],
+        wallConstraints: [...(building.wallConstraints ?? []), ...constraints],
+      };
+      for (const wall of walls) validateWall(wall, candidate);
+      for (const room of rooms) validateRoom(room, candidate);
+      for (const opening of openings) validateOpening(opening, candidate);
+      const solved = solveWallConstraints(candidate);
+      const next = { ...candidate, walls: solved.walls };
+      return {
+        building: next,
+        inverse: {
+          type: "level.duplicate.remove",
+          levelId: duplicateLevel.id,
+          wallIds: walls.map(item => item.id),
+          roomIds: rooms.map(item => item.id),
+          openingIds: openings.map(item => item.id),
+          constraintIds: constraints.map(item => item.id),
+        },
+      };
+    }
+    case "level.duplicate.remove": {
+      const level = building.levels.find(item => item.id === command.levelId);
+      if (!level) throw new Error(`Unknown duplicated storey ID: ${command.levelId}`);
+      const idSets = [command.wallIds, command.roomIds, command.openingIds, command.constraintIds];
+      if (idSets.some(ids => new Set(ids).size !== ids.length)) throw new Error("Duplicate removal contains repeated element IDs");
+      if (command.wallIds.some(id => !building.walls.some(item => item.id === id && item.levelId === level.id)) ||
+          command.roomIds.some(id => !building.rooms.some(item => item.id === id && item.levelId === level.id)) ||
+          command.openingIds.some(id => !building.openings.some(item => item.id === id)) ||
+          command.constraintIds.some(id => !(building.wallConstraints ?? []).some(item => item.id === id))) {
+        throw new Error("Duplicated storey contents changed before undo; refusing a partial removal");
+      }
+      const wallIds = new Set(command.wallIds), roomIds = new Set(command.roomIds), openingIds = new Set(command.openingIds), constraintIds = new Set(command.constraintIds);
+      const walls = building.walls.filter(item => !wallIds.has(item.id));
+      if (building.openings.some(item => wallIds.has(item.hostWallId) && !openingIds.has(item.id))) throw new Error("Cannot undo storey duplication while additional openings reference duplicated walls");
+      if ((building.wallConstraints ?? []).some(item => wallIds.has(item.wallId) && !constraintIds.has(item.id))) throw new Error("Cannot undo storey duplication while additional constraints reference duplicated walls");
+      if (building.walls.some(item => item.levelId === level.id && !wallIds.has(item.id)) ||
+          building.rooms.some(item => item.levelId === level.id && !roomIds.has(item.id)) ||
+          building.stairs.some(item => item.fromLevelId === level.id || item.toLevelId === level.id) ||
+          (building.structural && (
+            [...building.structural.columns, ...building.structural.beams, ...building.structural.foundations].some(item => item.levelId === level.id) ||
+            (building.structural.nodes ?? []).some(item => item.levelId === level.id)
+          ))) throw new Error("Cannot undo storey duplication while additional building elements reference the duplicated storey");
+      const next = {
+        ...building,
+        levels: building.levels.filter(item => item.id !== level.id),
+        walls,
+        rooms: building.rooms.filter(item => !roomIds.has(item.id)),
+        openings: building.openings.filter(item => !openingIds.has(item.id)),
+        wallConstraints: (building.wallConstraints ?? []).filter(item => !constraintIds.has(item.id)),
+      };
+      return { building: next, inverse: command };
     }
     case "level.reassign": {
       const source = building.levels.find(level => level.id === command.sourceLevelId);

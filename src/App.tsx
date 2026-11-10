@@ -339,6 +339,27 @@ export default function App() {
   ) => {
     if (!applyEdit({ type: "level.update", levelId: active.id, patch })) input.value = fallback;
   };
+  const duplicateActiveLevel = () => {
+    const elevation = Math.max(...building.levels.map(level => level.elevation + level.floorToFloor));
+    const levelId = `level-${crypto.randomUUID()}`;
+    const idPrefix = `copy-${crypto.randomUUID()}-`;
+    if (applyEdit({
+      type: "level.duplicate",
+      sourceLevelId: active.id,
+      duplicateLevel: {
+        id: levelId,
+        name: `${active.name} copy`,
+        elevation,
+        floorToFloor: active.floorToFloor,
+        ...(active.floorRegions ? { floorRegions: active.floorRegions } : {}),
+      },
+      idPrefix,
+    })) {
+      setActiveLevel(levelId);
+      setShowBoth(false);
+      setViewMode("plan");
+    }
+  };
   const removeActiveLevel = () => {
     const remaining = building.levels
       .filter(level => level.id !== active.id)
@@ -462,6 +483,7 @@ export default function App() {
           <div className="panel-divider"/>
           <div className="properties-head"><div><span className="eyebrow">ACTIVE STOREY</span><h2>Storey properties</h2></div><span className="selection-icon"><Layers3 size={15}/></span></div>
           <div className="property-card storey-card">
+            <button className="add-level" onClick={duplicateActiveLevel}><Layers3 size={14}/> Duplicate active storey</button>
             <label>Storey name<input aria-label="Storey name" key={`${active.id}-${active.name}`} defaultValue={active.name} onBlur={event => commitActiveLevelField({ name: event.currentTarget.value.trim() }, event.currentTarget, active.name)} /></label>
             <label>Base elevation (m)<input aria-label="Storey base elevation in metres" type="number" step="0.01" key={`${active.id}-${active.elevation}`} defaultValue={active.elevation} onBlur={event => { const raw = event.currentTarget.value; const value = Number(raw); if (!raw.trim() || !Number.isFinite(value)) event.currentTarget.value = String(active.elevation); else commitActiveLevelField({ elevation: value }, event.currentTarget, String(active.elevation)); }} /></label>
             <label>Floor-to-floor height (m)<input aria-label="Storey floor-to-floor height in metres" type="number" min="0.1" step="0.01" key={`${active.id}-${active.floorToFloor}`} defaultValue={active.floorToFloor} onBlur={event => { const raw = event.currentTarget.value; const value = Number(raw); if (!raw.trim() || !Number.isFinite(value) || value <= 0) event.currentTarget.value = String(active.floorToFloor); else commitActiveLevelField({ floorToFloor: value }, event.currentTarget, String(active.floorToFloor)); }} /></label>
