@@ -301,3 +301,12 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [x] Build explicit load combinations from selected cases and factors.
 - [ ] Add editable/deletable material/load library management, self-weight generation and code-specific load generators.
 - [ ] Connect validated load/material inputs to an independently verified analysis engine.
+
+
+## Structural analysis
+
+- [x] Record a licence-aware structural analysis engine evaluation and integration/verification gate.
+- [ ] Establish explicit analytical section properties and centreline/joint coordinate conventions.
+- [ ] Implement a frame-only solver adapter with deterministic SI mapping and solver diagnostics.
+- [ ] Independently verify against closed-form beam/frame solutions and a separate reference solver before exposing results.
+- [ ] Extend beyond frame elements only after independently verified plate/shell/foundation/soil formulations exist.
