@@ -44,6 +44,7 @@
 - [x] Local PNG/JPEG/WebP blueprint underlay upload, two-point metric scale calibration, explicit plan anchor/rotation and blueprint-to-plan affine alignment.
 - [ ] PDF page import and DWG/DXF/IFC adapters with declared units/provenance; persistent blueprint assets and calibration metadata.
 - [x] Persist per-wall horizontal, vertical, fixed-angle and fixed-length constraints in the canonical model, with immutable undoable commands, local-project validation and deterministic fixed-start solving.
+- [x] Add plan-editor controls for persistent per-wall horizontal, vertical, current-angle and current-length locks; apply the solver to canonical geometry and subsequent wall edits.
 - [ ] Dimension annotations, connected-wall constraint propagation, room-topology maintenance and advanced multi-wall constraint solving.
 - [x] Add an immutable edit-command and in-memory undo/redo foundation for walls, storeys and hosted openings; connect wall editing and toolbar undo/redo to the live UI.
 - [x] Synchronize authored wall changes from the 2D editor to the standard 3D wall/slab viewport.
