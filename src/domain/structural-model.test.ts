@@ -98,6 +98,19 @@ describe("deterministic structural primitives", () => {
     expect(validateStructuralModel(invalidCombination, demoBuilding.levels).map(issue => issue.code)).toEqual(expect.arrayContaining(["UNKNOWN_COMBINATION_CASE", "INVALID_COMBINATION_FACTOR"]));
   });
 
+  it("validates explicit SI section properties and member references", () => {
+    const sectioned: StructuralModel = {
+      ...model,
+      sections: [{ id: "section-1", name: "RHS reference section", areaM2: 0.004, inertiaYM4: 2.1e-5, inertiaZM4: 3.4e-5, torsionalConstantM4: 1.8e-5, source: "User supplied manufacturer table" }],
+      columns: [{ ...model.columns[0], sectionId: "section-1" }],
+    };
+    expect(validateStructuralModel(sectioned, demoBuilding.levels)).toEqual([]);
+    const missing = { ...sectioned, columns: [{ ...sectioned.columns[0], sectionId: "missing" }] };
+    expect(validateStructuralModel(missing, demoBuilding.levels).map(issue => issue.code)).toContain("UNKNOWN_SECTION");
+    const invalid = { ...sectioned, sections: [{ ...sectioned.sections![0], inertiaYM4: 0 }] };
+    expect(validateStructuralModel(invalid, demoBuilding.levels).map(issue => issue.code)).toContain("INVALID_SECTION");
+  });
+
   it("does not mutate source geometry and remains deterministic", () => {
     const before = JSON.stringify(model);
     const first = calculateStructuralQuantitySchedule(model, demoBuilding.levels);
