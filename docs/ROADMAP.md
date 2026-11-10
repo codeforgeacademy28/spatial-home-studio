@@ -526,3 +526,12 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [x] Add closed-form superposition, reaction/equilibrium, deterministic ordering and negative-factor tests.
 - [ ] Connect a user-visible load-combination selector to the analysis workflow without generating code factors automatically.
 - [ ] Independently validate the complete solver against a second engine and qualified structural-engineer review.
+
+
+## Structural analysis workflow follow-up (2026-11-10)
+
+- [x] Connect authored load-case and load-combination selection to the experimental frame solver in the Structural inspector.
+- [x] Display numerical diagnostics, global equilibrium residuals, support reactions, local member-end actions and applied combination factors with explicit limitations.
+- [ ] Add validated UI authoring/editing for nodes, member-end connections/releases, support restraints, materials, sections, load cases, member/nodal loads and load combinations.
+- [ ] Independently cross-validate representative 3D frame/truss benchmarks against a second compatible solver or independently reviewed reference calculations before expanding solver claims.
+- [ ] Add browser/device acceptance for solver selection, execution, error handling, result invalidation and larger-model responsiveness.
