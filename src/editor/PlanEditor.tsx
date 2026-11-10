@@ -40,7 +40,7 @@ function formatMetres(value: number): string {
 }
 
 export function PlanEditor({
-  building, activeLevelId, selectedWallId, selectedOpeningId, onSelectWall, onSelectOpening, onWallAdd, onWallUpdate, onWallRemove, onWallConstraintAdd, onWallConstraintRemove, onOpeningAdd, onOpeningUpdate, onOpeningRemove, onFloorBoundaryUpdate, onRoomAdd, onRoomUpdate, onRoomRemove, onStairAdd, onStairUpdate, onStairRemove,
+  building, activeLevelId, selectedWallId, selectedOpeningId, onSelectWall, onSelectOpening, onWallAdd, onWallUpdate, onWallRemove, onWallConstraintAdd, onWallConstraintRemove, onOpeningAdd, onOpeningUpdate, onOpeningRemove, onFloorBoundaryUpdate, onRoomAdd, onRoomUpdate, onRoomRemove, onStairAdd, onStairUpdate, onStairRemove, onStructuralUpdate,
 }: PlanEditorProps) {
   const [mode, setMode] = useState<ToolMode>("select");
   const [firstPoint, setFirstPoint] = useState<PlanPoint | null>(null);
@@ -49,6 +49,9 @@ export function PlanEditor({
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
   const [selectedFloorRegionIndex, setSelectedFloorRegionIndex] = useState(0);
   const [selectedStairId, setSelectedStairId] = useState<string | null>(null);
+  const [selectedStructural, setSelectedStructural] = useState<{ kind: "column" | "beam" | "foundation"; id: string } | null>(null);
+  const [draggingStructural, setDraggingStructural] = useState<{ kind: "column" | "beam" | "foundation"; id: string; start: PlanPoint } | null>(null);
+  const [structuralDragPoint, setStructuralDragPoint] = useState<PlanPoint | null>(null);
   const [stairToLevelId, setStairToLevelId] = useState("");
   const [stairWidth, setStairWidth] = useState("1.0");
   const [stairTreadDepth, setStairTreadDepth] = useState("0.28");
@@ -125,6 +128,15 @@ export function PlanEditor({
     image.src = url;
   }
 
+  function beginStructuralDrag(kind: "column" | "beam" | "foundation", id: string, event: PointerEvent<SVGElement>, point: PlanPoint) {
+    if (mode !== "select") return;
+    event.stopPropagation();
+    event.currentTarget.ownerSVGElement?.setPointerCapture(event.pointerId);
+    setSelectedStructural({ kind, id }); setSelectedRoomId(null); setSelectedStairId(null);
+    onSelectWall(null); onSelectOpening(null);
+    setDraggingStructural({ kind, id, start: point }); setStructuralDragPoint(point);
+  }
+
   function handleCalibrationClick(event: MouseEvent<SVGSVGElement>) {
     if (!blueprintSize) return;
     const rect = event.currentTarget.getBoundingClientRect();
@@ -165,11 +177,33 @@ export function PlanEditor({
       try { setDraggingOpening({ openingId: opening.id, offset: projectPointToSegmentOffset(point, host.start, host.end, opening.width) }); } catch { /* keep last valid preview */ }
       return;
     }
+    if (draggingStructural) {
+      try { setStructuralDragPoint(pointerPlanPoint(event)); } catch { setStructuralDragPoint(null); }
+      return;
+    }
     if (!draggingEndpoint) return;
     try { setDragPoint(pointerPlanPoint(event)); } catch { setDragPoint(null); }
   }
 
   function handlePointerUp(event: PointerEvent<SVGSVGElement>) {
+    if (draggingStructural) {
+      try {
+        const point = pointerPlanPoint(event);
+        const dx = point[0] - draggingStructural.start[0], dz = point[1] - draggingStructural.start[1];
+        if (Math.hypot(dx, dz) > 1e-6) {
+          const current = building.structural ?? { columns: [], beams: [], foundations: [] };
+          const moved = {
+            columns: current.columns.map(item => item.id === draggingStructural.id ? { ...item, center: [item.center[0] + dx, item.center[1] + dz] as const } : item),
+            beams: current.beams.map(item => item.id === draggingStructural.id ? { ...item, start: [item.start[0] + dx, item.start[1] + dz] as const, end: [item.end[0] + dx, item.end[1] + dz] as const } : item),
+            foundations: current.foundations.map(item => item.id === draggingStructural.id ? { ...item, center: [item.center[0] + dx, item.center[1] + dz] as const } : item),
+          };
+          if (!onStructuralUpdate(moved)) throw new Error("Structural member move was rejected by model validation.");
+        }
+        setError(null);
+      } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to move structural member."); }
+      finally { setDraggingStructural(null); setStructuralDragPoint(null); }
+      return;
+    }
     if (draggingOpening) {
       try {
         onOpeningUpdate(draggingOpening.openingId, { offset: draggingOpening.offset });
@@ -205,6 +239,7 @@ export function PlanEditor({
     setDrawPoints([]);
     setSelectedRoomId(null);
     setSelectedStairId(null);
+    if (next !== "select") setSelectedStructural(null);
     if (next === "floor-boundary" || next === "floor-region" || next === "floor-hole" || next === "room" || next === "stair") { onSelectWall(null); onSelectOpening(null); }
     if (next === "floor-region") setSelectedFloorRegionIndex(floorRegions.length);
     if (next === "floor-hole" && floorRegions.length > 0) setSelectedFloorRegionIndex(Math.min(selectedFloorRegionIndex, floorRegions.length - 1));
@@ -242,6 +277,32 @@ export function PlanEditor({
   function handlePlanClick(event: MouseEvent<SVGSVGElement>) {
     if (mode === "calibrate") {
       handleCalibrationClick(event);
+      return;
+    }
+    if (mode === "structural-column" || mode === "structural-foundation" || mode === "structural-beam") {
+      try {
+        const point = snapPoint(clientPointToPlan(event.clientX, event.clientY, event.currentTarget.getBoundingClientRect(), viewBounds, 0.25));
+        const current = building.structural ?? { columns: [], beams: [], foundations: [] };
+        const level = building.levels.find(item => item.id === activeLevelId);
+        if (mode === "structural-column") {
+          const id = `column-${crypto.randomUUID()}`;
+          if (!onStructuralUpdate({ ...current, columns: [...current.columns, { id, levelId: activeLevelId, center: point, width: 0.3, depth: 0.3, height: level?.floorToFloor ?? 3, baseElevation: level?.elevation ?? 0 }] })) throw new Error("Column placement rejected by model validation.");
+          setSelectedStructural({ kind: "column", id }); setMode("select");
+        } else if (mode === "structural-foundation") {
+          const id = `foundation-${crypto.randomUUID()}`;
+          const elevation = level?.elevation ?? 0;
+          if (!onStructuralUpdate({ ...current, foundations: [...current.foundations, { id, levelId: activeLevelId, kind: "isolated", center: point, width: 1.2, depth: 1.2, thickness: 0.4, baseElevation: elevation - 0.4 }] })) throw new Error("Foundation placement rejected by model validation.");
+          setSelectedStructural({ kind: "foundation", id }); setMode("select");
+        } else if (!firstPoint) { setFirstPoint(point); setError(null); return; }
+        else {
+          if (planWallLength(firstPoint, point) < 0.25) throw new Error("Beam must be at least 0.25 m long.");
+          const id = `beam-${crypto.randomUUID()}`;
+          const elevation = level?.elevation ?? 0, floorToFloor = level?.floorToFloor ?? 3;
+          if (!onStructuralUpdate({ ...current, beams: [...current.beams, { id, levelId: activeLevelId, start: firstPoint, end: point, width: 0.25, depth: 0.45, baseElevation: elevation + floorToFloor - 0.45 }] })) throw new Error("Beam placement rejected by model validation.");
+          setSelectedStructural({ kind: "beam", id }); setFirstPoint(null); setMode("select");
+        }
+        setError(null);
+      } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to place structural member."); }
       return;
     }
     if (mode === "stair") {
@@ -290,6 +351,7 @@ export function PlanEditor({
       onSelectOpening(null);
       setSelectedRoomId(null);
       setSelectedStairId(null);
+      setSelectedStructural(null);
       return;
     }
     try {
@@ -378,7 +440,7 @@ export function PlanEditor({
           onClick={handlePlanClick}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
-          onPointerCancel={() => { setDraggingEndpoint(null); setDragPoint(null); setDraggingOpening(null); }}
+          onPointerCancel={() => { setDraggingEndpoint(null); setDragPoint(null); setDraggingOpening(null); setDraggingStructural(null); setStructuralDragPoint(null); }}
         >
           <defs>
             <pattern id="plan-grid-minor" width="0.25" height="0.25" patternUnits="userSpaceOnUse" patternTransform={`translate(${minX} ${minZ})`}>
@@ -413,9 +475,26 @@ export function PlanEditor({
             <polyline points={drawPoints.map(point => point.join(",")).join(" ")} fill="none" stroke={mode === "room" ? "#2f7650" : mode === "floor-hole" ? "#c17a45" : "#668ca8"} strokeWidth="0.06" strokeDasharray="0.14 0.08" />
             {drawPoints.map((point, index) => <circle key={index} cx={point[0]} cy={point[1]} r="0.11" fill="#fff" stroke={mode === "room" ? "#2f7650" : mode === "floor-hole" ? "#c17a45" : "#668ca8"} strokeWidth="0.05" />)}
           </g>}
-          {(building.structural?.foundations ?? []).filter(item => item.levelId === activeLevelId).map(item => <rect key={item.id} x={item.center[0] - item.width / 2} y={item.center[1] - item.depth / 2} width={item.width} height={item.depth} transform={"rotate(" + (item.rotationDegrees ?? 0) + " " + item.center[0] + " " + item.center[1] + ")"} fill="#b99b7d" fillOpacity="0.28" stroke="#96795e" strokeWidth="0.055" strokeDasharray="0.12 0.06" pointerEvents="none" />)}
-          {(building.structural?.beams ?? []).filter(item => item.levelId === activeLevelId).map(item => <line key={item.id} x1={item.start[0]} y1={item.start[1]} x2={item.end[0]} y2={item.end[1]} stroke="#617b8a" strokeWidth={item.width} strokeLinecap="square" pointerEvents="none" />)}
-          {(building.structural?.columns ?? []).filter(item => item.levelId === activeLevelId).map(item => <rect key={item.id} x={item.center[0] - item.width / 2} y={item.center[1] - item.depth / 2} width={item.width} height={item.depth} transform={"rotate(" + (-(item.rotationDegrees ?? 0)) + " " + item.center[0] + " " + item.center[1] + ")"} fill="#6f8b7f" stroke="#3e6255" strokeWidth="0.06" pointerEvents="all" onClick={event => { if (mode === "select") { event.stopPropagation(); setError(`Selected column ${item.id}`); } }} style={{ cursor: mode === "select" ? "pointer" : "default" }} />)}
+          {(building.structural?.foundations ?? []).filter(item => item.levelId === activeLevelId).map(item => {
+            const dx = draggingStructural?.kind === "foundation" && draggingStructural.id === item.id && structuralDragPoint ? structuralDragPoint[0] - draggingStructural.start[0] : 0;
+            const dz = draggingStructural?.kind === "foundation" && draggingStructural.id === item.id && structuralDragPoint ? structuralDragPoint[1] - draggingStructural.start[1] : 0;
+            const center: PlanPoint = [item.center[0] + dx, item.center[1] + dz];
+            const selected = selectedStructural?.kind === "foundation" && selectedStructural.id === item.id;
+            return <rect key={item.id} x={center[0] - item.width / 2} y={center[1] - item.depth / 2} width={item.width} height={item.depth} transform={`rotate(${item.rotationDegrees ?? 0} ${center[0]} ${center[1]})`} fill="#b99b7d" fillOpacity="0.28" stroke={selected ? "#2f7650" : "#96795e"} strokeWidth={selected ? "0.09" : "0.055"} strokeDasharray="0.12 0.06" pointerEvents="all" style={{ cursor: mode === "select" ? "move" : "default" }} onPointerDown={event => beginStructuralDrag("foundation", item.id, event, center)} />;
+          })}
+          {(building.structural?.beams ?? []).filter(item => item.levelId === activeLevelId).map(item => {
+            const dx = draggingStructural?.kind === "beam" && draggingStructural.id === item.id && structuralDragPoint ? structuralDragPoint[0] - draggingStructural.start[0] : 0;
+            const dz = draggingStructural?.kind === "beam" && draggingStructural.id === item.id && structuralDragPoint ? structuralDragPoint[1] - draggingStructural.start[1] : 0;
+            const selected = selectedStructural?.kind === "beam" && selectedStructural.id === item.id;
+            return <g key={item.id}><line x1={item.start[0] + dx} y1={item.start[1] + dz} x2={item.end[0] + dx} y2={item.end[1] + dz} stroke="#617b8a" strokeWidth={item.width} strokeLinecap="square" pointerEvents="none" /><line x1={item.start[0] + dx} y1={item.start[1] + dz} x2={item.end[0] + dx} y2={item.end[1] + dz} stroke={selected ? "#2f7650" : "transparent"} strokeOpacity={selected ? 0.35 : 0} strokeWidth={Math.max(0.3, item.width)} pointerEvents="stroke" style={{ cursor: mode === "select" ? "move" : "default" }} onPointerDown={event => beginStructuralDrag("beam", item.id, event, [(item.start[0] + item.end[0]) / 2, (item.start[1] + item.end[1]) / 2])} /></g>;
+          })}
+          {(building.structural?.columns ?? []).filter(item => item.levelId === activeLevelId).map(item => {
+            const dx = draggingStructural?.kind === "column" && draggingStructural.id === item.id && structuralDragPoint ? structuralDragPoint[0] - draggingStructural.start[0] : 0;
+            const dz = draggingStructural?.kind === "column" && draggingStructural.id === item.id && structuralDragPoint ? structuralDragPoint[1] - draggingStructural.start[1] : 0;
+            const center: PlanPoint = [item.center[0] + dx, item.center[1] + dz];
+            const selected = selectedStructural?.kind === "column" && selectedStructural.id === item.id;
+            return <rect key={item.id} x={center[0] - item.width / 2} y={center[1] - item.depth / 2} width={item.width} height={item.depth} transform={`rotate(${-(item.rotationDegrees ?? 0)} ${center[0]} ${center[1]})`} fill="#6f8b7f" stroke={selected ? "#2f7650" : "#3e6255"} strokeWidth={selected ? "0.1" : "0.06"} pointerEvents="all" style={{ cursor: mode === "select" ? "move" : "default" }} onPointerDown={event => beginStructuralDrag("column", item.id, event, center)} />;
+          })}
           {walls.map(wall => {
             const selected = wall.id === selectedWallId;
             const length = planWallLength(wall.start, wall.end);
@@ -501,6 +580,22 @@ export function PlanEditor({
             {calibration && <button onClick={() => { setCalibration(null); setCalibrationPoints([]); setMode("calibrate"); }}>Recalibrate</button>}
           </div>
         )}
+        {selectedStructural && (() => {
+          const model = building.structural;
+          const element = selectedStructural.kind === "column" ? model?.columns.find(item => item.id === selectedStructural.id) : selectedStructural.kind === "beam" ? model?.beams.find(item => item.id === selectedStructural.id) : model?.foundations.find(item => item.id === selectedStructural.id);
+          if (!element || !model) return null;
+          const collection = selectedStructural.kind === "column" ? "columns" : selectedStructural.kind === "beam" ? "beams" : "foundations";
+          const commit = (patch: Record<string, unknown>) => {
+            const next = { ...model, [collection]: model[collection].map(item => item.id === element.id ? { ...item, ...patch } : item) };
+            if (!onStructuralUpdate(next)) setError("Structural edit rejected by model validation."); else setError(null);
+          };
+          return <><div className="plan-inspector-heading"><strong>{selectedStructural.kind[0].toUpperCase() + selectedStructural.kind.slice(1)} properties</strong><span>{element.id}</span></div>
+            {selectedStructural.kind === "beam" ? <><label>Start X (m)<input type="number" step="0.05" defaultValue={element.start[0]} key={element.id + "sx"} onBlur={event => commit({ start: [Number(event.currentTarget.value), element.start[1]] })} /></label><label>Start Z (m)<input type="number" step="0.05" defaultValue={element.start[1]} key={element.id + "sz"} onBlur={event => commit({ start: [element.start[0], Number(event.currentTarget.value)] })} /></label><label>End X (m)<input type="number" step="0.05" defaultValue={element.end[0]} key={element.id + "ex"} onBlur={event => commit({ end: [Number(event.currentTarget.value), element.end[1]] })} /></label><label>End Z (m)<input type="number" step="0.05" defaultValue={element.end[1]} key={element.id + "ez"} onBlur={event => commit({ end: [element.end[0], Number(event.currentTarget.value)] })} /></label></> : <><label>Center X (m)<input type="number" step="0.05" defaultValue={element.center[0]} key={element.id + "cx"} onBlur={event => commit({ center: [Number(event.currentTarget.value), element.center[1]] })} /></label><label>Center Z (m)<input type="number" step="0.05" defaultValue={element.center[1]} key={element.id + "cz"} onBlur={event => commit({ center: [element.center[0], Number(event.currentTarget.value)] })} /></label></>}
+            <label>Width (m)<input type="number" min="0.05" step="0.05" defaultValue={element.width} key={element.id + "w"} onBlur={event => commit({ width: Number(event.currentTarget.value) })} /></label>
+            <label>Depth (m)<input type="number" min="0.05" step="0.05" defaultValue={element.depth} key={element.id + "d"} onBlur={event => commit({ depth: Number(event.currentTarget.value) })} /></label>
+            <button className="plan-delete" onClick={() => { const next = { ...model, [collection]: model[collection].filter(item => item.id !== element.id) }; if (onStructuralUpdate(next)) setSelectedStructural(null); else setError("Unable to delete structural member."); }}>Delete {selectedStructural.kind}</button>
+            <p className="plan-help">Conceptual geometric member only; dimensions are not verified structural design values.</p></>;
+        })()}
         {selectedStair ? (
           <>
             <div className="plan-inspector-heading"><strong>Stair properties</strong><span>{selectedStair.fromLevelId} → {selectedStair.toLevelId}</span></div>
