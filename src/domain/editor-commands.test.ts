@@ -202,7 +202,7 @@ describe("validated stair edit commands", () => {
     })).toThrow(/does not connect to landing/);
     expect(() => applyBuildingEdit(demoBuilding, {
       type: "stair.add", stair: { ...stair, id: "orphan-landing", landings: [...stair.landings!, { ...stair.landings![0], riserIndex: 4 }] },
-    })).toThrow(/invalid dimensions or riser index/);
+    })).toThrow(/unconnected intermediate landing/);
   });
 
   it("includes stair add/update/remove in undo and redo history", () => {
