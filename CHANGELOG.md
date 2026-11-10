@@ -576,3 +576,11 @@
 - Moved member distributed actions into their originating frame-input load-case records instead of flattening them onto elements.
 - Preserved explicit load-combination IDs and factors as unexpanded DTO data.
 - Added regression tests for multiple load cases and deterministic factor ordering; solver-specific transformations remain gated.
+
+
+## Unreleased — integrate storey authoring into the active stack
+
+- Added project-explorer controls for storey name, absolute base elevation and floor-to-floor metadata.
+- Added empty-storey removal with UI/domain guards for floor regions, walls, rooms, stairs, structural members and structural nodes.
+- Enforced distinct storey elevation datums and revalidated stair rise/direction before accepting elevation edits.
+- Added immutable command/undo/redo regression tests, storey authoring documentation and manual acceptance checks.
