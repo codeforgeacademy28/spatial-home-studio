@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { demoBuilding } from "./building";
-import { assignNestedBoundaryRingsToRooms, extractRoomsFromWallTopology, resolveRoomSpaces, validateBuildingLevelRoomCoverage } from "./room-extraction";
+import { assignNestedBoundaryRingsToRooms, extractRoomsFromWallTopology, resolveRoomSpaces, validateBuildingLevelRoomCoverage, validateLevelRoomCoverage } from "./room-extraction";
 
 describe("wall-topology room extraction", () => {
   it("extracts the bounded rooms from each demo storey's wall graph", () => {
