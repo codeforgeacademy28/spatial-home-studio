@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clientPointToPlan, normalizePlanPolygon, planWallLength, projectPointToSegmentOffset, resizePlanSegment, snapPlanCoordinate, snapPlanPointToSegments } from "./plan-editor-geometry";
+import { clientPointToPlan, normalizePlanPolygon, planWallAngleDegrees, planWallLength, projectPointToSegmentOffset, resizePlanSegment, rotatePlanSegment, snapPlanCoordinate, snapPlanPointToSegments } from "./plan-editor-geometry";
 
 describe("plan editor geometry", () => {
   it("snaps plan coordinates to a configurable metric grid", () => {
@@ -71,5 +71,29 @@ describe("plan editor geometry", () => {
   it("measures physical wall length in metres", () => {
     expect(planWallLength([0, 0], [3, 4])).toBe(5);
     expect(() => planWallLength([0, 0], [Number.NaN, 1])).toThrow();
+  });
+});
+
+
+describe("angular wall dimensions", () => {
+  it("measures direction from plan +X toward plan +Z in degrees", () => {
+    expect(planWallAngleDegrees([0, 0], [4, 0])).toBe(0);
+    expect(planWallAngleDegrees([0, 0], [0, 4])).toBe(90);
+    expect(planWallAngleDegrees([0, 0], [-4, 0])).toBe(180);
+    expect(planWallAngleDegrees([0, 0], [0, -4])).toBe(-90);
+  });
+
+  it("rotates around a fixed start point while preserving segment length", () => {
+    expect(rotatePlanSegment([1, 2], [5, 2], 90)).toEqual([1, 6]);
+    const rotated = rotatePlanSegment([1, 2], [4, 6], -90);
+    expect(rotated[0]).toBeCloseTo(5);
+    expect(rotated[1]).toBeCloseTo(4);
+    expect(planWallLength([1, 2], rotated)).toBeCloseTo(5);
+  });
+
+  it("rejects zero-length segments and non-finite angles", () => {
+    expect(() => planWallAngleDegrees([0, 0], [0, 0])).toThrow(/zero-length/);
+    expect(() => rotatePlanSegment([0, 0], [0, 0], 90)).toThrow(/zero-length/);
+    expect(() => rotatePlanSegment([0, 0], [1, 0], Number.NaN)).toThrow(/finite/);
   });
 });
