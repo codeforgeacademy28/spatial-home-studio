@@ -231,9 +231,10 @@ function addInto(target: number[], source: readonly number[]): void {
  * Hager 1-norm inverse estimator on a diagonally equilibrated stiffness matrix.
  * This is a deterministic estimate, not a certified bound or stability proof.
  */
-function estimateEquilibratedCondition1(matrix: Mat): number {
+export function estimateEquilibratedConditionNumber1(matrix: readonly (readonly number[])[]): number {
   const n = matrix.length;
   if (n === 0) return 1;
+  if (matrix.some(row => row.length !== n || row.some(value => !Number.isFinite(value)))) return Number.POSITIVE_INFINITY;
   const diagonal = matrix.map((row, index) => row[index]);
   if (diagonal.some(value => !Number.isFinite(value) || value <= 0)) return Number.POSITIVE_INFINITY;
   const scaled = matrix.map((row, i) => row.map((value, j) => value / Math.sqrt(diagonal[i] * diagonal[j])));
@@ -293,25 +294,19 @@ function estimateEquilibratedCondition1(matrix: Mat): number {
     return result;
   };
 
-  let inverseNormEstimate = 0;
-  let vector = Array(n).fill(1 / n);
-  for (let iteration = 0; iteration < 8; iteration++) {
-    const inverseProduct = solveFactored(vector, false);
-    const estimate = inverseProduct.reduce((sum, value) => sum + Math.abs(value), 0);
-    if (!Number.isFinite(estimate)) return Number.POSITIVE_INFINITY;
-    inverseNormEstimate = Math.max(inverseNormEstimate, estimate);
-    const signs = inverseProduct.map(value => value >= 0 ? 1 : -1);
-    const transposeProduct = solveFactored(signs, true);
-    let index = 0;
-    for (let i = 1; i < n; i++) {
-      if (Math.abs(transposeProduct[i]) > Math.abs(transposeProduct[index])) index = i;
-    }
-    const directional = transposeProduct.reduce((sum, value, i) => sum + value * vector[i], 0);
-    if (Math.abs(transposeProduct[index]) <= directional + 1e-12) break;
-    vector = Array(n).fill(0);
-    vector[index] = 1;
+  // Compute every inverse column from the same LU factorization. Unlike a
+  // bounded Hager iteration, this obtains the 1-norm of the computed inverse
+  // directly and avoids a potentially severe underestimate on small matrices.
+  let inverseNorm = 0;
+  for (let column = 0; column < n; column++) {
+    const unit = Array(n).fill(0);
+    unit[column] = 1;
+    const inverseColumn = solveFactored(unit, false);
+    const columnSum = inverseColumn.reduce((sum, value) => sum + Math.abs(value), 0);
+    if (!Number.isFinite(columnSum)) return Number.POSITIVE_INFINITY;
+    inverseNorm = Math.max(inverseNorm, columnSum);
   }
-  const condition = norm1 * inverseNormEstimate;
+  const condition = norm1 * inverseNorm;
   return Number.isFinite(condition) ? Math.max(1, condition) : Number.POSITIVE_INFINITY;
 }
 
@@ -756,7 +751,7 @@ export function solveLinearStaticFrame(
   const free = Array.from({ length: dofCount }, (_, index) => index).filter(index => !fixed.has(index));
   const reducedStiffness = free.map(i => free.map(j => globalStiffness[i][j]));
   const reducedLoads = free.map(index => globalLoads[index]);
-  const estimatedCondition = estimateEquilibratedCondition1(reducedStiffness);
+  const estimatedCondition = estimateEquilibratedConditionNumber1(reducedStiffness);
   const solved = solveDense(reducedStiffness, reducedLoads, tolerance);
   const displacements = Array(dofCount).fill(0);
   free.forEach((globalDof, index) => { displacements[globalDof] = solved.solution[index]; });
@@ -834,7 +829,7 @@ export function solveLinearStaticFrame(
       minimumScaledPivot: solved.minimumScaledPivot,
       pivotThreshold: tolerance,
       estimatedEquilibratedConditionNumber1: estimatedCondition,
-      conditionEstimateMethod: "Hager 1-norm inverse estimator on diagonally equilibrated reduced stiffness",
+      conditionEstimateMethod: "Computed 1-norm condition estimate from LU inverse columns on diagonally equilibrated reduced stiffness",
       conditioningWarning: !Number.isFinite(estimatedCondition) ? "Condition estimate is unresolved; do not interpret the solution as numerically reliable." : estimatedCondition >= 1e10 ? "Estimated equilibrated condition number is high (>= 1e10); results may be sensitive to input precision and modelling assumptions." : null,
       pivotMetricNote: "Minimum scaled elimination pivot; a screening metric only, not a matrix condition number or stability certificate.",
     },
