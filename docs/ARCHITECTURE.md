@@ -292,3 +292,8 @@ Members may optionally reference user-defined materials carrying SI density (kg/
 ## Analysis engine decision boundary
 
 See `docs/ANALYSIS_ENGINE_EVALUATION.md`. Awatif 3.4.0 is the preferred MIT-licensed candidate for a contained linear-static 3D frame prototype, but is not yet integrated. A valid adapter requires explicit section properties, consistent centreline/joint elevations, shared node connectivity, load application semantics and independent benchmark tests. The platform must reject unsupported member/load types and report instability rather than masking it.
+
+
+## Analytical section properties
+
+`StructuralSection` stores explicit SI properties (A), (I_y), (I_z) and (J), plus user-provided source/provenance. Columns and beams may reference a section ID. The editor does not derive section properties from the visible width/depth envelopes because local-axis orientation and real section geometry must be authoritative. These values are ready for future frame-analysis mapping but are not currently consumed by a solver.
