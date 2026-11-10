@@ -24,7 +24,7 @@ Reviewed 2026-11-10:
 - Converts global uniform member line loads from N/m into local consistent nodal actions; nodal forces use N and nodal moments use N·m.
 - Builds a right-handed local member triad with deterministic vertical-member fallback and user roll about local +X.
 - Implements 3D Euler-Bernoulli axial, torsional and biaxial bending stiffness, explicit local rx/ry/rz end releases, and static condensation for released bending rotations.
-- Applies six-DOF support restraints, estimates the 1-norm condition of a diagonally equilibrated reduced stiffness matrix using a deterministic bounded Hager inverse-norm estimator, solves the reduced dense system using scaled partial-pivot Gaussian elimination, recovers support reactions and local member-end actions, and checks free-DOF and global force/moment residuals.
+- Applies six-DOF support restraints, estimates the 1-norm condition of a diagonally equilibrated reduced stiffness matrix using a deterministic computed inverse-column inverse-norm estimator, solves the reduced dense system using scaled partial-pivot Gaussian elimination, recovers support reactions and local member-end actions, and checks free-DOF and global force/moment residuals.
 - Reports an estimated equilibrated condition number and a warning when it is unresolved or at least 1e10. This is a screening estimate, not a rigorous bound, condition certificate or stability assessment.
 - Fails closed on incomplete connectivity, missing engineering properties, semi-rigid joints, unsupported member load targets, invalid models, mechanisms/singular reduced stiffness and models exceeding the dense solver DOF limit (default 360).
 
@@ -51,7 +51,7 @@ GitHub Actions run 42825438436 passed on commit af749294a02d7ed1316e9d2f18aeabf4
 - One load case per solve; load combinations are not assembled here.
 - Semi-rigid joints and rotational spring stiffness are unsupported and rejected.
 - Foundations/soil and foundation flexibility are not included in the frame stiffness model.
-- Dense solver is deliberately bounded (default 60 nodes / 360 DOFs). The scaled-pivot metric is not a matrix condition number. The Hager 1-norm estimate is computed on a diagonally equilibrated reduced matrix to avoid directly comparing translational and rotational SI scales; it is an estimate and may understate the true condition number.
+- Dense solver is deliberately bounded (default 60 nodes / 360 DOFs). The scaled-pivot metric is not a matrix condition number. The computed inverse 1-norm estimate is computed on a diagonally equilibrated reduced matrix to avoid directly comparing translational and rotational SI scales; it is an estimate and may understate the true condition number.
 - A nonsingular factorization and balanced residual do not establish internal/local stability, member capacity, serviceability, fire/seismic design, code compliance or structural adequacy.
 - Independent comparison against a second solver (e.g. Awatif's TS/WASM reference on identical input), additional truss/frame/release benchmarks, browser worker/performance testing, and qualified structural-engineer review remain mandatory before production use.
 
