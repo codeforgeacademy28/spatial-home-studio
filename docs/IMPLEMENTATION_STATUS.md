@@ -265,3 +265,10 @@ The application remains a design/visualization prototype. No generated geometry 
 - Added stable structural quantity CSV export with per-element type/storey/geometric volume and aggregate volume, using locale-independent three-decimal metric values and CSV escaping.
 - Added regression tests for CSV quoting, deterministic rows, totals and empty schedules.
 - Quantities remain primitive-envelope estimates; member intersections, junction union, materials, reinforcement, excavation, waste, load paths and certified BOQ conventions are not modelled.
+
+## Structural connectivity screening (2026-11-10)
+
+- Added deterministic, renderer-independent diagnostics for beam endpoint contact with column footprints at compatible elevations and column footprint contact with foundation envelopes at matching base elevations.
+- Uses oriented rectangular footprints, a configurable metric tolerance (default 0.02 m), stable issue ordering and explicit element references. Invalid tolerances are rejected.
+- Displays the current diagnostic count and individual geometric support-gap messages in the structural inspector.
+- This is a coarse geometry screen only. It does not model nodes, member end offsets, rigid joints, shear walls, load paths, support conditions, material properties, stiffness, forces, stability, soil capacity or any design-code provisions. A clean screen does not imply structural safety or adequacy; qualified engineering review remains mandatory.
