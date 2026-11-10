@@ -528,7 +528,7 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 
 ## Experimental linear-static 3D frame solver (2026-11-10)
 
-- Added `solveLinearStaticFrame` with deterministic node/member/support/load ordering; explicit six-DOF nodes and member-end topology; SI material/section requirements; 3D Euler-Bernoulli axial/torsion/biaxial bending stiffness; deterministic local axes and roll; rotational release condensation; nodal actions, positioned member point forces and constant-intensity member line loads over full or partial spans.
+- Added `solveLinearStaticFrame` with deterministic node/member/support/load ordering; explicit six-DOF nodes and member-end topology; SI material/section requirements; 3D Euler-Bernoulli axial/torsion/biaxial bending stiffness; deterministic local axes and roll; rotational release condensation; nodal actions, positioned member point forces and linearly varying member line loads over full or partial spans.
 - Added scaled partial-pivot reduced-system solving with explicit singular/mechanism failure, support reaction recovery, local member-end actions, free-DOF residual checks and global force/moment resultant checks.
 - Added closed-form regression fixtures for axial bar, cantilever point force, cantilever uniform load, simply supported central point load, vertical column axial shortening, local-axis roll and released bending/torsion behavior.
 - Candidate review: Awatif 3.4.0 source is MIT and browser-oriented, but the npm package surfaced is 3.2.0 and its release mapping is narrower than this model's six rotational release flags. PORTICO core is AGPL-3.0; OpenSeesJS is a Node native addon. No third-party solver dependency was added.
