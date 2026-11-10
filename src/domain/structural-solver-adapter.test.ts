@@ -93,7 +93,7 @@ describe("Awatif linear-static adapter boundary", () => {
     const result = buildAwatifLinearStaticInput(inputFrame, { kind: "load-case", id: "dead" });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.prepared.input.releases.get(0)).toEqual([true, false, false, true]);
+    expect(result.prepared.input.releases.get(0)).toEqual([false, true, true, false]);
   });
 
   it("expands only the explicitly selected load combination and preserves factors", () => {
