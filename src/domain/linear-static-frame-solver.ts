@@ -116,7 +116,6 @@ interface ElementState {
 const DOF_PER_NODE = 6;
 const RELEASE_TOLERANCE = 1e-12;
 const CONDITION_ESTIMATE_METHOD = "Computed 1-norm condition estimate from LU inverse columns on diagonally equilibrated reduced stiffness";
-const CONDITION_ESTIMATE_METHOD = "Hager 1-norm inverse estimator on diagonally equilibrated reduced stiffness";
 const LIMITATIONS = [
   "Linear static analysis only; small-displacement, first-order theory.",
   "Prismatic, straight, two-node 3D Euler-Bernoulli frame members; shear deformation is neglected.",
