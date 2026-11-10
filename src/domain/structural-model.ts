@@ -12,6 +12,8 @@ export interface StructuralColumn {
   height: number;
   baseElevation: number;
   rotationDegrees?: number;
+  /** User-controlled roll about the member local +X axis, in radians. */
+  localAxisRollRadians?: number;
   materialId?: string;
   sectionId?: string;
 }
@@ -24,6 +26,8 @@ export interface StructuralBeam {
   width: number;
   depth: number;
   baseElevation: number;
+  /** User-controlled roll about the member local +X axis, in radians. */
+  localAxisRollRadians?: number;
   materialId?: string;
   sectionId?: string;
 }
@@ -52,6 +56,13 @@ export interface StructuralNode {
 export type StructuralConnectionType = "rigid" | "pinned" | "semi-rigid";
 export type StructuralMemberEnd = "start" | "end" | "base" | "top" | "center";
 
+export interface StructuralMemberEndReleases {
+  /** Local member-axis rotations: rx = torsion, ry/rz = flexural rotations. */
+  rx: boolean;
+  ry: boolean;
+  rz: boolean;
+}
+
 export interface StructuralConnection {
   id: string;
   nodeId: string;
@@ -59,6 +70,8 @@ export interface StructuralConnection {
   memberId: string;
   memberEnd: StructuralMemberEnd;
   type: StructuralConnectionType;
+  /** Explicit local rotational releases at this member end; absent means fully restrained. */
+  endReleases?: StructuralMemberEndReleases;
 }
 
 export type StructuralSupportKind = "fixed" | "pinned" | "roller" | "custom";
@@ -210,7 +223,8 @@ export function validateStructuralModel(
     if (column.sectionId && !sectionsById.has(column.sectionId)) issues.push({ code: "UNKNOWN_SECTION", elementId: column.id, message: `Column references missing section ${column.sectionId}` });
     if (!finitePair(column.center) || !positiveFinite(column.width, column.depth, column.height) ||
         !Number.isFinite(column.baseElevation) ||
-        (column.rotationDegrees !== undefined && !Number.isFinite(column.rotationDegrees))) {
+        (column.rotationDegrees !== undefined && !Number.isFinite(column.rotationDegrees)) ||
+        (column.localAxisRollRadians !== undefined && !Number.isFinite(column.localAxisRollRadians))) {
       issues.push({ code: "INVALID_COLUMN_GEOMETRY", elementId: column.id, message: "Column requires finite placement/elevation and positive finite width, depth and height" });
     }
   }
@@ -224,7 +238,8 @@ export function validateStructuralModel(
     if (beam.materialId && !materialsById.has(beam.materialId)) issues.push({ code: "UNKNOWN_MATERIAL", elementId: beam.id, message: `Beam references missing material ${beam.materialId}` });
     if (beam.sectionId && !sectionsById.has(beam.sectionId)) issues.push({ code: "UNKNOWN_SECTION", elementId: beam.id, message: `Beam references missing section ${beam.sectionId}` });
     if (!finitePair(beam.start) || !finitePair(beam.end) || !Number.isFinite(length) || length <= EPSILON ||
-        !positiveFinite(beam.width, beam.depth) || !Number.isFinite(beam.baseElevation)) {
+        !positiveFinite(beam.width, beam.depth) || !Number.isFinite(beam.baseElevation) ||
+        (beam.localAxisRollRadians !== undefined && !Number.isFinite(beam.localAxisRollRadians))) {
       issues.push({ code: "INVALID_BEAM_GEOMETRY", elementId: beam.id, message: "Beam requires a non-degenerate finite baseline, finite elevation and positive finite width/depth" });
     }
   }
@@ -268,6 +283,15 @@ export function validateStructuralModel(
     }
     if (!["rigid", "pinned", "semi-rigid"].includes(connection.type)) {
       issues.push({ code: "INVALID_CONNECTION_TYPE", elementId: connection.id, message: "Connection type must be rigid, pinned or semi-rigid" });
+    }
+    if (connection.endReleases !== undefined &&
+        !["rx", "ry", "rz"].every(axis => typeof connection.endReleases?.[axis as keyof typeof connection.endReleases] === "boolean")) {
+      issues.push({ code: "INVALID_MEMBER_END_RELEASES", elementId: connection.id,
+        message: "Member-end releases must explicitly define boolean local rx, ry and rz rotational release flags" });
+    }
+    if (connection.type === "pinned" && connection.endReleases === undefined) {
+      issues.push({ code: "PINNED_RELEASES_REQUIRED", elementId: connection.id,
+        message: "A pinned connection requires explicit local rotational release flags; the generic pinned label is not interpreted as a release pattern" });
     }
     const validEnd = member.kind === "beam" ? ["start", "end"].includes(connection.memberEnd)
       : member.kind === "column" ? ["base", "top"].includes(connection.memberEnd)
