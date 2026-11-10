@@ -598,3 +598,12 @@
 - Added a detailed engineering contract for seven outstanding platform workstreams: explicit 3D member-end releases/local axes, independently verified frame analysis, MEP and architectural systems/quantities, IFC/CAD exchange, manufacturer-backed catalogues/shared-library versioning, safe storey lifecycle operations, and actual browser/device acceptance.
 - Recorded dependency order, canonical data contracts, test matrices, provenance requirements and release gates.
 - Explicitly documented that this change is a gap audit and implementation plan only; it does not claim these capabilities are implemented or construction-ready.
+
+
+## Unreleased — explicit 3D member-end releases and local-axis orientation
+
+- Added user-controlled beam/column local-X roll (canonical radians, inspector degrees) with deterministic right-handed local Y/Z rotation in the frame-input adapter.
+- Added explicit per-end local rotational release flags (rx torsion, ry/rz flexure) and separate inspector controls for beam start/end and column base/top.
+- Carried both end-release triplets into the frame DTO; generic pinned labels now require an explicit non-empty release pattern rather than implying one.
+- Added validation and regression tests for malformed release data, roll values, end-specific mapping and right-handed rotated axes.
+- Solver-specific local-axis/section convention verification, solver integration, translational releases and semi-rigid springs remain outstanding.
