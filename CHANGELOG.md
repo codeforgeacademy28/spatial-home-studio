@@ -294,3 +294,9 @@
 - Added a selected-wall direction-angle inspector control in degrees, integrated with canonical wall updates and undo/redo.
 - Added regression tests for cardinal direction angles, rotated length preservation and invalid inputs.
 - Persistent dimension annotations and multi-wall constraint solving remain outstanding.
+
+
+## Unreleased
+
+- Added horizontal and vertical wall alignment actions that preserve the selected wall's start point and length.
+- Added deterministic geometry tests and documented the current single-wall scope and solver limitations.
