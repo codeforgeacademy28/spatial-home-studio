@@ -71,7 +71,7 @@ export function buildingPlanToDxf(building: BuildingModel, options: DxfExportOpt
 
   const levels = new Map(building.levels.map(level => [level.id, level]));
   const walls = new Map(building.walls.map(wall => [wall.id, wall]));
-  const layerNames = new Set<string>(["A-ROOM", "A-FLOOR-BOUNDARY"]);
+  const layerNames = new Set<string>(["0", "A-ROOM", "A-FLOOR-BOUNDARY"]);
   for (const level of building.levels) {
     const suffix = layerToken(level.id);
     layerNames.add(`A-WALL-${suffix}`);
@@ -134,7 +134,7 @@ export function buildingPlanToDxf(building: BuildingModel, options: DxfExportOpt
     "0", "ENDSEC",
   ];
   const layers = [...layerNames].sort();
-  const tables = ["0", "SECTION", "2", "TABLES", "0", "TABLE", "2", "LAYER", "70", String(layers.length)];
+  const tables = ["0", "SECTION", "2", "TABLES", "0", "TABLE", "2", "LTYPE", "70", "1", "0", "LTYPE", "2", "CONTINUOUS", "70", "0", "3", "Solid line", "72", "65", "73", "0", "40", "0", "0", "ENDTAB", "0", "TABLE", "2", "LAYER", "70", String(layers.length)];
   for (const layer of layers) tables.push("0", "LAYER", "2", layer, "70", "0", "62", "7", "6", "CONTINUOUS");
   tables.push("0", "ENDTAB", "0", "ENDSEC");
   const provenance = [
