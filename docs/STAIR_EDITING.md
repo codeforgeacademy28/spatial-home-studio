@@ -23,3 +23,9 @@ The domain command checks stable IDs, distinct existing storeys, ascending eleva
 - Headroom is stored and editable but is not measured against overhead solids. Handrail/guard geometry and collision are not validated by this command.
 - No jurisdictional stair width, riser/tread, landing, handrail, guard, fire or accessibility compliance is certified. Project-specific review by qualified professionals is required.
 - Browser/touch acceptance, stair navigation collision, and persistent project storage remain outstanding.
+
+## Flight-to-landing topology validation
+
+- Every adjacent pair of authored flights must have exactly one intermediate landing at the cumulative riser index.
+- Both flight endpoints must fall within the landing footprint plus half the stair width; disconnected runs and orphan/duplicate intermediate landings are rejected atomically.
+- This is a geometric connectivity check, not a walking-surface, structural, headroom, handrail or jurisdictional compliance certification.

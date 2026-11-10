@@ -165,3 +165,10 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [x] Add regression tests for cardinal directions, length preservation and invalid inputs.
 - [ ] Add persistent dimension annotations, multi-wall constraints and conflict diagnostics.
 - [ ] Add browser/touch acceptance for metric and angular edits.
+
+### Stair topology and authoring hardening
+
+- [x] Require each adjacent multi-flight pair to connect through one unique landing at the matching cumulative riser index.
+- [x] Reject disconnected flight endpoints and orphaned/duplicate intermediate landings in canonical edit commands.
+- [ ] Add user-authored turned/switchback flight routing and exact rotated slab openings.
+- [ ] Add 3D stair/headroom/guard collision and browser/device acceptance.
