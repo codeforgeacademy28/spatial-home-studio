@@ -547,8 +547,14 @@ export function applyBuildingEdit(
       if (new Set(allIds).size !== allIds.length) throw new Error("Storey duplication generated colliding element IDs");
       const existingIds = new Set([
         ...building.walls.map(item => item.id), ...building.rooms.map(item => item.id),
-        ...building.openings.map(item => item.id), ...(building.wallConstraints ?? []).map(item => item.id),
+        ...building.openings.map(item => item.id), ...building.stairs.map(item => item.id),
+        ...(building.wallConstraints ?? []).map(item => item.id),
+        ...(building.structural ? [...building.structural.columns, ...building.structural.beams, ...building.structural.foundations].map(item => item.id) : []),
+        ...(building.structural?.nodes ?? []).map(item => item.id),
       ]);
+      if (existingIds.has(duplicateLevel.id) || building.levels.some(item => item.id === command.idPrefix + duplicateLevel.id)) {
+        throw new Error("Storey duplication generated an ID collision with an existing building entity");
+      }
       const collision = allIds.find(id => existingIds.has(id));
       if (collision) throw new Error(`Storey duplication ID collision: ${collision}`);
       const candidate = {
@@ -591,6 +597,13 @@ export function applyBuildingEdit(
       const walls = building.walls.filter(item => !wallIds.has(item.id));
       if (building.openings.some(item => wallIds.has(item.hostWallId) && !openingIds.has(item.id))) throw new Error("Cannot undo storey duplication while additional openings reference duplicated walls");
       if ((building.wallConstraints ?? []).some(item => wallIds.has(item.wallId) && !constraintIds.has(item.id))) throw new Error("Cannot undo storey duplication while additional constraints reference duplicated walls");
+      if (building.walls.some(item => item.levelId === level.id && !wallIds.has(item.id)) ||
+          building.rooms.some(item => item.levelId === level.id && !roomIds.has(item.id)) ||
+          building.stairs.some(item => item.fromLevelId === level.id || item.toLevelId === level.id) ||
+          (building.structural && (
+            [...building.structural.columns, ...building.structural.beams, ...building.structural.foundations].some(item => item.levelId === level.id) ||
+            (building.structural.nodes ?? []).some(item => item.levelId === level.id)
+          ))) throw new Error("Cannot undo storey duplication while additional building elements reference the duplicated storey");
       const next = {
         ...building,
         levels: building.levels.filter(item => item.id !== level.id),
