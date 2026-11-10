@@ -165,14 +165,14 @@ function validateStair(stair: StairConnection, building: BuildingModel): void {
     if (![...flight.start, ...flight.end, flight.riserCount, flight.treadDepth, flight.riserHeight].every(Number.isFinite) ||
         !Number.isInteger(flight.riserCount) || flight.riserCount < 1 || flight.treadDepth <= 0 ||
         flight.riserHeight <= 0 || length <= 1e-6 ||
-        length + 1e-7 < Math.max(0, flight.riserCount - 1) * flight.treadDepth) {
+        length + 1e-7 < flight.riserCount * flight.treadDepth) {
       throw new Error(`Stair ${stair.id} flight ${index + 1} has invalid run or riser dimensions`);
     }
     risers += flight.riserCount;
     rise += flight.riserCount * flight.riserHeight;
   }
   if (risers !== stair.riserCount) throw new Error(`Stair ${stair.id} flight riser counts must sum to the total riser count`);
-  if (Math.abs(rise - (to.elevation - from.elevation)) > 0.02) throw new Error(`Stair ${stair.id} total riser rise must match the storey elevation difference within 0.02 m`);
+  if (Math.abs(rise - (to.elevation - from.elevation)) > 0.02 || Math.abs(stair.riserHeight * stair.riserCount - (to.elevation - from.elevation)) > 0.02) throw new Error(`Stair ${stair.id} total riser rise must match the storey elevation difference within 0.02 m`);
   for (const [index, landing] of (stair.landings ?? []).entries()) {
     if (![...landing.center, landing.width, landing.depth, landing.elevation, landing.riserIndex].every(Number.isFinite) ||
         landing.width <= 0 || landing.depth <= 0 || !Number.isInteger(landing.riserIndex) ||
