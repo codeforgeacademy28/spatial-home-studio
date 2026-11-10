@@ -591,3 +591,10 @@
 - Locked storey base-elevation editing while structural members or nodes reference that storey, preventing the storey datum from diverging from explicit structural elevations.
 - Kept the same protection in domain commands and added regression coverage; the UI explains the blocker.
 - Limited stair revalidation to actual elevation changes so name/floor-to-floor metadata edits are not blocked by unrelated legacy stair geometry.
+
+
+## Unreleased — complete-platform workstream audit (2026-11-10)
+
+- Added a detailed engineering contract for seven outstanding platform workstreams: explicit 3D member-end releases/local axes, independently verified frame analysis, MEP and architectural systems/quantities, IFC/CAD exchange, manufacturer-backed catalogues/shared-library versioning, safe storey lifecycle operations, and actual browser/device acceptance.
+- Recorded dependency order, canonical data contracts, test matrices, provenance requirements and release gates.
+- Explicitly documented that this change is a gap audit and implementation plan only; it does not claim these capabilities are implemented or construction-ready.
