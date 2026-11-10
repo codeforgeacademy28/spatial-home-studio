@@ -224,12 +224,6 @@ function addInto(target: number[], source: readonly number[]): void {
   for (let i = 0; i < target.length; i++) target[i] += source[i];
 }
 
-function addMatrixInto(target: Mat, source: Mat): void {
-  for (let i = 0; i < target.length; i++) {
-    for (let j = 0; j < target[i].length; j++) target[i][j] += source[i][j];
-  }
-}
-
 /** Scaled partial-pivot Gaussian elimination. The reported pivot metric is not a condition number. */
 function solveDense(
   input: Mat,
@@ -586,6 +580,7 @@ export function solveLinearStaticFrame(
   const loadCase = (model.loadCases ?? []).find(item => item.id === loadCaseId);
   if (!loadCase) throw new StructuralSolverError("LOAD_CASE_NOT_FOUND", "Requested load case does not exist", { loadCaseId });
   const nodes = [...(model.nodes ?? [])].sort((a, b) => compareIds(a.id, b.id));
+  const nodeIds = new Set(nodes.map(node => node.id));
   if (nodes.length === 0) throw new StructuralSolverError("NO_STRUCTURAL_NODES", "At least one explicitly modelled structural node is required");
   const members = memberList(model, nodes);
   if (members.length === 0) throw new StructuralSolverError("NO_FRAME_MEMBERS", "At least one connected beam or column is required for frame analysis");
