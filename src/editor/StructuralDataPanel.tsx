@@ -3,6 +3,7 @@ import type { BuildingModel } from "../domain/building";
 import type { StructuralElementKind, StructuralLoadCaseCategory, StructuralLoadKind, StructuralMaterialCategory, StructuralModel } from "../domain/structural-model";
 import { diagnoseStructuralAnalysisReadiness } from "../domain/structural-analysis-readiness";
 import { generateStructuralSelfWeightLoadCase } from "../domain/structural-self-weight";
+import { removeStructuralLoadCase, removeStructuralLoadCombination, removeStructuralMaterial, removeStructuralSection } from "../domain/structural-library";
 
 type MemberSelection = { kind: StructuralElementKind; id: string } | null;
 
@@ -190,9 +191,9 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
   }
 
   function deleteMaterial(id: string) {
-    const inUse = [...model.columns, ...model.beams, ...model.foundations].some(item => item.materialId === id);
-    if (inUse) { setError("Cannot delete a material assigned to a structural member. Reassign it first."); return; }
-    if (commit({ ...model, materials: (model.materials ?? []).filter(item => item.id !== id) }, "Material could not be deleted.")) {
+    const result = removeStructuralMaterial(model, id);
+    if (!result.ok) { setError(result.issues[0].message); return; }
+    if (commit(result.model, "Material could not be deleted.")) {
       if (editingMaterialId === id) setEditingMaterialId(null);
     }
   }
@@ -210,9 +211,9 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
   }
 
   function deleteSection(id: string) {
-    const inUse = [...model.columns, ...model.beams].some(item => item.sectionId === id);
-    if (inUse) { setError("Cannot delete a section assigned to a beam or column. Reassign it first."); return; }
-    if (commit({ ...model, sections: (model.sections ?? []).filter(item => item.id !== id) }, "Section could not be deleted.")) {
+    const result = removeStructuralSection(model, id);
+    if (!result.ok) { setError(result.issues[0].message); return; }
+    if (commit(result.model, "Section could not be deleted.")) {
       if (editingSectionId === id) setEditingSectionId(null);
     }
   }
@@ -227,16 +228,18 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
   }
 
   function deleteLoadCase(id: string) {
-    const inUse = (model.loadCombinations ?? []).some(item => item.factors.some(factor => factor.loadCaseId === id));
-    if (inUse) { setError("Cannot delete a load case referenced by a load combination. Edit the combination first."); return; }
-    if (commit({ ...model, loadCases: (model.loadCases ?? []).filter(item => item.id !== id) }, "Load case could not be deleted.")) {
+    const result = removeStructuralLoadCase(model, id);
+    if (!result.ok) { setError(result.issues[0].message); return; }
+    if (commit(result.model, "Load case could not be deleted.")) {
       if (selectedCaseId === id) setSelectedCaseId("");
       if (editingLoadCaseId === id) setEditingLoadCaseId(null);
     }
   }
 
   function deleteCombination(id: string) {
-    commit({ ...model, loadCombinations: (model.loadCombinations ?? []).filter(item => item.id !== id) }, "Load combination could not be deleted.");
+    const result = removeStructuralLoadCombination(model, id);
+    if (!result.ok) { setError(result.issues[0].message); return; }
+    commit(result.model, "Load combination could not be deleted.");
   }
 
   function addLoad() {
