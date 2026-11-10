@@ -308,3 +308,67 @@ describe("canonical structural model edits", () => {
     expect(() => history.execute({ type: "level.remove", levelId: "ground" })).toThrow(/structural elements reference it/);
   });
 });
+
+
+describe("storey authoring commands", () => {
+  it("adds a storey at a distinct elevation and preserves add/undo/redo history", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    const attic = { id: "attic", name: "Attic", elevation: 6.2, floorToFloor: 2.7 };
+    history.execute({ type: "level.add", level: attic });
+    expect(history.snapshot.levels.at(-1)).toEqual(attic);
+    expect(history.undo().levels.some(level => level.id === attic.id)).toBe(false);
+    expect(history.redo().levels.at(-1)).toEqual(attic);
+  });
+
+  it("rejects duplicate or near-duplicate elevation datums atomically", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    expect(() => history.execute({
+      type: "level.add",
+      level: { id: "duplicate-ground", name: "Duplicate ground", elevation: 0.0000005, floorToFloor: 3 },
+    })).toThrow(/elevation must be distinct/);
+    expect(() => history.execute({
+      type: "level.update", levelId: "ground", patch: { elevation: 3.2 },
+    })).toThrow(/elevation must be distinct/);
+    expect(history.snapshot).toBe(demoBuilding);
+    expect(history.canUndo).toBe(false);
+  });
+
+  it("rejects elevation changes that invalidate connected stairs", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    expect(() => history.execute({
+      type: "level.update", levelId: "first", patch: { elevation: 4 },
+    })).toThrow(/total riser rise must match/);
+    expect(() => history.execute({
+      type: "level.update", levelId: "ground", patch: { elevation: 3.3 },
+    })).toThrow(/must connect two distinct storeys and ascend/);
+    expect(history.snapshot).toBe(demoBuilding);
+    expect(history.canUndo).toBe(false);
+  });
+
+  it("allows non-geometric storey metadata edits and restores them through history", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    history.execute({
+      type: "level.update", levelId: "ground", patch: { name: "Lower level", floorToFloor: 3.4 },
+    });
+    expect(history.snapshot.levels[0]).toMatchObject({ name: "Lower level", floorToFloor: 3.4, elevation: 0 });
+    expect(history.undo().levels[0]).toMatchObject({ name: "Ground floor", floorToFloor: 3.2, elevation: 0 });
+    expect(history.redo().levels[0]).toMatchObject({ name: "Lower level", floorToFloor: 3.4, elevation: 0 });
+  });
+
+  it("removes only a truly empty storey and restores its original position on undo", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    const attic = { id: "attic", name: "Attic", elevation: 6.2, floorToFloor: 2.7 };
+    history.execute({ type: "level.add", level: attic });
+    history.execute({ type: "level.remove", levelId: attic.id });
+    expect(history.snapshot.levels.some(level => level.id === attic.id)).toBe(false);
+    expect(history.undo().levels.at(-1)).toEqual(attic);
+    expect(() => history.execute({ type: "level.remove", levelId: "ground" })).toThrow(/building elements reference it/);
+  });
+
+  it("prevents deleting a storey that still owns an explicit floor boundary", () => {
+    const level = { id: "empty-boundary", name: "Boundary only", elevation: 6.2, floorToFloor: 2.8,
+      floorRegions: [{ outer: [[0, 0], [2, 0], [2, 2], [0, 2]] as const, holes: [] }] };
+    const history = new BuildingEditHistory({ ...demoBuilding, levels: [...demoBuilding.levels, level] });
+    expect(() => history.execute({ type: "level.remove", levelId: level.id })).toThrow(/building elements reference it/);
+  });
+});
