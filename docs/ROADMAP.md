@@ -379,3 +379,10 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [x] Expose gravity input and generate/refresh action in the structural data panel.
 - [ ] Extend dead-load generation to authored slabs, walls, finishes, façade, stairs, equipment and other supported components with explicit material/geometry assumptions.
 - [ ] Independently verify load transfer and solver response before using generated loads for design.
+
+
+## Stacked stair overlap regression
+
+- [x] Use camera floor elevation to disambiguate overlapping stair paths across stacked storeys.
+- [x] Add a regression test with two distinct stair connections sharing identical plan coordinates and different vertical ranges.
+- [ ] Complete manual browser/device acceptance for multi-storey stair traversal, landings and camera transitions.
