@@ -514,4 +514,5 @@ These items are not marked complete by the documentation audit. Preserve explici
 
 - [x] Add partial-span constant-intensity member distributed loads using exact two-point Gauss integration of Euler-Bernoulli element interpolation, with analytical cantilever deflection and equilibrium tests.
 - [x] Add member point forces at an explicit normalized position with Hermite consistent nodal actions, analytical cantilever deflection, reaction/equilibrium and invalid-position tests.
-- [ ] Add variable/trapezoidal distributed loads with independently checked consistent nodal actions.
+- [x] Add linearly varying member distributed loads over full/partial spans using three-point Gauss integration, with analytical deflection/reaction/equilibrium and DTO tests.
+- [ ] Add higher-order/nonlinear distributed profiles and thermal member actions with independently checked consistent nodal actions.
