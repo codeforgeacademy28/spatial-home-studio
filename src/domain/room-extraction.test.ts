@@ -119,3 +119,92 @@ describe("wall-topology room extraction", () => {
 });
 
 
+
+
+describe("integrated nested room topology and per-storey coverage", () => {
+  it("normalizes adjacent bounded room faces while preserving their shared wall edge", () => {
+    const result = extractRoomsFromWallTopology({ ...demoBuilding, rooms: [] }, "ground");
+    expect(result.valid).toBe(true);
+    expect(result.rooms).toHaveLength(2);
+    expect(result.rooms.every(room => room.regions?.length === 1)).toBe(true);
+    expect(result.rooms.every(room => room.regions?.[0].holes.length === 0)).toBe(true);
+  });
+
+  it("derives a courtyard hole from nested wall loops and checks the explicit floor domain", () => {
+    const rectangleWalls = (prefix: string, left: number, bottom: number, right: number, top: number) => {
+      const points = [[left, bottom], [right, bottom], [right, top], [left, top]] as const;
+      return points.map((start, index) => ({
+        ...demoBuilding.walls[0],
+        id: `${prefix}-${index + 1}`,
+        levelId: "ground",
+        start,
+        end: points[(index + 1) % points.length],
+      }));
+    };
+    const target = [{
+      outer: [[0, 0], [10, 0], [10, 10], [0, 10]] as const,
+      holes: [[[3, 3], [3, 7], [7, 7], [7, 3]] as const],
+    }];
+    const building = {
+      ...demoBuilding,
+      levels: [{ ...demoBuilding.levels[0], floorRegions: target }],
+      walls: [
+        ...rectangleWalls("outer", 0, 0, 10, 10),
+        ...rectangleWalls("courtyard", 3, 3, 7, 7),
+      ],
+      rooms: [],
+      stairs: [],
+      openings: [],
+    };
+    const result = extractRoomsFromWallTopology(building, "ground");
+    expect(result.valid).toBe(true);
+    expect(result.rooms).toHaveLength(1);
+    expect(result.rooms[0].regions?.[0].holes).toHaveLength(1);
+    expect(result.coverage?.targetArea).toBeCloseTo(84);
+    expect(result.coverage?.uncoveredArea).toBeCloseTo(0);
+  });
+
+  it("derives rooms independently on storeys without authored spaces", () => {
+    const partial = { ...demoBuilding, rooms: [demoBuilding.rooms[0]] };
+    const rooms = resolveRoomSpaces(partial);
+    expect(rooms.filter(room => room.levelId === "ground")).toEqual([demoBuilding.rooms[0]]);
+    expect(rooms.filter(room => room.levelId === "first")).toHaveLength(2);
+    expect(rooms.filter(room => room.levelId === "first").every(room => room.id.startsWith("topology:"))).toBe(true);
+  });
+
+  it("reports authored coverage and does not infer a missing floor domain", () => {
+    const floorRegions = [{
+      outer: [[0, 0], [10, 0], [10, 8], [0, 8]] as const,
+      holes: [],
+    }];
+    const building = {
+      ...demoBuilding,
+      levels: demoBuilding.levels.map(level => level.id === "ground" ? { ...level, floorRegions } : level),
+    };
+    const result = validateLevelRoomCoverage(building, "ground");
+    expect(result.source).toBe("authored");
+    expect(result.valid).toBe(true);
+    expect(result.coverage?.targetArea).toBeCloseTo(80);
+
+    const notChecked = validateLevelRoomCoverage(demoBuilding, "ground");
+    expect(notChecked.valid).toBeNull();
+    expect(notChecked.coverage).toBeUndefined();
+  });
+
+  it("uses topology-derived rooms for a storey with no authored rooms when checking coverage", () => {
+    const floorRegions = [{
+      outer: [[0, 0], [8, 0], [8, 6], [0, 6]] as const,
+      holes: [],
+    }];
+    const building = {
+      ...demoBuilding,
+      levels: demoBuilding.levels.map(level => level.id === "first" ? { ...level, floorRegions } : level),
+      rooms: demoBuilding.rooms.filter(room => room.levelId === "ground"),
+    };
+    const result = validateLevelRoomCoverage(building, "first");
+    expect(result.source).toBe("topology");
+    expect(result.valid).toBe(true);
+    expect(result.rooms).toHaveLength(2);
+    expect(result.coverage?.uncoveredArea).toBeCloseTo(0);
+  });
+});
