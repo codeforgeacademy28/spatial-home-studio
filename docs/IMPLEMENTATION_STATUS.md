@@ -573,3 +573,13 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - Added finite endpoint-intensity validation and preservation through the canonical model and frame-input DTO.
 - Added Structural Data panel controls for optional end intensity and an analytical cantilever variable-load deflection/reaction/equilibrium benchmark.
 - Higher-order load profiles, thermal actions, member-applied couples, independent solver comparison and professional review remain outstanding.
+
+
+## Authored load combinations for the experimental frame solver (2026-11-10)
+
+- Added explicit load-case or load-combination selection to `solveLinearStaticFrame`; legacy string load-case calls remain compatible.
+- Applies stored factors deterministically to nodal forces/moments, positioned member point forces and linearly varying distributed member-load start/end intensities.
+- Solver results now identify the exact selection and sorted factors; combinations do not masquerade as a single load case.
+- Added closed-form cantilever superposition checks across all three load channels, reaction/global-equilibrium assertions, stable ordering, negative-factor support, unknown-combination handling and overflow rejection.
+- This is first-order linear superposition only. No IS/jurisdiction-specific factors, design combinations, envelopes or code compliance are inferred. The UI run/selection workflow is not yet connected.
+- Independent second-solver validation, truss/space-frame benchmark coverage, internal-mechanism classification beyond reduced-system singularity, per-node member-action equilibrium and qualified structural-engineer review remain release gates.
