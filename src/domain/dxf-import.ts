@@ -81,6 +81,7 @@ export function parseMetricDxf(source: string, maxCoordinateMagnitudeM = 1e9): D
   const entities: DxfImportedEntity[] = [];
   const fields = entitiesSection.fields;
   for (let i = 0; i < fields.length;) {
+    if (fields[i].code === 999) { i++; continue; }
     if (fields[i].code !== 0) throw new Error("Unexpected data between DXF entities");
     const type = fields[i++].value;
     const start = i;
