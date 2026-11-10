@@ -672,3 +672,12 @@
 ## Unreleased — frame conditioning diagnostics
 
 - Added a deterministic Hager 1-norm inverse estimate on diagonally equilibrated reduced frame stiffness, including unresolved/high-conditioning warning metadata and focused regression coverage. This remains a diagnostic estimate, not a certified condition number or stability assessment.
+
+
+## Unreleased — frame solver benchmark and singular-diagnostic follow-up
+
+- Added full-span uniform-load closed-form benchmarks for simply supported and fixed-fixed beams, checking midspan deflections, reactions, end moments, internal member-action continuity and global equilibrium.
+- Added a synthetic 10¹⁰ axial-stiffness-ratio series chain to exercise the equilibrated conditioning warning.
+- Added condition-estimate context to singular/mechanism errors while preserving fail-closed behavior and returning no partial structural result.
+- Expanded solver provenance review to include the browser Rust/WASM Stabileo engine; its AGPL-3.0 license and lack of a documented standalone TypeScript solver API prevent integration without a separate legal/runtime decision.
+- Independent cross-solver validation, matrix-spectrum conditioning tests, sparse solving and professional engineering review remain open.
