@@ -441,3 +441,13 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [x] Carry release flags and rolled right-handed local axes through the deterministic frame-input DTO.
 - [ ] Verify local-axis orientation, section Iy/Iz mapping and release sign conventions against the selected solver and independent rotated-member benchmarks.
 - [ ] Add translational end-release semantics and semi-rigid spring stiffness only with a solver formulation that explicitly supports them.
+
+
+## Structural solver verification increment (2026-11-10)
+
+- [x] Select Awatif 3.4.0 as the primary linear-static 3D frame integration candidate (MIT; exact commit pin and adapter compatibility remain pending).
+- [x] Add closed-form SI oracle functions and tests for axial bar, cantilever, simply supported and fixed-fixed beam benchmarks.
+- [ ] Integrate the candidate behind a replaceable adapter after verifying upstream API, runtime, dependency tree and license notices.
+- [ ] Run each closed-form fixture through the integrated engine and compare results within documented tolerances.
+- [ ] Obtain independent solver comparison under a commercially compatible licence; OpenSees requires separate legal review before any commercial product integration.
+- [ ] Implement numerical rank/conditioning diagnostics, mechanism detection, and global/per-component force and moment equilibrium checks before exposing results.

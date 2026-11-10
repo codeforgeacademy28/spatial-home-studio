@@ -607,3 +607,11 @@
 - Carried both end-release triplets into the frame DTO; generic pinned labels now require an explicit non-empty release pattern rather than implying one.
 - Added validation and regression tests for malformed release data, roll values, end-specific mapping and right-handed rotated axes.
 - Solver-specific local-axis/section convention verification, solver integration, translational releases and semi-rigid springs remain outstanding.
+
+
+## Unreleased — closed-form structural benchmark oracles
+
+- Added SI closed-form reference functions and tests for axial bar, cantilever point/UDL, simply supported point/UDL and fixed-fixed UDL cases.
+- Confirmed current Awatif 3.4.0 package metadata and MIT licence; selected it as the primary candidate pending adapter/runtime verification and exact source pinning.
+- Recorded OpenSees commercial redistribution restrictions and made legal approval or a commercially compatible independent reference engine an explicit gate.
+- These formulas are reference oracles only; no structural solver has been integrated or verified by them.
