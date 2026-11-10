@@ -546,3 +546,13 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 
 - Added a deterministic Hager inverse 1-norm estimate for the diagonally equilibrated reduced stiffness matrix and a warning for unresolved or high (>= 1e10) estimates.
 - The estimate is explicitly diagnostic only: it is not a rigorous bound, certified condition number, stability certificate or solver acceptance gate. The axial-bar regression now asserts a finite estimate and method identity. CI for this increment is pending.
+
+
+## Frame solver benchmark and singular-diagnostic follow-up (2026-11-10)
+
+- Added independent closed-form regression fixtures for a simply supported beam under full-span uniform load and a fixed-fixed beam under full-span uniform load, including deflections, reactions, support moments, internal member-action continuity and global equilibrium.
+- Added a synthetic axial series-chain fixture with a 10¹⁰ axial-stiffness ratio to exercise the high-condition warning after diagonal equilibration.
+- Singular/mechanism solver errors now include the condition estimate, estimator identity and a non-certifying warning in structured error details; rejected systems still return no displacements or reactions.
+- Extended solver-candidate review with Stabileo: browser Rust/WASM and 2D/3D frame/truss scope are attractive, but its repository declares AGPL-3.0 and does not document a standalone TypeScript/npm solver API. It is not integrated.
+- Verification for this follow-up is pending the new branch's CI. Earlier PR #99 and PR #100 CI results do not cover these new changes.
+- Remaining: matrix-spectrum tests for the condition estimator, independent reference-engine comparison on identical models, larger sparse solving, browser worker/performance tests and qualified engineering review.
