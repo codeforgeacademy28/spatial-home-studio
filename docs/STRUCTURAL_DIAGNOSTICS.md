@@ -13,13 +13,13 @@ This module adds two deterministic pre-analysis checks over the canonical struct
 - Dangling or non-finite support references are ignored and make the result indeterminate.
 - This screen cannot detect internal member mechanisms, singular/ill-conditioned structural stiffness, member buckling, second-order effects, flexible joint behavior or local instability. A rank-6 result is not a stability certification.
 
-## Nodal action equilibrium bookkeeping
+## Nodal action resultant bookkeeping
 
-`assessNodalLoadEquilibrium` sums explicitly authored nodal point forces and nodal moments in global SI coordinates. It reports the resultant force and moment about the global origin, including `r × F` for each point force.
+`calculateNodalActionResultant` sums explicitly authored nodal point forces and nodal moments in global SI coordinates. It reports the resultant force and moment about the global origin, including `r × F` for each point force.
 
 Member distributed loads are not converted to equivalent nodal actions; they are returned as unsupported IDs and make the result incomplete. Missing/non-finite nodal references likewise make the result incomplete. The function never invents support reactions to make the equations balance.
 
-Force and moment tolerances are separate absolute SI thresholds (N and N·m). A balanced result is reported only when the input subset is complete and both residual magnitudes are within their declared tolerances.
+Force and moment tolerances are separate absolute SI thresholds (N and N·m). A zero-resultant-within-tolerance result is reported only when the input subset is complete and both residual magnitudes are within their declared tolerances.
 
 ## Verification fixtures
 
