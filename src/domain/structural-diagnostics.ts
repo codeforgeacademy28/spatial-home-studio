@@ -20,7 +20,7 @@ export interface NodalActionResultant {
   forceResultantWithinTolerance: boolean;
   momentResultantWithinTolerance: boolean;
   complete: boolean;
-  balanced: boolean;
+  zeroResultantWithinTolerance: boolean;
   unsupportedLoadIds: readonly string[];
   unresolvedNodeLoadIds: readonly string[];
   scope: "authored-nodal-actions-only";
@@ -127,7 +127,7 @@ export function assessGlobalRigidBodyRestraints(model: StructuralModel): RigidBo
 /**
  * Sums authored nodal forces and moments about the global origin.
  * Member distributed loads are intentionally reported as unsupported; no reactions
- * or member-end actions are inferred by this equilibrium bookkeeping utility.
+ * or member-end actions are inferred by this resultant bookkeeping utility.
  */
 export function calculateNodalActionResultant(
   model: StructuralModel,
@@ -138,7 +138,7 @@ export function calculateNodalActionResultant(
   const momentTolerance = tolerances.momentNm ?? 1e-6;
   if (!Number.isFinite(forceTolerance) || forceTolerance < 0 ||
       !Number.isFinite(momentTolerance) || momentTolerance < 0) {
-    throw new Error("Equilibrium tolerances must be finite and non-negative");
+    throw new Error("Resultant tolerances must be finite and non-negative");
   }
 
   const nodes = new Map((model.nodes ?? []).map(node => [node.id, node]));
