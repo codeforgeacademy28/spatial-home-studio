@@ -257,3 +257,8 @@ The UI presents diagnostics as geometric support-gap warnings. This is not a str
 ## Multi-storey column continuity screening
 
 The connectivity screen recognizes a column directly supported by a foundation envelope or by a lower column whose top elevation contacts the current column base and whose oriented plan footprint overlaps it within the configured tolerance. This avoids incorrectly treating every upper-storey column as unsupported merely because it has no direct foundation. It flags unsupported bases when neither geometric contact exists. The test is deliberately local and pairwise; it does not infer a complete structural frame, transfer forces, evaluate eccentricity/capacity, or validate detailing and code requirements.
+
+
+## Structural placement interaction
+
+The 2D plan editor supports click placement of columns and isolated foundation envelopes and two-point beam baselines. Placement uses the plan coordinate transform and existing wall-segment snap helper; all changes are committed through the canonical structural edit command, preserving validation, undo/redo and browser-local autosave. Default dimensions are conceptual placeholders. Selection feedback is currently lightweight; dedicated member drag editing, node/connection entities and engineering analysis are separate milestones.
