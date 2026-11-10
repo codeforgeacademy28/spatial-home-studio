@@ -516,3 +516,13 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [x] Add member point forces at an explicit normalized position with Hermite consistent nodal actions, analytical cantilever deflection, reaction/equilibrium and invalid-position tests.
 - [x] Add linearly varying member distributed loads over full/partial spans using three-point Gauss integration, with analytical deflection/reaction/equilibrium and DTO tests.
 - [ ] Add higher-order/nonlinear distributed profiles and thermal member actions with independently checked consistent nodal actions.
+
+
+## Linear-static frame load combinations (2026-11-10)
+
+- [x] Add explicit single load-case and authored load-combination selection while preserving the legacy solver call.
+- [x] Apply authored factors deterministically across nodal actions, member point forces and full/partial linearly varying member loads.
+- [x] Record selection/factors in results and reject missing selections or overflowed scaled loads.
+- [x] Add closed-form superposition, reaction/equilibrium, deterministic ordering and negative-factor tests.
+- [ ] Connect a user-visible load-combination selector to the analysis workflow without generating code factors automatically.
+- [ ] Independently validate the complete solver against a second engine and qualified structural-engineer review.

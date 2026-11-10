@@ -293,6 +293,123 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
     expect(top.displacementM[1]).toBeCloseTo(force * length / (MATERIAL.elasticModulusPa * SECTION.areaM2), 10);
   });
 
+  it("applies authored load-combination factors to nodal, member-point and varying member loads", () => {
+    const length = 3;
+    const pointPosition = 0.4;
+    const base = oneBeam(length, [support("fixed", "n0", FIXED)], []);
+    const model: StructuralModel = {
+      ...base,
+      loadCases: [
+        {
+          id: "WIND", name: "Wind", category: "wind",
+          loads: [{
+            id: "wind-line", targetKind: "member", targetId: "b1",
+            kind: "distributed-force", components: [0, 0, -100], endComponents: [0, 0, -300],
+          }],
+        },
+        {
+          id: "LIVE", name: "Live", category: "live",
+          loads: [{
+            id: "live-point", targetKind: "member", targetId: "b1",
+            kind: "point-force", components: [0, 0, -500], positionRatio: pointPosition,
+          }],
+        },
+        {
+          id: "DEAD", name: "Dead", category: "dead",
+          loads: [{
+            id: "dead-tip", targetKind: "node", targetId: "n1",
+            kind: "point-force", components: [0, 0, -1000],
+          }],
+        },
+      ],
+      loadCombinations: [{
+        id: "ULS-authored", name: "Authored linear combination",
+        factors: [
+          { loadCaseId: "WIND", factor: 0.9 },
+          { loadCaseId: "LIVE", factor: 1.5 },
+          { loadCaseId: "DEAD", factor: 1.35 },
+        ],
+      }],
+    };
+
+    const combined = solveLinearStaticFrame(model, LEVELS, { kind: "load-combination", id: "ULS-authored" });
+    const dead = solveLinearStaticFrame(model, LEVELS, "DEAD");
+    const live = solveLinearStaticFrame(model, LEVELS, "LIVE");
+    const wind = solveLinearStaticFrame(model, LEVELS, "WIND");
+    const tip = combined.nodeResults.find(node => node.nodeId === "n1")!;
+    const ei = MATERIAL.elasticModulusPa * SECTION.inertiaYM4;
+    const a = length * pointPosition;
+    const closedForm =
+      1.35 * (-1000 * length ** 3 / (3 * ei)) +
+      1.5 * (-500 * a ** 2 * (3 * length - a) / (6 * ei)) +
+      0.9 * ((4 * -100 + 11 * -300) * length ** 4 / (120 * ei));
+
+    expect(tip.displacementM[2]).toBeCloseTo(closedForm, 10);
+    expect(tip.displacementM[2]).toBeCloseTo(
+      1.35 * dead.nodeResults[1].displacementM[2] +
+      1.5 * live.nodeResults[1].displacementM[2] +
+      0.9 * wind.nodeResults[1].displacementM[2],
+      11,
+    );
+    expect(combined.nodeResults[0].reactionNAndNm.forceN[2]).toBeCloseTo(2640, 7);
+    expect(combined.equilibrium.withinTolerance).toBe(true);
+    expect(combined.analysisSelection).toEqual({ kind: "load-combination", id: "ULS-authored" });
+    expect(combined.loadCaseId).toBeNull();
+    expect(combined.loadCombinationId).toBe("ULS-authored");
+    expect(combined.loadFactors).toEqual([
+      { loadCaseId: "DEAD", factor: 1.35 },
+      { loadCaseId: "LIVE", factor: 1.5 },
+      { loadCaseId: "WIND", factor: 0.9 },
+    ]);
+
+    const reordered: StructuralModel = {
+      ...model,
+      loadCases: [...model.loadCases!].reverse(),
+      loadCombinations: [{
+        ...model.loadCombinations![0],
+        factors: [...model.loadCombinations![0].factors].reverse(),
+      }],
+    };
+    const reorderedResult = solveLinearStaticFrame(reordered, LEVELS, { kind: "load-combination", id: "ULS-authored" });
+    expect(reorderedResult.nodeResults).toEqual(combined.nodeResults);
+    expect(reorderedResult.memberResults).toEqual(combined.memberResults);
+    expect(reorderedResult.equilibrium).toEqual(combined.equilibrium);
+    expect(reorderedResult.numericalDiagnostics).toEqual(combined.numericalDiagnostics);
+  });
+
+  it("preserves legacy load-case selection, supports negative authored factors and rejects missing/overflowing combinations", () => {
+    const base = oneBeam(2, [support("fixed", "n0", FIXED)], [
+      { id: "axial", targetKind: "node", targetId: "n1", kind: "point-force", components: [100, 0, 0] },
+    ]);
+    const legacy = solveLinearStaticFrame(base, LEVELS, "LC1");
+    const explicit = solveLinearStaticFrame(base, LEVELS, { kind: "load-case", id: "LC1" });
+    expect(explicit.nodeResults).toEqual(legacy.nodeResults);
+    expect(explicit.loadFactors).toEqual([{ loadCaseId: "LC1", factor: 1 }]);
+
+    expect(() => solveLinearStaticFrame(base, LEVELS, { kind: "load-combination", id: "missing" })).toThrowError(
+      expect.objectContaining({ code: "LOAD_COMBINATION_NOT_FOUND" }),
+    );
+
+    const reversed: StructuralModel = {
+      ...base,
+      loadCombinations: [{ id: "reverse", name: "Reverse", factors: [{ loadCaseId: "LC1", factor: -2 }] }],
+    };
+    const reverseResult = solveLinearStaticFrame(reversed, LEVELS, { kind: "load-combination", id: "reverse" });
+    expect(reverseResult.nodeResults[1].displacementM[0]).toBeCloseTo(-2 * legacy.nodeResults[1].displacementM[0], 10);
+
+    const huge: StructuralModel = {
+      ...base,
+      loadCases: [{
+        id: "LC1", name: "Huge", category: "other",
+        loads: [{ id: "huge-load", targetKind: "node", targetId: "n1", kind: "point-force", components: [1e308, 0, 0] }],
+      }],
+      loadCombinations: [{ id: "overflow", name: "Overflow", factors: [{ loadCaseId: "LC1", factor: 1e308 }] }],
+    };
+    expect(() => solveLinearStaticFrame(huge, LEVELS, { kind: "load-combination", id: "overflow" })).toThrowError(
+      expect.objectContaining({ code: "COMBINATION_LOAD_OVERFLOW" }),
+    );
+  });
+
   it("rejects an unrestrained frame mechanism rather than returning made-up displacements", () => {
     const model = oneBeam(2, [], [
       { id: "load", targetKind: "node", targetId: "n1", kind: "point-force", components: [0, 0, -1] },
