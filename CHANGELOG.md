@@ -505,3 +505,12 @@
 - Added deterministic provisional local axes and explicit rejection of disconnected nodal loads and ambiguous pinned/semi-rigid joints.
 - Added regression tests and a durable coordinate/local-axis/unsupported-semantics contract document.
 - No solver is invoked and no structural response, stability, adequacy or code compliance is claimed.
+
+
+## Unreleased — integrated nested room topology and per-storey coverage
+
+- Integrated deterministic nested-ring normalization into wall-topology extraction, including valid shared edges between adjacent faces while rejecting point-only and touching nested boundaries.
+- Extracted courtyard holes and nested islands as polygon regions; generated room names remain non-semantic placeholders.
+- Added explicit per-storey floor-region coverage reporting during extraction.
+- Fixed room fallback to operate independently per storey, so authored rooms on one level no longer suppress derived rooms on another.
+- Added regression tests for shared walls, nested courtyard loops, explicit coverage and partially authored multi-storey projects.

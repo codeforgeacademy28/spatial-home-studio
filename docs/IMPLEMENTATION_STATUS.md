@@ -395,3 +395,6 @@ The application remains a design/visualization prototype. No generated geometry 
 - Blocks pinned joints because the model lacks per-axis rotational release semantics; blocks semi-rigid joints because rotational spring stiffness is absent.
 - Added regression tests for coordinate mapping, vertical-member axes, pinned-joint rejection, non-coincident endpoints, disconnected nodal loads and deterministic ordering.
 - This is a solver-input DTO only. No solver dependency, stiffness assembly, displacement/reaction/member-force output, matrix-rank/mechanism detection or code compliance is implemented. See `docs/STRUCTURAL_FRAME_INPUT_CONTRACT.md`.
+
+
+- Automatic room extraction now normalizes nested bounded wall-face rings into deterministic multipolygon rooms, retaining courtyard holes and nested islands. Adjacent room faces may share a wall edge only when their interiors lie on opposite sides; point-only contacts, crossings and nested touching rings remain invalid. Explicit floor-region coverage is reported during extraction when a target exists. Authored rooms take precedence per storey, not globally, so a partially authored building still derives missing storeys.
