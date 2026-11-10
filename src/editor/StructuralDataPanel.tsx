@@ -84,7 +84,7 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
   }
 
   function addLoad() {
-    const targetKind = selectedNodeId ? "node" : selectedMember ? "member" : null;
+    const targetKind: "node" | "member" | null = selectedNodeId ? "node" : selectedMember ? "member" : null;
     const targetId = selectedNodeId ?? selectedMember?.id;
     const loadCase = model.loadCases?.find(item => item.id === selectedCaseId);
     const values = loadComponents.map(Number);
