@@ -232,3 +232,11 @@ The application remains a design/visualization prototype. No generated geometry 
 - Reports net room floor area (outer rings minus holes), total boundary perimeter (including hole boundaries), region/hole counts, stable room rows and per-storey totals in metric units.
 - Rejects duplicate/empty room IDs, missing storey references, missing boundaries, malformed/non-finite/degenerate rings and non-positive net room area.
 - The schedule does not infer rooms from walls, validate polygon intersections/containment independently of canonical authoring, account for wall finish offsets or establish statutory floor-area definitions. It is a geometric schedule, not a certified area statement.
+
+
+## Room area schedule CSV export (2026-11-10)
+
+- Added stable CSV serialization for geometric room-area schedules, including room IDs/names, storey IDs, region/hole counts, net area, perimeter, totals and an explicit area-basis disclosure.
+- CSV fields containing commas, quotes or line breaks are escaped according to CSV quoting rules; numeric values are emitted to three decimal places using locale-independent formatting.
+- Connected the project toolbar export action to a browser-generated CSV download.
+- This is a geometric plan-area export only, not a statutory/carpet/built-up area statement or certified quantity document.
