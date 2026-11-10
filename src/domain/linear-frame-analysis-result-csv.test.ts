@@ -60,7 +60,7 @@ describe("linear frame analysis CSV", () => {
     const csv = linearFrameAnalysisResultToCsv(result());
     expect(csv).toContain('"analysis_kind","analysis_id"');
     expect(csv).toContain('"load-combination","ULS, primary"');
-    expect(csv).toContain('"LIVE=1.5;DEAD=1.2"');
+    expect(csv).toContain('"DEAD=1.2;LIVE=1.5"');
     expect(csv).toContain('"member","load-combination","ULS, primary"');
     expect(csv).toContain('"B,1"');
     expect(csv).toContain("local_axis_z_z");
