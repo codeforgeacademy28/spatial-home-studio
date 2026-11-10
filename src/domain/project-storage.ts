@@ -1,4 +1,5 @@
 import type { BuildingModel } from "./building";
+import { validateStructuralModel } from "./structural-model";
 
 export const PROJECT_STORAGE_KEY = "spatial-home-studio:project";
 export const PROJECT_SCHEMA_VERSION = 1;
@@ -101,6 +102,26 @@ export function decodeBuildingProject(raw: string): BuildingModel {
         !finiteBounds(stair.openingBounds) || !finitePair(stair.start) || !finitePair(stair.end) ||
         ![stair.width, stair.riserCount, stair.treadDepth, stair.riserHeight, stair.headroom].every(item => typeof item === "number" && Number.isFinite(item))) {
       throw new Error("Saved project contains an invalid stair connection.");
+    }
+  }
+  if (value.structural !== undefined) {
+    if (!isRecord(value.structural) || !Array.isArray(value.structural.columns) ||
+        !Array.isArray(value.structural.beams) || !Array.isArray(value.structural.foundations) ||
+        [...value.structural.columns, ...value.structural.beams, ...value.structural.foundations].some(item => !isRecord(item))) {
+      throw new Error("Saved project contains an invalid structural model.");
+    }
+    const structural = value.structural as unknown as import("./structural-model").StructuralModel;
+    const structuralIssues = validateStructuralModel(structural, value.levels as { id: string }[]);
+    if (structuralIssues.length) throw new Error(`Saved project contains invalid structural geometry: ${structuralIssues.map(issue => issue.code).join(", ")}`);
+    const structuralIds = [...structural.columns, ...structural.beams, ...structural.foundations].map(item => item.id);
+    const allIds = [...wallIds, ...new Set<string>()];
+    const otherIds = new Set<string>([
+      ...value.openings.filter(isRecord).map(item => String(item.id)),
+      ...value.stairs.filter(isRecord).map(item => String(item.id)),
+      ...value.rooms.filter(isRecord).map(item => String(item.id)),
+    ]);
+    for (const id of structuralIds) {
+      if (allIds.includes(id) || otherIds.has(id)) throw new Error("Saved project contains duplicate building/structural element IDs.");
     }
   }
   return value as unknown as BuildingModel;
