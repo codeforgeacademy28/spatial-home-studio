@@ -680,7 +680,7 @@
 - Added a synthetic 10¹⁰ axial-stiffness-ratio series chain to exercise the equilibrated conditioning warning.
 - Added condition-estimate context to singular/mechanism errors while preserving fail-closed behavior and returning no partial structural result.
 - Expanded solver provenance review to include the browser Rust/WASM Stabileo engine; its AGPL-3.0 license and lack of a documented standalone TypeScript solver API prevent integration without a separate legal/runtime decision.
-- Independent cross-solver validation, matrix-spectrum conditioning tests, sparse solving and professional engineering review remain open.
+- Independent cross-solver validation, broader matrix-spectrum and large-system validation, sparse solving and professional engineering review remain open.
 
 
 ## Unreleased — known-spectrum frame condition-number verification
@@ -688,3 +688,6 @@
 - Replaced the bounded Hager inverse-norm iteration with a computed inverse 1-norm using all columns from one LU factorization of the diagonally equilibrated reduced stiffness matrix.
 - Added exact 2x2 known-spectrum condition-number tests (3 and 19), plus malformed, non-finite and singular matrix handling.
 - Kept the diagnostic out of the solver's acceptance gate; it does not certify stability or structural adequacy.
+
+
+- GitHub Actions run 42831296463 passed on code-bearing commit c94598e292ad557848b14b4970103bf00fe769a8: 44 test files / 339 tests, TypeScript typecheck, zero reported npm vulnerabilities and production build. Existing Vite chunk-size and Node deprecation warnings were non-fatal.
