@@ -502,8 +502,12 @@ export function applyBuildingEdit(
       const level = building.levels.find(item => item.id === command.levelId);
       if (!level) throw new Error(`Unknown storey ID: ${command.levelId}`);
       if (building.levels.length <= 1) throw new Error("Cannot remove the final storey");
-      if (building.structural && [...building.structural.columns, ...building.structural.beams, ...building.structural.foundations].some(item => item.levelId === level.id)) {
-        throw new Error("Cannot remove storey " + level.id + " while structural elements reference it");
+      if (building.structural && (
+        [...building.structural.columns, ...building.structural.beams, ...building.structural.foundations]
+          .some(item => item.levelId === level.id) ||
+        (building.structural.nodes ?? []).some(node => node.levelId === level.id)
+      )) {
+        throw new Error("Cannot remove storey " + level.id + " while structural elements or nodes reference it");
       }
       if ((level.floorRegions?.length ?? 0) > 0 ||
           building.walls.some(wall => wall.levelId === level.id) ||
