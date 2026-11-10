@@ -360,3 +360,8 @@ The deterministic member self-weight helper uses a reserved `self-weight:<member
 ## Structural frame DTO load-case semantics
 
 `buildStructuralFrameInput` now carries nodal and member-targeted actions within their original load-case records and preserves load-combination IDs/factors as explicit, unexpanded data. The DTO no longer flattens member actions onto elements, which previously discarded their load-case identity. Global components remain global; no solver-specific local transformation or combination expansion is implied.
+
+
+## Storey authoring and lifecycle
+
+Storey metadata and lifecycle edits are part of the canonical building edit command system. The project explorer supports creating a storey above the current highest declared datum, editing name/base elevation/floor-to-floor metadata, and removing a truly empty storey. Elevation datums are unique within 1e-6 m; elevation changes revalidate every modeled stair before commit. Storey deletion is rejected while walls, rooms, floor domains, stairs, structural members or structural nodes reference it. The command history provides undo/redo. See `docs/STOREY_AUTHORING.md` for the full contract and limitations.
