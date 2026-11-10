@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import type { BuildingModel } from "../domain/building";
-import type { StructuralElementKind, StructuralLoadCaseCategory, StructuralLoadKind, StructuralMaterialCategory, StructuralModel } from "../domain/structural-model";
+import type { StructuralElementKind, StructuralMemberEnd, StructuralLoadCaseCategory, StructuralLoadKind, StructuralMaterialCategory, StructuralModel } from "../domain/structural-model";
 import { diagnoseStructuralAnalysisReadiness } from "../domain/structural-analysis-readiness";
 import { generateStructuralSelfWeightLoadCase } from "../domain/structural-self-weight";
 import { removeStructuralLoadCase, removeStructuralLoadCombination, removeStructuralMaterial, removeStructuralSection } from "../domain/structural-library";
