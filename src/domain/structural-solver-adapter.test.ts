@@ -172,7 +172,7 @@ describe("Awatif linear-static adapter boundary", () => {
         internalForces: new Map([[0, rawForces]]),
       }),
       getReactions: nodes => nodes.map((_, index) => index === 0
-        ? [0, 0, 1, 0, 0, 0]
+        ? [0, 0, 1, 0, -2, 0]
         : [0, 0, 0, 0, 0, 0]),
     };
 
