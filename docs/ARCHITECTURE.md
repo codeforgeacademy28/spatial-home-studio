@@ -209,3 +209,7 @@ Quarter-turn stair edits are renderer-independent geometry operations. The selec
 
 Canonical stair validation now checks that each flight's width-expanded plan footprint and each intermediate landing rectangle fit within the declared upper-floor opening envelope. This is a deterministic 2D containment check only; it does not calculate slab structure, exact polygonal void subtraction, headroom or building-code compliance.
 When a canonical stair update increases width, the command layer expands the axis-aligned opening envelope around the resulting flight and landing footprints before validation. It never silently repairs a manually narrowed opening.
+
+## Preliminary wall quantities
+
+`calculateWallQuantityTakeoff` reports each wall's centreline length, thickness, height, gross prism volume, hosted opening deductions and net volume in cubic metres. It is deterministic and validates host references and dimensions. It is intentionally a preliminary per-wall run estimate: overlapping wall junctions may be counted more than once, and finishes, waste, lintels, reinforcement, mortar and procurement factors are excluded. It must not be treated as a certified BOQ.
