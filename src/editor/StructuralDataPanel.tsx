@@ -35,9 +35,10 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
   const [combinationFactors, setCombinationFactors] = useState<Array<{ loadCaseId: string; factor: number }>>([]);
   const [error, setError] = useState<string | null>(null);
 
-  function commit(next: StructuralModel, message: string) {
-    if (!onUpdate(next)) setError(message);
-    else setError(null);
+  function commit(next: StructuralModel, message: string): boolean {
+    if (!onUpdate(next)) { setError(message); return false; }
+    setError(null);
+    return true;
   }
 
   function addMaterial() {
@@ -61,8 +62,7 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
       ...(fy === undefined ? {} : { yieldStrengthPa: fy }),
       ...(materialSource.trim() ? { source: materialSource.trim() } : {}),
     };
-    commit({ ...model, materials: [...(model.materials ?? []), material] }, "Material rejected. Check positive density/modulus, Poisson ratio and optional strengths.");
-    setMaterialName("");
+    if (commit({ ...model, materials: [...(model.materials ?? []), material] }, "Material rejected. Check positive density/modulus, Poisson ratio and optional strengths.")) setMaterialName("");
   }
 
   function assignMaterial(materialId: string) {
@@ -80,9 +80,7 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
   function addLoadCase() {
     if (!caseName.trim()) { setError("Enter a load case name."); return; }
     const loadCase = { id: `load-case-${crypto.randomUUID()}`, name: caseName.trim(), category: caseCategory, loads: [] };
-    commit({ ...model, loadCases: [...(model.loadCases ?? []), loadCase] }, "Load case could not be added.");
-    setSelectedCaseId(loadCase.id);
-    setCaseName("");
+    if (commit({ ...model, loadCases: [...(model.loadCases ?? []), loadCase] }, "Load case could not be added.")) { setSelectedCaseId(loadCase.id); setCaseName(""); }
   }
 
   function addLoad() {
@@ -96,8 +94,7 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
     const kind: StructuralLoadKind = targetKind === "node" ? loadKind === "distributed-force" ? "point-force" : loadKind : "distributed-force";
     const load = { id: `load-${crypto.randomUUID()}`, targetKind, targetId, kind, components: values as [number, number, number] };
     const next = { ...model, loadCases: (model.loadCases ?? []).map(item => item.id === loadCase.id ? { ...item, loads: [...item.loads, load] } : item) };
-    commit(next, "Load rejected. Check target type, load kind and vector components.");
-    setLoadComponents(["0", "0", "0"]);
+    if (commit(next, "Load rejected. Check target type, load kind and vector components.")) setLoadComponents(["0", "0", "0"]);
   }
 
   function queueCombinationFactor() {
@@ -113,9 +110,7 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
   function addCombination() {
     if (!combinationName.trim() || combinationFactors.length === 0) { setError("Enter a combination name and add at least one factor."); return; }
     const combination = { id: `load-combination-${crypto.randomUUID()}`, name: combinationName.trim(), factors: combinationFactors };
-    commit({ ...model, loadCombinations: [...(model.loadCombinations ?? []), combination] }, "Load combination rejected by model validation.");
-    setCombinationName("");
-    setCombinationFactors([]);
+    if (commit({ ...model, loadCombinations: [...(model.loadCombinations ?? []), combination] }, "Load combination rejected by model validation.")) { setCombinationName(""); setCombinationFactors([]); }
   }
 
   const selectedMaterialId = selectedMember
@@ -153,7 +148,7 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
       <button onClick={addLoadCase}>Add load case</button>
     </details>
     {(model.loadCases ?? []).length > 0 && <label>Active load case<select value={selectedCaseId} onChange={event => setSelectedCaseId(event.target.value)}><option value="">Select case</option>{model.loadCases!.map(item => <option key={item.id} value={item.id}>{item.name} · {item.category}</option>)}</select></label>}
-    <label>Load type<select value={loadKind} onChange={event => setLoadKind(event.target.value as StructuralLoadKind)}><option value="point-force">Point force (node, N)</option><option value="moment">Moment (node, N·m)</option><option value="distributed-force">Uniform distributed force (member, N/m)</option></select></label>
+    <label>Load type<select value={selectedNodeId ? (loadKind === "distributed-force" ? "point-force" : loadKind) : "distributed-force"} onChange={event => setLoadKind(event.target.value as StructuralLoadKind)}>{selectedNodeId ? <><option value="point-force">Point force (node, N)</option><option value="moment">Moment (node, N·m)</option></> : <option value="distributed-force">Uniform distributed force (member, N/m)</option>}</select></label>
     <div className="plan-coordinate-grid">
       {(["X", "Y", "Z"] as const).map((axis, index) => <label key={axis}>{axis} component<input type="number" value={loadComponents[index]} onChange={event => setLoadComponents(current => current.map((value, i) => i === index ? event.target.value : value) as [string, string, string])} /></label>)}
     </div>
