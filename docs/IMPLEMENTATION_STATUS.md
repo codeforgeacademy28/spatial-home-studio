@@ -377,3 +377,12 @@ The application remains a design/visualization prototype. No generated geometry 
 - Run GitHub Actions on the latest PR head; no local build/test execution or CI result is claimed for the readiness-gate branch yet.
 - Add a solver only after independently benchmarked 2D/3D frame cases, load mapping, local-axis conventions, release semantics, singularity/mechanism handling and result recovery are verified against hand calculations and a second trusted solver.
 - Complete structural/architectural/MEP UI integration, device/browser acceptance, CAD/BIM round trips, and qualified local-code/professional review.
+
+
+## Structural analysis readiness UI and stricter preflight (2026-11-10)
+
+- Integrated the structural analysis readiness diagnostics into the materials/loading editor so users see blockers and warnings alongside authored inputs.
+- The preflight now blocks an empty frame model, requires at least one support attached to a frame-connected node, and rejects nodal force/moment records that do not target explicit structural nodes.
+- Empty structural models no longer receive a misleading missing-support blocker; they receive the more direct no-frame-members blocker.
+- Added regression cases for empty models, disconnected supports and invalid nodal load targets. The readiness gate remains input validation only; it does not calculate structural response or certify stability.
+- Latest branch head: `20119566f22a0b79563bda4eedbe2886c411e7dd`. CI/browser acceptance has not yet been confirmed.
