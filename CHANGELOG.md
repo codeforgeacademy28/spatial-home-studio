@@ -562,3 +562,10 @@
 
 - Carried the Koodaram public competitive research and user-provided field demonstration observations into the cumulative feature stack.
 - Preserved evidence boundaries, unresolved product identity/capability questions and a clean-room functional study plan.
+
+
+## Unreleased — protect authored dead loads during self-weight refresh
+
+- Preserve non-generated user-authored loads in the generated dead-load case when refreshing member self-weight.
+- Reject malformed records that occupy the reserved `self-weight:` identifier namespace rather than silently overwriting them.
+- Clarify the editor's refresh behavior and add regression tests for preservation and reserved-ID conflicts.
