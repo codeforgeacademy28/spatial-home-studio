@@ -114,9 +114,11 @@ export interface StructuralLoad {
   kind: StructuralLoadKind;
   /** Global X/Y/Z components: N for forces, N/m for distributed forces, N·m for moments. */
   components: readonly [number, number, number];
-  /** Optional member-load interval measured from member start; defaults to [0, 1]. */
+  /** Optional member-load interval measured from member start; defaults to [0, 1] for distributed loads. */
   startRatio?: number;
   endRatio?: number;
+  /** Required for member point forces: normalized position measured from member start, in [0, 1]. */
+  positionRatio?: number;
 }
 export interface StructuralLoadCase {
   id: string;
