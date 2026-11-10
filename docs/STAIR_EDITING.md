@@ -36,3 +36,9 @@ The domain command checks stable IDs, distinct existing storeys, ascending eleva
 - The operation rotates the outgoing flight's start/end around the fixed landing centre, preserving its run length, riser count, tread depth and rise. The canonical `stair.update` command validates the result and shared undo/redo remains available.
 - The upper-storey opening bounds are expanded to include the rotated flight and landing footprints. They remain an axis-aligned bounding rectangle, not an exact rotated polygonal opening; this may remove more slab than necessary.
 - This is a quarter-turn geometry edit, not a complete switchback route planner. It does not solve stairwell fit, headroom, guard/handrail collisions, structural support, egress or local code compliance.
+
+## Slab opening envelope validation
+
+- Canonical stair commands now verify that the axis-aligned upper-storey opening contains the full plan footprint of every flight (including stair width) and every intermediate landing rectangle.
+- An opening that clips any stair footprint is rejected atomically before it reaches rendering or project persistence.
+- This validates only the authored 2D envelope. It does not subtract an exact polygonal void, inspect slab thickness/reinforcement, verify headroom or collision, or certify structural/fire/accessibility compliance.
