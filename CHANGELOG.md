@@ -652,10 +652,10 @@
 - DXF is a one-way 2D geometry exchange only; IFC/BIM semantics, 3D assemblies, structural/MEP data, import and round-trip validation remain outstanding.
 
 
-## Unreleased — structural global-restraint and nodal-equilibrium diagnostics
+## Unreleased — structural global-restraint and nodal-resultant diagnostics
 
 - Added a deterministic six-DOF rigid-body restraint-rank screen using explicit support restraints and global node positions.
-- Added nodal force/moment resultant bookkeeping about the global origin, including the moment contribution from position cross force.
+- Added nodal force/moment resultant bookkeeping about the global origin, including the moment contribution from position cross force; this is not a reaction or equilibrium solver.
 - Unsupported member distributed loads and unresolved nodal references fail closed as incomplete; no support reactions or member forces are fabricated.
 - Added closed-form regression fixtures for restraint rank, equal/opposite forces, non-zero resultant couple, applied moments and incomplete inputs.
 - These are pre-analysis diagnostics only; they do not detect internal mechanisms or replace a verified structural solver.
