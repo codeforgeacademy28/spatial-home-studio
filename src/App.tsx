@@ -292,19 +292,20 @@ export default function App() {
   const shellsByLevel = useMemo(() => buildDemoWallVolumeShells(), []);
   const active = useMemo(() => building.levels.find((l) => l.id === activeLevel) ?? building.levels[0]!, [building.levels, activeLevel]);
   const activeRoomName = building.rooms.find(room => room.id === activeRoomId)?.name ?? "Outside";
+  const activeLevelHasStructuralGeometry = Boolean(building.structural && (
+    [
+      ...building.structural.columns,
+      ...building.structural.beams,
+      ...building.structural.foundations,
+    ].some(element => element.levelId === active.id) ||
+    (building.structural.nodes ?? []).some(node => node.levelId === active.id)
+  ));
   const activeLevelHasElements =
     (active.floorRegions?.length ?? 0) > 0 ||
     building.walls.some(wall => wall.levelId === active.id) ||
     building.rooms.some(room => room.levelId === active.id) ||
     building.stairs.some(stair => stair.fromLevelId === active.id || stair.toLevelId === active.id) ||
-    Boolean(building.structural && (
-      [
-        ...building.structural.columns,
-        ...building.structural.beams,
-        ...building.structural.foundations,
-      ].some(element => element.levelId === active.id) ||
-      (building.structural.nodes ?? []).some(node => node.levelId === active.id)
-    ));
+    activeLevelHasStructuralGeometry;
   const canRemoveActiveLevel = building.levels.length > 1 && !activeLevelHasElements;
   const roomAreaSchedule = useMemo(() => calculateRoomAreaSchedule(building), [building]);
   useEffect(() => {
@@ -462,9 +463,9 @@ export default function App() {
           <div className="properties-head"><div><span className="eyebrow">ACTIVE STOREY</span><h2>Storey properties</h2></div><span className="selection-icon"><Layers3 size={15}/></span></div>
           <div className="property-card storey-card">
             <label>Storey name<input aria-label="Storey name" key={`${active.id}-${active.name}`} defaultValue={active.name} onBlur={event => commitActiveLevelField({ name: event.currentTarget.value.trim() }, event.currentTarget, active.name)} /></label>
-            <label>Base elevation (m)<input aria-label="Storey base elevation in metres" type="number" step="0.01" key={`${active.id}-${active.elevation}`} defaultValue={active.elevation} onBlur={event => { const raw = event.currentTarget.value; const value = Number(raw); if (!raw.trim() || !Number.isFinite(value)) event.currentTarget.value = String(active.elevation); else commitActiveLevelField({ elevation: value }, event.currentTarget, String(active.elevation)); }} /></label>
+            <label>Base elevation (m)<input aria-label="Storey base elevation in metres" type="number" step="0.01" disabled={activeLevelHasStructuralGeometry} title={activeLevelHasStructuralGeometry ? "Remove or reassign structural elements/nodes before changing this storey datum" : undefined} key={`${active.id}-${active.elevation}`} defaultValue={active.elevation} onBlur={event => { const raw = event.currentTarget.value; const value = Number(raw); if (!raw.trim() || !Number.isFinite(value)) event.currentTarget.value = String(active.elevation); else commitActiveLevelField({ elevation: value }, event.currentTarget, String(active.elevation)); }} /></label>
             <label>Floor-to-floor height (m)<input aria-label="Storey floor-to-floor height in metres" type="number" min="0.1" step="0.01" key={`${active.id}-${active.floorToFloor}`} defaultValue={active.floorToFloor} onBlur={event => { const raw = event.currentTarget.value; const value = Number(raw); if (!raw.trim() || !Number.isFinite(value) || value <= 0) event.currentTarget.value = String(active.floorToFloor); else commitActiveLevelField({ floorToFloor: value }, event.currentTarget, String(active.floorToFloor)); }} /></label>
-            <div className="property-note"><Layers3 size={14}/> Elevation changes are accepted only when all connected stairs remain valid. Floor-to-floor height is explicit metadata and does not automatically move adjacent storeys.</div>
+            <div className="property-note"><Layers3 size={14}/> {activeLevelHasStructuralGeometry ? "Elevation editing is locked while structural members or nodes reference this storey; coordinated structural elevation propagation is not yet implemented." : "Elevation changes are accepted only when all connected stairs remain valid. Floor-to-floor height is explicit metadata and does not automatically move adjacent storeys."}</div>
             <button className="plan-delete" type="button" disabled={!canRemoveActiveLevel} title={canRemoveActiveLevel ? "Remove this empty storey" : "Remove walls, rooms, floor boundaries, structural elements and connected stairs before deleting this storey"} onClick={removeActiveLevel}>Remove empty storey</button>
           </div>
           <div className="panel-divider"/>
