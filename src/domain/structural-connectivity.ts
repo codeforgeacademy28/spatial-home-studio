@@ -6,7 +6,7 @@ export interface StructuralConnectivityOptions {
 }
 
 export interface StructuralConnectivityIssue {
-  code: "UNSUPPORTED_BEAM_START" | "UNSUPPORTED_BEAM_END" | "COLUMN_WITHOUT_FOUNDATION";
+  code: "UNSUPPORTED_BEAM_START" | "UNSUPPORTED_BEAM_END" | "UNSUPPORTED_COLUMN_BASE";
   elementId: string;
   relatedElementIds: readonly string[];
   message: string;
@@ -93,13 +93,24 @@ export function diagnoseStructuralConnectivity(
 
   for (const column of [...model.columns].sort((a, b) => a.id.localeCompare(b.id))) {
     const columnRectValue = columnRect(column);
-    const supports = model.foundations.filter(foundation => {
+    const foundationSupports = model.foundations.filter(foundation => {
       const foundationTop = foundation.baseElevation + foundation.thickness;
       return Math.abs(foundationTop - column.baseElevation) <= tolerance &&
         rectanglesOverlap(columnRectValue, foundationRect(foundation), tolerance);
-    }).map(foundation => foundation.id).sort();
-    if (supports.length === 0) {
-      issues.push({ code: "COLUMN_WITHOUT_FOUNDATION", elementId: column.id, relatedElementIds: [], message: `Column ${column.id} has no foundation envelope overlapping at its base elevation` });
+    });
+    const lowerColumnSupports = model.columns.filter(candidate => {
+      if (candidate.id === column.id || candidate.baseElevation >= column.baseElevation - tolerance) return false;
+      const candidateTop = candidate.baseElevation + candidate.height;
+      return Math.abs(candidateTop - column.baseElevation) <= tolerance &&
+        rectanglesOverlap(columnRectValue, columnRect(candidate), tolerance);
+    });
+    if (foundationSupports.length === 0 && lowerColumnSupports.length === 0) {
+      issues.push({
+        code: "UNSUPPORTED_COLUMN_BASE",
+        elementId: column.id,
+        relatedElementIds: [],
+        message: `Column ${column.id} base has no contacting foundation envelope or lower column footprint`,
+      });
     }
   }
   return issues;
