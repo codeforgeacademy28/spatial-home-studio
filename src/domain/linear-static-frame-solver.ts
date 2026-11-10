@@ -411,21 +411,33 @@ function localStiffness(length: number, material: StructuralMaterial, section: S
 function equivalentUniformLoad(
   length: number,
   axes: { x: Vec3; y: Vec3; z: Vec3 },
-  load: Vec3,
+  startLoad: Vec3,
   startRatio = 0,
   endRatio = 1,
+  endLoad: Vec3 = startLoad,
 ): number[] {
-  const qx = dot(axes.x, load);
-  const qy = dot(axes.y, load);
-  const qz = dot(axes.z, load);
   const p = Array(12).fill(0);
-  // Two-point Gauss-Legendre integration exactly integrates the cubic
-  // Euler-Bernoulli Hermite shape functions over this constant-intensity span.
-  const gauss = [-1 / Math.sqrt(3), 1 / Math.sqrt(3)];
+  // Three-point Gauss-Legendre integrates the cubic Hermite interpolation
+  // multiplied by linearly varying intensity (degree four) exactly.
+  const root = Math.sqrt(3 / 5);
+  const gauss = [
+    { point: -root, weight: 5 / 9 },
+    { point: 0, weight: 8 / 9 },
+    { point: root, weight: 5 / 9 },
+  ];
   const halfSpan = (endRatio - startRatio) / 2;
   const centre = (endRatio + startRatio) / 2;
-  for (const point of gauss) {
-    const ratio = centre + halfSpan * point;
+  for (const sample of gauss) {
+    const ratio = centre + halfSpan * sample.point;
+    const fraction = (ratio - startRatio) / (endRatio - startRatio);
+    const load: Vec3 = [
+      startLoad[0] + (endLoad[0] - startLoad[0]) * fraction,
+      startLoad[1] + (endLoad[1] - startLoad[1]) * fraction,
+      startLoad[2] + (endLoad[2] - startLoad[2]) * fraction,
+    ];
+    const qx = dot(axes.x, load);
+    const qy = dot(axes.y, load);
+    const qz = dot(axes.z, load);
     const r2 = ratio * ratio;
     const r3 = r2 * ratio;
     const axialStart = 1 - ratio;
@@ -436,7 +448,7 @@ function equivalentUniformLoad(
     const n4 = length * (-r2 + r3);
     const nz2 = -n2;
     const nz4 = -n4;
-    const weight = length * halfSpan;
+    const weight = length * halfSpan * sample.weight;
     p[0] += qx * axialStart * weight;
     p[6] += qx * axialEnd * weight;
     p[1] += qy * n1 * weight;
@@ -639,7 +651,7 @@ function buildElementState(
   const localLoad = Array(12).fill(0);
   for (const load of memberLoads) {
     const p = load.kind === "distributed-force"
-      ? equivalentUniformLoad(length, axes, load.components, load.startRatio ?? 0, load.endRatio ?? 1)
+      ? equivalentUniformLoad(length, axes, load.components, load.startRatio ?? 0, load.endRatio ?? 1, load.endComponents ?? load.components)
       : equivalentPointForce(length, axes, load.components, load.positionRatio!);
     addInto(localLoad, p);
   }
@@ -749,8 +761,12 @@ export function solveLinearStaticFrame(
 
   const memberIds = new Set(members.map(member => member.id));
   for (const load of loadCase.loads) {
-    if (!load.components.every(Number.isFinite)) {
-      throw new StructuralSolverError("INVALID_LOAD_COMPONENTS", "Load components must all be finite", { loadId: load.id });
+    if (!load.components.every(Number.isFinite) ||
+        (load.endComponents !== undefined && !load.endComponents.every(Number.isFinite))) {
+      throw new StructuralSolverError("INVALID_LOAD_COMPONENTS", "Load start/end components must all be finite", { loadId: load.id });
+    }
+    if (load.endComponents !== undefined && load.kind !== "distributed-force") {
+      throw new StructuralSolverError("END_COMPONENTS_ON_NON_DISTRIBUTED_LOAD", "End intensity components are valid only for distributed member loads", { loadId: load.id });
     }
     if (load.targetKind === "member" && load.kind !== "distributed-force" && load.kind !== "point-force") {
       throw new StructuralSolverError("UNSUPPORTED_MEMBER_LOAD_KIND", "Only point-force and distributed-force loads may target frame members", { loadId: load.id });
