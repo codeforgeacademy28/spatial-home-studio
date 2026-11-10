@@ -529,11 +529,6 @@ export function applyBuildingEdit(
       if (collections.every(([, ids]) => ids.length === 0)) throw new Error("Select at least one element to reassign");
       const wallById = new Map(building.walls.map(item => [item.id, item]));
       const roomById = new Map(building.rooms.map(item => [item.id, item]));
-      const memberIds = new Set([
-        ...(building.structural?.columns ?? []).map(item => item.id),
-        ...(building.structural?.beams ?? []).map(item => item.id),
-        ...(building.structural?.foundations ?? []).map(item => item.id),
-      ]);
       const nodeById = new Map((building.structural?.nodes ?? []).map(item => [item.id, item]));
       for (const id of command.wallIds) {
         const item = wallById.get(id);
