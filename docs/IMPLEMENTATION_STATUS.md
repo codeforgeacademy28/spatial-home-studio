@@ -219,3 +219,4 @@ The application remains a design/visualization prototype. No generated geometry 
 - Canonical stair add/update validation checks each flight's width-expanded footprint and each intermediate landing rectangle against the declared upper-storey opening bounds.
 - Clipped/missing slab openings are rejected before committing an edit; regression coverage added.
 - Exact polygonal slab subtraction, structural slab design, overhead/headroom checks and professional code review remain unimplemented.
+- Widening a stair through canonical edit commands expands the conservative opening envelope to retain containment; manually shrinking an opening remains subject to strict validation.
