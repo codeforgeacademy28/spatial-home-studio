@@ -250,7 +250,7 @@ export function PlanEditor({
         const treadDepth = Number(stairTreadDepth), width = Number(stairWidth), headroom = Number(stairHeadroom);
         const run = planWallLength(firstPoint, snapped);
         if (![treadDepth, width, headroom].every(Number.isFinite) || treadDepth <= 0 || width <= 0 || headroom <= 0) throw new Error("Stair width, tread depth and headroom must be positive finite dimensions.");
-        if (run + 1e-7 < (riserCount - 1) * treadDepth) throw new Error(`Stair run must be at least ${((riserCount - 1) * treadDepth).toFixed(2)} m for ${riserCount} risers at this tread depth.`);
+        if (run + 1e-7 < riserCount * treadDepth) throw new Error(`Stair run must be at least ${((riserCount - 1) * treadDepth).toFixed(2)} m for ${riserCount} risers at this tread depth.`);
         const ux = (snapped[0] - firstPoint[0]) / run, uz = (snapped[1] - firstPoint[1]) / run;
         const px = -uz * width / 2, pz = ux * width / 2, extension = 0.3;
         const corners = [
