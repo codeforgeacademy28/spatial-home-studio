@@ -174,8 +174,8 @@ describe("validated stair edit commands", () => {
   it("deep-clones stair flights, landings and opening bounds", () => {
     const source = { ...stair, flights: stair.flights!.map(flight => ({ ...flight, start: [...flight.start] as [number, number] })), landings: stair.landings!.map(landing => ({ ...landing, center: [...landing.center] as [number, number] })) };
     const result = applyBuildingEdit(demoBuilding, { type: "stair.add", stair: source });
-    expect(result.building.stairs.at(-1)).not.toBe(source);
-    expect(result.building.stairs.at(-1)!.flights).not.toBe(source.flights);
+    expect(result.building.stairs[result.building.stairs.length - 1]).not.toBe(source);
+    expect(result.building.stairs[result.building.stairs.length - 1]!.flights).not.toBe(source.flights);
     expect(result.building.stairs.at(-1)!.landings).not.toBe(source.landings);
     expect(result.building.stairs.at(-1)!.openingBounds).not.toBe(source.openingBounds);
   });
