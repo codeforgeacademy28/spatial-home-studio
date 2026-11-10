@@ -371,4 +371,13 @@ describe("storey authoring commands", () => {
     const history = new BuildingEditHistory({ ...demoBuilding, levels: [...demoBuilding.levels, level] });
     expect(() => history.execute({ type: "level.remove", levelId: level.id })).toThrow(/building elements reference it/);
   });
+  it("prevents deleting a storey with standalone structural nodes", () => {
+    const attic = { id: "attic", name: "Attic", elevation: 6.2, floorToFloor: 2.8 };
+    const structural = { columns: [], beams: [], foundations: [], nodes: [
+      { id: "attic-node", levelId: "attic", position: [1, 1] as const, elevation: 6.2 },
+    ] };
+    const history = new BuildingEditHistory({ ...demoBuilding, levels: [...demoBuilding.levels, attic], structural });
+    expect(() => history.execute({ type: "level.remove", levelId: "attic" })).toThrow(/structural elements or nodes reference it/);
+  });
+
 });
