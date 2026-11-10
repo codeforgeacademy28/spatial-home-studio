@@ -12,6 +12,7 @@ export interface StructuralColumn {
   height: number;
   baseElevation: number;
   rotationDegrees?: number;
+  materialId?: string;
 }
 
 export interface StructuralBeam {
@@ -22,6 +23,7 @@ export interface StructuralBeam {
   width: number;
   depth: number;
   baseElevation: number;
+  materialId?: string;
 }
 
 export interface StructuralFoundation {
@@ -34,6 +36,7 @@ export interface StructuralFoundation {
   thickness: number;
   baseElevation: number;
   rotationDegrees?: number;
+  materialId?: string;
 }
 
 /** Renderer-neutral, metric structural primitives. These are geometric quantities, not a structural design. */
@@ -73,6 +76,47 @@ export interface StructuralSupport {
 }
 
 /** Optional topology arrays preserve compatibility with projects authored before nodes/supports existed. */
+export type StructuralMaterialCategory = "concrete" | "steel" | "timber" | "masonry" | "other";
+export interface StructuralMaterial {
+  id: string;
+  name: string;
+  category: StructuralMaterialCategory;
+  densityKgPerM3: number;
+  elasticModulusPa: number;
+  poissonRatio: number;
+  compressiveStrengthPa?: number;
+  tensileStrengthPa?: number;
+  yieldStrengthPa?: number;
+  source?: string;
+}
+
+export type StructuralLoadCaseCategory = "dead" | "live" | "wind" | "seismic" | "snow" | "other";
+export type StructuralLoadKind = "point-force" | "distributed-force" | "moment";
+export interface StructuralLoad {
+  id: string;
+  targetKind: "member" | "node";
+  targetId: string;
+  kind: StructuralLoadKind;
+  /** Global X/Y/Z components: N for forces, N/m for distributed forces, N·m for moments. */
+  components: readonly [number, number, number];
+}
+export interface StructuralLoadCase {
+  id: string;
+  name: string;
+  category: StructuralLoadCaseCategory;
+  loads: readonly StructuralLoad[];
+}
+export interface StructuralLoadFactor {
+  loadCaseId: string;
+  factor: number;
+}
+export interface StructuralLoadCombination {
+  id: string;
+  name: string;
+  factors: readonly StructuralLoadFactor[];
+}
+
+/** Optional modelling arrays keep projects authored by earlier schemas compatible. */
 export interface StructuralModel {
   columns: readonly StructuralColumn[];
   beams: readonly StructuralBeam[];
@@ -80,6 +124,9 @@ export interface StructuralModel {
   nodes?: readonly StructuralNode[];
   connections?: readonly StructuralConnection[];
   supports?: readonly StructuralSupport[];
+  materials?: readonly StructuralMaterial[];
+  loadCases?: readonly StructuralLoadCase[];
+  loadCombinations?: readonly StructuralLoadCombination[];
 }
 
 export interface StructuralModelIssue {
@@ -129,6 +176,8 @@ export function validateStructuralModel(
   const issues: StructuralModelIssue[] = [];
   const levelIds = new Set(levels.map(level => level.id));
   const ids = new Set<string>();
+  const materials = model.materials ?? [];
+  const materialsById = new Map(materials.map(material => [material.id, material]));
   const register = (id: string, kind: string) => {
     if (!id.trim()) issues.push({ code: "EMPTY_ID", elementId: id, message: `${kind} ID cannot be empty` });
     else if (ids.has(id)) issues.push({ code: "DUPLICATE_ID", elementId: id, message: `Duplicate structural element ID: ${id}` });
@@ -141,6 +190,7 @@ export function validateStructuralModel(
   for (const column of model.columns) {
     register(column.id, "column");
     checkLevel(column.id, column.levelId);
+    if (column.materialId && !materialsById.has(column.materialId)) issues.push({ code: "UNKNOWN_MATERIAL", elementId: column.id, message: `Column references missing material ${column.materialId}` });
     if (!finitePair(column.center) || !positiveFinite(column.width, column.depth, column.height) ||
         !Number.isFinite(column.baseElevation) ||
         (column.rotationDegrees !== undefined && !Number.isFinite(column.rotationDegrees))) {
@@ -154,6 +204,7 @@ export function validateStructuralModel(
     const length = finitePair(beam.start) && finitePair(beam.end)
       ? Math.hypot(beam.end[0] - beam.start[0], beam.end[1] - beam.start[1])
       : 0;
+    if (beam.materialId && !materialsById.has(beam.materialId)) issues.push({ code: "UNKNOWN_MATERIAL", elementId: beam.id, message: `Beam references missing material ${beam.materialId}` });
     if (!finitePair(beam.start) || !finitePair(beam.end) || !Number.isFinite(length) || length <= EPSILON ||
         !positiveFinite(beam.width, beam.depth) || !Number.isFinite(beam.baseElevation)) {
       issues.push({ code: "INVALID_BEAM_GEOMETRY", elementId: beam.id, message: "Beam requires a non-degenerate finite baseline, finite elevation and positive finite width/depth" });
@@ -163,6 +214,7 @@ export function validateStructuralModel(
   for (const foundation of model.foundations) {
     register(foundation.id, "foundation");
     checkLevel(foundation.id, foundation.levelId);
+    if (foundation.materialId && !materialsById.has(foundation.materialId)) issues.push({ code: "UNKNOWN_MATERIAL", elementId: foundation.id, message: `Foundation references missing material ${foundation.materialId}` });
     if (!finitePair(foundation.center) || !positiveFinite(foundation.width, foundation.depth, foundation.thickness) ||
         !Number.isFinite(foundation.baseElevation) ||
         (foundation.rotationDegrees !== undefined && !Number.isFinite(foundation.rotationDegrees)) ||
@@ -230,6 +282,47 @@ export function validateStructuralModel(
     }
     if (supportedNodes.has(support.nodeId)) issues.push({ code: "DUPLICATE_NODE_SUPPORT", elementId: support.id, message: "A node may have only one support condition" });
     supportedNodes.add(support.nodeId);
+  }
+  for (const material of materials) {
+    register(material.id, "material");
+    if (!material.name.trim() || !["concrete", "steel", "timber", "masonry", "other"].includes(material.category) ||
+        !positiveFinite(material.densityKgPerM3, material.elasticModulusPa) ||
+        !Number.isFinite(material.poissonRatio) || material.poissonRatio <= -1 || material.poissonRatio >= 0.5 ||
+        [material.compressiveStrengthPa, material.tensileStrengthPa, material.yieldStrengthPa].some(value => value !== undefined && (!Number.isFinite(value) || value <= 0))) {
+      issues.push({ code: "INVALID_MATERIAL", elementId: material.id, message: "Material requires a name, supported category, positive density/modulus, valid Poisson ratio and positive optional strengths" });
+    }
+  }
+  const memberIds = new Set([...model.columns, ...model.beams, ...model.foundations].map(item => item.id));
+  const nodeIds = new Set(nodes.map(node => node.id));
+  const loadCases = model.loadCases ?? [];
+  const loadCaseIds = new Set(loadCases.map(loadCase => loadCase.id));
+  for (const loadCase of loadCases) {
+    register(loadCase.id, "load case");
+    if (!loadCase.name.trim() || !["dead", "live", "wind", "seismic", "snow", "other"].includes(loadCase.category)) {
+      issues.push({ code: "INVALID_LOAD_CASE", elementId: loadCase.id, message: "Load case requires a name and supported category" });
+    }
+    for (const load of loadCase.loads) {
+      register(load.id, "load");
+      const targetExists = load.targetKind === "member" ? memberIds.has(load.targetId) : load.targetKind === "node" ? nodeIds.has(load.targetId) : false;
+      if (!targetExists) issues.push({ code: "DANGLING_LOAD_TARGET", elementId: load.id, message: `Load references missing ${load.targetKind} ${load.targetId}` });
+      if (!["point-force", "distributed-force", "moment"].includes(load.kind) ||
+          (load.kind === "distributed-force" && load.targetKind !== "member") ||
+          load.components.length !== 3 || !load.components.every(Number.isFinite) ||
+          !load.components.some(component => Math.abs(component) > EPSILON)) {
+        issues.push({ code: "INVALID_LOAD", elementId: load.id, message: "Load requires a supported type, compatible target and finite non-zero global components" });
+      }
+    }
+  }
+  for (const combination of model.loadCombinations ?? []) {
+    register(combination.id, "load combination");
+    if (!combination.name.trim() || !combination.factors.length) issues.push({ code: "INVALID_LOAD_COMBINATION", elementId: combination.id, message: "Load combination requires a name and at least one factor" });
+    const seenCases = new Set<string>();
+    for (const factor of combination.factors) {
+      if (!loadCaseIds.has(factor.loadCaseId)) issues.push({ code: "UNKNOWN_COMBINATION_CASE", elementId: combination.id, message: `Combination references missing load case ${factor.loadCaseId}` });
+      if (!Number.isFinite(factor.factor) || factor.factor === 0) issues.push({ code: "INVALID_COMBINATION_FACTOR", elementId: combination.id, message: "Combination factors must be finite and non-zero" });
+      if (seenCases.has(factor.loadCaseId)) issues.push({ code: "DUPLICATE_COMBINATION_FACTOR", elementId: combination.id, message: "A load case may appear only once in a combination" });
+      seenCases.add(factor.loadCaseId);
+    }
   }
   return issues;
 }

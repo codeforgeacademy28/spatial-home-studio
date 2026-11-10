@@ -438,3 +438,11 @@
 - Added editable rigid/pinned/semi-rigid connection labels and fixed/pinned/roller support restraint presets.
 - Added dependent topology cleanup on member/node deletion and guarded movement of connected members.
 - Connection and support records remain idealized user inputs; no engineering analysis or certification is implied.
+
+
+## Unreleased — structural materials and load cases
+
+- Added user-defined SI material definitions and optional member material references.
+- Added categorized point/distributed/moment load records and explicit load combinations with validated factors.
+- Added persistence, deep-clone and validation tests for material/load references and invalid values.
+- No code-prescribed loads, material catalogue certification or structural analysis is included.
