@@ -216,3 +216,14 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [ ] Add plan/3D rendering, selection and dimension editing for columns, beams and foundations.
 - [ ] Add explicit member connectivity, support conditions, load cases and material properties before any analysis adapter.
 - [ ] Add independent structural-analysis verification, applicable local code packs and qualified engineer review; never infer construction safety from geometric validity.
+
+### Structural model integration
+
+- [x] Integrate optional structural primitives into the canonical BuildingModel without breaking legacy projects.
+- [x] Add immutable structural set/clear commands, deep cloning, validation, undo/redo and storey deletion guards.
+- [x] Persist and validate structural members in the existing local project envelope.
+- [x] Display columns, beams and foundation envelopes in 2D plan and 3D model views.
+- [x] Add basic active-storey structural member creation/removal controls.
+- [ ] Add pointer-based plan placement, snapping, selection, dimensional editing and member property inspectors.
+- [ ] Add connected-member topology, support conditions, material properties and explicit design assumptions.
+- [ ] Integrate a separately verified structural analysis workflow and jurisdiction-specific code packs with qualified engineer review.
