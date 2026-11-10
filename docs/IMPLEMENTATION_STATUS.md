@@ -272,3 +272,10 @@ The application remains a design/visualization prototype. No generated geometry 
 - Uses oriented rectangular footprints, a configurable metric tolerance (default 0.02 m), stable issue ordering and explicit element references. Invalid tolerances are rejected.
 - Displays the current diagnostic count and individual geometric support-gap messages in the structural inspector.
 - This is a coarse geometry screen only. It does not model nodes, member end offsets, rigid joints, shear walls, load paths, support conditions, material properties, stiffness, forces, stability, soil capacity or any design-code provisions. A clean screen does not imply structural safety or adequacy; qualified engineering review remains mandatory.
+
+## Vertical column continuity screening (2026-11-10)
+
+- Extended structural connectivity diagnostics to recognize a lower column whose top elevation and oriented plan footprint contact an upper column base. Upper-storey columns no longer require a direct foundation envelope when a lower column provides this geometric continuity.
+- A column base is now reported unsupported only when neither a foundation envelope nor a lower column footprint contacts it within the configured tolerance.
+- Added regression tests for aligned multi-storey column stacks, vertical gaps and plan-offset columns.
+- This remains simplified geometric contact screening; it does not establish force transfer, joint detailing, load capacity, stability, or code compliance.
