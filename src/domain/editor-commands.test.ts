@@ -193,6 +193,13 @@ describe("validated stair edit commands", () => {
     expect(() => applyBuildingEdit(demoBuilding, { type: "stair.add", stair: { ...stair, id: "bad-landing", landings: invalidLanding } })).toThrow(/landing/);
   });
 
+  it("rejects a slab opening that clips a flight footprint", () => {
+    expect(() => applyBuildingEdit(demoBuilding, {
+      type: "stair.add",
+      stair: { ...stair, id: "clipped-opening", openingBounds: [5.7, 2.2, 7.45, 5.7] },
+    })).toThrow(/opening does not contain flight 1 footprint/);
+  });
+
   it("requires every adjacent flight pair to meet a unique, correctly indexed landing", () => {
     expect(() => applyBuildingEdit(demoBuilding, {
       type: "stair.add", stair: { ...stair, id: "missing-landing", landings: [] },
