@@ -517,3 +517,10 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - Unsupported distributed member loads and unresolved nodal references are reported explicitly and prevent a complete/balanced result; no reactions or member actions are inferred.
 - Added deterministic tests for rank-6 fixed support, rank deficiency, support-position effects, dangling supports, equal/opposite nodal forces, resultant couples, applied moments and incomplete inputs.
 - Scope is deliberately limited: the rank screen does not detect internal mechanisms or stiffness singularity, and nodal bookkeeping does not calculate reactions/member forces. Solver integration and independent solver verification remain outstanding.
+
+
+## CAD exchange follow-up (2026-11-10)
+
+- Added a strict metric AC1015 DXF subset importer for LINE and LWPOLYLINE entities, explicit metre-unit enforcement, layer/closure preservation, provenance extraction, fail-closed unsupported-entity handling and tolerance-based geometry comparison.
+- Added exporter/importer regression fixtures for units, malformed streams, unsupported entities, degenerate lines and coordinate drift.
+- This is not a general DXF reader: stable element identity, Z/elevation, semantic BIM relationships, structural/MEP exchange and third-party CAD acceptance remain open.
