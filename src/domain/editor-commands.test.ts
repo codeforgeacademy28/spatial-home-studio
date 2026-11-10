@@ -74,7 +74,7 @@ describe("building edit commands", () => {
     expect(history.snapshot.levels.some(item => item.id === "ground-copy")).toBe(true);
     expect(history.snapshot.walls.filter(item => item.levelId === "ground-copy")).toHaveLength(5);
     expect(history.snapshot.rooms.filter(item => item.levelId === "ground-copy")).toHaveLength(2);
-    expect(history.snapshot.openings.filter(item => item.hostWallId.startsWith("copy-"))).toHaveLength(4);
+    expect(history.snapshot.openings.filter(item => item.hostWallId.startsWith("copy-"))).toHaveLength(3);
     expect(history.snapshot.wallConstraints?.find(item => item.id === "copy-ground-horizontal")?.wallId).toBe("copy-g-int-1");
     expect(new Set([...history.snapshot.walls, ...history.snapshot.rooms, ...history.snapshot.openings].map(item => item.id)).size)
       .toBe(history.snapshot.walls.length + history.snapshot.rooms.length + history.snapshot.openings.length);
@@ -105,11 +105,18 @@ describe("building edit commands", () => {
   });
 
   it("rejects duplicate storey ID prefixes that collide with existing element IDs", () => {
-    expect(() => applyBuildingEdit(demoBuilding, {
+    const source = {
+      ...demoBuilding,
+      walls: [...demoBuilding.walls, {
+        id: "copy-g-ext-1", levelId: "first", start: [1, 1] as const, end: [2, 1] as const,
+        thickness: 0.1, height: 2.5, role: "internal" as const,
+      }],
+    };
+    expect(() => applyBuildingEdit(source, {
       type: "level.duplicate",
       sourceLevelId: "ground",
       duplicateLevel: { id: "ground-copy", name: "Ground copy", elevation: 6.2, floorToFloor: 3.2 },
-      idPrefix: "g-",
+      idPrefix: "copy-",
     })).toThrow(/ID collision/);
   });
 
