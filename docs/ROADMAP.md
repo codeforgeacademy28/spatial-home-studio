@@ -200,3 +200,9 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [x] Add deterministic room plan-area and boundary-perimeter schedule for authored polygons, multiple regions and courtyard holes.
 - [x] Aggregate room totals by storey and reject malformed or unresolved room geometry references.
 - [ ] Add user-facing schedule/export UI and clearly label geometric area versus jurisdiction-specific statutory/carpet/built-up area definitions.
+
+
+### Room area schedule
+
+- [x] Export deterministic room area/perimeter schedule as CSV from the project toolbar.
+- [ ] Add selectable area conventions and jurisdiction-specific definitions only with explicit local requirements and professional review.
