@@ -5,7 +5,7 @@ import { assessGlobalRigidBodyRestraints, calculateNodalActionResultant } from "
 const fixed = { ux: true, uy: true, uz: true, rx: true, ry: true, rz: true } as const;
 const free = { ux: false, uy: false, uz: false, rx: false, ry: false, rz: false } as const;
 
-describe("structural global restraint and nodal equilibrium diagnostics", () => {
+describe("structural global restraint and nodal resultant diagnostics", () => {
   it("recognizes a fully fixed node as restraining all six global rigid-body modes", () => {
     const model: StructuralModel = {
       columns: [], beams: [], foundations: [],
