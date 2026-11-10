@@ -345,3 +345,8 @@ The structural data panel can create or refresh a reserved dead-load case for be
 ## Structural library lifecycle
 
 The structural data panel supports editing existing material and analytical section properties in place, retaining their stable IDs so member assignments continue to reference the same records. Load cases can be renamed and recategorized while preserving their load vectors. Deletion is handled by pure immutable domain helpers: materials assigned to columns/beams/foundations, sections assigned to beams/columns, and load cases referenced by combinations are protected from deletion. Unused definitions and combinations can be removed. These are project-local user-authored libraries; no external catalogue values or jurisdiction-specific design properties are supplied or certified.
+
+
+## Distributed frame-member loads
+
+The structural readiness preflight and frame-input DTO support explicit distributed-force records on both beam and column members. The adapter preserves the global XYZ vector as authored and does not transform it into local axes or infer tributary loads. The deterministic member self-weight generator uses assigned material density, section area and explicit gravity to create global negative-Y line loads for beams and columns. Foundations and non-frame components remain outside this generator and frame formulation.

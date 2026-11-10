@@ -89,4 +89,30 @@ describe("structural frame input contract", () => {
     expect(result.input.nodes.map(node => node.id)).toEqual(["n1", "n2"]);
     expect(result.input.elements.map(element => element.id)).toEqual(["c1"]);
   });
+  it("maps a generated column self-weight line load onto the column frame element", () => {
+    const source = frame();
+    const withColumnWeight: StructuralModel = {
+      ...source,
+      loadCases: [{
+        id: "dead", name: "Generated member self-weight", category: "dead",
+        loads: [{
+          id: "self-weight:c1", targetKind: "member", targetId: "c1",
+          kind: "distributed-force", components: [0, -769.8, 0],
+        }],
+      }],
+    };
+    const result = buildStructuralFrameInput(withColumnWeight, levels);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.input.elements[0].distributedLoads).toEqual([
+      expect.objectContaining({
+        id: "self-weight:c1",
+        targetKind: "member",
+        targetId: "c1",
+        kind: "distributed-force",
+        components: [0, -769.8, 0],
+      }),
+    ]);
+  });
+
 });
