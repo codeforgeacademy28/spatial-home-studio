@@ -272,3 +272,39 @@ describe("constraint-driven geometry edits", () => {
     expect(history.undo().walls.find(item => item.id === wall.id)?.end).toEqual(constrained.end);
   });
 });
+
+
+describe("canonical structural model edits", () => {
+  const model = {
+    columns: [{ id: "struct-column-1", levelId: "ground", center: [1, 1] as const, width: 0.3, depth: 0.3, height: 3, baseElevation: 0 }],
+    beams: [{ id: "struct-beam-1", levelId: "ground", start: [1, 1] as const, end: [4, 1] as const, width: 0.25, depth: 0.45, baseElevation: 2.5 }],
+    foundations: [{ id: "struct-foundation-1", levelId: "ground", kind: "isolated" as const, center: [1, 1] as const, width: 1.2, depth: 1.2, thickness: 0.4, baseElevation: -0.4 }],
+  };
+
+  it("sets, clears, undoes and redoes the structural model immutably", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    history.execute({ type: "structural.set", model });
+    expect(history.snapshot.structural).toEqual(model);
+    expect(history.snapshot.structural?.columns[0]).not.toBe(model.columns[0]);
+    history.undo();
+    expect(history.snapshot.structural).toBeUndefined();
+    history.redo();
+    expect(history.snapshot.structural).toEqual(model);
+    history.execute({ type: "structural.clear" });
+    expect(history.snapshot.structural).toBeUndefined();
+    history.undo();
+    expect(history.snapshot.structural).toEqual(model);
+  });
+
+  it("rejects invalid structural geometry and IDs that collide with architectural elements", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    expect(() => history.execute({ type: "structural.set", model: { ...model, columns: [{ ...model.columns[0], width: 0 }] } })).toThrow(/INVALID_COLUMN_GEOMETRY/);
+    expect(() => history.execute({ type: "structural.set", model: { ...model, beams: [{ ...model.beams[0], id: "g-ext-1" }] } })).toThrow(/conflicts with an existing building element/);
+    expect(history.snapshot.structural).toBeUndefined();
+  });
+
+  it("prevents deleting a storey referenced by a structural member", () => {
+    const history = new BuildingEditHistory({ ...demoBuilding, structural: model });
+    expect(() => history.execute({ type: "level.remove", levelId: "ground" })).toThrow(/structural elements reference it/);
+  });
+});
