@@ -340,3 +340,8 @@ The structural data panel can create or refresh a reserved dead-load case for be
 ## Stacked stair path disambiguation
 
 `stairProgressAt` collects all valid stair candidates at a plan coordinate. When the camera floor elevation is supplied, candidates are sorted by absolute difference between the candidate stair elevation and camera elevation, then by stable stair ID/progress. `WalkthroughControls` supplies the current camera floor elevation (camera Y minus eye height) on each query. This avoids selecting a stair on another storey when separate stair connections overlap in plan. A regression test covers identical plan-space paths on ground→first and first→attic storeys. It does not replace 3D stair-solid collision or manual browser acceptance.
+
+
+## Structural library lifecycle
+
+The structural data panel supports editing existing material and analytical section properties in place, retaining their stable IDs so member assignments continue to reference the same records. Load cases can be renamed and recategorized while preserving their load vectors. Deletion is handled by pure immutable domain helpers: materials assigned to columns/beams/foundations, sections assigned to beams/columns, and load cases referenced by combinations are protected from deletion. Unused definitions and combinations can be removed. These are project-local user-authored libraries; no external catalogue values or jurisdiction-specific design properties are supplied or certified.

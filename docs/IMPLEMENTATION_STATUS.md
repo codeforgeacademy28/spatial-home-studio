@@ -418,3 +418,12 @@ The application remains a design/visualization prototype. No generated geometry 
 - Confirmed that the cumulative walkthrough already passes camera floor elevation into `stairProgressAt` and selects among all valid plan-overlapping stair candidates by nearest modeled elevation, with deterministic ID/progress tie-breaking.
 - Added a regression fixture with two stair connections occupying identical plan coordinates across ground→first and first→attic storeys; the test proves the camera elevation selects the correct upper-storey stair while the no-elevation fallback remains deterministic.
 - The test completes the verification gap from the original stacked-stair disambiguation PR. Browser/device walkthrough acceptance remains outstanding.
+
+
+## Structural library management (2026-11-10)
+
+- Material and analytical section definitions can now be edited in place from the structural panel; IDs remain stable so member references are preserved.
+- Material, section and load-case deletion uses renderer-independent guards. Assigned materials/sections cannot be deleted, and load cases referenced by combinations cannot be deleted until those dependencies are resolved.
+- Load cases can be renamed and recategorized without losing their authored loads. Unreferenced load cases and combinations can be removed; combinations can be deleted explicitly.
+- Added pure immutable library mutation functions and regression tests for dependency protection, missing IDs and source immutability.
+- Catalogue import, standards provenance validation and multi-user/shared libraries remain future work.

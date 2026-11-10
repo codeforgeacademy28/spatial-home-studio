@@ -542,3 +542,11 @@
 
 - Added an overlapping-plan stair fixture spanning ground→first and first→attic levels to verify camera-elevation candidate selection and deterministic fallback.
 - Confirmed the elevation-aware selection logic and camera elevation argument are present in the cumulative walkthrough code.
+
+
+## Unreleased — structural library management
+
+- Added edit-in-place flows for material and section definitions and rename/recategorize for load cases.
+- Added safe deletion for unused materials/sections, unreferenced load cases and combinations.
+- Added pure dependency-aware immutable mutation helpers and regression tests; assignments and combination references are protected.
+- Manufacturer/standard catalogue ingestion and shared library workflows remain outstanding.

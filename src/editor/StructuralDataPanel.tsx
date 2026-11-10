@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { BuildingModel } from "../domain/building";
 import type { StructuralElementKind, StructuralLoadCaseCategory, StructuralLoadKind, StructuralMaterialCategory, StructuralModel } from "../domain/structural-model";
 import { diagnoseStructuralAnalysisReadiness } from "../domain/structural-analysis-readiness";
 import { generateStructuralSelfWeightLoadCase } from "../domain/structural-self-weight";
+import { removeStructuralLoadCase, removeStructuralLoadCombination, removeStructuralMaterial, removeStructuralSection } from "../domain/structural-library";
 
 type MemberSelection = { kind: StructuralElementKind; id: string } | null;
 
@@ -21,6 +22,7 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
   const readinessBlockers = readinessIssues.filter(issue => issue.severity === "blocker");
   const readinessWarnings = readinessIssues.filter(issue => issue.severity === "warning");
   const [materialName, setMaterialName] = useState("");
+  const [editingMaterialId, setEditingMaterialId] = useState<string | null>(null);
   const [materialCategory, setMaterialCategory] = useState<StructuralMaterialCategory>("concrete");
   const [density, setDensity] = useState("");
   const [elasticModulus, setElasticModulus] = useState("");
@@ -30,6 +32,7 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
   const [yieldStrength, setYieldStrength] = useState("");
   const [materialSource, setMaterialSource] = useState("");
   const [sectionName, setSectionName] = useState("");
+  const [editingSectionId, setEditingSectionId] = useState<string | null>(null);
   const [sectionArea, setSectionArea] = useState("");
   const [sectionIy, setSectionIy] = useState("");
   const [sectionIz, setSectionIz] = useState("");
@@ -37,6 +40,7 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
   const [sectionSource, setSectionSource] = useState("");
   const [gravity, setGravity] = useState("9.80665");
   const [caseName, setCaseName] = useState("");
+  const [editingLoadCaseId, setEditingLoadCaseId] = useState<string | null>(null);
   const [caseCategory, setCaseCategory] = useState<StructuralLoadCaseCategory>("dead");
   const [selectedCaseId, setSelectedCaseId] = useState("");
   const [loadKind, setLoadKind] = useState<StructuralLoadKind>("point-force");
@@ -46,6 +50,9 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
   const [combinationFactor, setCombinationFactor] = useState("1");
   const [combinationFactors, setCombinationFactors] = useState<Array<{ loadCaseId: string; factor: number }>>([]);
   const [error, setError] = useState<string | null>(null);
+  const materialDetailsRef = useRef<HTMLDetailsElement>(null);
+  const sectionDetailsRef = useRef<HTMLDetailsElement>(null);
+  const loadCaseDetailsRef = useRef<HTMLDetailsElement>(null);
 
   function commit(next: StructuralModel, message: string): boolean {
     if (!onUpdate(next)) { setError(message); return false; }
@@ -63,7 +70,7 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
     const [densityKgPerM3, elasticModulusPa, nu] = numeric;
     const [fc, ft, fy] = optional;
     const material = {
-      id: `material-${crypto.randomUUID()}`,
+      id: editingMaterialId ?? `material-${crypto.randomUUID()}`,
       name: materialName.trim(),
       category: materialCategory,
       densityKgPerM3,
@@ -74,7 +81,14 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
       ...(fy === undefined ? {} : { yieldStrengthPa: fy }),
       ...(materialSource.trim() ? { source: materialSource.trim() } : {}),
     };
-    if (commit({ ...model, materials: [...(model.materials ?? []), material] }, "Material rejected. Check positive density/modulus, Poisson ratio and optional strengths.")) setMaterialName("");
+    const materials = model.materials ?? [];
+    const nextMaterials = editingMaterialId
+      ? materials.map(item => item.id === editingMaterialId ? material : item)
+      : [...materials, material];
+    if (commit({ ...model, materials: nextMaterials }, "Material rejected. Check positive density/modulus, Poisson ratio and optional strengths.")) {
+      setMaterialName("");
+      setEditingMaterialId(null);
+    }
   }
 
   function assignMaterial(materialId: string) {
@@ -97,7 +111,7 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
     }
     const [areaM2, inertiaYM4, inertiaZM4, torsionalConstantM4] = values;
     const section = {
-      id: `section-${crypto.randomUUID()}`,
+      id: editingSectionId ?? `section-${crypto.randomUUID()}`,
       name: sectionName.trim(),
       areaM2,
       inertiaYM4,
@@ -105,7 +119,14 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
       torsionalConstantM4,
       ...(sectionSource.trim() ? { source: sectionSource.trim() } : {}),
     };
-    if (commit({ ...model, sections: [...(model.sections ?? []), section] }, "Section rejected. Check positive finite area, inertias and torsional constant.")) setSectionName("");
+    const sections = model.sections ?? [];
+    const nextSections = editingSectionId
+      ? sections.map(item => item.id === editingSectionId ? section : item)
+      : [...sections, section];
+    if (commit({ ...model, sections: nextSections }, "Section rejected. Check positive finite area, inertias and torsional constant.")) {
+      setSectionName("");
+      setEditingSectionId(null);
+    }
   }
 
   function assignSection(sectionId: string) {
@@ -136,8 +157,95 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
 
   function addLoadCase() {
     if (!caseName.trim()) { setError("Enter a load case name."); return; }
-    const loadCase = { id: `load-case-${crypto.randomUUID()}`, name: caseName.trim(), category: caseCategory, loads: [] };
-    if (commit({ ...model, loadCases: [...(model.loadCases ?? []), loadCase] }, "Load case could not be added.")) { setSelectedCaseId(loadCase.id); setCaseName(""); }
+    const existing = model.loadCases ?? [];
+    const loadCase = editingLoadCaseId
+      ? existing.find(item => item.id === editingLoadCaseId)
+      : undefined;
+    if (editingLoadCaseId && !loadCase) { setError("The load case being edited no longer exists."); return; }
+    const nextCase = {
+      id: editingLoadCaseId ?? `load-case-${crypto.randomUUID()}`,
+      name: caseName.trim(),
+      category: caseCategory,
+      loads: loadCase?.loads ?? [],
+    };
+    const loadCases = editingLoadCaseId
+      ? existing.map(item => item.id === editingLoadCaseId ? nextCase : item)
+      : [...existing, nextCase];
+    if (commit({ ...model, loadCases }, "Load case could not be saved.")) {
+      setSelectedCaseId(nextCase.id);
+      setCaseName("");
+      setEditingLoadCaseId(null);
+    }
+  }
+
+  function editMaterial(id: string) {
+    if (materialDetailsRef.current) materialDetailsRef.current.open = true;
+    const item = model.materials?.find(value => value.id === id);
+    if (!item) return;
+    setEditingMaterialId(item.id);
+    setMaterialName(item.name);
+    setMaterialCategory(item.category);
+    setDensity(String(item.densityKgPerM3));
+    setElasticModulus(String(item.elasticModulusPa));
+    setPoissonRatio(String(item.poissonRatio));
+    setCompressiveStrength(item.compressiveStrengthPa === undefined ? "" : String(item.compressiveStrengthPa));
+    setTensileStrength(item.tensileStrengthPa === undefined ? "" : String(item.tensileStrengthPa));
+    setYieldStrength(item.yieldStrengthPa === undefined ? "" : String(item.yieldStrengthPa));
+    setMaterialSource(item.source ?? "");
+  }
+
+  function deleteMaterial(id: string) {
+    const result = removeStructuralMaterial(model, id);
+    if (!result.ok) { setError(result.issues[0].message); return; }
+    if (commit(result.model, "Material could not be deleted.")) {
+      if (editingMaterialId === id) setEditingMaterialId(null);
+    }
+  }
+
+  function editSection(id: string) {
+    if (sectionDetailsRef.current) sectionDetailsRef.current.open = true;
+    const item = model.sections?.find(value => value.id === id);
+    if (!item) return;
+    setEditingSectionId(item.id);
+    setSectionName(item.name);
+    setSectionArea(String(item.areaM2));
+    setSectionIy(String(item.inertiaYM4));
+    setSectionIz(String(item.inertiaZM4));
+    setSectionJ(String(item.torsionalConstantM4));
+    setSectionSource(item.source ?? "");
+  }
+
+  function deleteSection(id: string) {
+    const result = removeStructuralSection(model, id);
+    if (!result.ok) { setError(result.issues[0].message); return; }
+    if (commit(result.model, "Section could not be deleted.")) {
+      if (editingSectionId === id) setEditingSectionId(null);
+    }
+  }
+
+  function editLoadCase(id: string) {
+    if (loadCaseDetailsRef.current) loadCaseDetailsRef.current.open = true;
+    const item = model.loadCases?.find(value => value.id === id);
+    if (!item) return;
+    setEditingLoadCaseId(item.id);
+    setCaseName(item.name);
+    setCaseCategory(item.category);
+    setSelectedCaseId(item.id);
+  }
+
+  function deleteLoadCase(id: string) {
+    const result = removeStructuralLoadCase(model, id);
+    if (!result.ok) { setError(result.issues[0].message); return; }
+    if (commit(result.model, "Load case could not be deleted.")) {
+      if (selectedCaseId === id) setSelectedCaseId("");
+      if (editingLoadCaseId === id) setEditingLoadCaseId(null);
+    }
+  }
+
+  function deleteCombination(id: string) {
+    const result = removeStructuralLoadCombination(model, id);
+    if (!result.ok) { setError(result.issues[0].message); return; }
+    commit(result.model, "Load combination could not be deleted.");
   }
 
   function addLoad() {
@@ -205,7 +313,7 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
         {(model.sections ?? []).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
       </select>
     </label>}
-    <details>
+    <details ref={sectionDetailsRef}>
       <summary>Add section properties</summary>
       <label>Name<input value={sectionName} onChange={event => setSectionName(event.target.value)} placeholder="Section designation" /></label>
       <label>Area (m²)<input type="number" min="0" value={sectionArea} onChange={event => setSectionArea(event.target.value)} /></label>
@@ -213,10 +321,11 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
       <label>Second moment Iz (m⁴)<input type="number" min="0" value={sectionIz} onChange={event => setSectionIz(event.target.value)} /></label>
       <label>Torsional constant J (m⁴)<input type="number" min="0" value={sectionJ} onChange={event => setSectionJ(event.target.value)} /></label>
       <label>Source / section standard<input value={sectionSource} onChange={event => setSectionSource(event.target.value)} placeholder="Manufacturer table / standard and edition" /></label>
-      <button onClick={addSection}>Save section</button>
+      <button onClick={addSection}>{editingSectionId ? "Update section" : "Save section"}</button>
+      {editingSectionId && <button onClick={() => { setEditingSectionId(null); setSectionName(""); }}>Cancel section edit</button>}
     </details>
-    {(model.sections ?? []).length > 0 && <ul>{model.sections!.map(item => <li key={item.id}>{item.name} · A {item.areaM2.toExponential(2)} m² · Iy {item.inertiaYM4.toExponential(2)} m⁴ · Iz {item.inertiaZM4.toExponential(2)} m⁴ · J {item.torsionalConstantM4.toExponential(2)} m⁴</li>)}</ul>}
-    <details>
+    {(model.sections ?? []).length > 0 && <ul>{model.sections!.map(item => <li key={item.id}><span>{item.name} · A {item.areaM2.toExponential(2)} m² · Iy {item.inertiaYM4.toExponential(2)} m⁴ · Iz {item.inertiaZM4.toExponential(2)} m⁴ · J {item.torsionalConstantM4.toExponential(2)} m⁴</span> <button onClick={() => editSection(item.id)}>Edit</button> <button onClick={() => deleteSection(item.id)}>Delete</button></li>)}</ul>}
+    <details ref={materialDetailsRef}>
       <summary>Add material definition</summary>
       <label>Name<input value={materialName} onChange={event => setMaterialName(event.target.value)} placeholder="Material name / grade" /></label>
       <label>Category<select value={materialCategory} onChange={event => setMaterialCategory(event.target.value as StructuralMaterialCategory)}><option value="concrete">Concrete</option><option value="steel">Steel</option><option value="timber">Timber</option><option value="masonry">Masonry</option><option value="other">Other</option></select></label>
@@ -227,20 +336,22 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
       <label>Tensile strength (Pa, optional)<input type="number" min="0" value={tensileStrength} onChange={event => setTensileStrength(event.target.value)} /></label>
       <label>Yield strength (Pa, optional)<input type="number" min="0" value={yieldStrength} onChange={event => setYieldStrength(event.target.value)} /></label>
       <label>Source / standard / provenance<input value={materialSource} onChange={event => setMaterialSource(event.target.value)} placeholder="Specify source and edition" /></label>
-      <button onClick={addMaterial}>Save material</button>
+      <button onClick={addMaterial}>{editingMaterialId ? "Update material" : "Save material"}</button>
+      {editingMaterialId && <button onClick={() => { setEditingMaterialId(null); setMaterialName(""); }}>Cancel material edit</button>}
     </details>
-    {(model.materials ?? []).length > 0 && <ul>{model.materials!.map(item => <li key={item.id}>{item.name} · E {item.elasticModulusPa.toExponential(2)} Pa · ρ {item.densityKgPerM3} kg/m³</li>)}</ul>}
+    {(model.materials ?? []).length > 0 && <ul>{model.materials!.map(item => <li key={item.id}><span>{item.name} · E {item.elasticModulusPa.toExponential(2)} Pa · ρ {item.densityKgPerM3} kg/m³</span> <button onClick={() => editMaterial(item.id)}>Edit</button> <button onClick={() => deleteMaterial(item.id)}>Delete</button></li>)}</ul>}
     <details>
       <summary>Generate member self-weight</summary>
       <label>Gravity (m/s²)<input type="number" min="0" step="0.00001" value={gravity} onChange={event => setGravity(event.target.value)} /></label>
       <button onClick={generateSelfWeight}>Generate / refresh dead-load case</button>
       <p className="plan-help">Uses each beam/column's assigned material density × analytical section area × gravity, directed along global −Y. Replaces only the generated member self-weight case. Foundation envelopes, slabs, walls, finishes and imposed loads are excluded; review the model and load basis with a qualified engineer.</p>
     </details>
-    <details>
+    <details ref={loadCaseDetailsRef}>
       <summary>Create load case</summary>
       <label>Name<input value={caseName} onChange={event => setCaseName(event.target.value)} placeholder="e.g. Floor live load" /></label>
       <label>Category<select value={caseCategory} onChange={event => setCaseCategory(event.target.value as StructuralLoadCaseCategory)}><option value="dead">Dead</option><option value="live">Live</option><option value="wind">Wind</option><option value="seismic">Seismic</option><option value="snow">Snow</option><option value="other">Other</option></select></label>
-      <button onClick={addLoadCase}>Add load case</button>
+      <button onClick={addLoadCase}>{editingLoadCaseId ? "Update load case" : "Add load case"}</button>
+      {editingLoadCaseId && <button onClick={() => { setEditingLoadCaseId(null); setCaseName(""); }}>Cancel load-case edit</button>}
     </details>
     {(model.loadCases ?? []).length > 0 && <label>Active load case<select value={selectedCaseId} onChange={event => setSelectedCaseId(event.target.value)}><option value="">Select case</option>{model.loadCases!.map(item => <option key={item.id} value={item.id}>{item.name} · {item.category}</option>)}</select></label>}
     <label>Load type<select value={selectedNodeId ? (loadKind === "distributed-force" ? "point-force" : loadKind) : "distributed-force"} onChange={event => setLoadKind(event.target.value as StructuralLoadKind)}>{selectedNodeId ? <><option value="point-force">Point force (node, N)</option><option value="moment">Moment (node, N·m)</option></> : <option value="distributed-force">Uniform distributed force (member, N/m)</option>}</select></label>
@@ -258,8 +369,8 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
       {combinationFactors.map(item => <span key={item.loadCaseId}>{model.loadCases?.find(loadCase => loadCase.id === item.loadCaseId)?.name}: {item.factor}</span>)}
       <button onClick={addCombination}>Save combination</button>
     </details>
-    {(model.loadCases ?? []).map(item => <div key={item.id} className="plan-wall-measure"><span>{item.name}</span><strong>{item.loads.length} loads</strong></div>)}
-    {(model.loadCombinations ?? []).map(item => <div key={item.id} className="plan-wall-measure"><span>{item.name}</span><strong>{item.factors.length} factors</strong></div>)}
+    {(model.loadCases ?? []).map(item => <div key={item.id} className="plan-wall-measure"><span>{item.name} · {item.category}</span><strong>{item.loads.length} loads</strong><button onClick={() => editLoadCase(item.id)}>Edit</button><button onClick={() => deleteLoadCase(item.id)}>Delete</button></div>)}
+    {(model.loadCombinations ?? []).map(item => <div key={item.id} className="plan-wall-measure"><span>{item.name}</span><strong>{item.factors.length} factors</strong><button onClick={() => deleteCombination(item.id)}>Delete</button></div>)}
     {error && <p className="plan-error" role="alert">{error}</p>}
     <p className="plan-help">User-entered material and load data are not code-prescribed values. Verify source, units, load factors and applicable local standards with a qualified structural engineer. No analysis is performed here.</p>
   </section>;
