@@ -540,3 +540,9 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - GitHub Actions run 42825438436 passed: npm install, npm audit with zero reported vulnerabilities, TypeScript typecheck, 44 test files / 334 tests, and production build.
 - Vite transformed 2,178 modules and completed successfully; it emitted an advisory that the minified JavaScript bundle exceeds 500 kB.
 - The CI result verifies the implementation compiles and its regression suite passes. It does not replace independent cross-solver validation, benchmark accreditation or qualified structural-engineer review.
+
+
+## Follow-on frame conditioning diagnostics (2026-11-10)
+
+- Added a deterministic Hager inverse 1-norm estimate for the diagonally equilibrated reduced stiffness matrix and a warning for unresolved or high (>= 1e10) estimates.
+- The estimate is explicitly diagnostic only: it is not a rigorous bound, certified condition number, stability certificate or solver acceptance gate. The axial-bar regression now asserts a finite estimate and method identity. CI for this increment is pending.

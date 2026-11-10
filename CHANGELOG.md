@@ -667,3 +667,8 @@
 - Added support restraint application, scaled-pivot singular-system rejection, member-end force recovery, support reactions and free-DOF/global force-moment residual checks.
 - Added closed-form axial-bar, cantilever point-load, cantilever uniform-load and simply-supported central-load regression fixtures, plus column, local-roll, release and mechanism cases.
 - Solver is explicitly experimental and dense (default 360 DOFs); independent cross-solver validation, conditioning estimates, nonlinear/stability/design checks and professional review remain outstanding.
+
+
+## Unreleased — frame conditioning diagnostics
+
+- Added a deterministic Hager 1-norm inverse estimate on diagonally equilibrated reduced frame stiffness, including unresolved/high-conditioning warning metadata and focused regression coverage. This remains a diagnostic estimate, not a certified condition number or stability assessment.

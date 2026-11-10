@@ -506,3 +506,6 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [x] Add closed-form axial, cantilever, simply-supported, column, local-axis and release regression fixtures; reject singular reduced stiffness and report reactions/member-end actions and equilibrium residuals.
 - [ ] Independently compare identical models/results against Awatif or another reviewed reference solver and a wider accredited benchmark suite; add proper condition estimation and larger sparse-system support.
 - [ ] Add second-order, buckling, dynamic, shell/plate, semi-rigid/spring, load-combination and local-code design capabilities with qualified engineering review.
+
+- [x] Add a bounded, diagonally equilibrated Hager 1-norm conditioning estimate and explicit warning metadata to the experimental frame solver (diagnostic only; not a stability certificate).
+- [ ] Validate conditioning estimates against matrices with known spectra and independently compare frame responses with a second solver.
