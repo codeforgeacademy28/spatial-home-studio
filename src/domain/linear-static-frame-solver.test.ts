@@ -132,6 +132,68 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
     expect(result.equilibrium.withinTolerance).toBe(true);
   });
 
+  it("condenses a released local bending rotation and recovers zero end moment", () => {
+    const length = 2;
+    const force = -1000;
+    const model = oneBeam(length, [
+      support("fixed", "n0", FIXED),
+      support("tip-rotation", "n1", { ...FREE, rz: true }),
+    ], [
+      { id: "tip", targetKind: "node", targetId: "n1", kind: "point-force", components: [0, 0, force] },
+    ], { end: { rx: false, ry: false, rz: true } });
+    const result = solveLinearStaticFrame(model, LEVELS, "LC1");
+    const expected = force * length ** 3 / (3 * MATERIAL.elasticModulusPa * SECTION.inertiaYM4);
+    expect(result.nodeResults.find(node => node.nodeId === "n1")!.displacementM[2]).toBeCloseTo(expected, 10);
+    expect(result.memberResults[0].localEndAction[5]).toBeCloseTo(0, 8);
+  });
+
+  it("honours user-controlled member local-axis roll", () => {
+    const length = 2;
+    const force = -1000;
+    const base = oneBeam(length, [support("fixed", "n0", FIXED)], [
+      { id: "tip", targetKind: "node", targetId: "n1", kind: "point-force", components: [0, 0, force] },
+    ]);
+    const rolled: StructuralModel = {
+      ...base,
+      beams: [{ ...base.beams[0], localAxisRollRadians: Math.PI / 2 }],
+    };
+    const result = solveLinearStaticFrame(rolled, LEVELS, "LC1");
+    const expected = force * length ** 3 / (3 * MATERIAL.elasticModulusPa * SECTION.inertiaZM4);
+    expect(result.nodeResults.find(node => node.nodeId === "n1")!.displacementM[2]).toBeCloseTo(expected, 10);
+  });
+
+  it("maps vertical column geometry into global elevation and solves axial shortening", () => {
+    const length = 3;
+    const force = -1500;
+    const model: StructuralModel = {
+      columns: [{
+        id: "column", levelId: "L0", center: [0, 0], width: 0.1, depth: 0.2,
+        height: length, baseElevation: 0, materialId: "steel", sectionId: "section",
+      }],
+      beams: [], foundations: [],
+      nodes: [
+        { id: "base", levelId: "L0", position: [0, 0], elevation: 0 },
+        { id: "top", levelId: "L1", position: [0, 0], elevation: length },
+      ],
+      connections: [
+        { id: "base-connection", nodeId: "base", memberKind: "column", memberId: "column", memberEnd: "base", type: "rigid" },
+        { id: "top-connection", nodeId: "top", memberKind: "column", memberId: "column", memberEnd: "top", type: "rigid" },
+      ],
+      supports: [
+        support("base-support", "base", FIXED),
+        support("top-lateral", "top", { ...FIXED, uy: false }),
+      ],
+      materials: [MATERIAL], sections: [SECTION],
+      loadCases: [{
+        id: "LC1", name: "Column compression", category: "other",
+        loads: [{ id: "axial", targetKind: "node", targetId: "top", kind: "point-force", components: [0, force, 0] }],
+      }],
+    };
+    const result = solveLinearStaticFrame(model, [{ id: "L0" }, { id: "L1" }], "LC1");
+    const top = result.nodeResults.find(node => node.nodeId === "top")!;
+    expect(top.displacementM[1]).toBeCloseTo(force * length / (MATERIAL.elasticModulusPa * SECTION.areaM2), 10);
+  });
+
   it("rejects an unrestrained frame mechanism rather than returning made-up displacements", () => {
     const model = oneBeam(2, [], [
       { id: "load", targetKind: "node", targetId: "n1", kind: "point-force", components: [0, 0, -1] },
