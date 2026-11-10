@@ -83,6 +83,36 @@ describe("structural analysis readiness", () => {
       .map(issue => issue.code)).toContain("SEMI_RIGID_CONNECTION_UNSUPPORTED");
   });
 
+  it("does not require frame supports when the model contains no beam or column members", () => {
+    const model: StructuralModel = { columns: [], beams: [], foundations: [] };
+    const codes = diagnoseStructuralAnalysisReadiness(model, levels).map(issue => issue.code);
+    expect(codes).toContain("NO_FRAME_MEMBERS");
+    expect(codes).not.toContain("NO_EXPLICIT_SUPPORTS");
+    expect(isStructuralAnalysisInputReady(model, levels)).toBe(true);
+  });
+
+  it("requires supports to be attached to a frame-connected node", () => {
+    const base = validFrame();
+    const model: StructuralModel = {
+      ...base,
+      nodes: [...base.nodes!, { id: "unused", levelId: "ground", position: [8, 8], elevation: 0 }],
+      supports: [{ ...base.supports![0], nodeId: "unused" }],
+    };
+    expect(diagnoseStructuralAnalysisReadiness(model, levels)
+      .map(issue => issue.code)).toContain("NO_SUPPORT_ON_FRAME_NODE");
+  });
+
+  it("blocks point loads that are not attached to explicit structural nodes", () => {
+    const base = validFrame();
+    const model: StructuralModel = { ...base, loadCases: [{
+      id: "dead", name: "Dead", category: "dead",
+      loads: [{ id: "bad-load", targetKind: "member", targetId: "column-1",
+        kind: "point-force", components: [0, -100, 0] }],
+    }] };
+    expect(diagnoseStructuralAnalysisReadiness(model, levels)
+      .map(issue => issue.code)).toContain("NODAL_LOAD_TARGET_UNSUPPORTED");
+  });
+
   it("blocks models without supports and warns that support count is not a stability proof", () => {
     const base = validFrame();
     const model: StructuralModel = { ...base, supports: [] };
