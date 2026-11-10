@@ -337,3 +337,27 @@ The application remains a design/visualization prototype. No generated geometry 
 - Evaluated browser-oriented open-source candidates and recorded licence/provenance, current solver scope, integration blockers and independent verification gates in `docs/ANALYSIS_ENGINE_EVALUATION.md`.
 - Awatif 3.4.0 (MIT) is the preferred contained frame-only linear-static prototype candidate; no solver code or results are integrated yet.
 - AGPL-3.0 alternatives are not embedded pending product/legal review. Frame-only analysis cannot replace shell/foundation/soil/seismic/code design or qualified engineering review.
+
+
+## Unreleased — explicit analytical section properties
+
+- Added user-defined section records carrying SI area (m²), second moments of area Iy/Iz (m⁴), torsional constant J (m⁴) and source/provenance text.
+- Columns and beams can reference a section ID; validation checks positive finite properties and rejects dangling section references.
+- Section definitions are deep-cloned and persisted with existing structural data. UI now exposes section entry and assignment to selected frame members.
+- Section values are not inferred from member envelope width/depth; users must enter or import authoritative section properties with local-axis orientation and source verified.
+
+
+## Structural section properties and connection elevations
+
+- Added user-authored analytical section properties (area, Iy, Iz, J) in SI units with source/provenance; columns and beams can reference these sections.
+- The editor can create section records and assign them to selected columns/beams; values persist with project autosave.
+- Structural connectivity validation now checks member-end elevations within 0.02 m. A column top may connect to a node on the next storey when plan position and elevation agree; this supports vertical multi-storey continuity without weakening other storey checks.
+- Section data are not yet consumed by an analysis engine and remain user-supplied, unverified inputs.
+
+
+## Hosted opening quantity schedule
+
+- Added a deterministic door/window schedule from authored hosted openings, including host wall/storey, width, height, sill/head heights and rectangular opening area.
+- Added stable CSV export with door/window counts, area subtotals and explicit geometric area basis.
+- Schedule generation rejects duplicate IDs, missing hosts, non-finite dimensions and openings outside host wall limits.
+- This is a geometric opening schedule, not a statutory door/window specification, hardware schedule, glazing specification or certified BOQ.

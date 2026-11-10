@@ -460,3 +460,24 @@
 
 - Recorded a licence-aware comparison of browser-oriented analysis engines, preferred MIT candidate, integration blockers and independent benchmark gates.
 - No solver has been integrated or certified by this documentation-only milestone.
+
+
+## Unreleased — analytical section properties
+
+- Added explicit SI section records (area, Iy, Iz, torsional constant) with provenance and member references.
+- Added validation, persistence/deep-clone coverage and editor UI for creating/assigning sections.
+- No solver consumes these properties yet; they must be sourced and reviewed before analysis.
+
+
+## Unreleased — section properties and vertical topology
+
+- Added SI analytical section properties with member assignment and project persistence.
+- Added connection elevation checks and cross-storey column-top connectivity validation with regression tests.
+- Section data are not yet solver-consumed or independently verified.
+
+
+## Unreleased — hosted opening schedule
+
+- Added deterministic door/window geometry schedule with host/storey references, sill/head heights and opening area.
+- Added escaped CSV export with count/area totals and disclosed geometric basis.
+- No product specifications, hardware or certified BOQ quantities are implied.

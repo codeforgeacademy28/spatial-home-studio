@@ -24,6 +24,12 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
   const [tensileStrength, setTensileStrength] = useState("");
   const [yieldStrength, setYieldStrength] = useState("");
   const [materialSource, setMaterialSource] = useState("");
+  const [sectionName, setSectionName] = useState("");
+  const [sectionArea, setSectionArea] = useState("");
+  const [sectionIy, setSectionIy] = useState("");
+  const [sectionIz, setSectionIz] = useState("");
+  const [sectionJ, setSectionJ] = useState("");
+  const [sectionSource, setSectionSource] = useState("");
   const [caseName, setCaseName] = useState("");
   const [caseCategory, setCaseCategory] = useState<StructuralLoadCaseCategory>("dead");
   const [selectedCaseId, setSelectedCaseId] = useState("");
@@ -77,6 +83,37 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
     commit(next, "Material assignment rejected. Check the selected member and material reference.");
   }
 
+  function addSection() {
+    const values = [sectionArea, sectionIy, sectionIz, sectionJ].map(Number);
+    if (!sectionName.trim() || !values.every(value => Number.isFinite(value) && value > 0)) {
+      setError("Enter a section name and positive finite SI section properties.");
+      return;
+    }
+    const [areaM2, inertiaYM4, inertiaZM4, torsionalConstantM4] = values;
+    const section = {
+      id: `section-${crypto.randomUUID()}`,
+      name: sectionName.trim(),
+      areaM2,
+      inertiaYM4,
+      inertiaZM4,
+      torsionalConstantM4,
+      ...(sectionSource.trim() ? { source: sectionSource.trim() } : {}),
+    };
+    if (commit({ ...model, sections: [...(model.sections ?? []), section] }, "Section rejected. Check positive finite area, inertias and torsional constant.")) setSectionName("");
+  }
+
+  function assignSection(sectionId: string) {
+    if (!selectedMember || selectedMember.kind === "foundation") return;
+    const collection = selectedMember.kind === "column" ? "columns" : "beams";
+    const next = {
+      ...model,
+      [collection]: model[collection].map(item => item.id === selectedMember.id
+        ? { ...item, ...(sectionId ? { sectionId } : { sectionId: undefined }) }
+        : item),
+    };
+    commit(next, "Section assignment rejected. Check the selected member and section reference.");
+  }
+
   function addLoadCase() {
     if (!caseName.trim()) { setError("Enter a load case name."); return; }
     const loadCase = { id: `load-case-${crypto.randomUUID()}`, name: caseName.trim(), category: caseCategory, loads: [] };
@@ -113,6 +150,9 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
     if (commit({ ...model, loadCombinations: [...(model.loadCombinations ?? []), combination] }, "Load combination rejected by model validation.")) { setCombinationName(""); setCombinationFactors([]); }
   }
 
+  const selectedSectionId = selectedMember && selectedMember.kind !== "foundation"
+    ? (selectedMember.kind === "column" ? model.columns.find(item => item.id === selectedMember.id) : model.beams.find(item => item.id === selectedMember.id))?.sectionId ?? ""
+    : "";
   const selectedMaterialId = selectedMember
     ? (selectedMember.kind === "column" ? model.columns.find(item => item.id === selectedMember.id)
       : selectedMember.kind === "beam" ? model.beams.find(item => item.id === selectedMember.id)
@@ -127,6 +167,23 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
         {(model.materials ?? []).map(item => <option key={item.id} value={item.id}>{item.name} · {item.category}</option>)}
       </select>
     </label>}
+    {selectedMember && selectedMember.kind !== "foundation" && <label>Assigned analytical section
+      <select aria-label="Assigned analytical section" value={selectedSectionId} onChange={event => assignSection(event.target.value)}>
+        <option value="">Unassigned</option>
+        {(model.sections ?? []).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+      </select>
+    </label>}
+    <details>
+      <summary>Add section properties</summary>
+      <label>Name<input value={sectionName} onChange={event => setSectionName(event.target.value)} placeholder="Section designation" /></label>
+      <label>Area (m²)<input type="number" min="0" value={sectionArea} onChange={event => setSectionArea(event.target.value)} /></label>
+      <label>Second moment Iy (m⁴)<input type="number" min="0" value={sectionIy} onChange={event => setSectionIy(event.target.value)} /></label>
+      <label>Second moment Iz (m⁴)<input type="number" min="0" value={sectionIz} onChange={event => setSectionIz(event.target.value)} /></label>
+      <label>Torsional constant J (m⁴)<input type="number" min="0" value={sectionJ} onChange={event => setSectionJ(event.target.value)} /></label>
+      <label>Source / section standard<input value={sectionSource} onChange={event => setSectionSource(event.target.value)} placeholder="Manufacturer table / standard and edition" /></label>
+      <button onClick={addSection}>Save section</button>
+    </details>
+    {(model.sections ?? []).length > 0 && <ul>{model.sections!.map(item => <li key={item.id}>{item.name} · A {item.areaM2.toExponential(2)} m² · Iy {item.inertiaYM4.toExponential(2)} m⁴ · Iz {item.inertiaZM4.toExponential(2)} m⁴ · J {item.torsionalConstantM4.toExponential(2)} m⁴</li>)}</ul>}
     <details>
       <summary>Add material definition</summary>
       <label>Name<input value={materialName} onChange={event => setMaterialName(event.target.value)} placeholder="Material name / grade" /></label>

@@ -47,7 +47,7 @@ describe("deterministic structural primitives", () => {
   it("validates structural nodes, member-end connections and support restraints", () => {
     const topology: StructuralModel = {
       ...model,
-      nodes: [{ id: "node-1", levelId: "ground", position: [0, 0], elevation: 2.75 }],
+      nodes: [{ id: "node-1", levelId: "ground", position: [0, 0], elevation: 2.5 }],
       connections: [{ id: "connection-1", nodeId: "node-1", memberKind: "beam", memberId: "b1", memberEnd: "start", type: "pinned" }],
       supports: [{ id: "support-1", nodeId: "node-1", kind: "fixed", restraints: { ux: true, uy: true, uz: true, rx: true, ry: true, rz: true } }],
     };
@@ -60,6 +60,23 @@ describe("deterministic structural primitives", () => {
     expect(validateStructuralModel(unrestrained, demoBuilding.levels).map(issue => issue.code)).toContain("INVALID_SUPPORT_RESTRAINTS");
   });
 
+  it("checks member-end elevations and permits a column top to connect across storeys", () => {
+    const wrongBeamElevation: StructuralModel = {
+      ...model,
+      nodes: [{ id: "beam-node", levelId: "ground", position: [0, 0], elevation: 2.7 }],
+      connections: [{ id: "beam-connection", nodeId: "beam-node", memberKind: "beam", memberId: "b1", memberEnd: "start", type: "rigid" }],
+    };
+    expect(validateStructuralModel(wrongBeamElevation, demoBuilding.levels).map(issue => issue.code)).toContain("CONNECTION_ELEVATION_MISMATCH");
+    const multiStoreyColumn: StructuralModel = {
+      ...model,
+      columns: [{ ...model.columns[0], height: 3.0 }],
+      nodes: [{ id: "upper-node", levelId: "first", position: [1, 2], elevation: 3.0 }],
+      connections: [{ id: "column-top", nodeId: "upper-node", memberKind: "column", memberId: "c1", memberEnd: "top", type: "rigid" }],
+    };
+    expect(validateStructuralModel(multiStoreyColumn, demoBuilding.levels)).toEqual([]);
+    const misplacedTop = { ...multiStoreyColumn, nodes: [{ ...multiStoreyColumn.nodes![0], elevation: 3.1 }] };
+    expect(validateStructuralModel(misplacedTop, demoBuilding.levels).map(issue => issue.code)).toContain("CONNECTION_ELEVATION_MISMATCH");
+  });
   it("rejects duplicate member-end connections and duplicate supports at one node", () => {
     const topology: StructuralModel = {
       ...model,
@@ -96,6 +113,19 @@ describe("deterministic structural primitives", () => {
     expect(validateStructuralModel(incompatibleLoad, demoBuilding.levels).map(issue => issue.code)).toContain("INVALID_LOAD");
     const invalidCombination = { ...defined, loadCombinations: [{ ...defined.loadCombinations![0], factors: [{ loadCaseId: "missing", factor: 0 }] }] };
     expect(validateStructuralModel(invalidCombination, demoBuilding.levels).map(issue => issue.code)).toEqual(expect.arrayContaining(["UNKNOWN_COMBINATION_CASE", "INVALID_COMBINATION_FACTOR"]));
+  });
+
+  it("validates explicit SI section properties and member references", () => {
+    const sectioned: StructuralModel = {
+      ...model,
+      sections: [{ id: "section-1", name: "RHS reference section", areaM2: 0.004, inertiaYM4: 2.1e-5, inertiaZM4: 3.4e-5, torsionalConstantM4: 1.8e-5, source: "User supplied manufacturer table" }],
+      columns: [{ ...model.columns[0], sectionId: "section-1" }],
+    };
+    expect(validateStructuralModel(sectioned, demoBuilding.levels)).toEqual([]);
+    const missing = { ...sectioned, columns: [{ ...sectioned.columns[0], sectionId: "missing" }] };
+    expect(validateStructuralModel(missing, demoBuilding.levels).map(issue => issue.code)).toContain("UNKNOWN_SECTION");
+    const invalid = { ...sectioned, sections: [{ ...sectioned.sections![0], inertiaYM4: 0 }] };
+    expect(validateStructuralModel(invalid, demoBuilding.levels).map(issue => issue.code)).toContain("INVALID_SECTION");
   });
 
   it("does not mutate source geometry and remains deterministic", () => {
