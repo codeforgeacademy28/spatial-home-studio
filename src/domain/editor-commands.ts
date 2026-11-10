@@ -489,7 +489,7 @@ export function applyBuildingEdit(
         }
         // Stair elevation/rise relationships are checked in the same atomic transaction.
         for (const stair of candidateBuilding.stairs) validateStair(stair, candidateBuilding);
-      } else if (candidateStructural) {
+      } else if (command.structuralSnapshot && candidateStructural) {
         const structuralIssues = validateStructuralModel(candidateStructural, candidateBuilding.levels);
         if (structuralIssues.length) {
           throw new Error(structuralIssues.map(issue => `${issue.code}: ${issue.message}`).join("; "));
