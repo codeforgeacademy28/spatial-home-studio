@@ -418,7 +418,43 @@ export default function App() {
               <button className="soft-button" onClick={addStructuralFoundation}>+ Foundation</button>
             </div>
             <div className="property-note">Concept geometry only. Members are saved locally and participate in undo/redo.</div>
-            {[...structuralModel.columns.map(item => ({ id: item.id, kind: "column" as const, levelId: item.levelId })), ...structuralModel.beams.map(item => ({ id: item.id, kind: "beam" as const, levelId: item.levelId })), ...structuralModel.foundations.map(item => ({ id: item.id, kind: "foundation" as const, levelId: item.levelId }))].filter(item => item.levelId === activeLevel).map(item => <div className="plan-floor-region-row" key={item.id}><span>{item.kind}: {item.id.slice(0, 14)}</span><button className="plan-delete" onClick={() => removeStructuralElement(item.kind, item.id)} aria-label={"Remove " + item.kind + " " + item.id}>Remove</button></div>)}
+            {structuralModel.columns.filter(item => item.levelId === activeLevel).map(item => <div className="property-card" key={item.id}>
+              <div className="plan-floor-region-row"><strong>Column · {item.id.slice(0, 12)}</strong><button className="plan-delete" onClick={() => removeStructuralElement("column", item.id)}>Remove</button></div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 6 }}>
+                <StructuralNumberField label="X" value={item.center[0]} onCommit={value => updateStructuralColumn(item.id, { center: [value, item.center[1]] })} />
+                <StructuralNumberField label="Z" value={item.center[1]} onCommit={value => updateStructuralColumn(item.id, { center: [item.center[0], value] })} />
+                <StructuralNumberField label="Width" value={item.width} onCommit={value => updateStructuralColumn(item.id, { width: value })} />
+                <StructuralNumberField label="Depth" value={item.depth} onCommit={value => updateStructuralColumn(item.id, { depth: value })} />
+                <StructuralNumberField label="Height" value={item.height} onCommit={value => updateStructuralColumn(item.id, { height: value })} />
+                <StructuralNumberField label="Base Y" value={item.baseElevation} onCommit={value => updateStructuralColumn(item.id, { baseElevation: value })} />
+                <StructuralNumberField label="Rotation °" step={1} value={item.rotationDegrees ?? 0} onCommit={value => updateStructuralColumn(item.id, { rotationDegrees: value })} />
+              </div>
+            </div>)}
+            {structuralModel.beams.filter(item => item.levelId === activeLevel).map(item => <div className="property-card" key={item.id}>
+              <div className="plan-floor-region-row"><strong>Beam · {item.id.slice(0, 12)}</strong><button className="plan-delete" onClick={() => removeStructuralElement("beam", item.id)}>Remove</button></div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 6 }}>
+                <StructuralNumberField label="Start X" value={item.start[0]} onCommit={value => updateStructuralBeam(item.id, { start: [value, item.start[1]] })} />
+                <StructuralNumberField label="Start Z" value={item.start[1]} onCommit={value => updateStructuralBeam(item.id, { start: [item.start[0], value] })} />
+                <StructuralNumberField label="End X" value={item.end[0]} onCommit={value => updateStructuralBeam(item.id, { end: [value, item.end[1]] })} />
+                <StructuralNumberField label="End Z" value={item.end[1]} onCommit={value => updateStructuralBeam(item.id, { end: [item.end[0], value] })} />
+                <StructuralNumberField label="Width" value={item.width} onCommit={value => updateStructuralBeam(item.id, { width: value })} />
+                <StructuralNumberField label="Depth" value={item.depth} onCommit={value => updateStructuralBeam(item.id, { depth: value })} />
+                <StructuralNumberField label="Base Y" value={item.baseElevation} onCommit={value => updateStructuralBeam(item.id, { baseElevation: value })} />
+              </div>
+            </div>)}
+            {structuralModel.foundations.filter(item => item.levelId === activeLevel).map(item => <div className="property-card" key={item.id}>
+              <div className="plan-floor-region-row"><strong>Foundation · {item.id.slice(0, 12)}</strong><button className="plan-delete" onClick={() => removeStructuralElement("foundation", item.id)}>Remove</button></div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 6 }}>
+                <StructuralNumberField label="X" value={item.center[0]} onCommit={value => updateStructuralFoundation(item.id, { center: [value, item.center[1]] })} />
+                <StructuralNumberField label="Z" value={item.center[1]} onCommit={value => updateStructuralFoundation(item.id, { center: [item.center[0], value] })} />
+                <StructuralNumberField label="Width" value={item.width} onCommit={value => updateStructuralFoundation(item.id, { width: value })} />
+                <StructuralNumberField label="Depth" value={item.depth} onCommit={value => updateStructuralFoundation(item.id, { depth: value })} />
+                <StructuralNumberField label="Thickness" value={item.thickness} onCommit={value => updateStructuralFoundation(item.id, { thickness: value })} />
+                <StructuralNumberField label="Base Y" value={item.baseElevation} onCommit={value => updateStructuralFoundation(item.id, { baseElevation: value })} />
+                <StructuralNumberField label="Rotation °" step={1} value={item.rotationDegrees ?? 0} onCommit={value => updateStructuralFoundation(item.id, { rotationDegrees: value })} />
+              </div>
+            </div>)}
+            <button className="export-button" onClick={exportStructuralSchedule} style={{ width: "100%", justifyContent: "center" }}>Export structural quantities CSV</button>
             <div className="property-label">TOTAL · {structuralModel.columns.length} COLUMNS · {structuralModel.beams.length} BEAMS · {structuralModel.foundations.length} FOUNDATIONS</div>
           </div>
           <div className="panel-divider"/>
