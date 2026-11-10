@@ -415,3 +415,10 @@
 - Reused metric plan coordinates and wall-segment snapping; rejected beams shorter than 0.25 m.
 - Routed placement through canonical structural edit history and autosave; added click selection feedback for rendered structural members.
 - Dedicated member selection state/inspector focus, drag repositioning, grid/node snapping and browser/device acceptance remain outstanding.
+
+
+## Unreleased — structural selection and drag editing
+
+- Completed structural placement click handling for columns, beams and isolated foundations.
+- Added selection, whole-member drag preview/commit, coordinate/dimension editing and deletion in the plan inspector.
+- Preserved canonical validation/history/autosave by routing edits through the structural model command.

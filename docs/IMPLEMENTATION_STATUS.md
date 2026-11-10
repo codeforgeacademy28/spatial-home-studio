@@ -288,3 +288,12 @@ The application remains a design/visualization prototype. No generated geometry 
 - Structural footprints and beam lines are selectable in the plan canvas for lightweight selection feedback.
 - Browser/device acceptance, advanced grid/node snapping, drag repositioning and dedicated selected-member property binding remain outstanding.
 - Placement defaults are conceptual starting dimensions and are not engineering design recommendations.
+
+
+## Unreleased — structural plan interaction completion
+
+- Completed the structural plan-tool click handlers for column/foundation placement and two-point beam placement; placement uses metric plan coordinates and wall-segment snapping and commits through `structural.set`.
+- Added persistent in-editor selection state, pointer-drag repositioning with a live preview, and a basic dimension/coordinate inspector with deletion for columns, beams and foundations.
+- Dragging translates whole members while preserving beam length/orientation and member dimensions; edits remain subject to canonical structural model validation, undo/redo and autosave.
+- Grid intersections, endpoint/node snapping, member rotation handles, connection graph, support-condition modelling, and browser/device acceptance remain outstanding.
+- All default member sizes are conceptual placeholders, not engineering design recommendations.
