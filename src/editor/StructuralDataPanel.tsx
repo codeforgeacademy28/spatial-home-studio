@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { BuildingModel } from "../domain/building";
 import type { StructuralElementKind, StructuralLoadCaseCategory, StructuralLoadKind, StructuralMaterialCategory, StructuralModel } from "../domain/structural-model";
 import { diagnoseStructuralAnalysisReadiness } from "../domain/structural-analysis-readiness";
+import { generateStructuralSelfWeightLoadCase } from "../domain/structural-self-weight";
 
 type MemberSelection = { kind: StructuralElementKind; id: string } | null;
 
@@ -34,6 +35,7 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
   const [sectionIz, setSectionIz] = useState("");
   const [sectionJ, setSectionJ] = useState("");
   const [sectionSource, setSectionSource] = useState("");
+  const [gravity, setGravity] = useState("9.80665");
   const [caseName, setCaseName] = useState("");
   const [caseCategory, setCaseCategory] = useState<StructuralLoadCaseCategory>("dead");
   const [selectedCaseId, setSelectedCaseId] = useState("");
@@ -116,6 +118,20 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
         : item),
     };
     commit(next, "Section assignment rejected. Check the selected member and section reference.");
+  }
+
+  function generateSelfWeight() {
+    const gravityValue = Number(gravity);
+    const result = generateStructuralSelfWeightLoadCase(model, building.levels, {
+      gravityMPerS2: gravityValue,
+    });
+    if (!result.ok) {
+      setError(result.issues.map(issue => issue.message).join(" "));
+      return;
+    }
+    if (commit(result.model, "Generated self-weight case could not be saved.")) {
+      setSelectedCaseId(result.loadCase.id);
+    }
   }
 
   function addLoadCase() {
@@ -214,6 +230,12 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
       <button onClick={addMaterial}>Save material</button>
     </details>
     {(model.materials ?? []).length > 0 && <ul>{model.materials!.map(item => <li key={item.id}>{item.name} · E {item.elasticModulusPa.toExponential(2)} Pa · ρ {item.densityKgPerM3} kg/m³</li>)}</ul>}
+    <details>
+      <summary>Generate member self-weight</summary>
+      <label>Gravity (m/s²)<input type="number" min="0" step="0.00001" value={gravity} onChange={event => setGravity(event.target.value)} /></label>
+      <button onClick={generateSelfWeight}>Generate / refresh dead-load case</button>
+      <p className="plan-help">Uses each beam/column's assigned material density × analytical section area × gravity, directed along global −Y. Replaces only the generated member self-weight case. Foundation envelopes, slabs, walls, finishes and imposed loads are excluded; review the model and load basis with a qualified engineer.</p>
+    </details>
     <details>
       <summary>Create load case</summary>
       <label>Name<input value={caseName} onChange={event => setCaseName(event.target.value)} placeholder="e.g. Floor live load" /></label>
