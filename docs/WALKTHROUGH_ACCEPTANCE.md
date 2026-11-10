@@ -1,6 +1,27 @@
-# Walkthrough consolidated acceptance checklist
+# Spatial Home Studio consolidated acceptance checklist
 
-Use this once the stacked walkthrough PRs have been integrated and the application is deployed locally or in a preview environment. This is a manual browser/device checklist; passing automated unit tests does not replace it.
+Use this after the dependent implementation stack has been integrated and the application is deployed locally or in a preview environment. This is a manual browser/device checklist; passing automated unit tests does not replace it.
+
+## Storey authoring and elevation
+
+- [ ] Add a new storey and confirm its default elevation is above the highest declared storey datum.
+- [ ] Edit the active storey's name and floor-to-floor metadata; confirm the project explorer and model summary update.
+- [ ] Edit a storey base elevation without connected stairs; confirm its walls and floor views move to the new elevation without changing plan coordinates.
+- [ ] Attempt to assign an elevation equal to or within 1e-6 m of another storey; confirm the edit is rejected and the prior value remains.
+- [ ] Attempt to move a connected stair's destination storey so the stair descends or its declared rise no longer matches; confirm the edit is rejected atomically.
+- [ ] Delete an empty storey and verify undo/redo restores/removes it in the original collection position.
+- [ ] Confirm a storey with walls, rooms or connected stairs cannot be deleted until those references are safely removed or reassigned.
+- [ ] Confirm floor-to-floor metadata edits do not silently move adjacent storeys.
+
+## Core authoring and model integrity
+
+- [ ] Create, edit and delete walls on each storey; verify stable IDs, metric dimensions and 2D/3D synchronization.
+- [ ] Create and move hosted doors/windows; verify host bounds, opening overlap rejection and actual wall voids.
+- [ ] Draw floor regions, disconnected islands and courtyard holes; verify room coverage gap/outside/overlap diagnostics.
+- [ ] Create and edit semantic rooms across multiple regions; verify holes and nested islands remain correctly assigned.
+- [ ] Create stairs between storeys; verify riser totals, landing elevations, upper-floor openings and undo/redo.
+- [ ] Confirm invalid edits fail atomically and never corrupt undo/redo history.
+
 
 ## Desktop
 - [ ] Enter Walkthrough from the 3D model and confirm pointer lock starts only after clicking the viewport.
