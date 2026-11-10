@@ -4,7 +4,9 @@ import { Canvas } from "@react-three/fiber";
 import { Environment, Grid, OrbitControls, Text } from "@react-three/drei";
 import { ArrowDownToLine, Box, Check, ChevronDown, CircleHelp, Eye, FileText, Layers3, Lightbulb, Maximize2, MousePointer2, Plus, Ruler, Settings2, Share2, Sofa, Sparkles, Sun, Undo2, Redo2, PanelsTopLeft, ZoomIn } from "lucide-react";
 import { demoBuilding, wallPrism, type BuildingModel, type LevelId, type Wall } from "./domain/building";
-import type { StructuralModel } from "./domain/structural-model";
+import type { StructuralBeam, StructuralColumn, StructuralFoundation, StructuralModel } from "./domain/structural-model";
+import { calculateStructuralQuantitySchedule } from "./domain/structural-model";
+import { structuralQuantityScheduleToCsv } from "./domain/structural-quantities-csv";
 import { BuildingEditHistory, type BuildingEditCommand } from "./domain/editor-commands";
 import { loadBuildingProject, saveBuildingProject } from "./domain/project-storage";
 import { PlanEditor } from "./editor/PlanEditor";
@@ -13,6 +15,20 @@ import { calculateRoomAreaSchedule } from "./domain/room-quantities";
 import { roomAreaScheduleToCsv } from "./domain/room-quantities-csv";
 import type { WallBoundaryFace, WallUnifiedBoundaryShell } from "./geometry/wall-volume-shell";
 import { WalkthroughControls } from "./viewer/WalkthroughControls";
+
+function StructuralNumberField({ label, value, step = 0.05, onCommit }: { label: string; value: number; step?: number; onCommit: (value: number) => void }) {
+  const [draft, setDraft] = useState(String(value));
+  useEffect(() => setDraft(String(value)), [value]);
+  const commit = () => {
+    const parsed = Number(draft);
+    if (draft.trim() !== "" && Number.isFinite(parsed)) onCommit(parsed);
+    else setDraft(String(value));
+  };
+  return <label style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0, fontSize: 11, color: "#69756b" }}>
+    {label}
+    <input type="number" step={step} value={draft} onChange={event => setDraft(event.currentTarget.value)} onBlur={commit} style={{ width: "100%", minWidth: 0, boxSizing: "border-box", padding: "5px 6px", border: "1px solid #d7ded5", borderRadius: 5, background: "#fff", color: "#29382f", fontSize: 12 }} />
+  </label>;
+}
 
 function WallMesh({ wall, elevation, openings }: { wall: Wall; elevation: number; openings: readonly import("./domain/schema").HostedOpening[] }) {
   const p = wallPrism(wall);
@@ -316,6 +332,21 @@ export default function App() {
     beams: structuralModel.beams.filter(item => kind !== "beam" || item.id !== id),
     foundations: structuralModel.foundations.filter(item => kind !== "foundation" || item.id !== id),
   });
+  const updateStructuralColumn = (id: string, patch: Partial<Omit<StructuralColumn, "id">>) => updateStructural({ ...structuralModel, columns: structuralModel.columns.map(item => item.id === id ? { ...item, ...patch } : item) });
+  const updateStructuralBeam = (id: string, patch: Partial<Omit<StructuralBeam, "id">>) => updateStructural({ ...structuralModel, beams: structuralModel.beams.map(item => item.id === id ? { ...item, ...patch } : item) });
+  const updateStructuralFoundation = (id: string, patch: Partial<Omit<StructuralFoundation, "id">>) => updateStructural({ ...structuralModel, foundations: structuralModel.foundations.map(item => item.id === id ? { ...item, ...patch } : item) });
+  const exportStructuralSchedule = () => {
+    const csv = structuralQuantityScheduleToCsv(calculateStructuralQuantitySchedule(structuralModel, building.levels));
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = (building.name.trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "building") + "-structural-quantities.csv";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  };
   const exportRoomSchedule = () => {
     const csv = roomAreaScheduleToCsv(roomAreaSchedule);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
