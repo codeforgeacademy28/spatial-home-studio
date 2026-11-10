@@ -546,13 +546,13 @@ export function applyBuildingEdit(
       const allIds = [...walls.map(item => item.id), ...rooms.map(item => item.id), ...openings.map(item => item.id), ...constraints.map(item => item.id)];
       if (new Set(allIds).size !== allIds.length) throw new Error("Storey duplication generated colliding element IDs");
       const existingIds = new Set([
-        ...building.walls.map(item => item.id), ...building.rooms.map(item => item.id),
+        ...building.levels.map(item => item.id), ...building.walls.map(item => item.id), ...building.rooms.map(item => item.id),
         ...building.openings.map(item => item.id), ...building.stairs.map(item => item.id),
         ...(building.wallConstraints ?? []).map(item => item.id),
         ...(building.structural ? [...building.structural.columns, ...building.structural.beams, ...building.structural.foundations].map(item => item.id) : []),
         ...(building.structural?.nodes ?? []).map(item => item.id),
       ]);
-      if (existingIds.has(duplicateLevel.id) || building.levels.some(item => item.id === command.idPrefix + duplicateLevel.id)) {
+      if (existingIds.has(duplicateLevel.id)) {
         throw new Error("Storey duplication generated an ID collision with an existing building entity");
       }
       const collision = allIds.find(id => existingIds.has(id));
