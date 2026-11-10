@@ -520,3 +520,11 @@
 
 - Replaced the editor's authored-room-only coverage calculation with the canonical per-storey room resolver.
 - The active-storey panel now shows whether coverage uses authored rooms or wall-topology fallback, and surfaces topology extraction issues alongside area gaps/overlaps.
+
+
+## Unreleased — wall-volume metamorphic and junction verification
+
+- Added 12 fixed-seed wall-volume fixtures with independent analytic base/removed/remaining volume checks, vertical-band continuity, stitched-shell topology, input-order invariance and translation invariance.
+- Added L-mitre hosted-opening tests for branch preservation, host-boundary overrun and tangent-cut diagnostics.
+- Added acute/obtuse miter-limit tests for bounded reach and deterministic output.
+- Converted low-level degenerate-segment failures caused by tangent opening cuts into contextual user-facing geometry diagnostics.
