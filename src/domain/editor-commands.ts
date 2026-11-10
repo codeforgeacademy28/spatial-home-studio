@@ -15,6 +15,7 @@ export type BuildingEditCommand =
   | { type: "wallConstraint.remove"; constraintId: string }
   | { type: "level.add"; level: Level; index?: number }
   | { type: "level.update"; levelId: string; patch: Partial<Omit<Level, "id">>; /** Exact prior snapshot used by the inverse command. */ structuralSnapshot?: StructuralModel }
+  | { type: "level.reassign"; sourceLevelId: string; targetLevelId: string; wallIds: readonly string[]; roomIds: readonly string[]; structuralMemberIds: readonly string[]; structuralNodeIds: readonly string[] }
   | { type: "room.add"; room: RoomSpace; index?: number }
   | { type: "room.update"; roomId: string; patch: Partial<Omit<RoomSpace, "id">> }
   | { type: "room.remove"; roomId: string }
@@ -126,6 +127,8 @@ function cloneCommand(command: BuildingEditCommand): BuildingEditCommand {
       return { ...command, level: cloneLevel(command.level) };
     case "level.update":
       return { ...command, patch: cloneLevelPatch(command.patch), ...(command.structuralSnapshot ? { structuralSnapshot: cloneStructuralModel(command.structuralSnapshot) } : {}) };
+    case "level.reassign":
+      return { ...command, wallIds: [...command.wallIds], roomIds: [...command.roomIds], structuralMemberIds: [...command.structuralMemberIds], structuralNodeIds: [...command.structuralNodeIds] };
     case "room.add":
       return { ...command, room: cloneRoom(command.room) };
     case "room.update":
@@ -508,6 +511,100 @@ export function applyBuildingEdit(
             floorRegions: current.floorRegions ? cloneLevel(current).floorRegions : undefined,
           },
           ...(building.structural ? { structuralSnapshot: cloneStructuralModel(building.structural) } : {}),
+        },
+      };
+    }
+    case "level.reassign": {
+      const source = building.levels.find(level => level.id === command.sourceLevelId);
+      const target = building.levels.find(level => level.id === command.targetLevelId);
+      if (!source || !target) throw new Error("Bulk reassignment requires existing source and target storeys");
+      if (source.id === target.id) throw new Error("Source and target storeys must be different");
+      const collections = [
+        ["wall", command.wallIds], ["room", command.roomIds],
+        ["structural member", command.structuralMemberIds], ["structural node", command.structuralNodeIds],
+      ] as const;
+      for (const [label, ids] of collections) {
+        if (new Set(ids).size !== ids.length) throw new Error(`Bulk reassignment contains duplicate ${label} IDs`);
+      }
+      if (collections.every(([, ids]) => ids.length === 0)) throw new Error("Select at least one element to reassign");
+      const wallById = new Map(building.walls.map(item => [item.id, item]));
+      const roomById = new Map(building.rooms.map(item => [item.id, item]));
+      const memberIds = new Set([
+        ...(building.structural?.columns ?? []).map(item => item.id),
+        ...(building.structural?.beams ?? []).map(item => item.id),
+        ...(building.structural?.foundations ?? []).map(item => item.id),
+      ]);
+      const nodeById = new Map((building.structural?.nodes ?? []).map(item => [item.id, item]));
+      for (const id of command.wallIds) {
+        const item = wallById.get(id);
+        if (!item || item.levelId !== source.id) throw new Error(`Wall ${id} is missing or does not belong to source storey ${source.id}`);
+      }
+      for (const id of command.roomIds) {
+        const item = roomById.get(id);
+        if (!item || item.levelId !== source.id) throw new Error(`Room ${id} is missing or does not belong to source storey ${source.id}`);
+      }
+      for (const id of command.structuralMemberIds) {
+        const item = [...(building.structural?.columns ?? []), ...(building.structural?.beams ?? []), ...(building.structural?.foundations ?? [])].find(value => value.id === id);
+        if (!item || item.levelId !== source.id) throw new Error(`Structural member ${id} is missing or does not belong to source storey ${source.id}`);
+      }
+      for (const id of command.structuralNodeIds) {
+        const item = nodeById.get(id);
+        if (!item || item.levelId !== source.id) throw new Error(`Structural node ${id} is missing or does not belong to source storey ${source.id}`);
+      }
+      if ((command.structuralMemberIds.length > 0 || command.structuralNodeIds.length > 0) && !building.structural) {
+        throw new Error("Structural reassignment requires an existing structural model");
+      }
+      const delta = target.elevation - source.elevation;
+      const wallIds = new Set(command.wallIds);
+      const roomIds = new Set(command.roomIds);
+      const memberIdsToMove = new Set(command.structuralMemberIds);
+      const nodeIdsToMove = new Set(command.structuralNodeIds);
+      const walls = building.walls.map(item => wallIds.has(item.id) ? { ...item, levelId: target.id } : item);
+      const rooms = building.rooms.map(item => roomIds.has(item.id) ? { ...item, levelId: target.id } : item);
+      let structural = building.structural;
+      if (structural) {
+        const nodes = (structural.nodes ?? []).map(node => nodeIdsToMove.has(node.id)
+          ? { ...node, levelId: target.id, elevation: node.elevation + delta }
+          : node);
+        const nodeMap = new Map(nodes.map(node => [node.id, node]));
+        const topConnections = new Map((structural.connections ?? [])
+          .filter(connection => connection.memberKind === "column" && connection.memberEnd === "top")
+          .map(connection => [connection.memberId, connection]));
+        const columns = structural.columns.map(column => {
+          const selected = memberIdsToMove.has(column.id);
+          const baseElevation = column.baseElevation + (selected ? delta : 0);
+          const topConnection = topConnections.get(column.id);
+          const topNode = topConnection ? nodeMap.get(topConnection.nodeId) : undefined;
+          const topNodeMoved = Boolean(topNode && nodeIdsToMove.has(topNode.id));
+          const height = topNode && (selected || topNodeMoved)
+            ? topNode.elevation - baseElevation
+            : column.height;
+          if (!Number.isFinite(height) || height <= 0) {
+            throw new Error(`Bulk reassignment would make column ${column.id} non-positive; include/review its connected nodes or choose a compatible target elevation`);
+          }
+          return { ...column, ...(selected ? { levelId: target.id } : {}), baseElevation, height };
+        });
+        const beams = structural.beams.map(beam => memberIdsToMove.has(beam.id)
+          ? { ...beam, levelId: target.id, baseElevation: beam.baseElevation + delta }
+          : beam);
+        const foundations = structural.foundations.map(foundation => memberIdsToMove.has(foundation.id)
+          ? { ...foundation, levelId: target.id, baseElevation: foundation.baseElevation + delta }
+          : foundation);
+        structural = { ...structural, columns, beams, foundations, nodes };
+        const issues = validateStructuralModel(structural, building.levels);
+        if (issues.length) throw new Error(issues.map(issue => `${issue.code}: ${issue.message}`).join("; "));
+      }
+      const next = { ...building, walls, rooms, ...(structural ? { structural } : {}) };
+      return {
+        building: next,
+        inverse: {
+          type: "level.reassign",
+          sourceLevelId: target.id,
+          targetLevelId: source.id,
+          wallIds: command.wallIds,
+          roomIds: command.roomIds,
+          structuralMemberIds: command.structuralMemberIds,
+          structuralNodeIds: command.structuralNodeIds,
         },
       };
     }
