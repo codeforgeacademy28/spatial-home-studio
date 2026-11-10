@@ -1,0 +1,754 @@
+import {
+  validateStructuralModel,
+  type StructuralBeam,
+  type StructuralColumn,
+  type StructuralConnection,
+  type StructuralLoad,
+  type StructuralMaterial,
+  type StructuralModel,
+  type StructuralNode,
+  type StructuralSection,
+} from "./structural-model";
+import type { Level } from "./building";
+
+type Vec3 = readonly [number, number, number];
+type Mat = number[][];
+
+export type StructuralDof = "ux" | "uy" | "uz" | "rx" | "ry" | "rz";
+
+export interface LinearFrameSolverOptions {
+  /** Relative scaled-pivot threshold. This is not a condition-number estimate. */
+  relativePivotTolerance?: number;
+  /** Dense solver safety limit; 360 DOFs is 60 six-DOF nodes. */
+  maxDofs?: number;
+  forceEquilibriumToleranceN?: number;
+  momentEquilibriumToleranceNm?: number;
+}
+
+export interface FrameNodeResult {
+  nodeId: string;
+  displacementM: Vec3;
+  rotationRad: Vec3;
+  reactionNAndNm: Vec3AndMoment;
+}
+
+export interface Vec3AndMoment {
+  forceN: Vec3;
+  momentNm: Vec3;
+}
+
+export interface FrameMemberResult {
+  memberId: string;
+  /** Local start/end actions in [Fx,Fy,Fz,Mx,My,Mz], SI units. */
+  localStartAction: readonly [number, number, number, number, number, number];
+  localEndAction: readonly [number, number, number, number, number, number];
+  localAxes: { x: Vec3; y: Vec3; z: Vec3 };
+}
+
+export interface FrameEquilibriumResult {
+  freeDofForceResidualMaxN: number;
+  freeDofMomentResidualMaxNm: number;
+  globalForceResidualN: Vec3;
+  globalMomentResidualNm: Vec3;
+  globalForceResidualMagnitudeN: number;
+  globalMomentResidualMagnitudeNm: number;
+  withinTolerance: boolean;
+}
+
+export interface LinearFrameAnalysisResult {
+  engine: "spatial-home-studio-3d-euler-bernoulli-frame";
+  status: "solved-experimental";
+  stability: "not-certified";
+  loadCaseId: string;
+  units: "SI";
+  nodeResults: readonly FrameNodeResult[];
+  memberResults: readonly FrameMemberResult[];
+  equilibrium: FrameEquilibriumResult;
+  numericalDiagnostics: {
+    freeDofCount: number;
+    minimumScaledPivot: number;
+    pivotThreshold: number;
+    pivotMetricNote: string;
+  };
+  limitations: readonly string[];
+}
+
+export class StructuralSolverError extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+    readonly details: Readonly<Record<string, number | string>> = {},
+  ) {
+    super(message);
+    this.name = "StructuralSolverError";
+  }
+}
+
+interface FrameMember {
+  id: string;
+  startNodeId: string;
+  endNodeId: string;
+  startIndex: number;
+  endIndex: number;
+  material: StructuralMaterial;
+  section: StructuralSection;
+  roll: number;
+  startConnection: StructuralConnection;
+  endConnection: StructuralConnection;
+}
+
+interface ElementState {
+  member: FrameMember;
+  transform: Mat;
+  localStiffness: Mat;
+  condensedStiffness: Mat;
+  localLoad: number[];
+  condensedLoad: number[];
+  releasedBendingDofs: number[];
+  releasedTorsion: boolean;
+  length: number;
+  axes: { x: Vec3; y: Vec3; z: Vec3 };
+}
+
+const DOF_PER_NODE = 6;
+const RELEASE_TOLERANCE = 1e-12;
+const LIMITATIONS = [
+  "Linear static analysis only; small-displacement, first-order theory.",
+  "Prismatic, straight, two-node 3D Euler-Bernoulli frame members; shear deformation is neglected.",
+  "Isotropic linear-elastic materials and constant section properties are assumed.",
+  "Uniform global member line loads and nodal point forces/moments are supported.",
+  "Semi-rigid joints, springs, foundations/soil interaction, plates/shells, trusses, variable loads, load combinations, P-Delta, buckling, dynamics, nonlinear materials and code checks are not implemented.",
+  "A successful factorization and equilibrium check do not certify stability, strength, serviceability, constructability or code compliance; qualified structural-engineer review is mandatory.",
+] as const;
+
+function compareIds(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function zeros(rows: number, columns = rows): Mat {
+  return Array.from({ length: rows }, () => Array(columns).fill(0));
+}
+
+function dot(a: Vec3, b: Vec3): number {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+function cross(a: Vec3, b: Vec3): [number, number, number] {
+  return [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
+}
+
+function norm(a: Vec3): number {
+  return Math.hypot(a[0], a[1], a[2]);
+}
+
+function scale(a: Vec3, value: number): [number, number, number] {
+  return [a[0] * value, a[1] * value, a[2] * value];
+}
+
+function subtract(a: Vec3, b: Vec3): [number, number, number] {
+  return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+}
+
+function normalize(a: Vec3, label: string): [number, number, number] {
+  const length = norm(a);
+  if (!Number.isFinite(length) || length <= 1e-12) {
+    throw new StructuralSolverError("DEGENERATE_MEMBER", label + " has zero or invalid length");
+  }
+  return scale(a, 1 / length);
+}
+
+function nodePosition(node: StructuralNode): Vec3 {
+  return [node.position[0], node.elevation, node.position[1]];
+}
+
+/** Right-handed member axes; local +y follows projected global +Y unless nearly parallel. */
+function makeLocalAxes(start: Vec3, end: Vec3, roll: number): { x: Vec3; y: Vec3; z: Vec3 } {
+  const x = normalize(subtract(end, start), "Member");
+  const vertical: Vec3 = [0, 1, 0];
+  const alternate: Vec3 = [0, 0, 1];
+  const reference = Math.abs(dot(x, vertical)) > 0.99 ? alternate : vertical;
+  const projected = subtract(reference, scale(x, dot(reference, x)));
+  const y0 = normalize(projected, "Local-axis reference");
+  const z0 = normalize(cross(x, y0), "Local z axis");
+  const cosine = Math.cos(roll);
+  const sine = Math.sin(roll);
+  const y = [
+    cosine * y0[0] + sine * z0[0],
+    cosine * y0[1] + sine * z0[1],
+    cosine * y0[2] + sine * z0[2],
+  ] as const;
+  const z = [
+    -sine * y0[0] + cosine * z0[0],
+    -sine * y0[1] + cosine * z0[1],
+    -sine * y0[2] + cosine * z0[2],
+  ] as const;
+  return { x, y, z };
+}
+
+function transformation(axes: { x: Vec3; y: Vec3; z: Vec3 }): Mat {
+  const t = zeros(12);
+  const rows = [axes.x, axes.y, axes.z];
+  for (let block = 0; block < 4; block++) {
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) t[block * 3 + r][block * 3 + c] = rows[r][c];
+    }
+  }
+  return t;
+}
+
+function multiply(a: Mat, b: Mat): Mat {
+  const out = zeros(a.length, b[0]?.length ?? 0);
+  for (let i = 0; i < a.length; i++) {
+    for (let k = 0; k < b.length; k++) {
+      const value = a[i][k];
+      if (value === 0) continue;
+      for (let j = 0; j < b[k].length; j++) out[i][j] += value * b[k][j];
+    }
+  }
+  return out;
+}
+
+function transpose(a: Mat): Mat {
+  return a[0]?.map((_, column) => a.map(row => row[column])) ?? [];
+}
+
+function multiplyVector(a: Mat, b: readonly number[]): number[] {
+  return a.map(row => row.reduce((sum, value, index) => sum + value * b[index], 0));
+}
+
+function addInto(target: number[], source: readonly number[]): void {
+  for (let i = 0; i < target.length; i++) target[i] += source[i];
+}
+
+function addMatrixInto(target: Mat, source: Mat): void {
+  for (let i = 0; i < target.length; i++) {
+    for (let j = 0; j < target[i].length; j++) target[i][j] += source[i][j];
+  }
+}
+
+/** Scaled partial-pivot Gaussian elimination. The reported pivot metric is not a condition number. */
+function solveDense(
+  input: Mat,
+  rhs: readonly number[],
+  relativeTolerance: number,
+  failureCode = "SINGULAR_OR_MECHANISM",
+): { solution: number[]; minimumScaledPivot: number } {
+  const n = input.length;
+  if (n === 0) return { solution: [], minimumScaledPivot: 1 };
+  const a = input.map(row => [...row]);
+  const b = [...rhs];
+  const rowScale = a.map(row => Math.max(...row.map(Math.abs)));
+  for (let i = 0; i < n; i++) {
+    if (!Number.isFinite(rowScale[i]) || rowScale[i] === 0 || !Number.isFinite(b[i])) {
+      throw new StructuralSolverError(failureCode, "Stiffness system contains an empty or non-finite equation", { row: i });
+    }
+  }
+
+  let minimumScaledPivot = 1;
+  for (let column = 0; column < n; column++) {
+    let pivotRow = column;
+    let bestRatio = -1;
+    for (let row = column; row < n; row++) {
+      const ratio = Math.abs(a[row][column]) / rowScale[row];
+      if (ratio > bestRatio) {
+        bestRatio = ratio;
+        pivotRow = row;
+      }
+    }
+    if (!Number.isFinite(bestRatio) || bestRatio <= relativeTolerance) {
+      throw new StructuralSolverError(
+        failureCode,
+        "Reduced stiffness matrix is singular or numerically unresolved; a mechanism, missing restraint or invalid stiffness may exist",
+        { column, scaledPivot: bestRatio, threshold: relativeTolerance },
+      );
+    }
+    minimumScaledPivot = Math.min(minimumScaledPivot, bestRatio);
+    if (pivotRow !== column) {
+      [a[column], a[pivotRow]] = [a[pivotRow], a[column]];
+      [b[column], b[pivotRow]] = [b[pivotRow], b[column]];
+      [rowScale[column], rowScale[pivotRow]] = [rowScale[pivotRow], rowScale[column]];
+    }
+    const pivot = a[column][column];
+    for (let row = column + 1; row < n; row++) {
+      const factor = a[row][column] / pivot;
+      a[row][column] = 0;
+      for (let c = column + 1; c < n; c++) a[row][c] -= factor * a[column][c];
+      b[row] -= factor * b[column];
+    }
+  }
+
+  const solution = Array(n).fill(0);
+  for (let row = n - 1; row >= 0; row--) {
+    let value = b[row];
+    for (let c = row + 1; c < n; c++) value -= a[row][c] * solution[c];
+    solution[row] = value / a[row][row];
+    if (!Number.isFinite(solution[row])) {
+      throw new StructuralSolverError(failureCode, "Stiffness solution contains a non-finite displacement", { row });
+    }
+  }
+  return { solution, minimumScaledPivot };
+}
+
+function localStiffness(length: number, material: StructuralMaterial, section: StructuralSection): Mat {
+  const e = material.elasticModulusPa;
+  const g = e / (2 * (1 + material.poissonRatio));
+  const { areaM2: area, inertiaYM4: iy, inertiaZM4: iz, torsionalConstantM4: j } = section;
+  const k = zeros(12);
+  const axial = e * area / length;
+  k[0][0] = k[6][6] = axial;
+  k[0][6] = k[6][0] = -axial;
+  const torsion = g * j / length;
+  k[3][3] = k[9][9] = torsion;
+  k[3][9] = k[9][3] = -torsion;
+
+  const bendingZ = [
+    [12 * e * iz / length ** 3, 6 * e * iz / length ** 2, -12 * e * iz / length ** 3, 6 * e * iz / length ** 2],
+    [6 * e * iz / length ** 2, 4 * e * iz / length, -6 * e * iz / length ** 2, 2 * e * iz / length],
+    [-12 * e * iz / length ** 3, -6 * e * iz / length ** 2, 12 * e * iz / length ** 3, -6 * e * iz / length ** 2],
+    [6 * e * iz / length ** 2, 2 * e * iz / length, -6 * e * iz / length ** 2, 4 * e * iz / length],
+  ];
+  const bendingZDofs = [1, 5, 7, 11];
+  const bendingY = [
+    [12 * e * iy / length ** 3, -6 * e * iy / length ** 2, -12 * e * iy / length ** 3, -6 * e * iy / length ** 2],
+    [-6 * e * iy / length ** 2, 4 * e * iy / length, 6 * e * iy / length ** 2, 2 * e * iy / length],
+    [-12 * e * iy / length ** 3, 6 * e * iy / length ** 2, 12 * e * iy / length ** 3, 6 * e * iy / length ** 2],
+    [-6 * e * iy / length ** 2, 2 * e * iy / length, 6 * e * iy / length ** 2, 4 * e * iy / length],
+  ];
+  const bendingYDofs = [2, 4, 8, 10];
+  for (let i = 0; i < 4; i++) {
+    for (let j = 0; j < 4; j++) {
+      k[bendingZDofs[i]][bendingZDofs[j]] = bendingZ[i][j];
+      k[bendingYDofs[i]][bendingYDofs[j]] = bendingY[i][j];
+    }
+  }
+  return k;
+}
+
+function equivalentUniformLoad(length: number, axes: { x: Vec3; y: Vec3; z: Vec3 }, load: Vec3): number[] {
+  const qx = dot(axes.x, load);
+  const qy = dot(axes.y, load);
+  const qz = dot(axes.z, load);
+  const p = Array(12).fill(0);
+  p[0] = p[6] = qx * length / 2;
+  p[1] = p[7] = qy * length / 2;
+  p[5] = qy * length ** 2 / 12;
+  p[11] = -qy * length ** 2 / 12;
+  p[2] = p[8] = qz * length / 2;
+  p[4] = -qz * length ** 2 / 12;
+  p[10] = qz * length ** 2 / 12;
+  return p;
+}
+
+function releaseDofs(start: StructuralConnection, end: StructuralConnection): {
+  bending: number[];
+  torsion: boolean;
+} {
+  const flags = [
+    start.endReleases?.rx ?? false,
+    start.endReleases?.ry ?? false,
+    start.endReleases?.rz ?? false,
+    end.endReleases?.rx ?? false,
+    end.endReleases?.ry ?? false,
+    end.endReleases?.rz ?? false,
+  ];
+  return {
+    torsion: flags[0] || flags[3],
+    bending: [
+      ...(flags[1] ? [4] : []),
+      ...(flags[2] ? [5] : []),
+      ...(flags[4] ? [10] : []),
+      ...(flags[5] ? [11] : []),
+    ],
+  };
+}
+
+/** Static condensation of released bending rotations; a torsional release removes member torsion transfer. */
+function condenseReleases(
+  stiffness: Mat,
+  load: readonly number[],
+  bendingReleased: readonly number[],
+  releaseTorsion: boolean,
+  tolerance: number,
+): { stiffness: Mat; load: number[] } {
+  const k = stiffness.map(row => [...row]);
+  const p = [...load];
+  if (releaseTorsion) {
+    for (const dof of [3, 9]) {
+      for (let i = 0; i < 12; i++) {
+        k[dof][i] = 0;
+        k[i][dof] = 0;
+      }
+      p[dof] = 0;
+    }
+  }
+  if (bendingReleased.length === 0) return { stiffness: k, load: p };
+
+  const released = [...bendingReleased];
+  const retained = Array.from({ length: 12 }, (_, i) => i).filter(i => !released.includes(i));
+  const krr = released.map(i => released.map(j => k[i][j]));
+  const kra = released.map(i => retained.map(j => k[i][j]));
+  const kar = retained.map(i => released.map(j => k[i][j]));
+  const kcond = k.map(row => [...row]);
+  const pcond = [...p];
+
+  const solvedColumns: number[][] = [];
+  for (let column = 0; column < retained.length; column++) {
+    const rhs = kra.map(row => row[column]);
+    solvedColumns.push(solveDense(krr, rhs, tolerance, "RELEASE_CONDENSATION_FAILED").solution);
+  }
+  const solvedLoad = solveDense(krr, released.map(i => p[i]), tolerance, "RELEASE_CONDENSATION_FAILED").solution;
+  for (let i = 0; i < retained.length; i++) {
+    for (let j = 0; j < retained.length; j++) {
+      let correction = 0;
+      for (let r = 0; r < released.length; r++) correction += kar[i][r] * solvedColumns[j][r];
+      kcond[retained[i]][retained[j]] = k[retained[i]][retained[j]] - correction;
+    }
+    let loadCorrection = 0;
+    for (let r = 0; r < released.length; r++) loadCorrection += kar[i][r] * solvedLoad[r];
+    pcond[retained[i]] = p[retained[i]] - loadCorrection;
+  }
+  for (const dof of released) {
+    for (let i = 0; i < 12; i++) {
+      kcond[dof][i] = 0;
+      kcond[i][dof] = 0;
+    }
+    pcond[dof] = 0;
+  }
+  return { stiffness: kcond, load: pcond };
+}
+
+function memberList(model: StructuralModel, nodes: readonly StructuralNode[]): FrameMember[] {
+  const nodeIds = new Set(nodes.map(node => node.id));
+  const materialById = new Map((model.materials ?? []).map(item => [item.id, item]));
+  const sectionById = new Map((model.sections ?? []).map(item => [item.id, item]));
+  const connectionByEnd = new Map<string, StructuralConnection>();
+  for (const connection of model.connections ?? []) {
+    if (connection.memberKind === "foundation") {
+      throw new StructuralSolverError("FOUNDATION_CONNECTION_UNSUPPORTED", "Foundation connections are not frame members in this solver", { memberId: connection.memberId });
+    }
+    if (connection.type === "semi-rigid") {
+      throw new StructuralSolverError("SEMI_RIGID_UNSUPPORTED", "Semi-rigid joints require rotational spring stiffness and are not supported", { connectionId: connection.id });
+    }
+    connectionByEnd.set(connection.memberId + ":" + connection.memberEnd, connection);
+  }
+
+  const records: Array<{ id: string; kind: "beam" | "column"; item: StructuralBeam | StructuralColumn }> = [
+    ...model.beams.map(item => ({ id: item.id, kind: "beam" as const, item })),
+    ...model.columns.map(item => ({ id: item.id, kind: "column" as const, item })),
+  ];
+  records.sort((a, b) => compareIds(a.id, b.id));
+  const out: FrameMember[] = [];
+
+  for (const record of records) {
+    const startEnd = record.kind === "beam" ? "start" : "base";
+    const endEnd = record.kind === "beam" ? "end" : "top";
+    const startConnection = connectionByEnd.get(record.id + ":" + startEnd);
+    const endConnection = connectionByEnd.get(record.id + ":" + endEnd);
+    if (!startConnection || !endConnection) {
+      throw new StructuralSolverError("INCOMPLETE_MEMBER_TOPOLOGY", "Every frame member requires explicit start/base and end/top node connections", { memberId: record.id });
+    }
+    if (!nodeIds.has(startConnection.nodeId) || !nodeIds.has(endConnection.nodeId)) {
+      throw new StructuralSolverError("DANGLING_MEMBER_NODE", "Frame member connection references an unknown node", { memberId: record.id });
+    }
+    if (startConnection.nodeId === endConnection.nodeId) {
+      throw new StructuralSolverError("ZERO_LENGTH_MEMBER", "Frame member start and end cannot reference the same node", { memberId: record.id });
+    }
+    const item = record.item;
+    if (!item.materialId || !item.sectionId) {
+      throw new StructuralSolverError("MATERIAL_AND_SECTION_REQUIRED", "Every analysed frame member must explicitly reference a material and section; geometric width/depth are not substituted for engineering properties", { memberId: record.id });
+    }
+    const material = materialById.get(item.materialId);
+    const section = sectionById.get(item.sectionId);
+    if (!material || !section) {
+      throw new StructuralSolverError("MATERIAL_OR_SECTION_MISSING", "Frame member material or section reference could not be resolved", { memberId: record.id });
+    }
+    const roll = item.localAxisRollRadians ?? 0;
+    if (!Number.isFinite(roll)) throw new StructuralSolverError("INVALID_LOCAL_AXIS_ROLL", "Member local-axis roll must be finite", { memberId: record.id });
+    out.push({
+      id: record.id,
+      startNodeId: startConnection.nodeId,
+      endNodeId: endConnection.nodeId,
+      startIndex: -1,
+      endIndex: -1,
+      material,
+      section,
+      roll,
+      startConnection,
+      endConnection,
+    });
+  }
+  return out;
+}
+
+function buildElementState(
+  member: FrameMember,
+  start: Vec3,
+  end: Vec3,
+  distributedLoads: readonly StructuralLoad[],
+  tolerance: number,
+): ElementState {
+  const delta = subtract(end, start);
+  const length = norm(delta);
+  if (!Number.isFinite(length) || length <= 1e-9) {
+    throw new StructuralSolverError("ZERO_LENGTH_MEMBER", "Connected frame member has zero or invalid length", { memberId: member.id });
+  }
+  const axes = makeLocalAxes(start, end, member.roll);
+  const transform = transformation(axes);
+  const stiffness = localStiffness(length, member.material, member.section);
+  const localLoad = Array(12).fill(0);
+  for (const load of distributedLoads) {
+    const p = equivalentUniformLoad(length, axes, load.components);
+    addInto(localLoad, p);
+  }
+  const releases = releaseDofs(member.startConnection, member.endConnection);
+  const condensed = condenseReleases(stiffness, localLoad, releases.bending, releases.torsion, tolerance);
+  return {
+    member, transform, localStiffness: stiffness, condensedStiffness: condensed.stiffness,
+    localLoad, condensedLoad: condensed.load, releasedBendingDofs: releases.bending,
+    releasedTorsion: releases.torsion, length, axes,
+  };
+}
+
+function transformElementToGlobal(state: ElementState): { stiffness: Mat; load: number[] } {
+  const tTranspose = transpose(state.transform);
+  return {
+    stiffness: multiply(tTranspose, multiply(state.condensedStiffness, state.transform)),
+    load: multiplyVector(tTranspose, state.condensedLoad),
+  };
+}
+
+function recoverMemberActions(state: ElementState, globalDisplacements: readonly number[]): {
+  start: [number, number, number, number, number, number];
+  end: [number, number, number, number, number, number];
+} {
+  const indices = [
+    ...Array.from({ length: 6 }, (_, i) => state.member.startIndex * 6 + i),
+    ...Array.from({ length: 6 }, (_, i) => state.member.endIndex * 6 + i),
+  ];
+  const globalElementDisplacements = indices.map(index => globalDisplacements[index]);
+  const localDisplacements = multiplyVector(state.transform, globalElementDisplacements);
+  const released = state.releasedBendingDofs;
+  if (released.length > 0) {
+    const retained = Array.from({ length: 12 }, (_, i) => i).filter(i => !released.includes(i));
+    const krr = released.map(i => released.map(j => state.localStiffness[i][j]));
+    const kra = released.map(i => retained.map(j => state.localStiffness[i][j]));
+    const rhs = released.map((dof, i) => {
+      let value = state.localLoad[dof];
+      for (let j = 0; j < retained.length; j++) value -= kra[i][j] * localDisplacements[retained[j]];
+      return value;
+    });
+    const solved = solveDense(krr, rhs, RELEASE_TOLERANCE, "RELEASE_RECOVERY_FAILED").solution;
+    released.forEach((dof, index) => { localDisplacements[dof] = solved[index]; });
+  }
+  const force = multiplyVector(state.localStiffness, localDisplacements)
+    .map((value, index) => value - state.localLoad[index]);
+  if (state.releasedTorsion) {
+    force[3] = 0;
+    force[9] = 0;
+  }
+  for (const dof of released) force[dof] = 0;
+  return {
+    start: force.slice(0, 6) as [number, number, number, number, number, number],
+    end: force.slice(6, 12) as [number, number, number, number, number, number],
+  };
+}
+
+/**
+ * Deterministic linear-static 3D frame solver. The solver accepts only explicit
+ * node/member connectivity and explicit material/section properties; it never
+ * infers a load path or substitutes geometric dimensions for section properties.
+ */
+export function solveLinearStaticFrame(
+  model: StructuralModel,
+  levels: readonly Pick<Level, "id">[],
+  loadCaseId: string,
+  options: LinearFrameSolverOptions = {},
+): LinearFrameAnalysisResult {
+  const tolerance = options.relativePivotTolerance ?? 1e-12;
+  const maxDofs = options.maxDofs ?? 360;
+  const forceTolerance = options.forceEquilibriumToleranceN ?? 1e-4;
+  const momentTolerance = options.momentEquilibriumToleranceNm ?? 1e-4;
+  if (!Number.isFinite(tolerance) || tolerance <= 0 || tolerance >= 1 ||
+      !Number.isInteger(maxDofs) || maxDofs < 6 ||
+      !Number.isFinite(forceTolerance) || forceTolerance < 0 ||
+      !Number.isFinite(momentTolerance) || momentTolerance < 0) {
+    throw new StructuralSolverError("INVALID_SOLVER_OPTIONS", "Solver tolerances and maximum DOFs must be finite, positive and within their supported ranges");
+  }
+
+  const issues = validateStructuralModel(model, levels);
+  if (issues.length > 0) {
+    throw new StructuralSolverError("INVALID_STRUCTURAL_MODEL", "Structural model validation failed: " + issues.map(issue => issue.code + " (" + issue.elementId + ")").join(", "), { issueCount: issues.length });
+  }
+  const loadCase = (model.loadCases ?? []).find(item => item.id === loadCaseId);
+  if (!loadCase) throw new StructuralSolverError("LOAD_CASE_NOT_FOUND", "Requested load case does not exist", { loadCaseId });
+  const nodes = [...(model.nodes ?? [])].sort((a, b) => compareIds(a.id, b.id));
+  if (nodes.length === 0) throw new StructuralSolverError("NO_STRUCTURAL_NODES", "At least one explicitly modelled structural node is required");
+  const members = memberList(model, nodes);
+  if (members.length === 0) throw new StructuralSolverError("NO_FRAME_MEMBERS", "At least one connected beam or column is required for frame analysis");
+  const dofCount = nodes.length * DOF_PER_NODE;
+  if (dofCount > maxDofs) {
+    throw new StructuralSolverError("MODEL_SIZE_LIMIT", "Dense frame solver safety limit exceeded", { dofs: dofCount, maxDofs });
+  }
+
+  const nodeIndex = new Map(nodes.map((node, index) => [node.id, index]));
+  const connectedNodeIds = new Set<string>();
+  for (const member of members) {
+    member.startIndex = nodeIndex.get(member.startNodeId)!;
+    member.endIndex = nodeIndex.get(member.endNodeId)!;
+    connectedNodeIds.add(member.startNodeId);
+    connectedNodeIds.add(member.endNodeId);
+  }
+  const isolated = nodes.filter(node => !connectedNodeIds.has(node.id));
+  if (isolated.length > 0) {
+    throw new StructuralSolverError("ISOLATED_NODES", "Every analysis node must connect to at least one frame member", { nodeIds: isolated.map(node => node.id).join(",") });
+  }
+
+  const memberIds = new Set(members.map(member => member.id));
+  const nodeIds = new Set(nodes.map(node => node.id));
+  for (const load of loadCase.loads) {
+    if (load.targetKind === "member" && !memberIds.has(load.targetId)) {
+      throw new StructuralSolverError("UNSUPPORTED_MEMBER_LOAD_TARGET", "Distributed loads can target only connected beam or column frame members", { loadId: load.id, targetId: load.targetId });
+    }
+    if (load.targetKind === "node" && !nodeIds.has(load.targetId)) {
+      throw new StructuralSolverError("UNKNOWN_LOAD_NODE", "Nodal load references an unknown analysis node", { loadId: load.id });
+    }
+  }
+
+  const nodesById = new Map(nodes.map(node => [node.id, node]));
+  const memberLoads = new Map<string, StructuralLoad[]>();
+  const orderedLoads = [...loadCase.loads].sort((a, b) => compareIds(a.id, b.id));
+  for (const load of orderedLoads) {
+    if (load.kind === "distributed-force") {
+      const list = memberLoads.get(load.targetId) ?? [];
+      list.push(load);
+      memberLoads.set(load.targetId, list);
+    }
+  }
+
+  const globalStiffness = zeros(dofCount);
+  const globalLoads = Array(dofCount).fill(0);
+  const elementStates: ElementState[] = [];
+  for (const member of members) {
+    const startNode = nodesById.get(member.startNodeId)!;
+    const endNode = nodesById.get(member.endNodeId)!;
+    const state = buildElementState(member, nodePosition(startNode), nodePosition(endNode), memberLoads.get(member.id) ?? [], tolerance);
+    const global = transformElementToGlobal(state);
+    const globalDofs = [
+      ...Array.from({ length: 6 }, (_, i) => member.startIndex * 6 + i),
+      ...Array.from({ length: 6 }, (_, i) => member.endIndex * 6 + i),
+    ];
+    for (let i = 0; i < 12; i++) {
+      globalLoads[globalDofs[i]] += global.load[i];
+      for (let j = 0; j < 12; j++) globalStiffness[globalDofs[i]][globalDofs[j]] += global.stiffness[i][j];
+    }
+    elementStates.push(state);
+  }
+
+  for (const load of orderedLoads) {
+    if (load.targetKind !== "node") continue;
+    const index = nodeIndex.get(load.targetId)! * 6;
+    if (load.kind === "point-force") {
+      globalLoads[index] += load.components[0];
+      globalLoads[index + 1] += load.components[1];
+      globalLoads[index + 2] += load.components[2];
+    } else if (load.kind === "moment") {
+      globalLoads[index + 3] += load.components[0];
+      globalLoads[index + 4] += load.components[1];
+      globalLoads[index + 5] += load.components[2];
+    }
+  }
+
+  const fixed = new Set<number>();
+  for (const support of [...(model.supports ?? [])].sort((a, b) => compareIds(a.id, b.id))) {
+    const base = nodeIndex.get(support.nodeId)! * 6;
+    const flags = [support.restraints.ux, support.restraints.uy, support.restraints.uz, support.restraints.rx, support.restraints.ry, support.restraints.rz];
+    flags.forEach((isFixed, dof) => { if (isFixed) fixed.add(base + dof); });
+  }
+  const free = Array.from({ length: dofCount }, (_, index) => index).filter(index => !fixed.has(index));
+  const reducedStiffness = free.map(i => free.map(j => globalStiffness[i][j]));
+  const reducedLoads = free.map(index => globalLoads[index]);
+  const solved = solveDense(reducedStiffness, reducedLoads, tolerance);
+  const displacements = Array(dofCount).fill(0);
+  free.forEach((globalDof, index) => { displacements[globalDof] = solved.solution[index]; });
+
+  const residual = multiplyVector(globalStiffness, displacements).map((value, index) => value - globalLoads[index]);
+  let freeDofForceResidualMaxN = 0;
+  let freeDofMomentResidualMaxNm = 0;
+  for (const index of free) {
+    if (index % 6 < 3) freeDofForceResidualMaxN = Math.max(freeDofForceResidualMaxN, Math.abs(residual[index]));
+    else freeDofMomentResidualMaxNm = Math.max(freeDofMomentResidualMaxNm, Math.abs(residual[index]));
+  }
+
+  const nodeResults: FrameNodeResult[] = nodes.map((node, index) => {
+    const base = index * 6;
+    const reactions = Array.from({ length: 6 }, (_, dof) => fixed.has(base + dof) ? residual[base + dof] : 0);
+    return {
+      nodeId: node.id,
+      displacementM: [displacements[base], displacements[base + 1], displacements[base + 2]],
+      rotationRad: [displacements[base + 3], displacements[base + 4], displacements[base + 5]],
+      reactionNAndNm: { forceN: reactions.slice(0, 3) as [number, number, number], momentNm: reactions.slice(3, 6) as [number, number, number] },
+    };
+  });
+
+  const memberResults = elementStates.map(state => {
+    const actions = recoverMemberActions(state, displacements);
+    return { memberId: state.member.id, localStartAction: actions.start, localEndAction: actions.end, localAxes: state.axes };
+  });
+
+  const totalForce: [number, number, number] = [0, 0, 0];
+  const totalMoment: [number, number, number] = [0, 0, 0];
+  nodes.forEach((node, index) => {
+    const base = index * 6;
+    const force: Vec3 = [
+      globalLoads[base] + nodeResults[index].reactionNAndNm.forceN[0],
+      globalLoads[base + 1] + nodeResults[index].reactionNAndNm.forceN[1],
+      globalLoads[base + 2] + nodeResults[index].reactionNAndNm.forceN[2],
+    ];
+    const couple: Vec3 = [
+      globalLoads[base + 3] + nodeResults[index].reactionNAndNm.momentNm[0],
+      globalLoads[base + 4] + nodeResults[index].reactionNAndNm.momentNm[1],
+      globalLoads[base + 5] + nodeResults[index].reactionNAndNm.momentNm[2],
+    ];
+    const position = nodePosition(node);
+    const momentFromForce = cross(position, force);
+    for (let axis = 0; axis < 3; axis++) {
+      totalForce[axis] += force[axis];
+      totalMoment[axis] += couple[axis] + momentFromForce[axis];
+    }
+  });
+  const forceMagnitude = norm(totalForce);
+  const momentMagnitude = norm(totalMoment);
+  const equilibrium: FrameEquilibriumResult = {
+    freeDofForceResidualMaxN,
+    freeDofMomentResidualMaxNm,
+    globalForceResidualN: totalForce,
+    globalMomentResidualNm: totalMoment,
+    globalForceResidualMagnitudeN: forceMagnitude,
+    globalMomentResidualMagnitudeNm: momentMagnitude,
+    withinTolerance: freeDofForceResidualMaxN <= forceTolerance &&
+      freeDofMomentResidualMaxNm <= momentTolerance &&
+      forceMagnitude <= forceTolerance && momentMagnitude <= momentTolerance,
+  };
+
+  return {
+    engine: "spatial-home-studio-3d-euler-bernoulli-frame",
+    status: "solved-experimental",
+    stability: "not-certified",
+    loadCaseId,
+    units: "SI",
+    nodeResults,
+    memberResults,
+    equilibrium,
+    numericalDiagnostics: {
+      freeDofCount: free.length,
+      minimumScaledPivot: solved.minimumScaledPivot,
+      pivotThreshold: tolerance,
+      pivotMetricNote: "Minimum scaled elimination pivot; a screening metric only, not a matrix condition number or stability certificate.",
+    },
+    limitations: [...LIMITATIONS],
+  };
+}
