@@ -60,6 +60,22 @@ describe("deterministic structural primitives", () => {
     expect(validateStructuralModel(unrestrained, demoBuilding.levels).map(issue => issue.code)).toContain("INVALID_SUPPORT_RESTRAINTS");
   });
 
+  it("checks member-end elevations and permits a column top to connect across storeys", () => {
+    const wrongBeamElevation: StructuralModel = {
+      ...model,
+      nodes: [{ id: "beam-node", levelId: "ground", position: [0, 0], elevation: 2.7 }],
+      connections: [{ id: "beam-connection", nodeId: "beam-node", memberKind: "beam", memberId: "b1", memberEnd: "start", type: "rigid" }],
+    };
+    expect(validateStructuralModel(wrongBeamElevation, demoBuilding.levels).map(issue => issue.code)).toContain("CONNECTION_ELEVATION_MISMATCH");
+    const multiStoreyColumn: StructuralModel = {
+      ...model,
+      nodes: [{ id: "upper-node", levelId: "first", position: [1, 2], elevation: 3.2 }],
+      connections: [{ id: "column-top", nodeId: "upper-node", memberKind: "column", memberId: "c1", memberEnd: "top", type: "rigid" }],
+    };
+    expect(validateStructuralModel(multiStoreyColumn, demoBuilding.levels)).toEqual([]);
+    const misplacedTop = { ...multiStoreyColumn, nodes: [{ ...multiStoreyColumn.nodes![0], elevation: 3.1 }] };
+    expect(validateStructuralModel(misplacedTop, demoBuilding.levels).map(issue => issue.code)).toContain("CONNECTION_ELEVATION_MISMATCH");
+  });
   it("rejects duplicate member-end connections and duplicate supports at one node", () => {
     const topology: StructuralModel = {
       ...model,
