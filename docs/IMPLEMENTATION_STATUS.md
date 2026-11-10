@@ -4,6 +4,8 @@ Last updated: 2026-11-10
 
 ## Implemented
 
+- Persistent per-wall constraint records support horizontal, vertical, fixed-angle and fixed-length constraints. The deterministic solver anchors each wall at its authored start, applies direction before length independent of record order, rejects duplicate/dangling/conflicting constraints, and is covered by immutable undo/redo command and browser-local persistence tests. This is a per-wall solver only: connected-wall propagation, room topology preservation and global geometric conflict resolution are not implemented.
+
 - React + TypeScript + Vite application shell and Three.js / React Three Fiber viewport.
 - Responsive studio workspace with project/level navigation and property panel.
 - Interactive 2D floor-plan editor with metric grid snapping, wall selection, two-point wall drawing, wall deletion, wall thickness/height editing, explicit endpoint coordinate editing and draggable endpoint handles.
