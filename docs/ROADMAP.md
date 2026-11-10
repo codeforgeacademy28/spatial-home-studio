@@ -508,4 +508,4 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [ ] Add second-order, buckling, dynamic, shell/plate, semi-rigid/spring, load-combination and local-code design capabilities with qualified engineering review.
 
 - [x] Add a bounded, diagonally equilibrated Hager 1-norm conditioning estimate and explicit warning metadata to the experimental frame solver (diagnostic only; not a stability certificate).
-- [ ] Validate conditioning estimates against matrices with known spectra and independently compare frame responses with a second solver.
+- [x] Validate computed equilibrated condition estimates against known-spectrum matrices with exact 1-norm condition numbers (3 and 19), including singular/malformed inputs.\n- [ ] Independently compare frame responses with a second solver.
