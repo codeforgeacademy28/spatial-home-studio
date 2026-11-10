@@ -43,7 +43,8 @@
 - [x] Hosted door/window creation, property editing, deletion and pointer-drag repositioning with validated host-bound/overlap checks.
 - [x] Local PNG/JPEG/WebP blueprint underlay upload, two-point metric scale calibration, explicit plan anchor/rotation and blueprint-to-plan affine alignment.
 - [ ] PDF page import and DWG/DXF/IFC adapters with declared units/provenance; persistent blueprint assets and calibration metadata.
-- [ ] Dimension annotations, angular/geometric constraints and advanced wall-to-wall constraint solving.
+- [x] Persist per-wall horizontal, vertical, fixed-angle and fixed-length constraints in the canonical model, with immutable undoable commands, local-project validation and deterministic fixed-start solving.
+- [ ] Dimension annotations, connected-wall constraint propagation, room-topology maintenance and advanced multi-wall constraint solving.
 - [x] Add an immutable edit-command and in-memory undo/redo foundation for walls, storeys and hosted openings; connect wall editing and toolbar undo/redo to the live UI.
 - [x] Synchronize authored wall changes from the 2D editor to the standard 3D wall/slab viewport.
 - [x] Add, select, edit and remove rectangular hosted door/window openings through validated commands; render their voids in standard 3D wall solids and reject overlapping cuts.

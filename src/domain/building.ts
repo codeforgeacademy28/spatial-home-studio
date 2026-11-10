@@ -16,6 +16,14 @@ export interface Level {
   floorRegions?: readonly RoomBoundaryRegion[];
 }
 
+export interface WallConstraint {
+  id: string;
+  wallId: string;
+  kind: "horizontal" | "vertical" | "angle" | "length";
+  /** Degrees for angle; metres for length; omitted for cardinal constraints. */
+  value?: number;
+}
+
 export interface Wall {
   id: string;
   levelId: LevelId;
@@ -82,6 +90,8 @@ export interface BuildingModel {
   units: "m";
   levels: readonly Level[];
   walls: readonly Wall[];
+  /** Persistent parametric constraints; omitted in legacy projects. */
+  wallConstraints?: readonly WallConstraint[];
   openings: readonly HostedOpening[];
   stairs: readonly StairConnection[];
   rooms: readonly RoomSpace[];
