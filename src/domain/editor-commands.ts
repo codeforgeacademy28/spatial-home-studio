@@ -80,6 +80,9 @@ function cloneStructuralModel(model: StructuralModel): StructuralModel {
     ...(model.nodes ? { nodes: model.nodes.map(item => ({ ...item, position: [...item.position] as [number, number] })) } : {}),
     ...(model.connections ? { connections: model.connections.map(item => ({ ...item })) } : {}),
     ...(model.supports ? { supports: model.supports.map(item => ({ ...item, restraints: { ...item.restraints } })) } : {}),
+    ...(model.materials ? { materials: model.materials.map(item => ({ ...item })) } : {}),
+    ...(model.loadCases ? { loadCases: model.loadCases.map(item => ({ ...item, loads: item.loads.map(load => ({ ...load, components: [...load.components] as [number, number, number] })) })) } : {}),
+    ...(model.loadCombinations ? { loadCombinations: model.loadCombinations.map(item => ({ ...item, factors: item.factors.map(factor => ({ ...factor })) })) } : {}),
   };
 }
 
