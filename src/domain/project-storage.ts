@@ -107,7 +107,9 @@ export function decodeBuildingProject(raw: string): BuildingModel {
   if (value.structural !== undefined) {
     if (!isRecord(value.structural) || !Array.isArray(value.structural.columns) ||
         !Array.isArray(value.structural.beams) || !Array.isArray(value.structural.foundations) ||
-        [...value.structural.columns, ...value.structural.beams, ...value.structural.foundations].some(item => !isRecord(item))) {
+        value.structural.columns.some(item => !isRecord(item) || typeof item.id !== "string" || typeof item.levelId !== "string" || !finitePair(item.center)) ||
+        value.structural.beams.some(item => !isRecord(item) || typeof item.id !== "string" || typeof item.levelId !== "string" || !finitePair(item.start) || !finitePair(item.end)) ||
+        value.structural.foundations.some(item => !isRecord(item) || typeof item.id !== "string" || typeof item.levelId !== "string" || !finitePair(item.center))) {
       throw new Error("Saved project contains an invalid structural model.");
     }
     const structural = value.structural as unknown as import("./structural-model").StructuralModel;
