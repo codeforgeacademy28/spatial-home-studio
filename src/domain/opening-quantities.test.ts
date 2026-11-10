@@ -22,15 +22,13 @@ describe("deterministic hosted opening schedule", () => {
   });
 
   it("exports stable escaped CSV and discloses geometric area basis", () => {
-    const schedule = calculateOpeningSchedule({
-      ...demoBuilding,
-      openings: [{ ...demoBuilding.openings[0], id: 'front,"door"' }],
-    });
+    const openings = demoBuilding.openings.map((item, index) => index === 0 ? { ...item, id: 'front,"door"' } : item);
+    const schedule = calculateOpeningSchedule({ ...demoBuilding, openings });
     const csv = openingScheduleToCsv(schedule);
     expect(csv).toContain('"front,""door"""');
     expect(csv).toContain("authored-hosted-opening-rectangle");
     expect(csv).toContain("TOTALS");
-    const reversedInput = calculateOpeningSchedule({ ...demoBuilding, openings: [...demoBuilding.openings].reverse().map(item => item.id === demoBuilding.openings[0].id ? { ...item, id: "front,\"door\"" } : item) });
+    const reversedInput = calculateOpeningSchedule({ ...demoBuilding, openings: [...openings].reverse() });
     expect(openingScheduleToCsv(reversedInput)).toBe(csv);
   });
 });
