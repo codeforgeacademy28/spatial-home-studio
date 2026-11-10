@@ -608,7 +608,6 @@ export function solveLinearStaticFrame(
   }
 
   const memberIds = new Set(members.map(member => member.id));
-  const nodeIds = new Set(nodes.map(node => node.id));
   for (const load of loadCase.loads) {
     if (load.targetKind === "member" && !memberIds.has(load.targetId)) {
       throw new StructuralSolverError("UNSUPPORTED_MEMBER_LOAD_TARGET", "Distributed loads can target only connected beam or column frame members", { loadId: load.id, targetId: load.targetId });
