@@ -165,13 +165,13 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
 
   return <section className="plan-structural-data" aria-label="Structural materials and loading">
     <div className="plan-inspector-heading"><strong>Analysis readiness</strong><span>Preflight only</span></div>
-    <div className="plan-property-note" role="status" aria-live="polite">
-      <strong>{readinessBlockers.length === 0 ? "No input blockers detected" : `${readinessBlockers.length} input blocker(s)`}</strong>
+    <div role="status" aria-live="polite" style={{ display: "flex", flexDirection: "column", gap: 4, padding: 9, border: "1px solid #e0e7de", borderRadius: 6, background: "#f8faf7", color: "#607064", fontSize: 9 }}>
+      <strong style={{ color: readinessBlockers.length === 0 ? "#45634b" : "#8a5427" }}>{readinessBlockers.length === 0 ? "No input blockers detected" : `${readinessBlockers.length} input blocker(s)`}</strong>
       <span>{readinessWarnings.length} warning(s). Passing this check does not prove structural stability, adequacy or code compliance.</span>
     </div>
-    {readinessIssues.length > 0 && <ul aria-label="Structural analysis readiness diagnostics" className="plan-structural-diagnostics">
-      {readinessIssues.map((issue, index) => <li key={issue.code + issue.elementId + index} data-severity={issue.severity}>
-        <strong>{issue.severity === "blocker" ? "Blocked" : "Review"} · {issue.code.replaceAll("_", " ").toLowerCase()}</strong>
+    {readinessIssues.length > 0 && <ul aria-label="Structural analysis readiness diagnostics" style={{ display: "flex", flexDirection: "column", gap: 7, margin: "7px 0 10px", paddingLeft: 18, color: "#66766a", fontSize: 9, lineHeight: 1.45 }}>
+      {readinessIssues.map((issue, index) => <li key={issue.code + issue.elementId + index}>
+        <strong style={{ display: "block", color: issue.severity === "blocker" ? "#8a5427" : "#536b79" }}>{issue.severity === "blocker" ? "Blocked" : "Review"} · {issue.code.replaceAll("_", " ").toLowerCase()}</strong>
         <span>{issue.message}</span>
       </li>)}
     </ul>}
