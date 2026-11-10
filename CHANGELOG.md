@@ -514,3 +514,9 @@
 - Added explicit per-storey floor-region coverage reporting during extraction.
 - Fixed room fallback to operate independently per storey, so authored rooms on one level no longer suppress derived rooms on another.
 - Added regression tests for shared walls, nested courtyard loops, explicit coverage and partially authored multi-storey projects.
+
+
+## Unreleased — live topology-derived room coverage in plan editor
+
+- Replaced the editor's authored-room-only coverage calculation with the canonical per-storey room resolver.
+- The active-storey panel now shows whether coverage uses authored rooms or wall-topology fallback, and surfaces topology extraction issues alongside area gaps/overlaps.
