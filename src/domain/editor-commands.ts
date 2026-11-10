@@ -167,7 +167,28 @@ function validateStair(stair: StairConnection, building: BuildingModel): void {
       stair.width <= 0 || !Number.isInteger(stair.riserCount) || stair.riserCount < 1 ||
       stair.treadDepth <= 0 || stair.riserHeight <= 0 || stair.headroom <= 0) throw new Error(`Stair ${stair.id} has invalid dimensions`);
   if (stair.openingBounds[0] >= stair.openingBounds[2] || stair.openingBounds[1] >= stair.openingBounds[3]) throw new Error(`Stair ${stair.id} requires a non-empty axis-aligned floor opening`);
+  const [openingMinX, openingMinZ, openingMaxX, openingMaxZ] = stair.openingBounds;
   const flights = stair.flights ?? [{ start: stair.start, end: stair.end, riserCount: stair.riserCount, treadDepth: stair.treadDepth, riserHeight: stair.riserHeight }];
+  for (const [index, flight] of flights.entries()) {
+    const dx = flight.end[0] - flight.start[0], dz = flight.end[1] - flight.start[1];
+    const length = Math.hypot(dx, dz);
+    if (length <= 1e-9) continue;
+    const px = -dz / length * stair.width / 2, pz = dx / length * stair.width / 2;
+    const footprint = [
+      [flight.start[0] + px, flight.start[1] + pz], [flight.start[0] - px, flight.start[1] - pz],
+      [flight.end[0] + px, flight.end[1] + pz], [flight.end[0] - px, flight.end[1] - pz],
+    ] as const;
+    if (footprint.some(([x, z]) => x < openingMinX - 1e-7 || x > openingMaxX + 1e-7 || z < openingMinZ - 1e-7 || z > openingMaxZ + 1e-7)) {
+      throw new Error(`Stair ${stair.id} floor opening does not contain flight ${index + 1} footprint`);
+    }
+  }
+  for (const [index, landing] of (stair.landings ?? []).entries()) {
+    const halfWidth = landing.width / 2, halfDepth = landing.depth / 2;
+    if (landing.center[0] - halfWidth < openingMinX - 1e-7 || landing.center[0] + halfWidth > openingMaxX + 1e-7 ||
+        landing.center[1] - halfDepth < openingMinZ - 1e-7 || landing.center[1] + halfDepth > openingMaxZ + 1e-7) {
+      throw new Error(`Stair ${stair.id} floor opening does not contain landing ${index + 1}`);
+    }
+  }
   let risers = 0, rise = 0;
   for (const [index, flight] of flights.entries()) {
     const length = Math.hypot(flight.end[0] - flight.start[0], flight.end[1] - flight.start[1]);
