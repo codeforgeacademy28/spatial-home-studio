@@ -30,8 +30,8 @@ describe("deterministic wall quantity takeoff", () => {
     expect(() => calculateWallQuantityTakeoff({ walls: [demoBuilding.walls[0], demoBuilding.walls[0]], openings: [] })).toThrow(/duplicate wall ID/);
     const wall = { ...demoBuilding.walls[0], id: "short", end: [1, 0] as const, thickness: 0.1, height: 1 };
     expect(() => calculateWallQuantityTakeoff({ walls: [wall], openings: [
-      { id: "a", kind: "door", hostWallId: "short", offset: 0, width: 0.5, sillHeight: 0, height: 1 },
-      { id: "b", kind: "window", hostWallId: "short", offset: 0.5, width: 0.5, sillHeight: 0, height: 1 },
+      { id: "a", kind: "door", hostWallId: "short", offset: 0, width: 0.6, sillHeight: 0, height: 1 },
+      { id: "b", kind: "window", hostWallId: "short", offset: 0.4, width: 0.6, sillHeight: 0, height: 1 },
     ] })).toThrow(/more volume than wall/);
   });
 });
