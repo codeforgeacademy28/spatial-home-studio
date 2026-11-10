@@ -312,9 +312,10 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
       <label>Second moment Iz (m⁴)<input type="number" min="0" value={sectionIz} onChange={event => setSectionIz(event.target.value)} /></label>
       <label>Torsional constant J (m⁴)<input type="number" min="0" value={sectionJ} onChange={event => setSectionJ(event.target.value)} /></label>
       <label>Source / section standard<input value={sectionSource} onChange={event => setSectionSource(event.target.value)} placeholder="Manufacturer table / standard and edition" /></label>
-      <button onClick={addSection}>Save section</button>
+      <button onClick={addSection}>{editingSectionId ? "Update section" : "Save section"}</button>
+      {editingSectionId && <button onClick={() => { setEditingSectionId(null); setSectionName(""); }}>Cancel section edit</button>}
     </details>
-    {(model.sections ?? []).length > 0 && <ul>{model.sections!.map(item => <li key={item.id}>{item.name} · A {item.areaM2.toExponential(2)} m² · Iy {item.inertiaYM4.toExponential(2)} m⁴ · Iz {item.inertiaZM4.toExponential(2)} m⁴ · J {item.torsionalConstantM4.toExponential(2)} m⁴</li>)}</ul>}
+    {(model.sections ?? []).length > 0 && <ul>{model.sections!.map(item => <li key={item.id}><span>{item.name} · A {item.areaM2.toExponential(2)} m² · Iy {item.inertiaYM4.toExponential(2)} m⁴ · Iz {item.inertiaZM4.toExponential(2)} m⁴ · J {item.torsionalConstantM4.toExponential(2)} m⁴</span> <button onClick={() => editSection(item.id)}>Edit</button> <button onClick={() => deleteSection(item.id)}>Delete</button></li>)}</ul>}
     <details>
       <summary>Add material definition</summary>
       <label>Name<input value={materialName} onChange={event => setMaterialName(event.target.value)} placeholder="Material name / grade" /></label>
@@ -326,9 +327,10 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
       <label>Tensile strength (Pa, optional)<input type="number" min="0" value={tensileStrength} onChange={event => setTensileStrength(event.target.value)} /></label>
       <label>Yield strength (Pa, optional)<input type="number" min="0" value={yieldStrength} onChange={event => setYieldStrength(event.target.value)} /></label>
       <label>Source / standard / provenance<input value={materialSource} onChange={event => setMaterialSource(event.target.value)} placeholder="Specify source and edition" /></label>
-      <button onClick={addMaterial}>Save material</button>
+      <button onClick={addMaterial}>{editingMaterialId ? "Update material" : "Save material"}</button>
+      {editingMaterialId && <button onClick={() => { setEditingMaterialId(null); setMaterialName(""); }}>Cancel material edit</button>}
     </details>
-    {(model.materials ?? []).length > 0 && <ul>{model.materials!.map(item => <li key={item.id}>{item.name} · E {item.elasticModulusPa.toExponential(2)} Pa · ρ {item.densityKgPerM3} kg/m³</li>)}</ul>}
+    {(model.materials ?? []).length > 0 && <ul>{model.materials!.map(item => <li key={item.id}><span>{item.name} · E {item.elasticModulusPa.toExponential(2)} Pa · ρ {item.densityKgPerM3} kg/m³</span> <button onClick={() => editMaterial(item.id)}>Edit</button> <button onClick={() => deleteMaterial(item.id)}>Delete</button></li>)}</ul>}
     <details>
       <summary>Generate member self-weight</summary>
       <label>Gravity (m/s²)<input type="number" min="0" step="0.00001" value={gravity} onChange={event => setGravity(event.target.value)} /></label>
@@ -339,7 +341,8 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
       <summary>Create load case</summary>
       <label>Name<input value={caseName} onChange={event => setCaseName(event.target.value)} placeholder="e.g. Floor live load" /></label>
       <label>Category<select value={caseCategory} onChange={event => setCaseCategory(event.target.value as StructuralLoadCaseCategory)}><option value="dead">Dead</option><option value="live">Live</option><option value="wind">Wind</option><option value="seismic">Seismic</option><option value="snow">Snow</option><option value="other">Other</option></select></label>
-      <button onClick={addLoadCase}>Add load case</button>
+      <button onClick={addLoadCase}>{editingLoadCaseId ? "Update load case" : "Add load case"}</button>
+      {editingLoadCaseId && <button onClick={() => { setEditingLoadCaseId(null); setCaseName(""); }}>Cancel load-case edit</button>}
     </details>
     {(model.loadCases ?? []).length > 0 && <label>Active load case<select value={selectedCaseId} onChange={event => setSelectedCaseId(event.target.value)}><option value="">Select case</option>{model.loadCases!.map(item => <option key={item.id} value={item.id}>{item.name} · {item.category}</option>)}</select></label>}
     <label>Load type<select value={selectedNodeId ? (loadKind === "distributed-force" ? "point-force" : loadKind) : "distributed-force"} onChange={event => setLoadKind(event.target.value as StructuralLoadKind)}>{selectedNodeId ? <><option value="point-force">Point force (node, N)</option><option value="moment">Moment (node, N·m)</option></> : <option value="distributed-force">Uniform distributed force (member, N/m)</option>}</select></label>
@@ -357,8 +360,8 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
       {combinationFactors.map(item => <span key={item.loadCaseId}>{model.loadCases?.find(loadCase => loadCase.id === item.loadCaseId)?.name}: {item.factor}</span>)}
       <button onClick={addCombination}>Save combination</button>
     </details>
-    {(model.loadCases ?? []).map(item => <div key={item.id} className="plan-wall-measure"><span>{item.name}</span><strong>{item.loads.length} loads</strong></div>)}
-    {(model.loadCombinations ?? []).map(item => <div key={item.id} className="plan-wall-measure"><span>{item.name}</span><strong>{item.factors.length} factors</strong></div>)}
+    {(model.loadCases ?? []).map(item => <div key={item.id} className="plan-wall-measure"><span>{item.name} · {item.category}</span><strong>{item.loads.length} loads</strong><button onClick={() => editLoadCase(item.id)}>Edit</button><button onClick={() => deleteLoadCase(item.id)}>Delete</button></div>)}
+    {(model.loadCombinations ?? []).map(item => <div key={item.id} className="plan-wall-measure"><span>{item.name}</span><strong>{item.factors.length} factors</strong><button onClick={() => deleteCombination(item.id)}>Delete</button></div>)}
     {error && <p className="plan-error" role="alert">{error}</p>}
     <p className="plan-help">User-entered material and load data are not code-prescribed values. Verify source, units, load factors and applicable local standards with a qualified structural engineer. No analysis is performed here.</p>
   </section>;
