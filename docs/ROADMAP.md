@@ -310,3 +310,11 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [ ] Implement a frame-only solver adapter with deterministic SI mapping and solver diagnostics.
 - [ ] Independently verify against closed-form beam/frame solutions and a separate reference solver before exposing results.
 - [ ] Extend beyond frame elements only after independently verified plate/shell/foundation/soil formulations exist.
+
+
+## Analytical section data
+
+- [x] Add explicit SI section property records and assign to columns/beams.
+- [x] Validate positive finite area, Iy, Iz and torsional constant; persist with source/provenance.
+- [ ] Add manufacturer/standard section catalogues with axis orientation, shear areas and versioned provenance.
+- [ ] Use section records in a frame-only analysis adapter after centreline and node topology conventions are verified.
