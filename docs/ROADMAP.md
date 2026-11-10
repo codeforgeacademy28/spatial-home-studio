@@ -451,3 +451,14 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [ ] Run each closed-form fixture through the integrated engine and compare results within documented tolerances.
 - [ ] Obtain independent solver comparison under a commercially compatible licence; OpenSees requires separate legal review before any commercial product integration.
 - [ ] Implement numerical rank/conditioning diagnostics, mechanism detection, and global/per-component force and moment equilibrium checks before exposing results.
+
+
+## Coordinated storey elevation propagation (2026-11-10)
+
+- [x] Propagate storey datum deltas to structural nodes, beam elevations and foundation elevations.
+- [x] Recompute connected column heights while preserving top nodes anchored to adjacent storeys.
+- [x] Validate candidate topology/stair rise atomically and reject inverted columns or invalid connections.
+- [x] Preserve exact structural snapshots for undo/redo.
+- [ ] Storey duplication with stable ID remapping for architectural/structural dependencies.
+- [ ] Preview-first bulk reassignment with dependency validation.
+- [ ] Coordinated architectural and MEP elevation propagation after those canonical systems are implemented.
