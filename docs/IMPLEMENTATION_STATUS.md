@@ -561,5 +561,6 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - Added explicit `positionRatio` to member point-force records, measured from member start and constrained to [0, 1]. Global point-force components are in newtons.
 - Added consistent local axial and cubic Hermite transverse point-load vectors; member point forces share the distributed-load release condensation, transformation, reaction recovery and equilibrium-check path.
 - Added fail-closed validation for missing/out-of-range point positions, conflicting interval metadata, distributed loads targeted at nodes and unsupported member moments.
+- Added member point-force selection and normalized-position entry to the Structural Data panel; manual browser/device interaction acceptance remains outstanding.
 - Added an analytical cantilever interior point-force tip-deflection benchmark with support-reaction and global-equilibrium assertions, plus invalid-position tests.
 - This does not independently verify the solver against a second engine or add variable loads, member couples, load combinations, P-Delta, buckling, dynamics or code design.
