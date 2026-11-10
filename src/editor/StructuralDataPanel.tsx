@@ -344,7 +344,7 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
       <summary>Generate member self-weight</summary>
       <label>Gravity (m/s²)<input type="number" min="0" step="0.00001" value={gravity} onChange={event => setGravity(event.target.value)} /></label>
       <button onClick={generateSelfWeight}>Generate / refresh dead-load case</button>
-      <p className="plan-help">Uses each beam/column's assigned material density × analytical section area × gravity, directed along global −Y. Replaces only the generated member self-weight case. Foundation envelopes, slabs, walls, finishes and imposed loads are excluded; review the model and load basis with a qualified engineer.</p>
+      <p className="plan-help">Uses each beam/column's assigned material density × analytical section area × gravity, directed along global −Y. Refreshes generated member self-weight loads while preserving other authored loads in that dead-load case. Foundation envelopes, slabs, walls, finishes and imposed loads are excluded; review the model and load basis with a qualified engineer.</p>
     </details>
     <details ref={loadCaseDetailsRef}>
       <summary>Create load case</summary>
