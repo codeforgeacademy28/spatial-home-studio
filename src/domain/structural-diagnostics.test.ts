@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StructuralModel } from "./structural-model";
-import { assessGlobalRigidBodyRestraints, assessNodalLoadEquilibrium } from "./structural-diagnostics";
+import { assessGlobalRigidBodyRestraints, calculateNodalActionResultant } from "./structural-diagnostics";
 
 const fixed = { ux: true, uy: true, uz: true, rx: true, ry: true, rz: true } as const;
 const free = { ux: false, uy: false, uz: false, rx: false, ry: false, rz: false } as const;
@@ -64,7 +64,7 @@ describe("structural global restraint and nodal equilibrium diagnostics", () => 
         { id: "right", levelId: "ground", position: [2, 0], elevation: 0 },
       ],
     };
-    const result = assessNodalLoadEquilibrium(model, {
+    const result = calculateNodalActionResultant(model, {
       id: "benchmark", name: "Equal and opposite forces", category: "other",
       loads: [
         { id: "p1", targetKind: "node", targetId: "left", kind: "point-force", components: [0, -10, 0] },
@@ -73,9 +73,9 @@ describe("structural global restraint and nodal equilibrium diagnostics", () => 
     });
     expect(result.resultantForceN).toEqual([0, 0, 0]);
     expect(result.resultantMomentNmAboutOrigin).toEqual([0, 0, 20]);
-    expect(result.balanced).toBe(false);
-    expect(result.forceBalanced).toBe(true);
-    expect(result.momentBalanced).toBe(false);
+    expect(result.zeroResultantWithinTolerance).toBe(false);
+    expect(result.forceResultantWithinTolerance).toBe(true);
+    expect(result.momentResultantWithinTolerance).toBe(false);
   });
 
   it("includes applied nodal couples and detects a balanced six-component action set", () => {
@@ -83,19 +83,19 @@ describe("structural global restraint and nodal equilibrium diagnostics", () => 
       columns: [], beams: [], foundations: [],
       nodes: [{ id: "n", levelId: "ground", position: [0, 0], elevation: 0 }],
     };
-    const result = assessNodalLoadEquilibrium(model, {
+    const result = calculateNodalActionResultant(model, {
       id: "couples", name: "Balanced couples", category: "other",
       loads: [
         { id: "m1", targetKind: "node", targetId: "n", kind: "moment", components: [0, 0, 12] },
         { id: "m2", targetKind: "node", targetId: "n", kind: "moment", components: [0, 0, -12] },
       ],
     });
-    expect(result.balanced).toBe(true);
+    expect(result.zeroResultantWithinTolerance).toBe(true);
   });
 
   it("fails closed when distributed member loads or unresolved nodes are present", () => {
     const model: StructuralModel = { columns: [], beams: [], foundations: [] };
-    const result = assessNodalLoadEquilibrium(model, {
+    const result = calculateNodalActionResultant(model, {
       id: "partial", name: "Partial", category: "dead",
       loads: [
         { id: "udl", targetKind: "member", targetId: "beam", kind: "distributed-force", components: [0, -1000, 0] },
@@ -103,13 +103,13 @@ describe("structural global restraint and nodal equilibrium diagnostics", () => 
       ],
     });
     expect(result.complete).toBe(false);
-    expect(result.balanced).toBe(false);
+    expect(result.zeroResultantWithinTolerance).toBe(false);
     expect(result.unsupportedLoadIds).toEqual(["udl"]);
     expect(result.unresolvedNodeLoadIds).toEqual(["missing"]);
   });
 
   it("rejects invalid numerical tolerances", () => {
-    expect(() => assessNodalLoadEquilibrium(
+    expect(() => calculateNodalActionResultant(
       { columns: [], beams: [], foundations: [] },
       { id: "x", name: "x", category: "other", loads: [] },
       { forceN: Number.NaN },
