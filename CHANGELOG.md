@@ -488,3 +488,11 @@
 - Added deterministic preflight diagnostics for explicit frame-member materials/sections, connected member ends, supported joint idealizations, support restraints and beam distributed-load compatibility.
 - Added tests for missing/unsupported inputs, deterministic diagnostic ordering and the distinction between readiness and stability.
 - No structural solver or structural design capability is included; support stability, member forces, reactions and code compliance remain unverified.
+
+
+## Unreleased — structural analysis readiness editor integration
+
+- Display structural analysis input blockers and warnings in the materials/loading editor.
+- Tighten preflight to reject empty frame models, disconnected support restraints and point-force/moment records that do not target explicit nodes.
+- Add regression coverage for empty models, support attachment and nodal load target compatibility.
+- The preflight is not a solver and makes no claims about stability, member capacity, deflection or code compliance.
