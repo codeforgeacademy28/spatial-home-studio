@@ -117,7 +117,7 @@ describe("structural analysis readiness", () => {
       ...model.loadCases![0], loads: [{ ...model.loadCases![0].loads[0], positionRatio: undefined }],
     }] };
     expect(diagnoseStructuralAnalysisReadiness(invalid, levels)
-      .map(issue => issue.code)).toContain("INVALID_STRUCTURAL_MODEL");
+      .map(issue => issue.code)).toContain("INVALID_LOAD");
     expect(isStructuralAnalysisInputReady(invalid, levels)).toBe(false);
   });
 
