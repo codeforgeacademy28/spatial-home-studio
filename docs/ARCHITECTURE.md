@@ -355,3 +355,8 @@ The structural readiness preflight and frame-input DTO support explicit distribu
 ## Generated member self-weight refresh safety
 
 The deterministic member self-weight helper uses a reserved `self-weight:<memberId>` load-ID namespace. Refresh replaces only records in that namespace, preserves other user-authored loads in the same generated dead-load case, and rejects malformed records that claim the reserved prefix. The UI explicitly communicates that other authored loads in the case are retained. This protects data during refresh; it does not validate load combinations or establish a complete building dead-load model.
+
+
+## Structural frame DTO load-case semantics
+
+`buildStructuralFrameInput` now carries nodal and member-targeted actions within their original load-case records and preserves load-combination IDs/factors as explicit, unexpanded data. The DTO no longer flattens member actions onto elements, which previously discarded their load-case identity. Global components remain global; no solver-specific local transformation or combination expansion is implied.
