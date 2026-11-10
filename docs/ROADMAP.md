@@ -405,3 +405,5 @@ No external dependency adoption is marked complete by this review. All proof-of-
 
 - [x] Preserve public Koodaram Builders and Interiors reconnaissance, user-provided field-demo observations, evidence ledger and clean-room study plan in the active documentation stack.
 - [ ] Obtain an authorized product/demo capture to verify the actual authoring, model synchronization, VR rendering and export workflows before implementing any competitor-specific feature claims.
+
+- [x] Preserve manually authored dead-load records when refreshing generated member self-weight and reject malformed reserved-ID collisions.
