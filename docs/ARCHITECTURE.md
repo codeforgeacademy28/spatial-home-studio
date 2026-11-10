@@ -185,3 +185,12 @@ The selected-wall inspector now exposes a direction angle in degrees in addition
 ## Plan editing constraints
 
 The plan editor currently supports deterministic one-wall orthogonal alignment as an explicit edit: the start endpoint is anchored, the centreline length is preserved, and the end endpoint is projected onto a horizontal or vertical axis. This operation is intentionally not represented as a persistent constraint graph. Connected-wall propagation, multi-wall parallel/perpendicular constraints, solver convergence and conflict diagnostics require a separate validated constraint model before they can be claimed.
+
+
+## Storey authoring and elevation invariants
+
+Storeys are edited through the same immutable building command/history service as walls, rooms, openings and stairs. Each storey has an explicit absolute elevation datum and a positive floor-to-floor metadata value. Distinct storeys must have elevation datums separated by more than 1e-6 m; list order is not treated as a substitute for physical elevation.
+
+A storey elevation update is validated against every stair connection before the candidate model is committed. A change that makes a stair descend, collapses its vertical interval or causes its declared riser total to disagree with the new storey separation is rejected atomically. The UI also prevents deletion while walls, rooms or stair connections reference the storey. Failed commands do not enter undo/redo history.
+
+Floor-to-floor height is stored explicitly and is not automatically propagated to adjacent storey elevations. Moving a storey datum changes the vertical placement of its level-associated views, but it does not infer new geometry, resize walls, or certify stair/building performance. Persistence and cross-session history remain separate future work.
