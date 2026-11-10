@@ -27,7 +27,7 @@ function csvCell(value: string | number | boolean | null): string {
 
 /** Deterministic UTF-8 CSV snapshot of the exact experimental solver result. */
 export function linearFrameAnalysisResultToCsv(result: LinearFrameAnalysisResult): string {
-  const factors = result.loadFactors.map(item => `${item.loadCaseId}=${item.factor}`).join(";");
+  const factors = [...result.loadFactors].sort((a, b) => a.loadCaseId < b.loadCaseId ? -1 : a.loadCaseId > b.loadCaseId ? 1 : 0).map(item => `${item.loadCaseId}=${item.factor}`).join(";");
   const metadata = [
     "analysis", result.analysisSelection.kind, result.analysisSelection.id, factors, result.units, result.stability,
     result.equilibrium.withinTolerance, result.equilibrium.globalForceResidualMagnitudeN,
@@ -35,7 +35,7 @@ export function linearFrameAnalysisResultToCsv(result: LinearFrameAnalysisResult
     result.numericalDiagnostics.minimumScaledPivot, result.numericalDiagnostics.pivotThreshold,
     result.numericalDiagnostics.estimatedEquilibratedConditionNumber1,
   ];
-  const rows: Array<readonly (string | number | boolean | null)[]> = [headers, metadata];
+  const rows: Array<readonly (string | number | boolean | null)[]> = [headers, [...metadata, ...Array(34).fill(null)]];
   for (const node of [...result.nodeResults].sort((a, b) => a.nodeId < b.nodeId ? -1 : a.nodeId > b.nodeId ? 1 : 0)) {
     rows.push([
       "node", result.analysisSelection.kind, result.analysisSelection.id, factors, result.units, result.stability,
