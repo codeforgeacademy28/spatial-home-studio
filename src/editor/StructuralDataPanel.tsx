@@ -141,6 +141,33 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
     commit(next, "Section assignment rejected. Check the selected member and section reference.");
   }
 
+  function updateSelectedLocalAxisRoll(degreesText: string) {
+    if (!selectedMember || selectedMember.kind === "foundation") return;
+    const degrees = Number(degreesText);
+    if (!Number.isFinite(degrees)) { setError("Local-axis roll must be a finite angle in degrees."); return; }
+    const collection = selectedMember.kind === "column" ? "columns" : "beams";
+    const radians = degrees * Math.PI / 180;
+    const next = {
+      ...model,
+      [collection]: model[collection].map(item => item.id === selectedMember.id
+        ? { ...item, localAxisRollRadians: radians }
+        : item),
+    };
+    commit(next, "Local-axis orientation could not be saved.");
+  }
+
+  function updateMemberEndRelease(memberEnd: StructuralMemberEnd, axis: "rx" | "ry" | "rz", released: boolean) {
+    if (!selectedMember || selectedMember.kind === "foundation") return;
+    const connection = (model.connections ?? []).find(item =>
+      item.memberId === selectedMember.id && item.memberEnd === memberEnd,
+    );
+    if (!connection) { setError("Create and attach a structural node at this member end before editing its release."); return; }
+    const connections = (model.connections ?? []).map(item => item.id === connection.id
+      ? { ...item, endReleases: { rx: false, ry: false, rz: false, ...item.endReleases, [axis]: released } }
+      : item);
+    commit({ ...model, connections }, "Member-end release rejected by structural model validation.");
+  }
+
   function generateSelfWeight() {
     const gravityValue = Number(gravity);
     const result = generateStructuralSelfWeightLoadCase(model, building.levels, {
@@ -313,6 +340,34 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
         {(model.sections ?? []).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
       </select>
     </label>}
+    {selectedMember && selectedMember.kind !== "foundation" && (() => {
+      const member = selectedMember.kind === "column"
+        ? model.columns.find(item => item.id === selectedMember.id)
+        : model.beams.find(item => item.id === selectedMember.id);
+      if (!member) return null;
+      const ends: StructuralMemberEnd[] = selectedMember.kind === "column" ? ["base", "top"] : ["start", "end"];
+      const rollDegrees = (member.localAxisRollRadians ?? 0) * 180 / Math.PI;
+      return <div className="plan-structural-member-orientation">
+        <label>Local-axis roll (degrees)
+          <input aria-label="Structural local-axis roll in degrees" type="number" step="0.1" value={String(Number(rollDegrees.toFixed(6)))} onChange={event => updateSelectedLocalAxisRoll(event.target.value)} />
+        </label>
+        <p className="plan-help">Roll is measured about the member's local +X axis. The canonical model stores radians; the editor displays degrees.</p>
+        <strong>Member-end rotational releases</strong>
+        {ends.map(end => {
+          const connection = (model.connections ?? []).find(item => item.memberId === selectedMember.id && item.memberEnd === end);
+          return <fieldset key={end} disabled={!connection}>
+            <legend>{end === "base" ? "Base end" : end === "top" ? "Top end" : end === "start" ? "Start end" : "End end"}</legend>
+            {(["rx", "ry", "rz"] as const).map(axis => <label key={axis}>
+              <input type="checkbox" checked={connection?.endReleases?.[axis] ?? false} disabled={!connection}
+                onChange={event => updateMemberEndRelease(end, axis, event.target.checked)} />
+              {axis.toUpperCase()} {axis === "rx" ? "(torsion)" : "(bending)"}
+            </label>)}
+            {!connection && <span className="plan-help">Attach a node to this end to author releases.</span>}
+          </fieldset>;
+        })}
+        <p className="plan-help">These are idealized local rotational DOFs only. Translational releases and semi-rigid spring stiffness are not modelled; this is not connection detailing.</p>
+      </div>;
+    })()}
     <details ref={sectionDetailsRef}>
       <summary>Add section properties</summary>
       <label>Name<input value={sectionName} onChange={event => setSectionName(event.target.value)} placeholder="Section designation" /></label>
