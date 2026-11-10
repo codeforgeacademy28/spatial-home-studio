@@ -55,6 +55,15 @@ export function generateStructuralSelfWeightLoadCase(
     add(issue.code, issue.elementId, issue.message);
   }
 
+  if (members.length === 0) {
+    add("SELF_WEIGHT_NO_FRAME_MEMBERS", "", "No beam or column members are available for member self-weight generation.");
+  }
+
+  const generatedCaseIds = new Set([loadCaseId]);
+  const existingGeneratedLoadIds = new Set((model.loadCases ?? [])
+    .filter(item => !generatedCaseIds.has(item.id))
+    .flatMap(item => item.loads.map(load => load.id)));
+
   const materials = new Map((model.materials ?? []).map(item => [item.id, item]));
   const sections = new Map((model.sections ?? []).map(item => [item.id, item]));
   const members = [
@@ -101,6 +110,21 @@ export function generateStructuralSelfWeightLoadCase(
       components: [0, -forcePerMetre, 0] as const,
     };
   }).sort((a, b) => a.targetId.localeCompare(b.targetId));
+
+  for (const load of loads) {
+    if (existingGeneratedLoadIds.has(load.id)) {
+      add("SELF_WEIGHT_LOAD_ID_CONFLICT", load.id,
+        "A user-authored load already uses a reserved generated self-weight load ID; rename that load before refreshing self-weight.");
+    }
+  }
+  if (issues.length) {
+    const unique = new Map(issues.map(issue => [`${issue.code}:${issue.elementId}:${issue.message}`, issue]));
+    return {
+      ok: false, model: null, loadCase: null,
+      issues: [...unique.values()].sort((a, b) =>
+        a.code.localeCompare(b.code) || a.elementId.localeCompare(b.elementId) || a.message.localeCompare(b.message)),
+    };
+  }
 
   const loadCase: StructuralLoadCase = {
     id: loadCaseId,
