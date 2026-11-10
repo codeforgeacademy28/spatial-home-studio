@@ -345,3 +345,11 @@ The application remains a design/visualization prototype. No generated geometry 
 - Columns and beams can reference a section ID; validation checks positive finite properties and rejects dangling section references.
 - Section definitions are deep-cloned and persisted with existing structural data. UI now exposes section entry and assignment to selected frame members.
 - Section values are not inferred from member envelope width/depth; users must enter or import authoritative section properties with local-axis orientation and source verified.
+
+
+## Structural section properties and connection elevations
+
+- Added user-authored analytical section properties (area, Iy, Iz, J) in SI units with source/provenance; columns and beams can reference these sections.
+- The editor can create section records and assign them to selected columns/beams; values persist with project autosave.
+- Structural connectivity validation now checks member-end elevations within 0.02 m. A column top may connect to a node on the next storey when plan position and elevation agree; this supports vertical multi-storey continuity without weakening other storey checks.
+- Section data are not yet consumed by an analysis engine and remain user-supplied, unverified inputs.
