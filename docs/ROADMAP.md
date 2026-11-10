@@ -510,3 +510,7 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [x] Add a computed, diagonally equilibrated inverse 1-norm condition diagnostic to the experimental frame solver (not a stability certificate).
 - [x] Validate condition estimates against known-spectrum matrices with exact 1-norm condition numbers (3 and 19), including singular/malformed inputs.
 - [ ] Independently compare frame responses with a second solver.
+
+
+- [x] Add partial-span constant-intensity member distributed loads using exact two-point Gauss integration of Euler-Bernoulli element interpolation, with analytical cantilever deflection and equilibrium tests.
+- [ ] Add member point loads and variable/trapezoidal distributed loads with independently checked consistent nodal actions.

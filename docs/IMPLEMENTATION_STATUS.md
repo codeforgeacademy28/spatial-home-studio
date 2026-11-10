@@ -546,3 +546,11 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 
 - Replaced the bounded Hager inverse-norm iteration with a computed inverse 1-norm using every column from one LU factorization of the diagonally equilibrated reduced stiffness matrix.
 - Added known-spectrum 2x2 tests with exact condition numbers 3 and 19, plus malformed and singular matrix tests. The result remains a floating-point diagnostic, not a stability certificate.
+
+
+## Structural solver increment — partial-span distributed loads (2026-11-10)
+
+- Added optional `startRatio` / `endRatio` to member distributed loads, defaulting to the full member. Ratios are measured from the member start and validated in [0, 1] with strictly positive span.
+- Replaced the closed-form full-span-only equivalent load vector with two-point Gauss-Legendre integration of local axial and cubic Hermite bending interpolation. This integrates constant-intensity partial-span load vectors exactly in exact arithmetic.
+- Added a cantilever partial-span transverse-load analytical deflection benchmark, reaction/equilibrium checks and invalid-interval rejection test.
+- Variable/trapezoidal loads, member point loads, thermal loads, independent second-solver comparison, larger sparse systems, second-order/buckling/dynamic analysis and professional engineering approval remain outstanding.

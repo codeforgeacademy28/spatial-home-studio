@@ -102,6 +102,34 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
     expect(result.equilibrium.withinTolerance).toBe(true);
   });
 
+  it("matches the cantilever tip deflection and equilibrium for a partial-span uniform load", () => {
+    const length = 3;
+    const q = -400;
+    const startRatio = 0.25;
+    const endRatio = 0.75;
+    const a = length * startRatio;
+    const b = length * endRatio;
+    const model = oneBeam(length, [support("fixed", "n0", FIXED)], [
+      { id: "partial-udl", targetKind: "member", targetId: "b1", kind: "distributed-force", components: [0, 0, q], startRatio, endRatio },
+    ]);
+    const result = solveLinearStaticFrame(model, LEVELS, "LC1");
+    const tip = result.nodeResults.find(node => node.nodeId === "n1")!;
+    const expected = q * (length * (b ** 3 - a ** 3) - (b ** 4 - a ** 4) / 4) /
+      (6 * MATERIAL.elasticModulusPa * SECTION.inertiaYM4);
+    expect(tip.displacementM[2]).toBeCloseTo(expected, 10);
+    expect(result.nodeResults[0].reactionNAndNm.forceN[2]).toBeCloseTo(-q * (b - a), 7);
+    expect(result.equilibrium.withinTolerance).toBe(true);
+  });
+
+  it("rejects invalid partial-span distributed-load intervals", () => {
+    const model = oneBeam(3, [support("fixed", "n0", FIXED)], [
+      { id: "bad-interval", targetKind: "member", targetId: "b1", kind: "distributed-force", components: [0, 0, -100], startRatio: 0.8, endRatio: 0.2 },
+    ]);
+    expect(() => solveLinearStaticFrame(model, LEVELS, "LC1")).toThrowError(
+      expect.objectContaining({ code: "INVALID_MEMBER_LOAD_INTERVAL" }),
+    );
+  });
+
   it("matches the cantilever closed-form tip deflection under a uniform member load", () => {
     const length = 3;
     const q = -400;
