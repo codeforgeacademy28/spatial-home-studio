@@ -29,7 +29,7 @@ export function solveWallConstraints(building: BuildingModel): BuildingModel {
       throw new Error(`Wall constraint ${constraint.id} references missing wall ${constraint.wallId}`);
     }
     if (constraint.kind === "length") {
-      if (!Number.isFinite(constraint.value) || constraint.value < MIN_WALL_LENGTH) {
+      if (typeof constraint.value !== "number" || !Number.isFinite(constraint.value) || constraint.value < MIN_WALL_LENGTH) {
         throw new Error(`Wall constraint ${constraint.id} requires a finite length of at least ${MIN_WALL_LENGTH} m`);
       }
       if (lengthByWall.has(constraint.wallId)) throw new Error(`Wall ${constraint.wallId} has conflicting length constraints`);
