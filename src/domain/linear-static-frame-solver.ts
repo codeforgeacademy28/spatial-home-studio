@@ -408,7 +408,7 @@ function localStiffness(length: number, material: StructuralMaterial, section: S
   return k;
 }
 
-function equivalentUniformLoad(
+function equivalentDistributedLoad(
   length: number,
   axes: { x: Vec3; y: Vec3; z: Vec3 },
   startLoad: Vec3,
@@ -651,7 +651,7 @@ function buildElementState(
   const localLoad = Array(12).fill(0);
   for (const load of memberLoads) {
     const p = load.kind === "distributed-force"
-      ? equivalentUniformLoad(length, axes, load.components, load.startRatio ?? 0, load.endRatio ?? 1, load.endComponents ?? load.components)
+      ? equivalentDistributedLoad(length, axes, load.components, load.startRatio ?? 0, load.endRatio ?? 1, load.endComponents ?? load.components)
       : equivalentPointForce(length, axes, load.components, load.positionRatio!);
     addInto(localLoad, p);
   }
