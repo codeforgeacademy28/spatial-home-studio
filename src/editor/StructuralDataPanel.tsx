@@ -1,0 +1,176 @@
+import { useState } from "react";
+import type { BuildingModel } from "../domain/building";
+import type { StructuralElementKind, StructuralLoadCaseCategory, StructuralLoadKind, StructuralMaterialCategory, StructuralModel } from "../domain/structural-model";
+
+type MemberSelection = { kind: StructuralElementKind; id: string } | null;
+
+interface StructuralDataPanelProps {
+  building: BuildingModel;
+  selectedMember: MemberSelection;
+  selectedNodeId: string | null;
+  onUpdate: (model: StructuralModel) => boolean;
+}
+
+const emptyModel = (): StructuralModel => ({ columns: [], beams: [], foundations: [] });
+
+export function StructuralDataPanel({ building, selectedMember, selectedNodeId, onUpdate }: StructuralDataPanelProps) {
+  const model = building.structural ?? emptyModel();
+  const [materialName, setMaterialName] = useState("");
+  const [materialCategory, setMaterialCategory] = useState<StructuralMaterialCategory>("concrete");
+  const [density, setDensity] = useState("");
+  const [elasticModulus, setElasticModulus] = useState("");
+  const [poissonRatio, setPoissonRatio] = useState("");
+  const [compressiveStrength, setCompressiveStrength] = useState("");
+  const [tensileStrength, setTensileStrength] = useState("");
+  const [yieldStrength, setYieldStrength] = useState("");
+  const [materialSource, setMaterialSource] = useState("");
+  const [caseName, setCaseName] = useState("");
+  const [caseCategory, setCaseCategory] = useState<StructuralLoadCaseCategory>("dead");
+  const [selectedCaseId, setSelectedCaseId] = useState("");
+  const [loadKind, setLoadKind] = useState<StructuralLoadKind>("point-force");
+  const [loadComponents, setLoadComponents] = useState<[string, string, string]>(["0", "0", "0"]);
+  const [combinationName, setCombinationName] = useState("");
+  const [combinationCaseId, setCombinationCaseId] = useState("");
+  const [combinationFactor, setCombinationFactor] = useState("1");
+  const [combinationFactors, setCombinationFactors] = useState<Array<{ loadCaseId: string; factor: number }>>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  function commit(next: StructuralModel, message: string) {
+    if (!onUpdate(next)) setError(message);
+    else setError(null);
+  }
+
+  function addMaterial() {
+    const numeric = [density, elasticModulus, poissonRatio].map(Number);
+    const optional = [compressiveStrength, tensileStrength, yieldStrength].map(value => value.trim() ? Number(value) : undefined);
+    if (!materialName.trim() || !numeric.every(Number.isFinite) || ![...optional.filter((value): value is number => value !== undefined)].every(Number.isFinite)) {
+      setError("Enter a material name and finite SI material properties.");
+      return;
+    }
+    const [densityKgPerM3, elasticModulusPa, nu] = numeric;
+    const [fc, ft, fy] = optional;
+    const material = {
+      id: `material-${crypto.randomUUID()}`,
+      name: materialName.trim(),
+      category: materialCategory,
+      densityKgPerM3,
+      elasticModulusPa,
+      poissonRatio: nu,
+      ...(fc === undefined ? {} : { compressiveStrengthPa: fc }),
+      ...(ft === undefined ? {} : { tensileStrengthPa: ft }),
+      ...(fy === undefined ? {} : { yieldStrengthPa: fy }),
+      ...(materialSource.trim() ? { source: materialSource.trim() } : {}),
+    };
+    commit({ ...model, materials: [...(model.materials ?? []), material] }, "Material rejected. Check positive density/modulus, Poisson ratio and optional strengths.");
+    setMaterialName("");
+  }
+
+  function assignMaterial(materialId: string) {
+    if (!selectedMember) return;
+    const collection = selectedMember.kind === "column" ? "columns" : selectedMember.kind === "beam" ? "beams" : "foundations";
+    const next = {
+      ...model,
+      [collection]: model[collection].map(item => item.id === selectedMember.id
+        ? { ...item, ...(materialId ? { materialId } : { materialId: undefined }) }
+        : item),
+    };
+    commit(next, "Material assignment rejected. Check the selected member and material reference.");
+  }
+
+  function addLoadCase() {
+    if (!caseName.trim()) { setError("Enter a load case name."); return; }
+    const loadCase = { id: `load-case-${crypto.randomUUID()}`, name: caseName.trim(), category: caseCategory, loads: [] };
+    commit({ ...model, loadCases: [...(model.loadCases ?? []), loadCase] }, "Load case could not be added.");
+    setSelectedCaseId(loadCase.id);
+    setCaseName("");
+  }
+
+  function addLoad() {
+    const targetKind = selectedNodeId ? "node" : selectedMember ? "member" : null;
+    const targetId = selectedNodeId ?? selectedMember?.id;
+    const loadCase = model.loadCases?.find(item => item.id === selectedCaseId);
+    const values = loadComponents.map(Number);
+    if (!targetKind || !targetId) { setError("Select a structural node or member before adding a load."); return; }
+    if (!loadCase) { setError("Create or select a load case first."); return; }
+    if (!values.every(Number.isFinite) || values.every(value => Math.abs(value) < 1e-12)) { setError("Enter finite, non-zero global X/Y/Z load components."); return; }
+    const kind: StructuralLoadKind = targetKind === "node" ? loadKind === "distributed-force" ? "point-force" : loadKind : "distributed-force";
+    const load = { id: `load-${crypto.randomUUID()}`, targetKind, targetId, kind, components: values as [number, number, number] };
+    const next = { ...model, loadCases: (model.loadCases ?? []).map(item => item.id === loadCase.id ? { ...item, loads: [...item.loads, load] } : item) };
+    commit(next, "Load rejected. Check target type, load kind and vector components.");
+    setLoadComponents(["0", "0", "0"]);
+  }
+
+  function queueCombinationFactor() {
+    const factor = Number(combinationFactor);
+    if (!combinationCaseId || !Number.isFinite(factor) || factor === 0 || combinationFactors.some(item => item.loadCaseId === combinationCaseId)) {
+      setError("Choose a load case and enter a finite, non-zero factor only once.");
+      return;
+    }
+    setCombinationFactors(items => [...items, { loadCaseId: combinationCaseId, factor }]);
+    setError(null);
+  }
+
+  function addCombination() {
+    if (!combinationName.trim() || combinationFactors.length === 0) { setError("Enter a combination name and add at least one factor."); return; }
+    const combination = { id: `load-combination-${crypto.randomUUID()}`, name: combinationName.trim(), factors: combinationFactors };
+    commit({ ...model, loadCombinations: [...(model.loadCombinations ?? []), combination] }, "Load combination rejected by model validation.");
+    setCombinationName("");
+    setCombinationFactors([]);
+  }
+
+  const selectedMaterialId = selectedMember
+    ? (selectedMember.kind === "column" ? model.columns.find(item => item.id === selectedMember.id)
+      : selectedMember.kind === "beam" ? model.beams.find(item => item.id === selectedMember.id)
+      : model.foundations.find(item => item.id === selectedMember.id))?.materialId ?? ""
+    : "";
+
+  return <section className="plan-structural-data" aria-label="Structural materials and loading">
+    <div className="plan-inspector-heading"><strong>Materials & loading</strong><span>SI units</span></div>
+    {selectedMember && <label>Assigned material
+      <select aria-label="Assigned structural material" value={selectedMaterialId} onChange={event => assignMaterial(event.target.value)}>
+        <option value="">Unassigned</option>
+        {(model.materials ?? []).map(item => <option key={item.id} value={item.id}>{item.name} · {item.category}</option>)}
+      </select>
+    </label>}
+    <details>
+      <summary>Add material definition</summary>
+      <label>Name<input value={materialName} onChange={event => setMaterialName(event.target.value)} placeholder="Material name / grade" /></label>
+      <label>Category<select value={materialCategory} onChange={event => setMaterialCategory(event.target.value as StructuralMaterialCategory)}><option value="concrete">Concrete</option><option value="steel">Steel</option><option value="timber">Timber</option><option value="masonry">Masonry</option><option value="other">Other</option></select></label>
+      <label>Density (kg/m³)<input type="number" min="0" value={density} onChange={event => setDensity(event.target.value)} /></label>
+      <label>Elastic modulus (Pa)<input type="number" min="0" value={elasticModulus} onChange={event => setElasticModulus(event.target.value)} /></label>
+      <label>Poisson ratio<input type="number" step="0.01" min="-0.99" max="0.49" value={poissonRatio} onChange={event => setPoissonRatio(event.target.value)} /></label>
+      <label>Compressive strength (Pa, optional)<input type="number" min="0" value={compressiveStrength} onChange={event => setCompressiveStrength(event.target.value)} /></label>
+      <label>Tensile strength (Pa, optional)<input type="number" min="0" value={tensileStrength} onChange={event => setTensileStrength(event.target.value)} /></label>
+      <label>Yield strength (Pa, optional)<input type="number" min="0" value={yieldStrength} onChange={event => setYieldStrength(event.target.value)} /></label>
+      <label>Source / standard / provenance<input value={materialSource} onChange={event => setMaterialSource(event.target.value)} placeholder="Specify source and edition" /></label>
+      <button onClick={addMaterial}>Save material</button>
+    </details>
+    {(model.materials ?? []).length > 0 && <ul>{model.materials!.map(item => <li key={item.id}>{item.name} · E {item.elasticModulusPa.toExponential(2)} Pa · ρ {item.densityKgPerM3} kg/m³</li>)}</ul>}
+    <details>
+      <summary>Create load case</summary>
+      <label>Name<input value={caseName} onChange={event => setCaseName(event.target.value)} placeholder="e.g. Floor live load" /></label>
+      <label>Category<select value={caseCategory} onChange={event => setCaseCategory(event.target.value as StructuralLoadCaseCategory)}><option value="dead">Dead</option><option value="live">Live</option><option value="wind">Wind</option><option value="seismic">Seismic</option><option value="snow">Snow</option><option value="other">Other</option></select></label>
+      <button onClick={addLoadCase}>Add load case</button>
+    </details>
+    {(model.loadCases ?? []).length > 0 && <label>Active load case<select value={selectedCaseId} onChange={event => setSelectedCaseId(event.target.value)}><option value="">Select case</option>{model.loadCases!.map(item => <option key={item.id} value={item.id}>{item.name} · {item.category}</option>)}</select></label>}
+    <label>Load type<select value={loadKind} onChange={event => setLoadKind(event.target.value as StructuralLoadKind)}><option value="point-force">Point force (node, N)</option><option value="moment">Moment (node, N·m)</option><option value="distributed-force">Uniform distributed force (member, N/m)</option></select></label>
+    <div className="plan-coordinate-grid">
+      {(["X", "Y", "Z"] as const).map((axis, index) => <label key={axis}>{axis} component<input type="number" value={loadComponents[index]} onChange={event => setLoadComponents(current => current.map((value, i) => i === index ? event.target.value : value) as [string, string, string])} /></label>)}
+    </div>
+    <button disabled={!selectedNodeId && !selectedMember} onClick={addLoad}>Apply load to selected {selectedNodeId ? "node" : "member"}</button>
+    <p className="plan-help">{selectedNodeId ? "Target: selected node · point force / moment" : selectedMember ? "Target: selected member · distributed force" : "Select a structural node or member in the plan to assign loads."} Global axes are X/Y/Z; values must use the displayed SI units.</p>
+    <details>
+      <summary>Create load combination</summary>
+      <label>Name<input value={combinationName} onChange={event => setCombinationName(event.target.value)} placeholder="e.g. User-defined ULS" /></label>
+      <label>Load case<select value={combinationCaseId} onChange={event => setCombinationCaseId(event.target.value)}><option value="">Select case</option>{(model.loadCases ?? []).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+      <label>Factor<input type="number" step="0.05" value={combinationFactor} onChange={event => setCombinationFactor(event.target.value)} /></label>
+      <button onClick={queueCombinationFactor}>Add factor</button>
+      {combinationFactors.map(item => <span key={item.loadCaseId}>{model.loadCases?.find(loadCase => loadCase.id === item.loadCaseId)?.name}: {item.factor}</span>)}
+      <button onClick={addCombination}>Save combination</button>
+    </details>
+    {(model.loadCases ?? []).map(item => <div key={item.id} className="plan-wall-measure"><span>{item.name}</span><strong>{item.loads.length} loads</strong></div>)}
+    {(model.loadCombinations ?? []).map(item => <div key={item.id} className="plan-wall-measure"><span>{item.name}</span><strong>{item.factors.length} factors</strong></div>)}
+    {error && <p className="plan-error" role="alert">{error}</p>}
+    <p className="plan-help">User-entered material and load data are not code-prescribed values. Verify source, units, load factors and applicable local standards with a qualified structural engineer. No analysis is performed here.</p>
+  </section>;
+}
