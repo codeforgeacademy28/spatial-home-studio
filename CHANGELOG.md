@@ -343,3 +343,4 @@
 
 - Added canonical validation that upper-floor stair openings contain the width-expanded footprint of every flight and intermediate landing.
 - Reject clipped stair openings atomically and added regression coverage.
+- Automatically expanded the conservative opening envelope when a stair width increase would otherwise clip the widened flight footprint.
