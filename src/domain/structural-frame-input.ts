@@ -152,7 +152,7 @@ export function buildStructuralFrameInput(
       const support = supportByNode.get(node.id);
       return {
         id: node.id,
-        positionM: [node.position[0], node.elevation, node.position[1]],
+        positionM: [node.position[0], node.elevation, node.position[1]] as const,
         ...(support ? { restraints: { ...support.restraints } } : {}),
       };
     })
