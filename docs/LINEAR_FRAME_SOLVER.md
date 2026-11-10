@@ -21,7 +21,7 @@ Reviewed 2026-11-10:
 - Global axes are X = plan X, Y = elevation, Z = plan Z; coordinates are metres.
 - Six global DOFs per node: translations in metres and rotations in radians.
 - Explicit material/section properties only: E in Pa, Poisson ratio dimensionless, A in m², Iy/Iz/J in m⁴. No section/material defaults are inferred from drawn width/depth.
-- Converts global uniform member line loads from N/m into local consistent nodal actions; nodal forces use N and nodal moments use N·m.
+- Converts global member line loads from N/m into local consistent nodal actions over validated start/end ratios (default full span); two-point Gauss-Legendre integration exactly integrates the cubic Euler-Bernoulli interpolation for constant-intensity partial-span loads. Nodal forces use N and nodal moments use N·m.
 - Builds a right-handed local member triad with deterministic vertical-member fallback and user roll about local +X.
 - Implements 3D Euler-Bernoulli axial, torsional and biaxial bending stiffness, explicit local rx/ry/rz end releases, and static condensation for released bending rotations.
 - Applies six-DOF support restraints, estimates the 1-norm condition of a diagonally equilibrated reduced stiffness matrix using a deterministic computed inverse-column inverse-norm estimator, solves the reduced dense system using scaled partial-pivot Gaussian elimination, recovers support reactions and local member-end actions, and checks free-DOF and global force/moment residuals.
@@ -52,7 +52,7 @@ GitHub Actions run 42825438436 passed on commit af749294a02d7ed1316e9d2f18aeabf4
 
 - Linear first-order static analysis only; no geometric/material nonlinearity, P-Delta, buckling, dynamic/modal, seismic response spectrum, staged construction, temperature, settlement, spring supports or shell/plate elements.
 - Straight prismatic two-node Euler-Bernoulli members only; shear deformation is neglected.
-- Uniform global line loads only; no trapezoidal, partial-span, thermal or member point loads.
+- Constant-intensity global member line loads over a full or partial member span; trapezoidal/variable, thermal and member point loads remain unsupported.
 - One load case per solve; load combinations are not assembled here.
 - Semi-rigid joints and rotational spring stiffness are unsupported and rejected.
 - Foundations/soil and foundation flexibility are not included in the frame stiffness model.
@@ -78,3 +78,10 @@ The in-repository solver added here is original TypeScript code and does not imp
 ## Conditioning diagnostic CI verification (2026-11-10)
 
 GitHub Actions run 42828679753 completed successfully on commit f087585f87e7e5578acdc55bcb2fcec968fab6fa. Dependency installation/audit, typecheck, unit tests and production build all passed. This verifies the automated code checks and regression assertion; it does not validate the Hager estimate against a broad matrix-spectrum benchmark set or independently validate structural response.
+
+## Partial-span member distributed loads (2026-11-10)
+
+- `StructuralLoad.startRatio` and `endRatio` optionally define the loaded interval as fractions of member length measured from its start. Omitted values mean 0 and 1. The interval must satisfy `0 <= startRatio < endRatio <= 1`.
+- Consistent local nodal actions are integrated with two-point Gauss-Legendre quadrature. Since the Euler-Bernoulli axial and Hermite bending interpolation functions are at most cubic and load intensity is constant over the interval, this quadrature is exact for the element load vector up to floating-point roundoff.
+- The solver rejects interval metadata on nodal loads, non-finite load components, member-target non-distributed load kinds, and invalid intervals.
+- An analytical cantilever benchmark checks tip deflection for a partial transverse UDL using unit-load integration, plus vertical reaction and global equilibrium. This does not add trapezoidal, thermal or member point loads, and does not certify structural adequacy.
