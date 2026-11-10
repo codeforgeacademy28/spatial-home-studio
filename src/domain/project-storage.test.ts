@@ -86,7 +86,7 @@ describe("persisted structural model", () => {
 
   it("rejects malformed structural coordinates, duplicate IDs and unknown storeys", () => {
     const malformed = { ...demoBuilding, structural: { ...structural, columns: [{ ...structural.columns[0], center: null }] } };
-    expect(() => decodeBuildingProject(encodeBuildingProject(malformed))).toThrow(/invalid structural model/);
+    expect(() => decodeBuildingProject(JSON.stringify({ schemaVersion: 1, savedAt: "2026-11-10T00:00:00.000Z", building: malformed }))).toThrow(/invalid structural model/);
     const duplicate = { ...demoBuilding, structural: { ...structural, beams: [{ ...structural.beams[0], id: "column-1" }] } };
     expect(() => decodeBuildingProject(encodeBuildingProject(duplicate))).toThrow(/DUPLICATE_ID/);
     const missingLevel = { ...demoBuilding, structural: { ...structural, foundations: [{ ...structural.foundations[0], levelId: "missing" }] } };
