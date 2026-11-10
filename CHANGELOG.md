@@ -474,3 +474,10 @@
 - Added SI analytical section properties with member assignment and project persistence.
 - Added connection elevation checks and cross-storey column-top connectivity validation with regression tests.
 - Section data are not yet solver-consumed or independently verified.
+
+
+## Unreleased — hosted opening schedule
+
+- Added deterministic door/window geometry schedule with host/storey references, sill/head heights and opening area.
+- Added escaped CSV export with count/area totals and disclosed geometric basis.
+- No product specifications, hardware or certified BOQ quantities are implied.
