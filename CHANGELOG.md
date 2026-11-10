@@ -306,3 +306,9 @@
 
 - Added an initial multi-flight stair editing action: split an eligible flight and insert an intermediate landing while preserving total risers and rise.
 - Added deterministic tests and documented the collinear-only limitation.
+
+
+## Unreleased
+
+- Added versioned browser-local project restore and autosave for validated building edits.
+- Added defensive persisted-model validation and tests for corrupt data and storage failures.

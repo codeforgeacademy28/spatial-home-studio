@@ -5,6 +5,7 @@ import { Environment, Grid, OrbitControls, Text } from "@react-three/drei";
 import { ArrowDownToLine, Box, Check, ChevronDown, CircleHelp, Eye, FileText, Layers3, Lightbulb, Maximize2, MousePointer2, Plus, Ruler, Settings2, Share2, Sofa, Sparkles, Sun, Undo2, Redo2, PanelsTopLeft, ZoomIn } from "lucide-react";
 import { demoBuilding, wallPrism, type BuildingModel, type LevelId, type Wall } from "./domain/building";
 import { BuildingEditHistory, type BuildingEditCommand } from "./domain/editor-commands";
+import { loadBuildingProject, saveBuildingProject } from "./domain/project-storage";
 import { PlanEditor } from "./editor/PlanEditor";
 import { buildDemoWallVolumeShells } from "./geometry/demo-wall-volume-shells";
 import type { WallBoundaryFace, WallUnifiedBoundaryShell } from "./geometry/wall-volume-shell";
@@ -224,8 +225,10 @@ const tools = [
 ];
 
 export default function App() {
-  const [history] = useState(() => new BuildingEditHistory(demoBuilding));
-  const [building, setBuilding] = useState<BuildingModel>(demoBuilding);
+  const [initialProject] = useState(() => loadBuildingProject());
+  const initialBuilding = initialProject.building ?? demoBuilding;
+  const [history] = useState(() => new BuildingEditHistory(initialBuilding));
+  const [building, setBuilding] = useState<BuildingModel>(initialBuilding);
   const [activeLevel, setActiveLevel] = useState<LevelId>("ground");
   const [activeRoomId, setActiveRoomId] = useState("g-room-east");
   const [showBoth, setShowBoth] = useState(true);
@@ -236,9 +239,22 @@ export default function App() {
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [selected, setSelected] = useState("Exterior wall");
   const [showGeometryPreview, setShowGeometryPreview] = useState(false);
+  const [saveStatus, setSaveStatus] = useState(initialProject.status === "restored" ? "Restored saved project" : initialProject.status === "invalid" ? "Saved project could not be restored" : initialProject.status === "unavailable" ? "Local storage unavailable" : "Demo model");
+  const autosaveAllowed = initialProject.status !== "invalid";
   const shellsByLevel = useMemo(() => buildDemoWallVolumeShells(), []);
   const active = useMemo(() => building.levels.find((l) => l.id === activeLevel) ?? building.levels[0]!, [building.levels, activeLevel]);
   const activeRoomName = building.rooms.find(room => room.id === activeRoomId)?.name ?? "Outside";
+  useEffect(() => {
+    if (!autosaveAllowed) return;
+    try {
+      saveBuildingProject(building);
+      setSaveStatus("Saved on this device");
+      setHasUnsavedChanges(false);
+    } catch (cause) {
+      setSaveStatus("Local save unavailable");
+      setEditError(cause instanceof Error ? cause.message : "Unable to save this project locally.");
+    }
+  }, [building, autosaveAllowed]);
   const applyEdit = (command: BuildingEditCommand) => {
     try {
       const next = history.execute(command);
@@ -260,7 +276,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand"><div className="brand-mark"><Box size={19} /></div><span>spatial<span className="brand-light">studio</span></span><span className="beta">EARLY ACCESS</span></div>
         <div className="project-title"><span className="crumb">Projects</span><span className="slash">/</span><strong>Courtyard House</strong><ChevronDown size={14} /></div>
-        <div className="top-actions"><span className="save-state"><span className="save-dot" /> {hasUnsavedChanges ? "Unsaved session changes" : "Demo model"}</span><button className="icon-button" title="Undo" disabled={!history.canUndo} onClick={undoEdit}><Undo2 size={17}/></button><button className="icon-button" title="Redo" disabled={!history.canRedo} onClick={redoEdit}><Redo2 size={17}/></button><button className="share-button"><Share2 size={15}/> Share</button><button className="export-button"><ArrowDownToLine size={15}/> Export</button><div className="avatar">M</div></div>
+        <div className="top-actions"><span className="save-state"><span className="save-dot" /> {hasUnsavedChanges ? "Saving locally…" : saveStatus}</span><button className="icon-button" title="Undo" disabled={!history.canUndo} onClick={undoEdit}><Undo2 size={17}/></button><button className="icon-button" title="Redo" disabled={!history.canRedo} onClick={redoEdit}><Redo2 size={17}/></button><button className="share-button"><Share2 size={15}/> Share</button><button className="export-button"><ArrowDownToLine size={15}/> Export</button><div className="avatar">M</div></div>
       </header>
 
       <section className="workspace">
@@ -285,7 +301,7 @@ export default function App() {
               <HouseScene building={building} activeLevel={activeLevel} onLevelChange={setActiveLevel} onRoomChange={setActiveRoomId} showBoth={showBoth && viewMode === "model"} showGeometryPreview={showGeometryPreview && building === demoBuilding} walkthrough={viewMode === "walkthrough"} shellsByLevel={shellsByLevel} />
             </Canvas>}
             {editError && <div className="editor-error" role="alert">{editError}</div>}
-            {viewMode === "plan" && <div className="plan-edit-note">Edits are validated in the building model and reflected in the 3D view. Session-only; saving and project persistence are not yet connected.</div>}
+            {viewMode === "plan" && <div className="plan-edit-note">Edits are validated and autosaved to this browser on this device. Cloud sync and cross-device project history are not yet connected.</div>}
             {showGeometryPreview && <div className="geometry-warning">EXPERIMENTAL CLOSED WALL SHELL · NOT CONSTRUCTION CERTIFIED</div>}
             {viewMode === "walkthrough" && <div className="walkthrough-hud"><strong>WALKTHROUGH PREVIEW · {activeRoomName.toUpperCase()}</strong><span>Click the model to look around · WASD / arrows or touch pad to move · drag the right pad to look · Esc releases mouse</span><small>All storeys and real door openings shown · walls block movement · use the switchback stair to change floors · mobile touch controls enabled</small></div>}
             <div className="view-compass"><span>N</span><div className="compass-ring"><div className="compass-needle"/></div></div>

@@ -185,3 +185,8 @@ The selected-wall inspector now exposes a direction angle in degrees in addition
 ## Plan editing constraints
 
 The plan editor currently supports deterministic one-wall orthogonal alignment as an explicit edit: the start endpoint is anchored, the centreline length is preserved, and the end endpoint is projected onto a horizontal or vertical axis. This operation is intentionally not represented as a persistent constraint graph. Connected-wall propagation, multi-wall parallel/perpendicular constraints, solver convergence and conflict diagnostics require a separate validated constraint model before they can be claimed.
+
+
+## Local project persistence
+
+The current app persists the canonical BuildingModel in browser local storage using a versioned JSON envelope. The decoder validates core model shape and key references before hydration. Invalid/unsupported stored data is not automatically overwritten. Autosave follows successful immutable model updates, undo and redo. The storage adapter is intentionally isolated from the domain model; it is not a cloud persistence or collaboration layer, and edit-history stacks are not serialized.

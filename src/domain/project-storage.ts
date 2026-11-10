@@ -1,0 +1,109 @@
+import type { BuildingModel } from "./building";
+
+export const PROJECT_STORAGE_KEY = "spatial-home-studio:project";
+export const PROJECT_SCHEMA_VERSION = 1;
+
+export interface ProjectStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+export interface ProjectLoadResult {
+  building: BuildingModel | null;
+  status: "empty" | "restored" | "invalid" | "unavailable";
+  message?: string;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function finitePair(value: unknown): value is readonly [number, number] {
+  return Array.isArray(value) && value.length === 2 && value.every(item => typeof item === "number" && Number.isFinite(item));
+}
+
+function finiteBounds(value: unknown): value is readonly [number, number, number, number] {
+  return Array.isArray(value) && value.length === 4 && value.every(item => typeof item === "number" && Number.isFinite(item)) &&
+    value[0] < value[2] && value[1] < value[3];
+}
+
+/** Validate the persisted envelope and minimum canonical-model invariants before trusting parsed JSON. */
+export function decodeBuildingProject(raw: string): BuildingModel {
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { throw new Error("Saved project data is not valid JSON."); }
+  if (!isRecord(parsed) || parsed.schemaVersion !== PROJECT_SCHEMA_VERSION || !isRecord(parsed.building)) {
+    throw new Error("Saved project format is unsupported or incomplete.");
+  }
+  const value = parsed.building;
+  if (typeof value.id !== "string" || !value.id.trim() || typeof value.name !== "string" || !value.name.trim() ||
+      value.units !== "m" || !finiteBounds(value.siteBounds) ||
+      !Array.isArray(value.levels) || !Array.isArray(value.walls) || !Array.isArray(value.openings) ||
+      !Array.isArray(value.stairs) || !Array.isArray(value.rooms)) {
+    throw new Error("Saved project is missing required building-model fields.");
+  }
+  const levelIds = new Set<string>();
+  for (const level of value.levels) {
+    if (!isRecord(level) || typeof level.id !== "string" || !level.id.trim() || levelIds.has(level.id) ||
+        typeof level.name !== "string" || !level.name.trim() ||
+        ![level.elevation, level.floorToFloor].every(item => typeof item === "number" && Number.isFinite(item)) ||
+        (level.floorToFloor as number) <= 0) throw new Error("Saved project contains an invalid or duplicate storey.");
+    levelIds.add(level.id);
+  }
+  const wallIds = new Set<string>();
+  for (const wall of value.walls) {
+    if (!isRecord(wall) || typeof wall.id !== "string" || !wall.id.trim() || wallIds.has(wall.id) ||
+        typeof wall.levelId !== "string" || !levelIds.has(wall.levelId) ||
+        !finitePair(wall.start) || !finitePair(wall.end) ||
+        Math.hypot(wall.end[0] - wall.start[0], wall.end[1] - wall.start[1]) <= 1e-9 ||
+        ![wall.thickness, wall.height].every(item => typeof item === "number" && Number.isFinite(item) && item > 0)) {
+      throw new Error("Saved project contains an invalid wall.");
+    }
+    wallIds.add(wall.id);
+  }
+  for (const room of value.rooms) {
+    if (!isRecord(room) || typeof room.id !== "string" || !room.id.trim() ||
+        typeof room.levelId !== "string" || !levelIds.has(room.levelId) ||
+        typeof room.name !== "string" || !room.name.trim()) throw new Error("Saved project contains an invalid room.");
+  }
+  for (const opening of value.openings) {
+    if (!isRecord(opening) || typeof opening.id !== "string" || !opening.id.trim() ||
+        typeof opening.hostWallId !== "string" || !wallIds.has(opening.hostWallId) ||
+        ![opening.offset, opening.width, opening.sillHeight, opening.height].every(item => typeof item === "number" && Number.isFinite(item)) ||
+        (opening.offset as number) < 0 || (opening.width as number) <= 0 || (opening.sillHeight as number) < 0 || (opening.height as number) <= 0) {
+      throw new Error("Saved project contains an invalid hosted opening.");
+    }
+  }
+  for (const stair of value.stairs) {
+    if (!isRecord(stair) || typeof stair.id !== "string" || !stair.id.trim() ||
+        typeof stair.fromLevelId !== "string" || !levelIds.has(stair.fromLevelId) ||
+        typeof stair.toLevelId !== "string" || !levelIds.has(stair.toLevelId) ||
+        !finiteBounds(stair.openingBounds) || !finitePair(stair.start) || !finitePair(stair.end) ||
+        ![stair.width, stair.riserCount, stair.treadDepth, stair.riserHeight, stair.headroom].every(item => typeof item === "number" && Number.isFinite(item))) {
+      throw new Error("Saved project contains an invalid stair connection.");
+    }
+  }
+  return value as unknown as BuildingModel;
+}
+
+export function encodeBuildingProject(building: BuildingModel, savedAt = new Date().toISOString()): string {
+  return JSON.stringify({ schemaVersion: PROJECT_SCHEMA_VERSION, savedAt, building });
+}
+
+export function loadBuildingProject(storage?: ProjectStorage): ProjectLoadResult {
+  try {
+    const target = storage ?? (typeof window !== "undefined" ? window.localStorage : undefined);
+    if (!target) return { building: null, status: "unavailable", message: "Browser storage is unavailable." };
+    const raw = target.getItem(PROJECT_STORAGE_KEY);
+    if (raw === null) return { building: null, status: "empty" };
+    return { building: decodeBuildingProject(raw), status: "restored" };
+  } catch (cause) {
+    return { building: null, status: "invalid", message: cause instanceof Error ? cause.message : "Unable to read saved project." };
+  }
+}
+
+export function saveBuildingProject(building: BuildingModel, storage?: ProjectStorage): void {
+  const target = storage ?? (typeof window !== "undefined" ? window.localStorage : undefined);
+  if (!target) throw new Error("Browser storage is unavailable.");
+  target.setItem(PROJECT_STORAGE_KEY, encodeBuildingProject(building));
+}
