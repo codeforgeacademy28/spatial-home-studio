@@ -128,13 +128,16 @@ export function PlanEditor({
     image.src = url;
   }
 
-  function beginStructuralDrag(kind: "column" | "beam" | "foundation", id: string, event: PointerEvent<SVGElement>, point: PlanPoint) {
+  function beginStructuralDrag(kind: "column" | "beam" | "foundation", id: string, event: PointerEvent<SVGElement>) {
     if (mode !== "select") return;
     event.stopPropagation();
-    event.currentTarget.ownerSVGElement?.setPointerCapture(event.pointerId);
+    const svg = event.currentTarget.ownerSVGElement;
+    if (!svg) return;
+    svg.setPointerCapture(event.pointerId);
+    const start = snapPoint(clientPointToPlan(event.clientX, event.clientY, svg.getBoundingClientRect(), viewBounds, 0.25));
     setSelectedStructural({ kind, id }); setSelectedRoomId(null); setSelectedStairId(null);
     onSelectWall(null); onSelectOpening(null);
-    setDraggingStructural({ kind, id, start: point }); setStructuralDragPoint(point);
+    setDraggingStructural({ kind, id, start }); setStructuralDragPoint(start);
   }
 
   function handleCalibrationClick(event: MouseEvent<SVGSVGElement>) {
@@ -480,20 +483,20 @@ export function PlanEditor({
             const dz = draggingStructural?.kind === "foundation" && draggingStructural.id === item.id && structuralDragPoint ? structuralDragPoint[1] - draggingStructural.start[1] : 0;
             const center: PlanPoint = [item.center[0] + dx, item.center[1] + dz];
             const selected = selectedStructural?.kind === "foundation" && selectedStructural.id === item.id;
-            return <rect key={item.id} x={center[0] - item.width / 2} y={center[1] - item.depth / 2} width={item.width} height={item.depth} transform={`rotate(${item.rotationDegrees ?? 0} ${center[0]} ${center[1]})`} fill="#b99b7d" fillOpacity="0.28" stroke={selected ? "#2f7650" : "#96795e"} strokeWidth={selected ? "0.09" : "0.055"} strokeDasharray="0.12 0.06" pointerEvents="all" style={{ cursor: mode === "select" ? "move" : "default" }} onPointerDown={event => beginStructuralDrag("foundation", item.id, event, center)} />;
+            return <rect key={item.id} x={center[0] - item.width / 2} y={center[1] - item.depth / 2} width={item.width} height={item.depth} transform={`rotate(${item.rotationDegrees ?? 0} ${center[0]} ${center[1]})`} fill="#b99b7d" fillOpacity="0.28" stroke={selected ? "#2f7650" : "#96795e"} strokeWidth={selected ? "0.09" : "0.055"} strokeDasharray="0.12 0.06" pointerEvents="all" style={{ cursor: mode === "select" ? "move" : "default" }} onPointerDown={event => beginStructuralDrag("foundation", item.id, event)} />;
           })}
           {(building.structural?.beams ?? []).filter(item => item.levelId === activeLevelId).map(item => {
             const dx = draggingStructural?.kind === "beam" && draggingStructural.id === item.id && structuralDragPoint ? structuralDragPoint[0] - draggingStructural.start[0] : 0;
             const dz = draggingStructural?.kind === "beam" && draggingStructural.id === item.id && structuralDragPoint ? structuralDragPoint[1] - draggingStructural.start[1] : 0;
             const selected = selectedStructural?.kind === "beam" && selectedStructural.id === item.id;
-            return <g key={item.id}><line x1={item.start[0] + dx} y1={item.start[1] + dz} x2={item.end[0] + dx} y2={item.end[1] + dz} stroke="#617b8a" strokeWidth={item.width} strokeLinecap="square" pointerEvents="none" /><line x1={item.start[0] + dx} y1={item.start[1] + dz} x2={item.end[0] + dx} y2={item.end[1] + dz} stroke={selected ? "#2f7650" : "transparent"} strokeOpacity={selected ? 0.35 : 0} strokeWidth={Math.max(0.3, item.width)} pointerEvents="stroke" style={{ cursor: mode === "select" ? "move" : "default" }} onPointerDown={event => beginStructuralDrag("beam", item.id, event, [(item.start[0] + item.end[0]) / 2, (item.start[1] + item.end[1]) / 2])} /></g>;
+            return <g key={item.id}><line x1={item.start[0] + dx} y1={item.start[1] + dz} x2={item.end[0] + dx} y2={item.end[1] + dz} stroke="#617b8a" strokeWidth={item.width} strokeLinecap="square" pointerEvents="none" /><line x1={item.start[0] + dx} y1={item.start[1] + dz} x2={item.end[0] + dx} y2={item.end[1] + dz} stroke={selected ? "#2f7650" : "transparent"} strokeOpacity={selected ? 0.35 : 0} strokeWidth={Math.max(0.3, item.width)} pointerEvents="stroke" style={{ cursor: mode === "select" ? "move" : "default" }} onPointerDown={event => beginStructuralDrag("beam", item.id, event)} /></g>;
           })}
           {(building.structural?.columns ?? []).filter(item => item.levelId === activeLevelId).map(item => {
             const dx = draggingStructural?.kind === "column" && draggingStructural.id === item.id && structuralDragPoint ? structuralDragPoint[0] - draggingStructural.start[0] : 0;
             const dz = draggingStructural?.kind === "column" && draggingStructural.id === item.id && structuralDragPoint ? structuralDragPoint[1] - draggingStructural.start[1] : 0;
             const center: PlanPoint = [item.center[0] + dx, item.center[1] + dz];
             const selected = selectedStructural?.kind === "column" && selectedStructural.id === item.id;
-            return <rect key={item.id} x={center[0] - item.width / 2} y={center[1] - item.depth / 2} width={item.width} height={item.depth} transform={`rotate(${-(item.rotationDegrees ?? 0)} ${center[0]} ${center[1]})`} fill="#6f8b7f" stroke={selected ? "#2f7650" : "#3e6255"} strokeWidth={selected ? "0.1" : "0.06"} pointerEvents="all" style={{ cursor: mode === "select" ? "move" : "default" }} onPointerDown={event => beginStructuralDrag("column", item.id, event, center)} />;
+            return <rect key={item.id} x={center[0] - item.width / 2} y={center[1] - item.depth / 2} width={item.width} height={item.depth} transform={`rotate(${-(item.rotationDegrees ?? 0)} ${center[0]} ${center[1]})`} fill="#6f8b7f" stroke={selected ? "#2f7650" : "#3e6255"} strokeWidth={selected ? "0.1" : "0.06"} pointerEvents="all" style={{ cursor: mode === "select" ? "move" : "default" }} onPointerDown={event => beginStructuralDrag("column", item.id, event)} />;
           })}
           {walls.map(wall => {
             const selected = wall.id === selectedWallId;
