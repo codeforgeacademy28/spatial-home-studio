@@ -496,3 +496,12 @@
 - Tighten preflight to reject empty frame models, disconnected support restraints and point-force/moment records that do not target explicit nodes.
 - Add regression coverage for empty models, support attachment and nodal load target compatibility.
 - The preflight is not a solver and makes no claims about stability, member capacity, deflection or code compliance.
+
+
+## Unreleased — deterministic structural frame input contract
+
+- Added a pure 3D frame-input adapter mapping plan X/elevation/plan Z to global X/Y/Z SI coordinates.
+- Mapped explicitly connected frame nodes, member geometry, user-supplied material/section properties, support restraints and global loads; no silent snapping or node merging.
+- Added deterministic provisional local axes and explicit rejection of disconnected nodal loads and ambiguous pinned/semi-rigid joints.
+- Added regression tests and a durable coordinate/local-axis/unsupported-semantics contract document.
+- No solver is invoked and no structural response, stability, adequacy or code compliance is claimed.
