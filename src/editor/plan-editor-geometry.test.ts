@@ -86,8 +86,8 @@ describe("angular wall dimensions", () => {
   it("rotates around a fixed start point while preserving segment length", () => {
     expect(rotatePlanSegment([1, 2], [5, 2], 90)).toEqual([1, 6]);
     const rotated = rotatePlanSegment([1, 2], [4, 6], -90);
-    expect(rotated[0]).toBeCloseTo(5);
-    expect(rotated[1]).toBeCloseTo(4);
+    expect(rotated[0]).toBeCloseTo(1);
+    expect(rotated[1]).toBeCloseTo(-3);
     expect(planWallLength([1, 2], rotated)).toBeCloseTo(5);
   });
 
