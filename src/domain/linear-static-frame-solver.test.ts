@@ -120,7 +120,7 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
       support("pin", "n0", { ...FREE, ux: true, uy: true, uz: true, rx: true }),
       support("roller", "n2", { ...FREE, uy: true, uz: true, rx: true }),
     ];
-    const model = beamModel(length, nodes, beams, connections, supports, [
+    const model = beamModel(nodes, beams, connections, supports, [
       { id: "mid", targetKind: "node", targetId: "n1", kind: "point-force", components: [0, force, 0] },
     ]);
     const result = solveLinearStaticFrame(model, LEVELS, "LC1");
