@@ -38,7 +38,7 @@ describe("intermediate stair landing authoring", () => {
   it("rejects missing or terminal landings when turning a flight", () => {
     const stair = { ...demoBuilding.stairs[0], ...splitLongestStairFlight(demoBuilding.stairs[0]) };
     expect(() => turnStairFlightAtLanding(stair, 99, "left")).toThrow(/No intermediate landing/);
-    expect(() => turnStairFlightAtLanding(stair, stair.riserCount, "right")).toThrow(/no outgoing flight/);
+    expect(() => turnStairFlightAtLanding({ ...stair, landings: [...stair.landings!, { ...stair.landings![0], riserIndex: stair.riserCount }] }, stair.riserCount, "right")).toThrow(/no outgoing flight/);
   });
 
   it("uses the supplied storey elevation as the landing datum", () => {
