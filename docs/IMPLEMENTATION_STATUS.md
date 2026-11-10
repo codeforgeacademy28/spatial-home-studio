@@ -441,3 +441,5 @@ The application remains a design/visualization prototype. No generated geometry 
 - Carried the evidence-led Koodaram Builders public reconnaissance and the user-provided field demonstration observations into the active PR stack.
 - The report distinguishes observed tablet/VR presentation from unverified authoring, blueprint conversion, synchronization, real-time rendering and BIM capabilities; unknowns remain explicitly marked.
 - Added a clean-room black-box study plan and feature-parity checklist. No competitor source code or assets are copied.
+
+- Hardened generated member self-weight refresh: user-authored loads in the reserved dead-load case are preserved; malformed records occupying the reserved `self-weight:` ID namespace block refresh rather than being silently replaced. Updated the editor explanation and regression tests.
