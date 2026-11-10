@@ -335,3 +335,8 @@ The active-storey floor-region inspector now uses the domain-level `validateLeve
 ## Deterministic member self-weight generation
 
 The structural data panel can create or refresh a reserved dead-load case for beam and column self-weight. For each frame member it uses the authored material density (kg/m³), analytical section area (m²) and gravity magnitude (m/s²) to calculate a uniform line load (N/m), applied in global negative Y. The default gravity is 9.80665 m/s² and remains editable. Stable load IDs make refresh deterministic; only the generated case is replaced, while other load cases are preserved. Generation requires valid material and section assignments for every beam/column and fails atomically otherwise. Foundation envelopes and non-frame building components are excluded. This is not a complete building dead-load generator, code-prescribed action model, load combination generator or analysis result.
+
+
+## Stacked stair path disambiguation
+
+`stairProgressAt` collects all valid stair candidates at a plan coordinate. When the camera floor elevation is supplied, candidates are sorted by absolute difference between the candidate stair elevation and camera elevation, then by stable stair ID/progress. `WalkthroughControls` supplies the current camera floor elevation (camera Y minus eye height) on each query. This avoids selecting a stair on another storey when separate stair connections overlap in plan. A regression test covers identical plan-space paths on ground→first and first→attic storeys. It does not replace 3D stair-solid collision or manual browser acceptance.
