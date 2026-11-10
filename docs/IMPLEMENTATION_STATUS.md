@@ -279,3 +279,12 @@ The application remains a design/visualization prototype. No generated geometry 
 - A column base is now reported unsupported only when neither a foundation envelope nor a lower column footprint contacts it within the configured tolerance.
 - Added regression tests for aligned multi-storey column stacks, vertical gaps and plan-offset columns.
 - This remains simplified geometric contact screening; it does not establish force transfer, joint detailing, load capacity, stability, or code compliance.
+
+
+## Unreleased — pointer-based structural placement
+
+- Added plan-editor placement tools for columns, beams and isolated foundations using the existing metric plan transform and wall-segment snapping.
+- Column/foundation placement commits on one click; beam placement uses two clicks and rejects degenerate baselines. All edits flow through the canonical structural command/history and local autosave path.
+- Structural footprints and beam lines are selectable in the plan canvas for lightweight selection feedback.
+- Browser/device acceptance, advanced grid/node snapping, drag repositioning and dedicated selected-member property binding remain outstanding.
+- Placement defaults are conceptual starting dimensions and are not engineering design recommendations.
