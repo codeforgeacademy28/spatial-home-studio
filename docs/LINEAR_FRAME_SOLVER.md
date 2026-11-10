@@ -32,7 +32,7 @@ Reviewed 2026-11-10:
 
 The test suite includes independent formula comparisons for:
 - Axial bar: `u = FL/(EA)`.
-- Cantilever with tip transverse force: `δ = FL³/(3EI)`.
+- Cantilever with tip transverse force: `δ = FL³/(3EI)`; member point force at distance `a` from the fixed end: `δ_tip = P a² (3L − a)/(6EI)`.
 - Cantilever with uniform transverse line load: `δ = qL⁴/(8EI)`.
 - Simply supported beam with central point force: `δ = PL³/(48EI)`, including equal support reactions.
 - Singular/unrestrained mechanism rejection, explicit material/section requirements, torsional end-release behavior and dense-system size guard.
