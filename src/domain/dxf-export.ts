@@ -1,4 +1,4 @@
-import type { BuildingModel, RoomBoundaryRegion, RoomSpace, Wall } from "./building";
+import type { BuildingModel, RoomBoundaryRegion, RoomSpace } from "./building";
 
 export interface DxfExportOptions {
   /** Decimal places used for metric coordinates. Defaults to 6. */
