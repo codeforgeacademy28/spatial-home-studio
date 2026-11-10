@@ -13,6 +13,7 @@ export interface StructuralColumn {
   baseElevation: number;
   rotationDegrees?: number;
   materialId?: string;
+  sectionId?: string;
 }
 
 export interface StructuralBeam {
@@ -24,6 +25,7 @@ export interface StructuralBeam {
   depth: number;
   baseElevation: number;
   materialId?: string;
+  sectionId?: string;
 }
 
 export interface StructuralFoundation {
@@ -117,6 +119,17 @@ export interface StructuralLoadCombination {
 }
 
 /** Optional modelling arrays keep projects authored by earlier schemas compatible. */
+export interface StructuralSection {
+  id: string;
+  name: string;
+  /** SI section properties about the member's declared local axes. */
+  areaM2: number;
+  inertiaYM4: number;
+  inertiaZM4: number;
+  torsionalConstantM4: number;
+  source?: string;
+}
+
 export interface StructuralModel {
   columns: readonly StructuralColumn[];
   beams: readonly StructuralBeam[];
@@ -127,6 +140,7 @@ export interface StructuralModel {
   materials?: readonly StructuralMaterial[];
   loadCases?: readonly StructuralLoadCase[];
   loadCombinations?: readonly StructuralLoadCombination[];
+  sections?: readonly StructuralSection[];
 }
 
 export interface StructuralModelIssue {
@@ -178,6 +192,8 @@ export function validateStructuralModel(
   const ids = new Set<string>();
   const materials = model.materials ?? [];
   const materialsById = new Map(materials.map(material => [material.id, material]));
+  const sections = model.sections ?? [];
+  const sectionsById = new Map(sections.map(section => [section.id, section]));
   const register = (id: string, kind: string) => {
     if (!id.trim()) issues.push({ code: "EMPTY_ID", elementId: id, message: `${kind} ID cannot be empty` });
     else if (ids.has(id)) issues.push({ code: "DUPLICATE_ID", elementId: id, message: `Duplicate structural element ID: ${id}` });
@@ -191,6 +207,7 @@ export function validateStructuralModel(
     register(column.id, "column");
     checkLevel(column.id, column.levelId);
     if (column.materialId && !materialsById.has(column.materialId)) issues.push({ code: "UNKNOWN_MATERIAL", elementId: column.id, message: `Column references missing material ${column.materialId}` });
+    if (column.sectionId && !sectionsById.has(column.sectionId)) issues.push({ code: "UNKNOWN_SECTION", elementId: column.id, message: `Column references missing section ${column.sectionId}` });
     if (!finitePair(column.center) || !positiveFinite(column.width, column.depth, column.height) ||
         !Number.isFinite(column.baseElevation) ||
         (column.rotationDegrees !== undefined && !Number.isFinite(column.rotationDegrees))) {
@@ -205,6 +222,7 @@ export function validateStructuralModel(
       ? Math.hypot(beam.end[0] - beam.start[0], beam.end[1] - beam.start[1])
       : 0;
     if (beam.materialId && !materialsById.has(beam.materialId)) issues.push({ code: "UNKNOWN_MATERIAL", elementId: beam.id, message: `Beam references missing material ${beam.materialId}` });
+    if (beam.sectionId && !sectionsById.has(beam.sectionId)) issues.push({ code: "UNKNOWN_SECTION", elementId: beam.id, message: `Beam references missing section ${beam.sectionId}` });
     if (!finitePair(beam.start) || !finitePair(beam.end) || !Number.isFinite(length) || length <= EPSILON ||
         !positiveFinite(beam.width, beam.depth) || !Number.isFinite(beam.baseElevation)) {
       issues.push({ code: "INVALID_BEAM_GEOMETRY", elementId: beam.id, message: "Beam requires a non-degenerate finite baseline, finite elevation and positive finite width/depth" });
@@ -290,6 +308,12 @@ export function validateStructuralModel(
         !Number.isFinite(material.poissonRatio) || material.poissonRatio <= -1 || material.poissonRatio >= 0.5 ||
         [material.compressiveStrengthPa, material.tensileStrengthPa, material.yieldStrengthPa].some(value => value !== undefined && (!Number.isFinite(value) || value <= 0))) {
       issues.push({ code: "INVALID_MATERIAL", elementId: material.id, message: "Material requires a name, supported category, positive density/modulus, valid Poisson ratio and positive optional strengths" });
+    }
+  }
+  for (const section of sections) {
+    register(section.id, "section");
+    if (!section.name.trim() || !positiveFinite(section.areaM2, section.inertiaYM4, section.inertiaZM4, section.torsionalConstantM4)) {
+      issues.push({ code: "INVALID_SECTION", elementId: section.id, message: "Section requires a name and positive finite SI area, both second moments of area and torsional constant" });
     }
   }
   const memberIds = new Set([...model.columns, ...model.beams, ...model.foundations].map(item => item.id));
