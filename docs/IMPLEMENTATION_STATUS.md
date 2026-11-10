@@ -386,3 +386,12 @@ The application remains a design/visualization prototype. No generated geometry 
 - Empty structural models no longer receive a misleading missing-support blocker; they receive the more direct no-frame-members blocker.
 - Added regression cases for empty models, disconnected supports and invalid nodal load targets. The readiness gate remains input validation only; it does not calculate structural response or certify stability.
 - Latest branch head: `20119566f22a0b79563bda4eedbe2886c411e7dd`. CI/browser acceptance has not yet been confirmed.
+
+
+## Deterministic 3D frame input contract (2026-11-10)
+
+- Added `buildStructuralFrameInput`, a pure domain adapter that maps authored plan X/elevation/plan Z to global X/Y/Z metres, retaining explicit SI material, section, support and load data.
+- Builds stable frame nodes/elements from explicit member-end node IDs, calculates 3D element lengths and deterministic right-handed provisional local axes, and rejects disconnected nodal loads.
+- Blocks pinned joints because the model lacks per-axis rotational release semantics; blocks semi-rigid joints because rotational spring stiffness is absent.
+- Added regression tests for coordinate mapping, vertical-member axes, pinned-joint rejection, non-coincident endpoints, disconnected nodal loads and deterministic ordering.
+- This is a solver-input DTO only. No solver dependency, stiffness assembly, displacement/reaction/member-force output, matrix-rank/mechanism detection or code compliance is implemented. See `docs/STRUCTURAL_FRAME_INPUT_CONTRACT.md`.

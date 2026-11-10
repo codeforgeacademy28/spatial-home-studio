@@ -315,3 +315,8 @@ The `structural-analysis-readiness` domain adapter is a conservative preflight o
 
 
 The structural analysis readiness preflight is surfaced in `StructuralDataPanel` beside material, section and load authoring. Blockers and warnings are visible to the user and are derived from the current canonical building levels and structural model on render. The gate blocks empty frame models, missing member data/end links, unsupported joint/load assumptions, and supports that are not attached to any frame-connected node. This remains a preflight contract only; it must not be presented as solver output or structural certification.
+
+
+## Deterministic structural frame input adapter
+
+`buildStructuralFrameInput` converts validated plan X / elevation / plan Z geometry to global X / Y / Z metres. It emits only beam/column nodes connected through explicit member-end connection IDs, maps user-supplied SI material/section properties, support restraints and global load records, and computes element lengths plus a deterministic provisional right-handed local basis. It rejects disconnected nodal loads and refuses pinned/semi-rigid connection labels because per-axis releases and rotational spring stiffness are not modelled. The adapter does not invoke a solver, merge coincident nodes, snap geometry, expand combinations, assemble stiffness, calculate response, detect mechanisms or establish structural adequacy. The exact solver must be independently checked against this coordinate/local-axis contract before integration. See `docs/STRUCTURAL_FRAME_INPUT_CONTRACT.md`.
