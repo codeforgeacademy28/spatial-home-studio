@@ -52,3 +52,6 @@
 
 
 .plan-floor-region-row{display:flex;align-items:center;gap:6px;justify-content:space-between;font-size:9px;color:#647468}.plan-floor-region-row>button:first-child{flex:1;min-width:0;height:27px;padding:0 8px;border:1px solid #e0e7de;border-radius:5px;background:#fbfcfa;color:#526456;text-align:left;font:500 9px 'DM Sans';cursor:pointer}.plan-floor-region-row>button.plan-floor-region-selected{border-color:#8aafc3;background:#eef5f8;color:#315f77;font-weight:700}.plan-floor-region-row .plan-delete{padding:0 8px}.plan-floor-coverage{display:flex;flex-direction:column;gap:5px;padding:9px;border:1px solid #e0e8dc;border-radius:6px;background:#f7faf5;color:#69796b;font-size:8px;line-height:1.45}.plan-floor-coverage strong{font-size:9px;color:#45634b}.plan-floor-coverage span{overflow-wrap:anywhere}
+
+
+.plan-inspector select{width:100%;height:31px;border:1px solid #e0e7de;border-radius:5px;padding:0 8px;background:#fbfcfa;color:#46564a;font:500 10px 'DM Sans'}.plan-tool:disabled,.plan-delete:disabled{opacity:.4;cursor:not-allowed}
