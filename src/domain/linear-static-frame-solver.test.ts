@@ -84,7 +84,7 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
     expect(result.memberResults[0].localStartAction[0]).toBeCloseTo(-force, 7);
     expect(result.numericalDiagnostics.estimatedEquilibratedConditionNumber1).toBeGreaterThanOrEqual(1);
     expect(Number.isFinite(result.numericalDiagnostics.estimatedEquilibratedConditionNumber1)).toBe(true);
-    expect(result.numericalDiagnostics.conditionEstimateMethod).toContain("Hager 1-norm");
+    expect(result.numericalDiagnostics.conditionEstimateMethod).toContain("Computed 1-norm");
     expect(result.numericalDiagnostics.conditioningWarning).toBeNull();
   });
 
