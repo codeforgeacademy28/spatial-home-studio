@@ -451,6 +451,35 @@ function equivalentUniformLoad(
   return p;
 }
 
+function equivalentPointForce(
+  length: number,
+  axes: { x: Vec3; y: Vec3; z: Vec3 },
+  force: Vec3,
+  positionRatio: number,
+): number[] {
+  const px = dot(axes.x, force);
+  const py = dot(axes.y, force);
+  const pz = dot(axes.z, force);
+  const r2 = positionRatio * positionRatio;
+  const r3 = r2 * positionRatio;
+  const n1 = 1 - 3 * r2 + 2 * r3;
+  const n2 = length * (positionRatio - 2 * r2 + r3);
+  const n3 = 3 * r2 - 2 * r3;
+  const n4 = length * (-r2 + r3);
+  const p = Array(12).fill(0);
+  p[0] = px * (1 - positionRatio);
+  p[6] = px * positionRatio;
+  p[1] = py * n1;
+  p[5] = py * n2;
+  p[7] = py * n3;
+  p[11] = py * n4;
+  p[2] = pz * n1;
+  p[4] = -pz * n2;
+  p[8] = pz * n3;
+  p[10] = -pz * n4;
+  return p;
+}
+
 function releaseDofs(start: StructuralConnection, end: StructuralConnection): {
   bending: number[];
   torsion: boolean;
@@ -596,7 +625,7 @@ function buildElementState(
   member: FrameMember,
   start: Vec3,
   end: Vec3,
-  distributedLoads: readonly StructuralLoad[],
+  memberLoads: readonly StructuralLoad[],
   tolerance: number,
 ): ElementState {
   const delta = subtract(end, start);
@@ -608,8 +637,10 @@ function buildElementState(
   const transform = transformation(axes);
   const stiffness = localStiffness(length, member.material, member.section);
   const localLoad = Array(12).fill(0);
-  for (const load of distributedLoads) {
-    const p = equivalentUniformLoad(length, axes, load.components, load.startRatio ?? 0, load.endRatio ?? 1);
+  for (const load of memberLoads) {
+    const p = load.kind === "distributed-force"
+      ? equivalentUniformLoad(length, axes, load.components, load.startRatio ?? 0, load.endRatio ?? 1)
+      : equivalentPointForce(length, axes, load.components, load.positionRatio!);
     addInto(localLoad, p);
   }
   const releases = releaseDofs(member.startConnection, member.endConnection);
@@ -721,17 +752,31 @@ export function solveLinearStaticFrame(
     if (!load.components.every(Number.isFinite)) {
       throw new StructuralSolverError("INVALID_LOAD_COMPONENTS", "Load components must all be finite", { loadId: load.id });
     }
-    if (load.targetKind === "member" && load.kind !== "distributed-force") {
-      throw new StructuralSolverError("UNSUPPORTED_MEMBER_LOAD_KIND", "Only distributed-force loads may target frame members", { loadId: load.id });
+    if (load.targetKind === "member" && load.kind !== "distributed-force" && load.kind !== "point-force") {
+      throw new StructuralSolverError("UNSUPPORTED_MEMBER_LOAD_KIND", "Only point-force and distributed-force loads may target frame members", { loadId: load.id });
     }
-    if (load.targetKind === "node" && (load.startRatio !== undefined || load.endRatio !== undefined)) {
-      throw new StructuralSolverError("MEMBER_LOAD_INTERVAL_ON_NODE", "Member load interval ratios cannot be applied to nodal loads", { loadId: load.id });
+    if (load.targetKind === "node" && (load.startRatio !== undefined || load.endRatio !== undefined || load.positionRatio !== undefined)) {
+      throw new StructuralSolverError("MEMBER_LOAD_LOCATION_ON_NODE", "Member load interval and position metadata cannot be applied to nodal loads", { loadId: load.id });
+    }
+    if (load.targetKind === "node" && load.kind === "distributed-force") {
+      throw new StructuralSolverError("UNSUPPORTED_NODAL_LOAD_KIND", "Distributed forces must target a connected frame member", { loadId: load.id });
     }
     if (load.kind === "distributed-force") {
+      if (load.positionRatio !== undefined) {
+        throw new StructuralSolverError("DISTRIBUTED_LOAD_POINT_POSITION", "Distributed member loads cannot specify a point position", { loadId: load.id });
+      }
       const startRatio = load.startRatio ?? 0;
       const endRatio = load.endRatio ?? 1;
       if (!Number.isFinite(startRatio) || !Number.isFinite(endRatio) || startRatio < 0 || endRatio > 1 || endRatio <= startRatio) {
         throw new StructuralSolverError("INVALID_MEMBER_LOAD_INTERVAL", "Distributed member load interval must satisfy 0 <= startRatio < endRatio <= 1", { loadId: load.id, startRatio, endRatio });
+      }
+    }
+    if (load.targetKind === "member" && load.kind === "point-force") {
+      if (load.startRatio !== undefined || load.endRatio !== undefined) {
+        throw new StructuralSolverError("POINT_LOAD_INTERVAL_METADATA", "Member point forces cannot specify a distributed-load interval", { loadId: load.id });
+      }
+      if (load.positionRatio === undefined || !Number.isFinite(load.positionRatio) || load.positionRatio < 0 || load.positionRatio > 1) {
+        throw new StructuralSolverError("INVALID_MEMBER_POINT_POSITION", "Member point-force position must be finite and satisfy 0 <= positionRatio <= 1", { loadId: load.id, positionRatio: load.positionRatio });
       }
     }
     if (load.targetKind === "member" && !memberIds.has(load.targetId)) {
@@ -746,7 +791,7 @@ export function solveLinearStaticFrame(
   const memberLoads = new Map<string, StructuralLoad[]>();
   const orderedLoads = [...loadCase.loads].sort((a, b) => compareIds(a.id, b.id));
   for (const load of orderedLoads) {
-    if (load.kind === "distributed-force") {
+    if (load.targetKind === "member") {
       const list = memberLoads.get(load.targetId) ?? [];
       list.push(load);
       memberLoads.set(load.targetId, list);
