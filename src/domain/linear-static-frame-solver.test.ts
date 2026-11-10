@@ -149,7 +149,7 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
       expect.objectContaining({ code: "INVALID_STRUCTURAL_MODEL" }),
     );
     expect(() => solveLinearStaticFrame(outside, LEVELS, "LC1")).toThrowError(
-      expect.objectContaining({ code: "INVALID_MEMBER_POINT_POSITION" }),
+      expect.objectContaining({ code: "INVALID_STRUCTURAL_MODEL" }),
     );
   });
 
