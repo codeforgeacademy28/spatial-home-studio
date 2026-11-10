@@ -35,7 +35,7 @@ export function solveWallConstraints(building: BuildingModel): BuildingModel {
       if (lengthByWall.has(constraint.wallId)) throw new Error(`Wall ${constraint.wallId} has conflicting length constraints`);
       lengthByWall.set(constraint.wallId, constraint);
     } else {
-      if (constraint.kind === "angle" && !Number.isFinite(constraint.value)) {
+      if (constraint.kind === "angle" && (typeof constraint.value !== "number" || !Number.isFinite(constraint.value))) {
         throw new Error(`Wall constraint ${constraint.id} requires a finite angle`);
       }
       if (directionByWall.has(constraint.wallId)) throw new Error(`Wall ${constraint.wallId} has conflicting direction constraints`);
