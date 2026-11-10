@@ -624,3 +624,11 @@
 - Rejects inverted columns, invalid structural connectivity and stair-rise mismatches without mutating the project/history.
 - Stores exact prior structural snapshots in inverse commands for exact undo/redo.
 - Updated project-explorer messaging and storey-authoring contract. Storey duplication, bulk reassignment and architectural/MEP propagation remain outstanding.
+
+
+## Unreleased — atomic bulk storey reassignment
+
+- Added a domain command to reassign explicitly selected walls, rooms, structural members and structural nodes between existing storeys.
+- Applied source/target elevation delta to structural geometry and validated all connected topology before commit; partial structural moves fail atomically.
+- Added undo/redo and regression tests for successful moves and invalid partial frame moves.
+- Bulk-selection/preview UI, stair reassignment and full storey duplication remain outstanding.

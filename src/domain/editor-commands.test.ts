@@ -59,6 +59,72 @@ describe("building edit commands", () => {
     expect(history.snapshot.levels.some(level => level.id === "attic")).toBe(true);
   });
 
+  it("bulk-reassigns walls, rooms and connected structural elements between storeys atomically", () => {
+    const building = {
+      ...demoBuilding,
+      stairs: [],
+      structural: {
+        columns: [{ id: "column-move", levelId: "ground", center: [5, 5] as const, width: 0.3, depth: 0.3, height: 3, baseElevation: 0 }],
+        beams: [{ id: "beam-move", levelId: "ground", start: [0, 0] as const, end: [2, 0] as const, width: 0.2, depth: 0.3, baseElevation: 0 }],
+        foundations: [],
+        nodes: [
+          { id: "beam-start", levelId: "ground", position: [0, 0] as const, elevation: 0 },
+          { id: "beam-end", levelId: "ground", position: [2, 0] as const, elevation: 0 },
+        ],
+        connections: [
+          { id: "beam-start-link", nodeId: "beam-start", memberKind: "beam" as const, memberId: "beam-move", memberEnd: "start" as const, type: "rigid" as const },
+          { id: "beam-end-link", nodeId: "beam-end", memberKind: "beam" as const, memberId: "beam-move", memberEnd: "end" as const, type: "rigid" as const },
+        ],
+      },
+    };
+    const history = new BuildingEditHistory(building);
+    history.execute({
+      type: "level.reassign",
+      sourceLevelId: "ground",
+      targetLevelId: "first",
+      wallIds: ["g-int-1"],
+      roomIds: ["g-room-west"],
+      structuralMemberIds: ["column-move", "beam-move"],
+      structuralNodeIds: ["beam-start", "beam-end"],
+    });
+    expect(history.snapshot.walls.find(item => item.id === "g-int-1")?.levelId).toBe("first");
+    expect(history.snapshot.rooms.find(item => item.id === "g-room-west")?.levelId).toBe("first");
+    expect(history.snapshot.structural?.columns[0]).toMatchObject({ levelId: "first", baseElevation: 3.2 });
+    expect(history.snapshot.structural?.beams[0]).toMatchObject({ levelId: "first", baseElevation: 3.2 });
+    expect(history.snapshot.structural?.nodes?.every(node => node.levelId === "first" && node.elevation === 3.2)).toBe(true);
+    history.undo();
+    expect(history.snapshot.walls.find(item => item.id === "g-int-1")?.levelId).toBe("ground");
+    expect(history.snapshot.rooms.find(item => item.id === "g-room-west")?.levelId).toBe("ground");
+    expect(history.snapshot.structural?.columns[0]).toMatchObject({ levelId: "ground", baseElevation: 0 });
+    expect(history.snapshot.structural?.beams[0]).toMatchObject({ levelId: "ground", baseElevation: 0 });
+    expect(history.snapshot.structural?.nodes?.every(node => node.levelId === "ground" && node.elevation === 0)).toBe(true);
+    history.redo();
+    expect(history.snapshot.structural?.beams[0].baseElevation).toBe(3.2);
+  });
+
+  it("rejects bulk reassignment when connected structural nodes are omitted", () => {
+    const building = {
+      ...demoBuilding,
+      stairs: [],
+      structural: {
+        columns: [], foundations: [],
+        beams: [{ id: "beam-move", levelId: "ground", start: [0, 0] as const, end: [2, 0] as const, width: 0.2, depth: 0.3, baseElevation: 0 }],
+        nodes: [{ id: "start", levelId: "ground", position: [0, 0] as const, elevation: 0 }, { id: "end", levelId: "ground", position: [2, 0] as const, elevation: 0 }],
+        connections: [
+          { id: "start-link", nodeId: "start", memberKind: "beam" as const, memberId: "beam-move", memberEnd: "start" as const, type: "rigid" as const },
+          { id: "end-link", nodeId: "end", memberKind: "beam" as const, memberId: "beam-move", memberEnd: "end" as const, type: "rigid" as const },
+        ],
+      },
+    };
+    const history = new BuildingEditHistory(building);
+    expect(() => history.execute({
+      type: "level.reassign", sourceLevelId: "ground", targetLevelId: "first",
+      wallIds: [], roomIds: [], structuralMemberIds: ["beam-move"], structuralNodeIds: [],
+    })).toThrow(/CONNECTION_LEVEL_MISMATCH|CONNECTION_ELEVATION_MISMATCH/);
+    expect(history.snapshot).toBe(building);
+    expect(history.canUndo).toBe(false);
+  });
+
   it("propagates storey elevation changes through structural members and nodes atomically", () => {
     const building = {
       ...demoBuilding,
