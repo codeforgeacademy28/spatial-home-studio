@@ -350,3 +350,8 @@ The structural data panel supports editing existing material and analytical sect
 ## Distributed frame-member loads
 
 The structural readiness preflight and frame-input DTO support explicit distributed-force records on both beam and column members. The adapter preserves the global XYZ vector as authored and does not transform it into local axes or infer tributary loads. The deterministic member self-weight generator uses assigned material density, section area and explicit gravity to create global negative-Y line loads for beams and columns. Foundations and non-frame components remain outside this generator and frame formulation.
+
+
+## Generated member self-weight refresh safety
+
+The deterministic member self-weight helper uses a reserved `self-weight:<memberId>` load-ID namespace. Refresh replaces only records in that namespace, preserves other user-authored loads in the same generated dead-load case, and rejects malformed records that claim the reserved prefix. The UI explicitly communicates that other authored loads in the case are retained. This protects data during refresh; it does not validate load combinations or establish a complete building dead-load model.
