@@ -8,7 +8,7 @@ import type { StairConnection, StairFlight, StairLanding } from "../domain/build
  * This creates a collinear intermediate landing; it does not yet route a
  * switchback or quarter-turn flight.
  */
-export function splitLongestStairFlight(stair: StairConnection): Pick<StairConnection, "flights" | "landings"> {
+export function splitLongestStairFlight(stair: StairConnection, fromElevation = 0): Pick<StairConnection, "flights" | "landings"> {
   const flights: readonly StairFlight[] = stair.flights?.length
     ? stair.flights
     : [{ start: stair.start, end: stair.end, riserCount: stair.riserCount, treadDepth: stair.treadDepth, riserHeight: stair.riserHeight }];
@@ -29,7 +29,6 @@ export function splitLongestStairFlight(stair: StairConnection): Pick<StairConne
   ] as const;
   const first: StairFlight = { ...flight, end: center, riserCount: firstRisers };
   const second: StairFlight = { ...flight, start: center, riserCount: secondRisers };
-  const minRun = Math.max(first.riserCount, second.riserCount) * flight.treadDepth;
   const firstRun = length * fraction;
   const secondRun = length * (1 - fraction);
   if (firstRun + 1e-7 < first.riserCount * flight.treadDepth || secondRun + 1e-7 < second.riserCount * flight.treadDepth) {
@@ -37,11 +36,12 @@ export function splitLongestStairFlight(stair: StairConnection): Pick<StairConne
   }
 
   const precedingRisers = flights.slice(0, index).reduce((sum, item) => sum + item.riserCount, 0);
+  const precedingRise = flights.slice(0, index).reduce((sum, item) => sum + item.riserCount * item.riserHeight, 0);
   const landing: StairLanding = {
     center,
     width: stair.width + 0.1,
     depth: stair.width + 0.1,
-    elevation: (stair.flights?.[0]?.riserHeight ?? stair.riserHeight) * 0 + precedingRisers * stair.riserHeight + firstRisers * flight.riserHeight,
+    elevation: fromElevation + precedingRise + firstRisers * flight.riserHeight,
     riserIndex: precedingRisers + firstRisers,
   };
   const nextFlights = [...flights.slice(0, index), first, second, ...flights.slice(index + 1)];
