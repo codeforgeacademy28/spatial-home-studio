@@ -542,3 +542,10 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [ ] Add independent machine-readable reference benchmark report comparison and attach provenance for each benchmark.
 - [ ] Add interactive result diagrams (member axial force, shear, bending moment and displacement) only after sign conventions and interpolation are independently verified.
 - [ ] Complete browser/device acceptance for CSV download, large result sets, keyboard access and stale-result invalidation.
+
+
+## Structural analysis audit export follow-up (2026-11-10)
+
+- [x] Include full solver identity, status, numerical diagnostic method/warnings, solver limitations and component-wise equilibrium residuals in deterministic CSV output.
+- [ ] Add independently sourced reference-result fixtures with documented model assumptions, sign conventions, units and comparison tolerances.
+- [ ] Run the full CI pipeline and browser/device download acceptance for the extended CSV schema.

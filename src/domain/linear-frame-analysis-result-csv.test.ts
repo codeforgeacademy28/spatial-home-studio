@@ -25,20 +25,20 @@ function result(overrides: Partial<LinearFrameAnalysisResult> = {}): LinearFrame
       localAxes: { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] },
     }],
     equilibrium: {
-      freeDofForceResidualMaxN: 0,
-      freeDofMomentResidualMaxNm: 0,
-      globalForceResidualN: [0, 0, 0],
-      globalMomentResidualNm: [0, 0, 0],
-      globalForceResidualMagnitudeN: 0,
-      globalMomentResidualMagnitudeNm: 0,
+      freeDofForceResidualMaxN: 0.01,
+      freeDofMomentResidualMaxNm: 0.02,
+      globalForceResidualN: [0.001, -0.002, 0.003],
+      globalMomentResidualNm: [0.004, -0.005, 0.006],
+      globalForceResidualMagnitudeN: 0.0037,
+      globalMomentResidualMagnitudeNm: 0.0088,
       withinTolerance: true,
     },
     numericalDiagnostics: {
       freeDofCount: 6, minimumScaledPivot: 0.25, pivotThreshold: 1e-12,
       estimatedEquilibratedConditionNumber1: 12,
-      conditionEstimateMethod: "test", conditioningWarning: null, pivotMetricNote: "test",
+      conditionEstimateMethod: "computed-inverse-1-norm", conditioningWarning: "screening warning", pivotMetricNote: "pivot is not condition",
     },
-    limitations: ["experimental"],
+    limitations: ["experimental", "not a design check"],
     ...overrides,
   };
 }
@@ -52,11 +52,12 @@ function csvColumnCount(line: string): number {
       else quoted = !quoted;
     } else if (line[i] === "," && !quoted) count++;
   }
+  if (quoted) throw new Error("Unterminated CSV quote");
   return count;
 }
 
 describe("linear frame analysis CSV", () => {
-  it("exports metadata, SI node results, member actions and local axes", () => {
+  it("exports SI node results, member actions, local axes and complete solver audit metadata", () => {
     const csv = linearFrameAnalysisResultToCsv(result());
     expect(csv).toContain('"analysis_kind","analysis_id"');
     expect(csv).toContain('"load-combination","ULS, primary"');
@@ -64,6 +65,13 @@ describe("linear frame analysis CSV", () => {
     expect(csv).toContain('"member","load-combination","ULS, primary"');
     expect(csv).toContain('"B,1"');
     expect(csv).toContain("local_axis_z_z");
+    expect(csv).toContain("condition_estimate_method");
+    expect(csv).toContain('"computed-inverse-1-norm"');
+    expect(csv).toContain('"screening warning"');
+    expect(csv).toContain('"experimental; not a design check"');
+    expect(csv).toContain("global_force_residual_x_N");
+    expect(csv).toContain("0.001,-0.002,0.003,0.004,-0.005,0.006");
+    expect(csv).toContain("free_dof_force_residual_max_N");
     expect(csv).toContain(",1,0,0,0,1,0,0,0,1");
   });
 
@@ -86,9 +94,9 @@ describe("linear frame analysis CSV", () => {
     const node = { ...base.nodeResults[0]!, displacementM: [Number.NaN, 0, 0] as const };
     expect(() => linearFrameAnalysisResultToCsv({ ...base, nodeResults: [node] })).toThrow(/non-finite/);
   });
+
   it("emits the same number of fields in every row", () => {
     const rows = linearFrameAnalysisResultToCsv(result()).trimEnd().split("\r\n").map(csvColumnCount);
     expect(new Set(rows).size).toBe(1);
   });
-
 });
