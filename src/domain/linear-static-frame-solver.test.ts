@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   solveLinearStaticFrame,
+  estimateEquilibratedConditionNumber1,
   StructuralSolverError,
 } from "./linear-static-frame-solver";
 import type { StructuralModel, StructuralSupportRestraints } from "./structural-model";
@@ -80,6 +81,18 @@ function twoSegmentBeam(
 }
 
 describe("experimental deterministic 3D linear-static frame solver", () => {
+  it("matches exact 1-norm condition numbers for known-spectrum equilibrated matrices", () => {
+    // Eigenvalues are 1-rho and 1+rho; the 1-norm condition number is
+    // (1+rho)/(1-rho) for these symmetric positive-definite 2x2 matrices.
+    expect(estimateEquilibratedConditionNumber1([[1, 0.5], [0.5, 1]])).toBeCloseTo(3, 10);
+    expect(estimateEquilibratedConditionNumber1([[1, 0.9], [0.9, 1]])).toBeCloseTo(19, 9);
+  });
+
+  it("returns an unresolved estimate for malformed, non-finite or singular matrices", () => {
+    expect(estimateEquilibratedConditionNumber1([[1, 2], [2]])).toBe(Number.POSITIVE_INFINITY);
+    expect(estimateEquilibratedConditionNumber1([[1, Number.NaN], [Number.NaN, 1]])).toBe(Number.POSITIVE_INFINITY);
+    expect(estimateEquilibratedConditionNumber1([[1, 1], [1, 1]])).toBe(Number.POSITIVE_INFINITY);
+  });
   it("matches the closed-form axial bar displacement and support reaction", () => {
     const length = 2;
     const force = 1000;
@@ -95,7 +108,7 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
     expect(result.memberResults[0].localStartAction[0]).toBeCloseTo(-force, 7);
     expect(result.numericalDiagnostics.estimatedEquilibratedConditionNumber1).toBeCloseTo(1, 12);
     expect(Number.isFinite(result.numericalDiagnostics.estimatedEquilibratedConditionNumber1)).toBe(true);
-    expect(result.numericalDiagnostics.conditionEstimateMethod).toContain("Hager 1-norm");
+    expect(result.numericalDiagnostics.conditionEstimateMethod).toContain("Computed 1-norm");
     expect(result.numericalDiagnostics.conditioningWarning).toBeNull();
   });
 
@@ -318,7 +331,7 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
     expect(caught).toBeInstanceOf(StructuralSolverError);
     expect(caught!.code).toBe("SINGULAR_OR_MECHANISM");
     expect(caught!.details.estimatedEquilibratedConditionNumber1).toBe(Number.POSITIVE_INFINITY);
-    expect(caught!.details.conditionEstimateMethod).toContain("Hager 1-norm");
+    expect(caught!.details.conditionEstimateMethod).toContain("Computed 1-norm");
     expect(caught!.details.conditioningWarning).toContain("factorization was rejected");
   });
 

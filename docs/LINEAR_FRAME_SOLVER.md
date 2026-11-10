@@ -25,7 +25,7 @@ Reviewed 2026-11-10:
 - Converts global uniform member line loads from N/m into local consistent nodal actions; nodal forces use N and nodal moments use N·m.
 - Builds a right-handed local member triad with deterministic vertical-member fallback and user roll about local +X.
 - Implements 3D Euler-Bernoulli axial, torsional and biaxial bending stiffness, explicit local rx/ry/rz end releases, and static condensation for released bending rotations.
-- Applies six-DOF support restraints, estimates the 1-norm condition of a diagonally equilibrated reduced stiffness matrix using a deterministic bounded Hager inverse-norm estimator, solves the reduced dense system using scaled partial-pivot Gaussian elimination, recovers support reactions and local member-end actions, and checks free-DOF and global force/moment residuals.
+- Applies six-DOF support restraints, estimates the 1-norm condition of a diagonally equilibrated reduced stiffness matrix using one LU factorization and all inverse columns to compute the floating-point inverse 1-norm, solves the reduced dense system using scaled partial-pivot Gaussian elimination, recovers support reactions and local member-end actions, and checks free-DOF and global force/moment residuals.
 - Reports an estimated equilibrated condition number and a warning when it is unresolved or at least 1e10. This is a screening estimate, not a rigorous bound, condition certificate or stability assessment.
 - Fails closed on incomplete connectivity, missing engineering properties, semi-rigid joints, unsupported member load targets, invalid models, mechanisms/singular reduced stiffness and models exceeding the dense solver DOF limit (default 360).
 
@@ -42,9 +42,10 @@ These are analytic formula regression tests. They do not independently validate 
 
 ## Follow-on conditioning diagnostic increment (2026-11-10)
 
-- Added a deterministic Hager inverse 1-norm estimate on a diagonally equilibrated reduced stiffness matrix, along with an explicit method label and high/unresolved conditioning warning. The diagnostic does not alter the solver's acceptance threshold or claim a certified condition number.
+- Added a diagonally equilibrated reduced-stiffness condition diagnostic. The implementation now computes the inverse 1-norm from all columns using one partial-pivoted LU factorization, avoiding the bounded Hager iteration's demonstrated underestimation on some small SPD matrices.
+- Added exact known-spectrum 2x2 tests with equilibrated 1-norm condition numbers 3 and 19, plus malformed, non-finite and singular matrix handling.
 - Added an axial-bar regression where the reduced system has one free DOF and the equilibrated condition estimate is exactly 1.
-- Singular/mechanism failures now carry the unresolved/high-condition estimate, estimator identity and a warning in the structured error details. No displacement or reaction result is returned after a rejected factorization.
+- Singular/mechanism failures carry the unresolved/high-condition estimate, estimator identity and a warning in structured error details. No displacement or reaction result is returned after a rejected factorization.
 
 ## Additional benchmark and failure-diagnostic increment (2026-11-10)
 
@@ -65,7 +66,7 @@ GitHub Actions run 42825438436 passed on commit af749294a02d7ed1316e9d2f18aeabf4
 - One load case per solve; load combinations are not assembled here.
 - Semi-rigid joints and rotational spring stiffness are unsupported and rejected.
 - Foundations/soil and foundation flexibility are not included in the frame stiffness model.
-- Dense solver is deliberately bounded (default 60 nodes / 360 DOFs). The scaled-pivot metric is not a matrix condition number. The Hager 1-norm estimate is computed on a diagonally equilibrated reduced matrix to avoid directly comparing translational and rotational SI scales; it is an estimate and may understate the true condition number.
+- Dense solver is deliberately bounded (default 60 nodes / 360 DOFs). The scaled-pivot metric is not a matrix condition number. The computed inverse 1-norm uses a diagonally equilibrated reduced matrix to avoid directly comparing translational and rotational SI scales. It is a floating-point diagnostic, not a rigorous error bound or stability certificate.
 - A nonsingular factorization and balanced residual do not establish internal/local stability, member capacity, serviceability, fire/seismic design, code compliance or structural adequacy.
 - Independent comparison against a second solver (e.g. Awatif's TS/WASM reference on identical input), additional truss/frame/release benchmarks, browser worker/performance testing, and qualified structural-engineer review remain mandatory before production use.
 
@@ -85,10 +86,10 @@ GitHub Actions run 42825438436 passed on commit af749294a02d7ed1316e9d2f18aeabf4
 The in-repository solver added here is original TypeScript code and does not import or vendor Awatif. Awatif is documented as a candidate/reference for a future independent cross-solver comparison; its MIT license does not make its numerical outputs independent verification by itself.
 
 
-## Conditioning diagnostic CI verification (2026-11-10)
+## Historical Hager diagnostic CI snapshot (2026-11-10)
 
-GitHub Actions run 42828679753 completed successfully on commit f087585f87e7e5578acdc55bcb2fcec968fab6fa. Dependency installation/audit, typecheck, unit tests and production build all passed. This verifies the automated code checks and regression assertion; it does not validate the Hager estimate against a broad matrix-spectrum benchmark set or independently validate structural response.
+GitHub Actions run 42828679753 completed successfully on commit f087585f87e7e5578acdc55bcb2fcec968fab6fa for the earlier bounded Hager implementation. It does not verify the replacement computed-inverse-norm implementation or the new benchmark additions.
 
 ## Additional benchmark CI verification
 
-Pending for the benchmark-expansion branch. Record the exact GitHub Actions run and commit after it completes; do not infer success from the earlier conditioning-only run.
+Pending for the stacked benchmark-expansion branch. Record the exact GitHub Actions run and commit after it completes; do not infer success from the earlier conditioning-only run.
