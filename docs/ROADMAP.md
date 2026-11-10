@@ -507,5 +507,6 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [ ] Independently compare identical models/results against Awatif or another reviewed reference solver and a wider accredited benchmark suite; add proper condition estimation and larger sparse-system support.
 - [ ] Add second-order, buckling, dynamic, shell/plate, semi-rigid/spring, load-combination and local-code design capabilities with qualified engineering review.
 
-- [x] Add a bounded, diagonally equilibrated Hager 1-norm conditioning estimate and explicit warning metadata to the experimental frame solver (diagnostic only; not a stability certificate).
-- [x] Validate computed equilibrated condition estimates against known-spectrum matrices with exact 1-norm condition numbers (3 and 19), including singular/malformed inputs.\n- [ ] Independently compare frame responses with a second solver.
+- [x] Add a computed, diagonally equilibrated inverse 1-norm condition diagnostic to the experimental frame solver (not a stability certificate).
+- [x] Validate condition estimates against known-spectrum matrices with exact 1-norm condition numbers (3 and 19), including singular/malformed inputs.
+- [ ] Independently compare frame responses with a second solver.
