@@ -446,18 +446,17 @@ describe("storey authoring commands", () => {
     expect(history.snapshot.levels[0].name).toBe("Lower floor");
   });
 
-  it("blocks storey elevation changes while explicit structural geometry would become vertically stale", () => {
+  it("propagates storey elevation changes to standalone structural geometry", () => {
     const structural = {
       columns: [{ id: "column-ground", levelId: "ground", center: [0, 0] as const, width: 0.3, depth: 0.3, height: 3, baseElevation: 0 }],
       beams: [], foundations: [],
       nodes: [{ id: "ground-node", levelId: "ground", position: [0, 0] as const, elevation: 0 }],
     };
-    const history = new BuildingEditHistory({ ...demoBuilding, structural });
-    expect(() => history.execute({
-      type: "level.update", levelId: "ground", patch: { elevation: 0.2 },
-    })).toThrow(/coordinated structural elevation propagation is not implemented/);
-    expect(history.snapshot.levels[0].elevation).toBe(0);
-    expect(history.canUndo).toBe(false);
+    const history = new BuildingEditHistory({ ...demoBuilding, stairs: [], structural });
+    history.execute({ type: "level.update", levelId: "ground", patch: { elevation: 0.2 } });
+    expect(history.snapshot.levels[0].elevation).toBe(0.2);
+    expect(history.snapshot.structural?.columns[0].baseElevation).toBe(0.2);
+    expect(history.snapshot.structural?.nodes?.[0].elevation).toBe(0.2);
   });
 
 });
