@@ -443,3 +443,5 @@ The application remains a design/visualization prototype. No generated geometry 
 - Added a clean-room black-box study plan and feature-parity checklist. No competitor source code or assets are copied.
 
 - Hardened generated member self-weight refresh: user-authored loads in the reserved dead-load case are preserved; malformed records occupying the reserved `self-weight:` ID namespace block refresh rather than being silently replaced. Updated the editor explanation and regression tests.
+
+- Corrected the frame-input DTO so distributed member actions remain grouped by their originating load case; load-combination IDs and authored factors are now preserved in the DTO without expansion. This avoids losing action-case identity before any solver integration.
