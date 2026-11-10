@@ -325,3 +325,8 @@ The structural analysis readiness preflight is surfaced in `StructuralDataPanel`
 ## Integrated nested room topology and per-storey coverage
 
 The room-topology adapter now feeds bounded faces through the nested-ring normalizer. It permits valid shared edges between adjacent faces, but continues to reject point contacts and touching/crossing nested rings. Even-odd nesting produces outer/hole regions and depth-two islands; this remains geometric classification only. Generated room labels do not infer room use or courtyard intent. If a storey has explicit `floorRegions`, extracted rooms are checked against that domain and uncovered/outside/overlap areas are returned. Room resolution now prefers authored rooms independently per storey and derives only storeys without authored rooms. No target floor boundary is inferred from walls or site bounds.
+
+
+## Room coverage editor integration
+
+The active-storey floor-region inspector now uses the domain-level `validateLevelRoomCoverage` API rather than validating only manually authored room records. This means a storey with no authored rooms can display coverage based on derived wall topology, while a partially authored multi-storey building still uses topology fallback only on un-authored levels. The panel labels its source and displays uncovered/outside/overlap area plus extraction diagnostics. It remains a planar geometry check against an explicitly authored floor domain, not a statutory area or compliance statement.
