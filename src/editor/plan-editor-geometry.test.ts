@@ -97,3 +97,27 @@ describe("angular wall dimensions", () => {
     expect(() => rotatePlanSegment([0, 0], [1, 0], Number.NaN)).toThrow(/finite/);
   });
 });
+
+
+describe("orthogonal wall constraints", () => {
+  it("constrains a wall horizontally while preserving its start and length", () => {
+    const start = [2, 3] as const, end = [5, 7] as const;
+    const constrained = constrainPlanSegment(start, end, "horizontal");
+    expect(constrained[1]).toBe(3);
+    expect(constrained[0]).toBeGreaterThan(start[0]);
+    expect(planWallLength(start, constrained)).toBeCloseTo(5);
+  });
+
+  it("constrains a wall vertically while preserving its start and length", () => {
+    const start = [2, 3] as const, end = [5, 7] as const;
+    const constrained = constrainPlanSegment(start, end, "vertical");
+    expect(constrained[0]).toBe(2);
+    expect(constrained[1]).toBeGreaterThan(start[1]);
+    expect(planWallLength(start, constrained)).toBeCloseTo(5);
+  });
+
+  it("rejects degenerate and non-finite constrained segments", () => {
+    expect(() => constrainPlanSegment([0, 0], [0, 0], "horizontal")).toThrow(/zero-length/);
+    expect(() => constrainPlanSegment([0, 0], [Number.NaN, 1], "vertical")).toThrow(/finite/);
+  });
+});
