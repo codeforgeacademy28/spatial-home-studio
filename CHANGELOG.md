@@ -365,3 +365,11 @@
 - Reports net plan area, boundary perimeter (including hole boundaries), stable per-room rows and per-storey totals.
 - Added regression tests for area/perimeter calculations, hole deductions, multiple regions, legacy boundaries and malformed references/rings.
 - The output is geometric plan area only; it does not infer rooms, calculate statutory/carpet/built-up area or provide a certified area statement.
+
+
+## Unreleased — room area schedule CSV export
+
+- Added deterministic CSV serialization for room area schedules, with room/storey identifiers, region/hole counts, net area, perimeter, totals and explicit geometric-area basis.
+- Added correct quoting for commas, quotes and embedded line breaks, plus locale-independent three-decimal numeric output.
+- Wired the project toolbar export action to download the room schedule as CSV.
+- Added regression tests for stable output, totals, disclosure and text escaping. The export is not a statutory or certified area statement.
