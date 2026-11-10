@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   solveLinearStaticFrame,
+  estimateEquilibratedConditionNumber1,
   StructuralSolverError,
 } from "./linear-static-frame-solver";
 import type { StructuralModel, StructuralSupportRestraints } from "./structural-model";
@@ -56,6 +57,18 @@ function oneBeam(length: number, supports: NonNullable<StructuralModel["supports
 }
 
 describe("experimental deterministic 3D linear-static frame solver", () => {
+  it("matches exact 1-norm condition numbers for known-spectrum equilibrated matrices", () => {
+    // Eigenvalues are 1-rho and 1+rho; the 1-norm condition number is
+    // (1+rho)/(1-rho) for this symmetric 2x2 matrix.
+    expect(estimateEquilibratedConditionNumber1([[1, 0.5], [0.5, 1]])).toBeCloseTo(3, 10);
+    expect(estimateEquilibratedConditionNumber1([[1, 0.9], [0.9, 1]])).toBeCloseTo(19, 9);
+  });
+
+  it("returns an unresolved estimate for malformed or singular matrices", () => {
+    expect(estimateEquilibratedConditionNumber1([[1, 2], [2]])).toBe(Number.POSITIVE_INFINITY);
+    expect(estimateEquilibratedConditionNumber1([[1, 1], [1, 1]])).toBe(Number.POSITIVE_INFINITY);
+  });
+
   it("matches the closed-form axial bar displacement and support reaction", () => {
     const length = 2;
     const force = 1000;
