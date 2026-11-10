@@ -56,6 +56,11 @@ export function diagnoseStructuralAnalysisReadiness(
   ];
 
   const connections = model.connections ?? [];
+  const frameMemberIds = new Set(members.map(member => member.id));
+  if (members.length === 0) {
+    add("NO_FRAME_MEMBERS", "warning", "",
+      "No beam or column frame members are authored. Foundation envelopes alone cannot be analysed by the initial frame adapter.");
+  }
   for (const member of members) {
     if (!member.materialId) {
       add("MISSING_MEMBER_MATERIAL", "blocker", member.id,
@@ -86,10 +91,18 @@ export function diagnoseStructuralAnalysisReadiness(
   }
 
   const supports = model.supports ?? [];
-  if (supports.length === 0) {
+  if (members.length > 0 && supports.length === 0) {
     add("NO_EXPLICIT_SUPPORTS", "blocker", "",
       "At least one explicit support condition is required before a frame solve can be attempted.");
-  } else {
+  } else if (members.length > 0) {
+    const connectedFrameNodes = new Set(connections
+      .filter(connection => frameMemberIds.has(connection.memberId))
+      .map(connection => connection.nodeId));
+    const activeFrameSupports = supports.filter(support => connectedFrameNodes.has(support.nodeId));
+    if (activeFrameSupports.length === 0) {
+      add("NO_SUPPORT_ON_FRAME_NODE", "blocker", "",
+        "No support is attached to a node connected to a beam or column frame member.");
+    }
     add("STABILITY_REQUIRES_SOLVER_RANK_CHECK", "warning", "",
       "Support count is not a stability proof. The solver must detect mechanisms and singular/reduced stiffness matrices and refuse unstable results.");
   }
@@ -105,6 +118,11 @@ export function diagnoseStructuralAnalysisReadiness(
           (load.targetKind !== "member" || !beams.has(load.targetId))) {
         add("DISTRIBUTED_LOAD_TARGET_UNSUPPORTED", "blocker", load.id,
           "The initial frame adapter supports distributed loads on beam members only.");
+      }
+      if ((load.kind === "point-force" || load.kind === "moment") &&
+          (load.targetKind !== "node" || !(model.nodes ?? []).some(node => node.id === load.targetId))) {
+        add("NODAL_LOAD_TARGET_UNSUPPORTED", "blocker", load.id,
+          "The initial frame adapter supports point forces and moments on explicit structural nodes only.");
       }
     }
   }
