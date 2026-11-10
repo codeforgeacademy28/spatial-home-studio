@@ -463,7 +463,7 @@ export function PlanEditor({
               <div className="plan-inspector-heading"><strong>Floor regions</strong><span>{floorRegions.length} islands</span></div>
               {floorRegions.map((region, index) => <div className="plan-floor-region-row" key={index}>
                 <button className={selectedFloorRegionIndex === index ? "plan-floor-region-selected" : ""} onClick={() => setSelectedFloorRegionIndex(index)}>Region {index + 1} · {region.holes.length} voids</button>
-                <button aria-label={`Delete floor region ${index + 1}`} className="plan-delete" onClick={() => {
+                <button aria-label={`Delete floor region ${index + 1}`} className="plan-delete" disabled={floorRegions.length === 1} title={floorRegions.length === 1 ? "A storey must retain at least one explicit floor region" : "Remove this floor region"} onClick={() => {
                   try {
                     const nextRegions = removeFloorRegion(floorRegions, index);
                     if (!onFloorBoundaryUpdate(activeLevelId, nextRegions)) throw new Error("Floor region removal was rejected.");
