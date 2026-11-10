@@ -220,3 +220,5 @@ The application remains a design/visualization prototype. No generated geometry 
 - Clipped/missing slab openings are rejected before committing an edit; regression coverage added.
 - Exact polygonal slab subtraction, structural slab design, overhead/headroom checks and professional code review remain unimplemented.
 - Widening a stair through canonical edit commands expands the conservative opening envelope to retain containment; manually shrinking an opening remains subject to strict validation.
+
+- Added deterministic preliminary per-wall quantity takeoff: centreline-prism gross volume, hosted door/window void deductions, stable wall rows and aggregate cubic-metre totals. It explicitly reports as an estimating aid; junction overlap, finishes, waste, lintels, reinforcement and certified BOQ rules are not covered.
