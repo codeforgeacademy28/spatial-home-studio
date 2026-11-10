@@ -467,3 +467,10 @@
 - Added explicit SI section records (area, Iy, Iz, torsional constant) with provenance and member references.
 - Added validation, persistence/deep-clone coverage and editor UI for creating/assigning sections.
 - No solver consumes these properties yet; they must be sourced and reviewed before analysis.
+
+
+## Unreleased — section properties and vertical topology
+
+- Added SI analytical section properties with member assignment and project persistence.
+- Added connection elevation checks and cross-storey column-top connectivity validation with regression tests.
+- Section data are not yet solver-consumed or independently verified.
