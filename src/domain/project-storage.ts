@@ -116,14 +116,14 @@ export function decodeBuildingProject(raw: string): BuildingModel {
     const structuralIssues = validateStructuralModel(structural, value.levels as { id: string }[]);
     if (structuralIssues.length) throw new Error(`Saved project contains invalid structural geometry: ${structuralIssues.map(issue => issue.code).join(", ")}`);
     const structuralIds = [...structural.columns, ...structural.beams, ...structural.foundations].map(item => item.id);
-    const allIds = [...wallIds, ...new Set<string>()];
     const otherIds = new Set<string>([
       ...value.openings.filter(isRecord).map(item => String(item.id)),
       ...value.stairs.filter(isRecord).map(item => String(item.id)),
       ...value.rooms.filter(isRecord).map(item => String(item.id)),
     ]);
+    const allIds = new Set([...wallIds, ...otherIds]);
     for (const id of structuralIds) {
-      if (allIds.includes(id) || otherIds.has(id)) throw new Error("Saved project contains duplicate building/structural element IDs.");
+      if (allIds.has(id)) throw new Error("Saved project contains duplicate building/structural element IDs.");
     }
   }
   return value as unknown as BuildingModel;
