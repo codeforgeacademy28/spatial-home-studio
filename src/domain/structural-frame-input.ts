@@ -27,7 +27,6 @@ export interface FrameInputElement {
   /** Deterministic right-handed member axes; section properties refer to local Y/Z. */
   localAxes: { x: Vector3; y: Vector3; z: Vector3 };
   lengthM: number;
-  distributedLoads: readonly StructuralLoad[];
 }
 
 export interface FrameInputLoadCase {
@@ -35,6 +34,14 @@ export interface FrameInputLoadCase {
   name: string;
   category: string;
   nodalLoads: readonly StructuralLoad[];
+  /** Member-targeted distributed actions retain their originating load case. */
+  memberLoads: readonly StructuralLoad[];
+}
+
+export interface FrameInputLoadCombination {
+  id: string;
+  name: string;
+  factors: readonly { loadCaseId: string; factor: number }[];
 }
 
 export interface StructuralFrameInput {
@@ -43,6 +50,7 @@ export interface StructuralFrameInput {
   nodes: readonly FrameInputNode[];
   elements: readonly FrameInputElement[];
   loadCases: readonly FrameInputLoadCase[];
+  loadCombinations: readonly FrameInputLoadCombination[];
   warnings: readonly string[];
 }
 
@@ -186,9 +194,6 @@ export function buildStructuralFrameInput(
       },
       localAxes: localAxes(start, end),
       lengthM: norm(subtract(end, start)),
-      distributedLoads: (model.loadCases ?? []).flatMap(loadCase =>
-        loadCase.loads.filter(load => load.targetKind === "member" && load.targetId === member.id && load.kind === "distributed-force"),
-      ),
     };
   }).sort((a, b) => a.id.localeCompare(b.id));
 
@@ -196,7 +201,14 @@ export function buildStructuralFrameInput(
     id: loadCase.id,
     name: loadCase.name,
     category: loadCase.category,
-    nodalLoads: loadCase.loads.filter(load => load.targetKind === "node"),
+    nodalLoads: loadCase.loads.filter(load => load.targetKind === "node").sort((a, b) => a.id.localeCompare(b.id)),
+    memberLoads: loadCase.loads.filter(load => load.targetKind === "member").sort((a, b) => a.id.localeCompare(b.id)),
+  })).sort((a, b) => a.id.localeCompare(b.id));
+
+  const loadCombinations: FrameInputLoadCombination[] = (model.loadCombinations ?? []).map(combination => ({
+    id: combination.id,
+    name: combination.name,
+    factors: [...combination.factors].sort((a, b) => a.loadCaseId.localeCompare(b.loadCaseId)),
   })).sort((a, b) => a.id.localeCompare(b.id));
 
   return {
@@ -208,11 +220,12 @@ export function buildStructuralFrameInput(
       nodes,
       elements,
       loadCases,
+      loadCombinations,
       warnings: [
         "No solver has been invoked; this DTO is not an analysis result.",
         "Local member axes use a deterministic global-reference convention; verify it against the selected solver before mapping section Iy/Iz.",
         "Pinned joints are blocked until explicit per-axis end-release data is modelled.",
-        "Load combinations are not expanded; jurisdictional factors must be authored and reviewed separately.",
+        "Load cases and load-combination factors are preserved by identity; combinations are not expanded or interpreted by this DTO.",
       ],
     },
   };
