@@ -147,3 +147,10 @@ The application remains a design/visualization prototype. No generated geometry 
 - Canonical geometry/model validation remains authoritative; these helpers do not bypass the validated `level.update` command.
 - Interactive plan-editor controls, live room/floor coverage diagnostics and browser/device acceptance remain outstanding. See `docs/FLOOR_REGION_EDITING.md`.
 
+## Interactive multi-region floor and courtyard authoring (2026-11-10)
+
+- Added plan-editor tools to replace a floor boundary, append disconnected floor islands and draw courtyard voids inside an explicitly selected region.
+- Added floor-region selection and inspector controls to remove individual regions and courtyard holes; the last explicit region is protected from deletion.
+- Added deterministic room/floor coverage feedback for uncovered area, room area outside the target and overlaps.
+- All edits continue through the canonical `level.update` command and existing undo/redo history. Invalid geometry is rejected atomically.
+- Browser/device pointer and visual acceptance remains outstanding; coverage feedback does not imply code or structural compliance.
