@@ -26,7 +26,6 @@ function support(id: string, nodeId: string, restraints: StructuralSupportRestra
 }
 
 function beamModel(
-  length: number,
   nodes: StructuralModel["nodes"],
   beams: NonNullable<StructuralModel["beams"]>,
   connections: NonNullable<StructuralModel["connections"]>,
@@ -53,7 +52,7 @@ function oneBeam(length: number, supports: NonNullable<StructuralModel["supports
     { id: "c0", nodeId: "n0", memberKind: "beam" as const, memberId: "b1", memberEnd: "start" as const, type: "rigid" as const, endReleases: releases?.start },
     { id: "c1", nodeId: "n1", memberKind: "beam" as const, memberId: "b1", memberEnd: "end" as const, type: "rigid" as const, endReleases: releases?.end },
   ];
-  return beamModel(length, nodes, beams, connections, supports, loads);
+  return beamModel(nodes, beams, connections, supports, loads);
 }
 
 describe("experimental deterministic 3D linear-static frame solver", () => {
@@ -148,7 +147,7 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
   it("rejects missing explicit material or section data and semi-rigid joints", () => {
     const base = oneBeam(2, [support("fixed", "n0", FIXED)], []);
     const missing = { ...base, beams: [{ ...base.beams[0], sectionId: undefined }] };
-    expect(() => solveLinearStaticFrame(missing, LEVELS, "LC1")).toThrow(/validation failed/i);
+    expect(() => solveLinearStaticFrame(missing, LEVELS, "LC1")).toThrow(/material and section/i);
     const semiRigid = {
       ...base,
       connections: base.connections!.map(connection => ({ ...connection, type: "semi-rigid" as const })),
