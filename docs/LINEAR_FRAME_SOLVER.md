@@ -1,0 +1,51 @@
+# Linear static 3D frame solver — implementation boundary
+
+**Status:** experimental in-repository deterministic solver implementation. It is not an independently certified or independently validated structural solver.
+
+## Solver candidate review and decision
+
+Reviewed 2026-11-10:
+
+- **Awatif 3.4.0** is the strongest browser-oriented candidate found. Its public repository describes a linear-static 3D two-node frame solver with six DOFs per node, end moment releases, local axes, point/distributed loads and a C++/WebAssembly implementation plus a TypeScript reference. Its repository and component package declare MIT licensing. Source reviewed at commit `c962730396ba9cc61b09c588130251f24d9383c6`; component package metadata reports version 3.4.0.
+- The published npm package `@awatif/components` surfaced as version 3.2.0, not the reviewed 3.4.0 source. The current 3.4.0 source is a monorepo subdirectory with workspace-relative imports; direct npm installation would therefore silently select an older package/API, while a Git URL to the monorepo root is not a clean standalone dependency boundary. We did not add this dependency.
+- The reviewed Awatif reference solver uses MathJS LU and the WASM solver uses Eigen sparse LU. Its public API returns positions/internal member actions; reaction recovery is a separate helper. It does not expose a verified condition-number/stability certificate through the reviewed adapter API. Its source uses a narrower four-flag bending-release contract (My/Mz at both ends) than this project's six local rotational release flags.
+- **PORTICO core** is browser-based and advertises broader frame/area and nonlinear capabilities, but is AGPL-3.0. That is a material distribution/compliance decision for this product, so it was not adopted.
+- **OpenSees** is a mature framework, but the reviewed OpenSeesJS npm wrapper is a Node native addon, not a browser WASM adapter; it is not the best fit for this browser-first runtime.
+- Decision: do not add an unverified or mismatched binary/package dependency. Implement a small, explicit experimental in-repository linear frame engine with independent closed-form regression fixtures, while retaining solver-candidate provenance. Revisit Awatif only after a versioned 3.4 package/API is published or a reproducible source-vendoring and license/provenance process is approved.
+
+## Implemented in this increment
+
+`solveLinearStaticFrame(model, levels, loadCaseId)` builds a deterministic two-node 3D frame system from explicit structural nodes and member-end connections.
+
+- Stable lexical ordering of node IDs, member IDs, support IDs and load IDs.
+- Global axes are X = plan X, Y = elevation, Z = plan Z; coordinates are metres.
+- Six global DOFs per node: translations in metres and rotations in radians.
+- Explicit material/section properties only: E in Pa, Poisson ratio dimensionless, A in m², Iy/Iz/J in m⁴. No section/material defaults are inferred from drawn width/depth.
+- Converts global uniform member line loads from N/m into local consistent nodal actions; nodal forces use N and nodal moments use N·m.
+- Builds a right-handed local member triad with deterministic vertical-member fallback and user roll about local +X.
+- Implements 3D Euler-Bernoulli axial, torsional and biaxial bending stiffness, explicit local rx/ry/rz end releases, and static condensation for released bending rotations.
+- Applies six-DOF support restraints, solves the reduced dense system using scaled partial-pivot Gaussian elimination, recovers support reactions and local member-end actions, and checks free-DOF and global force/moment residuals.
+- Fails closed on incomplete connectivity, missing engineering properties, semi-rigid joints, unsupported member load targets, invalid models, mechanisms/singular reduced stiffness and models exceeding the dense solver DOF limit (default 360).
+
+## Independent closed-form regression fixtures
+
+The test suite includes independent formula comparisons for:
+- Axial bar: `u = FL/(EA)`.
+- Cantilever with tip transverse force: `δ = FL³/(3EI)`.
+- Cantilever with uniform transverse line load: `δ = qL⁴/(8EI)`.
+- Simply supported beam with central point force: `δ = PL³/(48EI)`, including equal support reactions.
+- Singular/unrestrained mechanism rejection, explicit material/section requirements, torsional end-release behavior and dense-system size guard.
+
+These are analytic formula regression tests. They do not independently validate the entire solver against a second production solver, experimental data or an accredited structural benchmark suite. CI execution is required before this increment is considered verified.
+
+## Important limitations and release gates
+
+- Linear first-order static analysis only; no geometric/material nonlinearity, P-Delta, buckling, dynamic/modal, seismic response spectrum, staged construction, temperature, settlement, spring supports or shell/plate elements.
+- Straight prismatic two-node Euler-Bernoulli members only; shear deformation is neglected.
+- Uniform global line loads only; no trapezoidal, partial-span, thermal or member point loads.
+- One load case per solve; load combinations are not assembled here.
+- Semi-rigid joints and rotational spring stiffness are unsupported and rejected.
+- Foundations/soil and foundation flexibility are not included in the frame stiffness model.
+- Dense solver is deliberately bounded (default 60 nodes / 360 DOFs). The scaled-pivot metric is not a matrix condition number.
+- A nonsingular factorization and balanced residual do not establish internal/local stability, member capacity, serviceability, fire/seismic design, code compliance or structural adequacy.
+- Independent comparison against a second solver (e.g. Awatif's TS/WASM reference on identical input), additional truss/frame/release benchmarks, browser worker/performance testing, and qualified structural-engineer review remain mandatory before production use.
