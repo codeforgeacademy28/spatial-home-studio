@@ -143,6 +143,45 @@ describe("wall-aware walkthrough collision", () => {
     expect(moved.z).toBeCloseTo(lower.start[1], 6);
     expect(moved.y).toBeCloseTo(1.6, 6);
   });
+  it("disambiguates identical plan-space stair paths using the camera floor elevation", () => {
+    const makeStair = (id: string, fromLevelId: string, toLevelId: string, rise: number, risers: number) => {
+      const flight = {
+        start: [2, 2] as const,
+        end: [2, 4] as const,
+        riserCount: risers,
+        treadDepth: 2 / risers,
+        riserHeight: rise / risers,
+      };
+      return {
+        id, fromLevelId, toLevelId,
+        start: flight.start, end: flight.end,
+        width: 1, riserCount: risers, treadDepth: flight.treadDepth,
+        riserHeight: flight.riserHeight, headroom: 2.1,
+        flights: [flight],
+        openingBounds: [1, 1, 3, 5] as const,
+      };
+    };
+    const fixture = {
+      ...demoBuilding,
+      levels: [
+        { id: "ground", name: "Ground", elevation: 0, floorToFloor: 3.2 },
+        { id: "first", name: "First", elevation: 3.2, floorToFloor: 3.0 },
+        { id: "attic", name: "Attic", elevation: 6.2, floorToFloor: 2.8 },
+      ],
+      stairs: [
+        makeStair("a-ground-to-first", "ground", "first", 3.2, 16),
+        makeStair("z-first-to-attic", "first", "attic", 3.0, 15),
+      ],
+    };
+
+    expect(stairProgressAt(2, 3, fixture)?.stairId).toBe("a-ground-to-first");
+    const upper = stairProgressAt(2, 3, fixture, 4.7);
+    expect(upper?.stairId).toBe("z-first-to-attic");
+    expect(upper?.fromLevelId).toBe("first");
+    expect(upper?.toLevelId).toBe("attic");
+    expect(upper?.elevation).toBeCloseTo(4.7, 8);
+  });
+
 });
 
 
