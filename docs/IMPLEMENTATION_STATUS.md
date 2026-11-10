@@ -564,3 +564,12 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - Added member point-force selection and normalized-position entry to the Structural Data panel; manual browser/device interaction acceptance remains outstanding.
 - Added an analytical cantilever interior point-force tip-deflection benchmark with support-reaction and global-equilibrium assertions, plus invalid-position tests.
 - This does not independently verify the solver against a second engine or add variable loads, member couples, load combinations, P-Delta, buckling, dynamics or code design.
+
+
+## Linearly varying member distributed-load increment (2026-11-10)
+
+- Added optional `endComponents` to member distributed-force records. `components` is the intensity at the loaded interval start; `endComponents` is the intensity at its end, both in global XYZ N/m. Omitted end intensity means constant load.
+- Replaced two-point with three-point Gauss-Legendre integration for member distributed loads; this exactly integrates the degree-four product of linear load intensity and cubic Euler-Bernoulli interpolation for a linear intensity profile over a partial interval.
+- Added finite endpoint-intensity validation and preservation through the canonical model and frame-input DTO.
+- Added Structural Data panel controls for optional end intensity and an analytical cantilever variable-load deflection/reaction/equilibrium benchmark.
+- Higher-order load profiles, thermal actions, member-applied couples, independent solver comparison and professional review remain outstanding.
