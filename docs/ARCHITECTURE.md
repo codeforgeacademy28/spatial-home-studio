@@ -262,3 +262,8 @@ The connectivity screen recognizes a column directly supported by a foundation e
 ## Structural placement interaction
 
 The 2D plan editor supports click placement of columns and isolated foundation envelopes and two-point beam baselines. Placement uses the plan coordinate transform and existing wall-segment snap helper; all changes are committed through the canonical structural edit command, preserving validation, undo/redo and browser-local autosave. Default dimensions are conceptual placeholders. Selection feedback is currently lightweight; dedicated member drag editing, node/connection entities and engineering analysis are separate milestones.
+
+
+## Structural plan selection and editing
+
+Structural primitives can be selected and translated in the 2D plan. A drag previews a whole-member translation and commits a single canonical `structural.set` edit on pointer release. Beam endpoints are translated together, preserving baseline direction and length. The inspector edits plan coordinates and basic width/depth values and supports deletion. The canonical structural model validator remains authoritative; this interaction does not infer joints, supports or load paths. Grid/node/endpoint snapping and connected-member propagation are not yet implemented.
