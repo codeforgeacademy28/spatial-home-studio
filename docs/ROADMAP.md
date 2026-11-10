@@ -179,3 +179,8 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [x] Preserve flight run/riser geometry and expand the conservative slab-opening envelope after turns.
 - [ ] Add arbitrary user-positioned turn angles, switchback layout tools and exact polygonal slab openings.
 - [ ] Add full 3D stair/headroom/guard collision and jurisdiction-specific compliance workflows.
+
+### Stair opening integrity
+
+- [x] Validate that the declared upper-floor opening contains every width-expanded flight footprint and landing rectangle.
+- [ ] Replace the conservative rectangle with exact polygonal slab opening subtraction and validate slab thickness/structural design.
