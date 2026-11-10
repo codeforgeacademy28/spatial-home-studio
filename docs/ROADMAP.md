@@ -9,6 +9,8 @@
 
 ## Stage 1 — Canonical building model
 - [x] Initial multi-storey schema with storeys, walls, hosted opening metadata and stair connections.
+- [x] Add, edit and remove empty storeys in the project explorer; enforce distinct elevation datums and revalidate connected stairs on elevation changes.
+- [ ] Add storey duplication, safe element reassignment, level ordering and coordinated elevation propagation.
 - [ ] Spaces, wall types, material layers and full canonical component relationships.
 - [ ] Slabs, ceilings and roofs.
 - [ ] Detailed stair flights, landings, railings and validated floor connectivity.
@@ -163,3 +165,13 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [x] Add regression tests for cardinal directions, length preservation and invalid inputs.
 - [ ] Add persistent dimension annotations, multi-wall constraints and conflict diagnostics.
 - [ ] Add browser/touch acceptance for metric and angular edits.
+
+
+## Storey authoring and elevation editing
+
+- [x] Add a storey above the current highest declared elevation using its floor-to-floor metadata.
+- [x] Edit active-storey name, absolute base elevation and floor-to-floor metadata in the project explorer.
+- [x] Reject duplicate/near-duplicate elevation datums and elevation edits that invalidate connected stair rise or direction.
+- [x] Delete only empty storeys; preserve undo/redo and original collection order.
+- [ ] Add storey duplication, explicit element reassignment and coordinated vertical datum propagation.
+- [ ] Add browser/device acceptance for level switching, elevation edits, all-level rendering and stair consistency.
