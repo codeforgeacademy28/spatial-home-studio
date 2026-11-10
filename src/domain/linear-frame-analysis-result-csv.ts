@@ -21,7 +21,7 @@ function csvCell(value: string | number | boolean | null): string {
   }
   const text = String(value);
   // Prevent spreadsheet formula execution from model-controlled identifiers/labels.
-  const safe = /^[=+@\-\t\r]/.test(text) ? "'" + text : text;
+  const safe = /^[\u0000-\u0020]*[=+@\-]/.test(text) ? "'" + text : text;
   return '"' + safe.replace(/"/g, '""') + '"';
 }
 
