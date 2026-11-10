@@ -7,7 +7,8 @@ import { clientPointToPlan, planWallLength, planWallAngleDegrees, projectPointTo
 import { blueprintPixelToPlan, blueprintSvgMatrix, calibrateBlueprintScale, type BlueprintCalibration, type BlueprintPixel } from "./blueprint-calibration";
 import { splitLongestStairFlight, turnStairFlightAtLanding } from "./stair-authoring";
 import { appendFloorRegion, appendFloorRegionHole, removeFloorRegion, removeFloorRegionHole } from "./floor-region-editing";
-import { validateRoomBoundaryCoverage, type RoomCoverageReport, type RoomCoverageRegion, type RoomCoverageSpace } from "../geometry/room-coverage";
+import type { RoomCoverageReport } from "../geometry/room-coverage";
+import { validateLevelRoomCoverage } from "../domain/room-extraction";
 
 type ToolMode = "select" | "wall" | "calibrate" | "floor-boundary" | "floor-region" | "floor-hole" | "room" | "stair" | "structural-column" | "structural-beam" | "structural-foundation";
 
@@ -85,30 +86,26 @@ export function PlanEditor({
   const higherLevels = building.levels.filter(level => level.elevation > (activeLevel?.elevation ?? 0));
   const stairTargetLevel = higherLevels.find(level => level.id === stairToLevelId) ?? higherLevels[0];
   const floorRegions = activeLevel?.floorRegions ?? [];
-  const floorCoverage = useMemo<RoomCoverageReport | { error: string } | null>(() => {
+  const floorCoverage = useMemo<{
+    report: RoomCoverageReport;
+    source: "authored" | "topology";
+    valid: boolean;
+    topologyIssues: readonly string[];
+  } | { error: string } | null>(() => {
     if (floorRegions.length === 0) return null;
     try {
-      const toCoverageRegions = (regions: readonly RoomBoundaryRegion[]): RoomCoverageRegion[] =>
-        regions.map(region => ({
-          outer: region.outer.map(([x, y]) => ({ x, y })),
-          holes: region.holes.map(ring => ring.map(([x, y]) => ({ x, y }))),
-        }));
-      const spaces: RoomCoverageSpace[] = building.rooms
-        .filter(room => room.levelId === activeLevelId)
-        .map(room => ({
-          id: room.id,
-          regions: toCoverageRegions(room.regions ?? (room.boundary ? [{ outer: room.boundary, holes: [] }] : [])),
-        }))
-        .filter(room => room.regions.length > 0);
-      return validateRoomBoundaryCoverage(
-        { regions: toCoverageRegions(floorRegions) },
-        spaces,
-        { linear: 1e-7, area: 1e-8 },
-      );
+      const result = validateLevelRoomCoverage(building, activeLevelId, { linear: 1e-7, area: 1e-8 });
+      if (!result.coverage) return null;
+      return {
+        report: result.coverage,
+        source: result.source,
+        valid: result.valid ?? result.coverage.valid,
+        topologyIssues: result.topologyIssues.map(issue => issue.message),
+      };
     } catch (cause) {
       return { error: cause instanceof Error ? cause.message : "Coverage validation failed." };
     }
-  }, [floorRegions, building.rooms, activeLevelId]);
+  }, [building, floorRegions, activeLevelId]);
   const width = maxX - minX;
   const depth = maxZ - minZ;
 
@@ -802,10 +799,12 @@ export function PlanEditor({
               </div>)}
               {floorCoverage && ("error" in floorCoverage
                 ? <p className="plan-error" role="status">Coverage check unavailable: {floorCoverage.error}</p>
-                : <div className="plan-floor-coverage" role="status">
+                : <div className="plan-floor-coverage" role="status" aria-live="polite">
                     <strong>{floorCoverage.valid ? "Room coverage complete" : "Room coverage needs attention"}</strong>
-                    <span>Target {floorCoverage.targetArea.toFixed(2)} m² · Assigned {floorCoverage.assignedUnionArea.toFixed(2)} m²</span>
-                    {floorCoverage.issues.map(issue => <span key={issue.code}>{issue.message}: {issue.area.toFixed(2)} m²</span>)}
+                    <span>Source: {floorCoverage.source === "authored" ? "authored rooms" : "wall-topology fallback"}</span>
+                    <span>Target {floorCoverage.report.targetArea.toFixed(2)} m² · Assigned {floorCoverage.report.assignedUnionArea.toFixed(2)} m²</span>
+                    {floorCoverage.report.issues.map(issue => <span key={issue.code}>{issue.message}: {issue.area.toFixed(2)} m²</span>)}
+                    {floorCoverage.topologyIssues.map((message, index) => <span key={`topology-${index}`}>{message}</span>)}
                   </div>)}
             </>}
           </>

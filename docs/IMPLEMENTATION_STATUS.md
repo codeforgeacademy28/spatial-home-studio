@@ -398,3 +398,5 @@ The application remains a design/visualization prototype. No generated geometry 
 
 
 - Automatic room extraction now normalizes nested bounded wall-face rings into deterministic multipolygon rooms, retaining courtyard holes and nested islands. Adjacent room faces may share a wall edge only when their interiors lie on opposite sides; point-only contacts, crossings and nested touching rings remain invalid. Explicit floor-region coverage is reported during extraction when a target exists. Authored rooms take precedence per storey, not globally, so a partially authored building still derives missing storeys.
+
+- The plan editor's live room-coverage panel now calls the canonical per-storey room resolver: authored rooms on the active storey are preferred, and wall-topology-derived rooms are used when that storey has no authored spaces. The panel identifies the source and shows both polygon coverage issues and wall-topology diagnostics.
