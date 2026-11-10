@@ -110,6 +110,17 @@ export function buildStructuralFrameInput(
   const connectionByEnd = new Map(
     (model.connections ?? []).map(connection => [`${connection.memberId}:${connection.memberEnd}`, connection]),
   );
+  const frameNodeIds = new Set((model.connections ?? [])
+    .filter(connection => frameMembers.some(member => member.id === connection.memberId))
+    .map(connection => connection.nodeId));
+  for (const loadCase of model.loadCases ?? []) {
+    for (const load of loadCase.loads) {
+      if (load.targetKind === "node" && !frameNodeIds.has(load.targetId)) {
+        add("LOAD_NODE_NOT_IN_FRAME_MODEL", load.id,
+          "Nodal loads must target a node connected to an analysed beam or column; disconnected nodes are not silently added to the frame model.");
+      }
+    }
+  }
   for (const member of frameMembers) {
     for (const end of [member.startEnd, member.endEnd]) {
       const connection = connectionByEnd.get(`${member.id}:${end}`);
