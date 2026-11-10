@@ -410,3 +410,6 @@ No external dependency adoption is marked complete by this review. All proof-of-
 
 - [x] Preserve structural nodal/member load actions by originating load case and carry authored load-combination factors through the frame-input DTO without expanding them.
 - [ ] Verify global-to-local load transformations and combination semantics against the selected solver and jurisdictional standards.
+
+- [x] Port storey lifecycle/elevation authoring into the active stack with unique elevation datums, stair dependency revalidation, guarded deletion and undo/redo.
+- [ ] Storey duplication, bulk element reassignment, coordinated structural regeneration and manual browser/device acceptance remain outstanding.
