@@ -1,3 +1,11 @@
+## Unreleased — validated storey authoring and elevation editing
+
+- Added distinct absolute storey elevation validation for creation and updates, using a 1e-6 m minimum separation.
+- Revalidate all stair connections against candidate storey elevations so edits cannot silently invert a stair or invalidate its declared rise.
+- Added active-storey name, elevation and floor-to-floor controls, plus guarded deletion of empty storeys in the project explorer.
+- Added regression tests for storey add/remove, undo/redo, duplicate datums, stair consistency and metadata edits.
+- No runtime dependencies added; browser/device acceptance and persistence remain outstanding.
+
 ## Unreleased — wall endpoint editing and segment snapping
 
 - Added draggable start/end handles for selected walls; pointer movement previews the segment and commits one validated wall-update command on release.
