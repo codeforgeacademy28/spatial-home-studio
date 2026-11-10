@@ -110,3 +110,8 @@ GitHub Actions run 42828679753 completed successfully on commit f087585f87e7e557
 - Uses three-point Gauss-Legendre integration of linearly interpolated intensity times the cubic Euler-Bernoulli Hermite functions. The product is degree four, so this quadrature is exact up to floating-point roundoff for the supported linear intensity profile and partial interval.
 - Adds a cantilever full-span linearly varying transverse-load analytical deflection benchmark, reaction/equilibrium assertions, canonical-model validation and DTO-preservation tests.
 - The Structural Data panel exposes a start/end intensity editor. This is a load-input authoring control, not code-compliant load generation; manual browser/device acceptance remains outstanding.
+
+
+## Load-combination CI verification (2026-11-10)
+
+GitHub Actions PR run 42836585563 passed on commit 3df4b75f61d03492b5e0bb1efe3487ed1af9c956: dependency installation, npm audit (zero vulnerabilities), TypeScript typecheck, 44 test files / 345 tests, and production build. Vite transformed 2,178 modules and completed in 8.54 s. It emitted the existing bundle-size advisory (1,595.26 kB minified, 464.86 kB gzip); the build succeeded. GitHub also emitted a non-fatal Node.js 20 deprecation warning for checkout/setup-node actions. This CI result verifies automated software checks and regression fixtures, not independent structural-engineering validation.
