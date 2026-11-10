@@ -90,6 +90,8 @@ The in-repository solver added here is original TypeScript code and does not imp
 
 GitHub Actions run 42828679753 completed successfully on commit f087585f87e7e5578acdc55bcb2fcec968fab6fa for the earlier bounded Hager implementation. It does not verify the replacement computed-inverse-norm implementation or the new benchmark additions.
 
-## Additional benchmark CI verification
+## Additional benchmark CI verification (2026-11-10)
 
-Pending for the stacked benchmark-expansion branch. Record the exact GitHub Actions run and commit after it completes; do not infer success from the earlier conditioning-only run.
+GitHub Actions run 42831296463 completed successfully on code-bearing commit c94598e292ad557848b14b4970103bf00fe769a8. Dependency installation and audit passed with zero reported vulnerabilities; TypeScript typecheck passed; all 44 test files and 339 tests passed; and the production build transformed 2,178 modules and completed in 6.85 seconds. Vite retained its existing advisory that the minified JavaScript chunk exceeds 500 kB. The runner also emitted Node.js `punycode` and GitHub Actions Node 20 deprecation warnings; neither failed the job.
+
+This run includes the computed inverse 1-norm implementation, known-spectrum matrix fixtures, uniform-load beam benchmarks, high-condition chain and structured singular-error diagnostics. It verifies repository automation only, not independent structural-engineering adequacy. A documentation-only verification record is committed after this code-bearing CI run.
