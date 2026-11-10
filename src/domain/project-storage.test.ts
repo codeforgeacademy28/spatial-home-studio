@@ -73,7 +73,7 @@ describe("persisted wall constraints", () => {
 
 describe("persisted structural model", () => {
   const structural = {
-    columns: [{ id: "column-1", levelId: "ground", center: [1, 1] as const, width: 0.3, depth: 0.3, height: 3, baseElevation: 0, materialId: "material-1" }],
+    columns: [{ id: "column-1", levelId: "ground", center: [1, 1] as const, width: 0.3, depth: 0.3, height: 3, baseElevation: 0, materialId: "material-1", sectionId: "section-1" }],
     beams: [{ id: "beam-1", levelId: "ground", start: [1, 1] as const, end: [4, 1] as const, width: 0.25, depth: 0.45, baseElevation: 2.5 }],
     foundations: [{ id: "foundation-1", levelId: "ground", kind: "isolated" as const, center: [1, 1] as const, width: 1.2, depth: 1.2, thickness: 0.4, baseElevation: -0.4 }],
     nodes: [{ id: "node-1", levelId: "ground", position: [1, 1] as const, elevation: 0 }],
