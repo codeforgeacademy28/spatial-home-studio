@@ -438,7 +438,7 @@ export default function App() {
   const exportStructuralAnalysis = () => {
     if (!analysisResult) return;
     const csv = linearFrameAnalysisResultToCsv(analysisResult);
-    const blob = new Blob(["\\uFEFF", csv], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
