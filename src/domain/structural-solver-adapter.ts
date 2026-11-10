@@ -201,12 +201,16 @@ const addVector = (target: number[], value: readonly number[]): void => {
 const finiteVector = (value: readonly number[]): boolean =>
   value.length === 3 && value.every(Number.isFinite);
 
+function canonicalZero(value: number): number {
+  return value === 0 ? 0 : value;
+}
+
 function toAwatifPosition(positionM: Vector3): [number, number, number] {
-  return [positionM[0], -positionM[2], positionM[1]];
+  return [canonicalZero(positionM[0]), canonicalZero(-positionM[2]), canonicalZero(positionM[1])];
 }
 
 function toProjectVector(vector: readonly number[]): Vector3 {
-  return [vector[0], vector[2], -vector[1]];
+  return [canonicalZero(vector[0]), canonicalZero(vector[2]), canonicalZero(-vector[1])];
 }
 
 function sortedIssues(issues: StructuralSolverAdapterIssue[]): StructuralSolverAdapterIssue[] {
@@ -440,12 +444,12 @@ export function buildAwatifLinearStaticInput(
     const selected = selectedLoadsByNode.get(node.id);
     if (selected) {
       loads.set(index, [
-        selected[0] * N_TO_KN,
-        -selected[2] * N_TO_KN,
-        selected[1] * N_TO_KN,
-        selected[3] * N_TO_KN,
-        -selected[5] * N_TO_KN,
-        selected[4] * N_TO_KN,
+        canonicalZero(selected[0] * N_TO_KN),
+        canonicalZero(-selected[2] * N_TO_KN),
+        canonicalZero(selected[1] * N_TO_KN),
+        canonicalZero(selected[3] * N_TO_KN),
+        canonicalZero(-selected[5] * N_TO_KN),
+        canonicalZero(selected[4] * N_TO_KN),
       ]);
     }
   }
