@@ -366,3 +366,7 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [ ] Add semantic room/courtyard assignment controls to the editor; generated topology labels remain placeholders.
 
 - [x] Wire the live floor-region coverage panel to the canonical per-storey authored-first/topology-fallback room resolver and show extraction diagnostics.
+
+- [x] Add 12-seed deterministic wall-volume metamorphic checks against independent analytic volume calculations, shell closure, band continuity, input-order determinism and translation invariance.
+- [x] Add L-mitre opening containment/tangency regression tests and acute/obtuse miter-limit tests.
+- [ ] Broader mixed-thickness/adversarial fuzz sweeps and independent geometry review remain outstanding.
