@@ -213,3 +213,9 @@ The application remains a design/visualization prototype. No generated geometry 
 - Added left/right 90-degree outgoing-flight rotation at an authored intermediate landing, preserving the landing centre, flight length, riser count and total rise.
 - Added inspector actions for each intermediate landing; edits commit through canonical stair update commands and therefore participate in undo/redo and local autosave.
 - Recomputed a conservative axis-aligned opening envelope to include rotated flight/landing footprints. Exact polygonal slab openings, route fit, full 3D collision/headroom, structural checks and browser/device acceptance remain open.
+
+## Stair opening envelope validation
+
+- Canonical stair add/update validation checks each flight's width-expanded footprint and each intermediate landing rectangle against the declared upper-storey opening bounds.
+- Clipped/missing slab openings are rejected before committing an edit; regression coverage added.
+- Exact polygonal slab subtraction, structural slab design, overhead/headroom checks and professional code review remain unimplemented.
