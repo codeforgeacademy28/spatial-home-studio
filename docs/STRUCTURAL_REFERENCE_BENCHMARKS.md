@@ -101,3 +101,32 @@ GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-h
 - A non-fatal Node.js `punycode` deprecation warning was emitted during CI cleanup.
 
 These checks verify the automated software regression suite, not independent cross-solver validity, structural adequacy or professional approval. Browser/device acceptance remains outstanding.
+
+
+## Fixture C — simply supported beam with a midspan point load
+
+| Input | Value |
+|---|---:|
+| Span L | 4 m |
+| Midspan point-load magnitude P | 2,000 N |
+| Elastic modulus E | 200,000,000,000 Pa |
+| Second moment Iz | 0.000012 m⁴ |
+| Applied global load at centre node | [0, -2,000, 0] N |
+| Start support | ux, uy, uz and rx restrained |
+| End support | uy, uz and rx restrained; ux free |
+| Element layout | Two 2 m Euler-Bernoulli members sharing an explicit centre node |
+
+Reference equations for a central point load:
+
+- Each vertical reaction: R = P/2 = 1,000 N.
+- Maximum midspan moment: Mmax = PL/4 = 2,000 N·m.
+- Midspan deflection magnitude: δ = PL³/(48EI) = 0.002777777777777778 m.
+
+Automated solver comparison:
+
+- Both global-Y support reactions are compared with the 1,000 N reference.
+- The centre-node vertical displacement is compared with the closed-form midspan deflection.
+- The two adjacent member-end bending-moment magnitudes at the shared centre node are compared with 2,000 N·m.
+- The sum of support vertical reactions is compared with the applied point load, and the solver's global force/moment equilibrium flag must be true.
+
+The model is intentionally split into two members so the physical midspan displacement is a solved nodal degree of freedom. This fixture verifies shared-node assembly and nodal point-load transfer in addition to the single-member load cases. It remains a small-deflection linear-elastic regression case, not a general frame validation.
