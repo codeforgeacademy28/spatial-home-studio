@@ -563,3 +563,13 @@ GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-h
 - A non-fatal Node.js `punycode` deprecation warning was emitted during CI cleanup.
 
 These checks verify the automated software regression suite, not independent cross-solver validity, structural adequacy or professional approval. Browser/device acceptance remains outstanding.
+
+
+## Structural reference benchmark and solver-candidate follow-up (2026-11-11)
+
+- [x] Add a simply supported midspan point-load fixture that checks reactions, actual centre-node displacement, adjacent member-end moments and global equilibrium.
+- [x] Reassess solver candidates against current upstream source, package, runtime, numerical backend and licence evidence; keep Awatif as a blocked browser candidate and PyNiteFEA as a CI-only reference candidate.
+- [ ] Pin and validate PyNiteFEA 3.2.1 in an isolated CI reference harness, including source/artifact hash and exact model/units/sign convention mapping.
+- [ ] Resolve the Awatif 3.4.0 distributable/version mismatch and reproduce its Emscripten/Eigen build before any browser adapter prototype.
+- [ ] Implement a replaceable adapter with explicit unit/DOF/support/release/load/result contracts and rejection tests for unsupported inputs.
+- [ ] Add portal and multi-storey cross-solver benchmark manifests, tolerances and machine-readable diffs.
