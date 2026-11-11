@@ -616,3 +616,25 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - [x] Keep metadata, node and member records at a fixed schema width; retain stable ordering, finite-number enforcement and spreadsheet formula neutralization.
 - [ ] Execute the new CSV regression suite in CI and complete browser download/accessibility acceptance.
 - [ ] Independently cross-validate structural response against a second solver and accredited benchmark cases; the exported audit metadata is not a validation certificate.
+
+
+## Structural reference benchmark verification update (2026-11-11)
+
+- Added solver-level regression comparisons for simply supported and fixed-fixed full-span uniform-load beams against separately implemented closed-form oracle functions and public reference equations.
+- Verified vertical support reactions, simply-supported zero end moments, fixed-end moment magnitudes, a statics-derived simply-supported midspan moment, zero-free-DOF fixed-fixed handling and global equilibrium.
+- Recorded exact fixture inputs, sign conventions, assumptions, source provenance and comparison tolerances in `docs/STRUCTURAL_REFERENCE_BENCHMARKS.md`.
+- This is analytical reference verification for two beam cases only. Independent second-solver comparison, portal/multi-storey frame reference fixtures, browser/device acceptance and qualified structural-engineer review remain outstanding.
+
+
+## CI verification (2026-11-11)
+
+GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/42955820855) passed on commit `d33d665223decfc6e56e5281c5994c3bbc5de44d`:
+
+- Dependency installation and npm audit: **0 vulnerabilities**; high/critical gate passed.
+- TypeScript typecheck: passed.
+- Unit tests: **46 test files / 355 tests passed**.
+- Production build: passed; 2,181 modules transformed in 7.83 s.
+- Existing non-blocking bundle advisory remains: JavaScript output 1,624.61 kB minified / 474.38 kB gzip, above the configured 500 kB chunk warning threshold.
+- A non-fatal Node.js `punycode` deprecation warning was emitted during CI cleanup.
+
+These checks verify the automated software regression suite, not independent cross-solver validity, structural adequacy or professional approval. Browser/device acceptance remains outstanding.

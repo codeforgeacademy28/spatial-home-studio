@@ -385,3 +385,10 @@ A `level.update` elevation edit computes one datum delta and applies it in a sin
 ## Bulk storey reassignment
 
 The `level.reassign` domain command moves explicitly selected walls, rooms, structural members and structural nodes from one existing storey to another. It shifts structural absolute elevations by the storey datum delta, preserves connected column top-node geometry by adjusting column height, and validates the entire resulting structural model before returning a new immutable snapshot. Partial structural moves that disconnect a beam endpoint or violate node/member elevation are rejected. Openings follow copied/moved host-wall IDs; stairs are excluded because their two-storey relationship needs a separate explicit policy. The command is implemented at the domain layer; bulk selection/preview UI is not yet present.
+
+
+## Structural solver reference verification boundary
+
+The experimental frame solver is checked against independently coded closed-form oracles and separately sourced beam-reference equations. The reference fixtures live in `docs/STRUCTURAL_REFERENCE_BENCHMARKS.md`; solver tests compare support reactions and member-end actions for selected simply supported and fixed-fixed uniform-load cases. The fixture assumptions explicitly map plan X/elevation Y/plan Z into global X/Y/Z and use SI units.
+
+Reference fixtures are test-only. They do not participate in runtime calculations, do not generate design loads and do not establish structural adequacy. Independent comparison against a second solver, broader frame/portal/multi-storey benchmarks and qualified review remain separate gates.

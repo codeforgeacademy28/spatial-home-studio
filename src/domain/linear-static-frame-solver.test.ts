@@ -5,6 +5,7 @@ import {
   StructuralSolverError,
 } from "./linear-static-frame-solver";
 import type { StructuralModel, StructuralSupportRestraints } from "./structural-model";
+import { fixedFixedUniformLoadClosedForm, simplySupportedUniformLoadClosedForm } from "./structural-closed-form-benchmarks";
 
 const LEVELS = [{ id: "L0" }];
 const MATERIAL = {
@@ -24,6 +25,11 @@ const FIXED: StructuralSupportRestraints = {
 
 function support(id: string, nodeId: string, restraints: StructuralSupportRestraints) {
   return { id, nodeId, kind: "custom" as const, restraints };
+}
+
+function expectReferenceClose(actual: number, expected: number): void {
+  const tolerance = Math.max(1e-7, Math.abs(expected) * 1e-8);
+  expect(Math.abs(actual - expected)).toBeLessThanOrEqual(tolerance);
 }
 
 function beamModel(
@@ -450,4 +456,58 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
     const model = oneBeam(2, [support("fixed", "n0", FIXED)], []);
     expect(() => solveLinearStaticFrame(model, LEVELS, "LC1", { maxDofs: 6 })).toThrow(/safety limit/i);
   });
+  it("matches the independently sourced simply supported uniform-load reactions and boundary moments", () => {
+    const length = 4;
+    const load = 2_000;
+    const model = oneBeam(length, [
+      support("pin", "n0", { ...FREE, ux: true, uy: true, uz: true, rx: true }),
+      support("roller", "n1", { ...FREE, uy: true, uz: true, rx: true }),
+    ], [{
+      id: "reference-ss-udl", targetKind: "member", targetId: "b1",
+      kind: "distributed-force", components: [0, -load, 0],
+    }]);
+    const reference = simplySupportedUniformLoadClosedForm({
+      load, lengthM: length, elasticModulusPa: MATERIAL.elasticModulusPa, inertiaM4: SECTION.inertiaZM4,
+    });
+    const result = solveLinearStaticFrame(model, LEVELS, "LC1");
+    const left = result.nodeResults.find(node => node.nodeId === "n0")!;
+    const right = result.nodeResults.find(node => node.nodeId === "n1")!;
+    const midspanMomentFromEquilibrium = left.reactionNAndNm.forceN[1] * length / 2 - load * (length / 2) ** 2 / 2;
+
+    expectReferenceClose(left.reactionNAndNm.forceN[1], reference.eachSupportReactionMagnitudeN);
+    expectReferenceClose(right.reactionNAndNm.forceN[1], reference.eachSupportReactionMagnitudeN);
+    expectReferenceClose(midspanMomentFromEquilibrium, reference.maximumMomentMagnitudeNm);
+    expect(Math.abs(result.memberResults[0]!.localStartAction[5])).toBeLessThanOrEqual(1e-7);
+    expect(Math.abs(result.memberResults[0]!.localEndAction[5])).toBeLessThanOrEqual(1e-7);
+    expect(result.equilibrium.withinTolerance).toBe(true);
+  });
+
+  it("matches the independently sourced fixed-fixed uniform-load reactions and end moments", () => {
+    const length = 4;
+    const load = 2_000;
+    const model = oneBeam(length, [
+      support("fixed-start", "n0", FIXED),
+      support("fixed-end", "n1", FIXED),
+    ], [{
+      id: "reference-ff-udl", targetKind: "member", targetId: "b1",
+      kind: "distributed-force", components: [0, -load, 0],
+    }]);
+    const reference = fixedFixedUniformLoadClosedForm({
+      load, lengthM: length, elasticModulusPa: MATERIAL.elasticModulusPa, inertiaM4: SECTION.inertiaZM4,
+    });
+    const result = solveLinearStaticFrame(model, LEVELS, "LC1");
+    const left = result.nodeResults.find(node => node.nodeId === "n0")!;
+    const right = result.nodeResults.find(node => node.nodeId === "n1")!;
+    const member = result.memberResults[0]!;
+
+    expectReferenceClose(left.reactionNAndNm.forceN[1], reference.eachSupportReactionMagnitudeN);
+    expectReferenceClose(right.reactionNAndNm.forceN[1], reference.eachSupportReactionMagnitudeN);
+    expectReferenceClose(Math.abs(left.reactionNAndNm.momentNm[2]), reference.eachSupportMomentMagnitudeNm);
+    expectReferenceClose(Math.abs(right.reactionNAndNm.momentNm[2]), reference.eachSupportMomentMagnitudeNm);
+    expectReferenceClose(Math.abs(member.localStartAction[5]), reference.eachSupportMomentMagnitudeNm);
+    expectReferenceClose(Math.abs(member.localEndAction[5]), reference.eachSupportMomentMagnitudeNm);
+    expect(result.equilibrium.withinTolerance).toBe(true);
+    expect(result.numericalDiagnostics.freeDofCount).toBe(0);
+  });
+
 });
