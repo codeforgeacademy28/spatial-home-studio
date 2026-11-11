@@ -649,3 +649,8 @@ These checks verify the automated software regression suite, not independent cro
 - [ ] Build and verify a reproducible Awatif 3.4.0 source/WASM distribution or select another legally approved browser-capable runtime engine.
 - [ ] Implement and test the external adapter's complete SI/DOF/support/release/member-load/result mapping; no external adapter is enabled.
 - [ ] Compare identical portal/multi-storey, rotated-member, released-member and mixed-support models against a separately executed reference solver.
+
+
+## CI verification for the midspan point-load increment (2026-11-11)
+
+GitHub Actions run [43032369065](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43032369065) completed successfully on commit `8e6270009c7566c78e67b68270988203732e737c`. Dependency installation, the dependency audit/high-critical gate, TypeScript typecheck, the complete Vitest unit-test command and the production build all completed with success. The run verifies the code at that commit; it does not establish independent cross-solver validation, structural adequacy or safety.
