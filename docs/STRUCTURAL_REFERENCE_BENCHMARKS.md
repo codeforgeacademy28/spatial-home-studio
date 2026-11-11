@@ -87,3 +87,17 @@ Simply-supported end moments use an absolute tolerance of 1e-7 N·m. The solver'
 - Review the formulation and representative outputs with a qualified structural engineer before any real-project use.
 
 No construction-code, structural adequacy, fire, seismic, serviceability or safety compliance is claimed.
+
+
+## CI verification (2026-11-11)
+
+GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/42955820855) passed on commit `d33d665223decfc6e56e5281c5994c3bbc5de44d`:
+
+- Dependency installation and npm audit: **0 vulnerabilities**; high/critical gate passed.
+- TypeScript typecheck: passed.
+- Unit tests: **46 test files / 355 tests passed**.
+- Production build: passed; 2,181 modules transformed in 7.83 s.
+- Existing non-blocking bundle advisory remains: JavaScript output 1,624.61 kB minified / 474.38 kB gzip, above the configured 500 kB chunk warning threshold.
+- A non-fatal Node.js `punycode` deprecation warning was emitted during CI cleanup.
+
+These checks verify the automated software regression suite, not independent cross-solver validity, structural adequacy or professional approval. Browser/device acceptance remains outstanding.

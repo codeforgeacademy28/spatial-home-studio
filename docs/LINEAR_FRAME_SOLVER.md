@@ -151,3 +151,17 @@ GitHub Actions PR run 42836585563 passed on commit 3df4b75f61d03492b5e0bb1efe348
 - The reference model is a 4 m beam with E = 200 GPa, Iz = 1.2e-5 m^4 and a 2 kN/m downward global-Y load. The beam runs along global +X; the selected local axes place local +y along global +Y and local +z along global +Z.
 - Comparison tolerance is max(1e-7 in the result unit, 1e-8 times the reference magnitude); simple-support end moments use an absolute 1e-7 N·m tolerance.
 - These are analytical beam-reference comparisons, not cross-solver validation. The full 3D frame solver remains experimental, and independent reference-engine comparison plus qualified engineering review remain release gates.
+
+
+## CI verification (2026-11-11)
+
+GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/42955820855) passed on commit `d33d665223decfc6e56e5281c5994c3bbc5de44d`:
+
+- Dependency installation and npm audit: **0 vulnerabilities**; high/critical gate passed.
+- TypeScript typecheck: passed.
+- Unit tests: **46 test files / 355 tests passed**.
+- Production build: passed; 2,181 modules transformed in 7.83 s.
+- Existing non-blocking bundle advisory remains: JavaScript output 1,624.61 kB minified / 474.38 kB gzip, above the configured 500 kB chunk warning threshold.
+- A non-fatal Node.js `punycode` deprecation warning was emitted during CI cleanup.
+
+These checks verify the automated software regression suite, not independent cross-solver validity, structural adequacy or professional approval. Browser/device acceptance remains outstanding.
