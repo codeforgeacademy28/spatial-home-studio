@@ -758,3 +758,8 @@ These checks verify the automated software regression suite, not independent cro
 - Added a two-member/three-node simply supported beam solver regression with a central nodal point load.
 - Compared support reactions, solved midspan displacement and both adjacent member-end moment magnitudes against an independent closed-form oracle; checked reaction sum and global equilibrium.
 - Re-reviewed solver candidates against primary source, package and licence evidence. No external solver dependency or product adapter was added because the Awatif 3.4.0 package/API boundary and member-load/release mappings remain unresolved.
+
+
+## CI verification for the midspan point-load increment (2026-11-11)
+
+GitHub Actions run [43032369065](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43032369065) completed successfully on commit `8e6270009c7566c78e67b68270988203732e737c`. Dependency installation, the dependency audit/high-critical gate, TypeScript typecheck, the complete Vitest unit-test command and the production build all completed with success. The run verifies the code at that commit; it does not establish independent cross-solver validation, structural adequacy or safety.
