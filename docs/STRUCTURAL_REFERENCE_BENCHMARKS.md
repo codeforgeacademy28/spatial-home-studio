@@ -44,7 +44,7 @@ Reference equations:
 
 - Each vertical reaction: R = wL/2 = 4,000 N.
 - Maximum midspan moment: Mmax = wL²/8 = 4,000 N·m.
-- Maximum midspan deflection magnitude: 5wL⁴/(384EI) = 0.002777777777777778 m.
+- Maximum midspan deflection magnitude: 5wL⁴/(384EI) = 0.001111111111111111 m.
 
 Automated solver comparison:
 
