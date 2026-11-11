@@ -29,16 +29,23 @@ Sources:
 - Stabileo README/licence: https://github.com/lambdaclass/stabileo
 - OpenSees documentation: https://opensees.github.io/OpenSeesDocumentation/
 
-## Current integration blockers
+## Current integration state and blockers
 
-The existing Spatial Home Studio structural model is not yet a solver-ready analytical model:
+The canonical structural model now has explicit arrays for nodes, beams/columns, member-end connections, six-DOF supports, materials, sections, load cases and authored load combinations. The experimental solver consumes only a validated, connected frame submodel; it does not infer engineering properties from the architectural envelope.
 
-1. Member geometry currently stores plan footprints and envelope dimensions. It does not yet store explicit section properties (A, I_y, I_z, J), shear areas, local-axis roll, or a verified section-property source.
-2. Beam/column centreline and joint-elevation conventions must be unified. Plan coordinates are X/Z and vertical elevation maps to Y in the viewer; a solver adapter must map to XYZ consistently and reject non-coincident joints rather than silently snapping them.
-3. The current material data supplies (E), density, Poisson ratio and optional strengths, but no validated section library or material grade provenance.
-4. Load cases are now explicit, but point/member load placement, local-vs-global direction, load distribution and equivalent nodal load generation need a formal, tested contract.
-5. The topology editor can create separate endpoint nodes; a node merge/continuity workflow and connected-member propagation are needed before frame connectivity is dependable.
-6. Foundations, walls, slabs, diaphragms, soil springs, masonry infill and building-services effects are outside a simple frame-only solver.
+The solver contract currently maps plan X to global X, storey elevation to global Y and plan Z to global Z. Coordinates and lengths are metres; node translations are metres and rotations radians. Material modulus is Pa, Poisson ratio dimensionless, area m², second moments/torsional constant m⁴, nodal forces N, nodal moments N·m and member line-load intensity N/m.
+
+Supported analysis input includes explicit node point forces/moments, member point forces at normalized positions, and constant or linearly varying distributed forces over validated normalized member intervals. Explicit local-axis roll and rx/ry/rz member-end releases are represented. The solver rejects semi-rigid connections and incomplete connectivity instead of approximating them.
+
+The remaining gaps are narrower but still release-blocking:
+
+1. Material and section properties are user-authored numerical inputs; a provenance-checked manufacturer/standard section catalogue and verified grade/material library are not yet integrated.
+2. The topology editor and project workflow still need robust node merge/continuity authoring and acceptance across multi-storey edits. Solver validation cannot repair disconnected or non-coincident model topology.
+3. Member-applied couples, thermal actions, spring supports, semi-rigid joints, shear deformation, P-Delta, buckling, dynamics, truss-specific elements and nonlinear behavior are unsupported.
+4. The dense in-repository solver is intentionally bounded to 360 DOFs by default; large models require a separately validated sparse backend and worker/performance strategy.
+5. Foundations, slabs, walls, diaphragms, soil interaction, masonry infill and MEP-induced structural effects are outside this frame-only analysis model.
+6. Local design checks, code-generated combinations, load envelopes, construction-stage analysis and complete-building structural verification are not implemented.
+7. Browser/device acceptance and qualified structural-engineer review remain outstanding.
 
 ## Required adapter contract
 
@@ -51,17 +58,19 @@ The existing Spatial Home Studio structural model is not yet a solver-ready anal
 - Detect singular/unstable systems and return a clear failure; never substitute zero results or hide a solver exception.
 - Keep AI out of numerical analysis. AI may explain results but cannot generate or alter the deterministic calculation.
 
-## Closed-form oracle implementation
+## Closed-form oracle and solver integration fixtures
 
-The repository now contains `src/domain/structural-closed-form-benchmarks.ts` and unit tests for:
-- Axial bar tension: displacement and support reaction.
-- Cantilever tip point load: tip deflection/rotation and support shear/moment.
-- Cantilever full-span uniform load: tip deflection/rotation and support shear/moment.
-- Simply supported full-span uniform load: reactions, maximum moment and midspan deflection.
-- Simply supported midspan point load: reactions, maximum moment and midspan deflection.
-- Fixed-fixed full-span uniform load: reactions, support moments and midspan deflection.
+The repository contains `src/domain/structural-closed-form-benchmarks.ts` with independently coded formula helpers for axial-bar tension, cantilever point/uniform loads, simply supported point/uniform loads and fixed-fixed uniform loads.
 
-These are independently coded closed-form reference oracles and input-validation tests, not a solver comparison. They do not verify the Awatif adapter until the solver is actually integrated and the same fixtures are solved through it.
+The solver regression suite now exercises the in-repository solver against selected independent formula cases, including:
+- Axial bar displacement and support reaction.
+- Cantilever tip point load, interior member point load, partial-span uniform load and linearly varying distributed load.
+- Simply supported full-span uniform load and a two-element midspan point-load model.
+- Fixed-fixed full-span uniform load, including support and member-end moments.
+
+The 2026-11-11 midspan point-load fixture adds a true solved centre-node displacement by splitting the beam into two connected members. It also checks both support reactions, both adjacent member-end moment magnitudes, reaction sum and global equilibrium. The 2026-11-11 full-span UDL fixtures check selected reactions/end actions.
+
+These are independent analytical references for small, linear-elastic beam/bar cases. They are not a second finite-element implementation, an accredited benchmark suite, an experimental measurement campaign or proof of arbitrary 3D frame correctness.
 
 ## Independent verification gate
 
