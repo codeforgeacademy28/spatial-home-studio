@@ -130,3 +130,8 @@ Automated solver comparison:
 - The sum of support vertical reactions is compared with the applied point load, and the solver's global force/moment equilibrium flag must be true.
 
 The model is intentionally split into two members so the physical midspan displacement is a solved nodal degree of freedom. This fixture verifies shared-node assembly and nodal point-load transfer in addition to the single-member load cases. It remains a small-deflection linear-elastic regression case, not a general frame validation.
+
+
+## CI verification for the midspan point-load increment (2026-11-11)
+
+GitHub Actions run [43032369065](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43032369065) completed successfully on commit `8e6270009c7566c78e67b68270988203732e737c`. Dependency installation, the dependency audit/high-critical gate, TypeScript typecheck, the complete Vitest unit-test command and the production build all completed with success. The run verifies the code at that commit; it does not establish independent cross-solver validation, structural adequacy or safety.
