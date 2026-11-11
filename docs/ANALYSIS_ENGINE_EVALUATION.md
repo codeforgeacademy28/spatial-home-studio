@@ -1,11 +1,11 @@
 # Structural Analysis Engine Evaluation
 
 **Status:** an experimental in-repository linear-static frame solver and inspector workflow are implemented on the active PR stack; independent reference-engine validation remains a release gate  
-**Review date:** 2026-11-10
+**Review date:** 2026-11-11
 
 ## Decision
 
-Select **Awatif 3.4.0** as the primary integration candidate for a contained, frame-only linear-static prototype. The current upstream `main` package manifest declares version 3.4.0 and MIT; the upstream README describes a linear-static 3D two-node frame tool with six DOF per node, end moment releases, local axes, point/distributed loads, supports, combinations, a C++/WASM solver and a TypeScript reference implementation. This is a candidate selection, not approval to use its results for construction. Keep it behind a replaceable adapter, pin an exact source commit, inspect the complete dependency tree and verify all inputs/outputs before integration. The upstream repository requires Node.js 22+, which must be reconciled with this project's pinned runtime.
+Retain **Awatif 3.4.0** as the leading browser-oriented evaluation candidate, but do not integrate it yet. Its published package/API boundary, member-load mapping, release mapping, diagnostics and reproducible WASM build must be closed first. The current upstream `main` package manifest declares version 3.4.0 and MIT; the upstream README describes a linear-static 3D two-node frame tool with six DOF per node, end moment releases, local axes, point/distributed loads, supports, combinations, a C++/WASM solver and a TypeScript reference implementation. This is a candidate selection, not approval to use its results for construction. Keep it behind a replaceable adapter, pin an exact source commit, inspect the complete dependency tree and verify all inputs/outputs before integration. The upstream repository requires Node.js 22+, which must be reconciled with this project's pinned runtime.
 
 - Repository: https://github.com/madil4/awatif
 - Current upstream package manifest version: `3.4.0` (checked 2026-11-10).
@@ -29,16 +29,23 @@ Sources:
 - Stabileo README/licence: https://github.com/lambdaclass/stabileo
 - OpenSees documentation: https://opensees.github.io/OpenSeesDocumentation/
 
-## Current integration blockers
+## Current integration state and blockers
 
-The existing Spatial Home Studio structural model is not yet a solver-ready analytical model:
+The canonical structural model now has explicit arrays for nodes, beams/columns, member-end connections, six-DOF supports, materials, sections, load cases and authored load combinations. The experimental solver consumes only a validated, connected frame submodel; it does not infer engineering properties from the architectural envelope.
 
-1. Member geometry currently stores plan footprints and envelope dimensions. It does not yet store explicit section properties (A, I_y, I_z, J), shear areas, local-axis roll, or a verified section-property source.
-2. Beam/column centreline and joint-elevation conventions must be unified. Plan coordinates are X/Z and vertical elevation maps to Y in the viewer; a solver adapter must map to XYZ consistently and reject non-coincident joints rather than silently snapping them.
-3. The current material data supplies (E), density, Poisson ratio and optional strengths, but no validated section library or material grade provenance.
-4. Load cases are now explicit, but point/member load placement, local-vs-global direction, load distribution and equivalent nodal load generation need a formal, tested contract.
-5. The topology editor can create separate endpoint nodes; a node merge/continuity workflow and connected-member propagation are needed before frame connectivity is dependable.
-6. Foundations, walls, slabs, diaphragms, soil springs, masonry infill and building-services effects are outside a simple frame-only solver.
+The solver contract currently maps plan X to global X, storey elevation to global Y and plan Z to global Z. Coordinates and lengths are metres; node translations are metres and rotations radians. Material modulus is Pa, Poisson ratio dimensionless, area m², second moments/torsional constant m⁴, nodal forces N, nodal moments N·m and member line-load intensity N/m.
+
+Supported analysis input includes explicit node point forces/moments, member point forces at normalized positions, and constant or linearly varying distributed forces over validated normalized member intervals. Explicit local-axis roll and rx/ry/rz member-end releases are represented. The solver rejects semi-rigid connections and incomplete connectivity instead of approximating them.
+
+The remaining gaps are narrower but still release-blocking:
+
+1. Material and section properties are user-authored numerical inputs; a provenance-checked manufacturer/standard section catalogue and verified grade/material library are not yet integrated.
+2. The topology editor and project workflow still need robust node merge/continuity authoring and acceptance across multi-storey edits. Solver validation cannot repair disconnected or non-coincident model topology.
+3. Member-applied couples, thermal actions, spring supports, semi-rigid joints, shear deformation, P-Delta, buckling, dynamics, truss-specific elements and nonlinear behavior are unsupported.
+4. The dense in-repository solver is intentionally bounded to 360 DOFs by default; large models require a separately validated sparse backend and worker/performance strategy.
+5. Foundations, slabs, walls, diaphragms, soil interaction, masonry infill and MEP-induced structural effects are outside this frame-only analysis model.
+6. Local design checks, code-generated combinations, load envelopes, construction-stage analysis and complete-building structural verification are not implemented.
+7. Browser/device acceptance and qualified structural-engineer review remain outstanding.
 
 ## Required adapter contract
 
@@ -51,32 +58,37 @@ The existing Spatial Home Studio structural model is not yet a solver-ready anal
 - Detect singular/unstable systems and return a clear failure; never substitute zero results or hide a solver exception.
 - Keep AI out of numerical analysis. AI may explain results but cannot generate or alter the deterministic calculation.
 
-## Closed-form oracle implementation
+## Closed-form oracle and solver integration fixtures
 
-The repository now contains `src/domain/structural-closed-form-benchmarks.ts` and unit tests for:
-- Axial bar tension: displacement and support reaction.
-- Cantilever tip point load: tip deflection/rotation and support shear/moment.
-- Cantilever full-span uniform load: tip deflection/rotation and support shear/moment.
-- Simply supported full-span uniform load: reactions, maximum moment and midspan deflection.
-- Simply supported midspan point load: reactions, maximum moment and midspan deflection.
-- Fixed-fixed full-span uniform load: reactions, support moments and midspan deflection.
+The repository contains `src/domain/structural-closed-form-benchmarks.ts` with independently coded formula helpers for axial-bar tension, cantilever point/uniform loads, simply supported point/uniform loads and fixed-fixed uniform loads.
 
-These are independently coded closed-form reference oracles and input-validation tests, not a solver comparison. They do not verify the Awatif adapter until the solver is actually integrated and the same fixtures are solved through it.
+The solver regression suite now exercises the in-repository solver against selected independent formula cases, including:
+- Axial bar displacement and support reaction.
+- Cantilever tip point load, interior member point load, partial-span uniform load and linearly varying distributed load.
+- Simply supported full-span uniform load and a two-element midspan point-load model.
+- Fixed-fixed full-span uniform load, including support and member-end moments.
+
+The 2026-11-11 midspan point-load fixture adds a true solved centre-node displacement by splitting the beam into two connected members. It also checks both support reactions, both adjacent member-end moment magnitudes, reaction sum and global equilibrium. The 2026-11-11 full-span UDL fixtures check selected reactions/end actions.
+
+These are independent analytical references for small, linear-elastic beam/bar cases. They are not a second finite-element implementation, an accredited benchmark suite, an experimental measurement campaign or proof of arbitrary 3D frame correctness.
 
 ## Independent verification gate
 
-Before enabling results in the product, add tests against analytical solutions and an independent reference implementation:
+Before any external solver is selected or results are enabled for real-project use:
 
-1. Axially loaded bar and cantilever beam with closed-form displacement and reaction checks.
-2. Simply supported beam under point and uniform loads, including shear/moment and deflection checks.
-3. Portal frame with pin/roller supports and equilibrium checks.
-4. Multi-storey frame, end releases, rotated members and mixed support restraints.
-5. Global force and moment equilibrium: applied actions plus reactions within a declared numerical tolerance.
-6. Mesh-refinement and coordinate-invariance tests where the element formulation supports them.
-7. Singular mechanism, disconnected node, zero-length member, invalid material/section and unsupported load rejection tests.
-8. Compare a curated benchmark set against a separately executed, legally approved independent solver. OpenSees is not approved for commercial redistribution under the reviewed licence; obtain legal permission or select a separately licensed reference engine before automating it. Retain input files, solver versions, tolerances and result diffs.
+1. Pin a reproducible candidate distribution and all transitive/toolchain artifacts; retain source commit, package hashes, license notices and build provenance.
+2. Implement a replaceable adapter that maps SI units, X/Y/Z coordinates, six DOFs per node, support restraints, local-axis roll, all three rotational end releases, load-case factors and supported load types without silent loss.
+3. Reject unsupported torsional releases, member loads, semi-rigid behavior, local-axis definitions or result fields explicitly until their mapping is verified.
+4. Compare identical portal-frame and multi-storey-frame models against a separately executed solver with documented assumptions, sign conventions, units, solver versions and tolerances.
+5. Add rotated-member, mixed-axis, end-release, multi-member loading and coordinate-invariance cases; compare reactions and member-end actions, not only displacements.
+6. Verify global force and moment equilibrium independently from the solver's own pass flag, and test singular mechanisms, disconnected nodes, zero-length members, invalid properties and unsupported inputs.
+7. Add mesh-refinement or element-subdivision comparisons where the formulation supports them.
+8. Run the adapter in a browser worker where appropriate, with deterministic repeatability, bounded memory/time, cancellation/error handling and browser/device acceptance.
+9. Retain a human engineering review gate for formulations, material/section provenance, load assumptions, applicable Indian/project-jurisdiction standards and representative reports.
 
-A benchmark passing is necessary, not sufficient. A qualified structural engineer must review formulations, sign conventions, load combinations, applicable Indian and project-jurisdiction standards, and representative reports before any real-project use.
+PyNiteFEA is a candidate for a CI-only independent reference harness, not a browser dependency. Awatif is the leading browser candidate but remains blocked by its package/API and mapping gaps described above. No candidate has yet passed this gate.
+
+A benchmark passing is necessary, not sufficient. A qualified structural engineer must review formulations and representative outputs before any real-project use.
 
 ## Explicit non-claims
 
@@ -90,3 +102,69 @@ The repository now contains an experimental deterministic in-repository 3D Euler
 The latest verification increment adds solver-level comparisons against independently tabulated simply supported and fixed-fixed uniform-load beam solutions. The fixtures record SI units, global/local sign conventions, boundary conditions and numerical tolerances in `docs/STRUCTURAL_REFERENCE_BENCHMARKS.md`. They validate selected reactions and end actions only; they do not establish broad solver correctness or replace comparison against a second implementation.
 
 Awatif remains a candidate for future cross-solver comparison, not a dependency: the reviewed upstream source/package version boundary and release-contract mismatch must be resolved before an adapter can be considered reproducible.
+
+
+## Primary-source compatibility re-review (2026-11-11)
+
+### Decision update
+
+No external solver is approved for product runtime integration or automated cross-solver acceptance yet. Awatif remains the leading browser-runtime candidate, while PyNiteFEA is the strongest currently identified candidate for an independent CI-only comparison. Neither is wired into the product. The in-repository solver remains experimental and all engineering review gates remain in force.
+
+### Awatif — browser-runtime candidate, blocked from reproducible integration
+
+Reviewed upstream source commit: `c962730396ba9cc61b09c588130251f24d9383c6` (2026-10-15).
+
+Primary-source findings:
+
+- The upstream root and `components/package.json` at that exact commit both declare version `3.4.0` and MIT licensing. The root requires Node.js `>=22`; the component package exposes TypeScript source through `module`/`types: index.ts`, has no standalone package build, and depends on MathJS `^15.2.0`, Three.js `^0.183.2`, lit-html and vanjs-core. The root workspace uses Vite `^8.0.8`.
+- The npm registry currently publishes `@awatif/components` at `3.2.0`, not `3.4.0`. The reviewed 3.4.0 source is a monorepo subdirectory rather than a separately published, built package. Installing the npm name would therefore not pin the reviewed source/API; installing the repository root would install the Awatif application, not a stable components-only package.
+- This product's CI uses Node 22, so the upstream Node engine floor is compatible with CI. The app currently uses Vite 7 and Three.js 0.179.x, however, while the upstream workspace declares Vite 8 and Three.js 0.183.x. That is not automatically a runtime incompatibility, but it is an unverified source/dependency integration and must be tested before adoption.
+- The TypeScript reference solver uses a six-DOF-per-node, two-node 3D frame stiffness assembly and MathJS sparse LU (`lup`/`lusolve`). The C++/WASM backend uses Eigen sparse LU and an Emscripten-generated wrapper. They are separate numerical backends and must be compared against each other and against external reference cases; the presence of both implementations is not proof that they agree.
+- The reviewed API accepts nodal force vectors, returns deformed positions and local internal actions, and requires a separate reaction-recovery function. The adapter would have to map our canonical SI model into Awatif's indexed mesh/maps and map its separate outputs back to stable model IDs.
+- The reviewed release flags cover four local bending rotations (My/Mz at start/end); this product models rx/ry/rz releases at both ends. Torsional release rx has no direct corresponding flag and must be rejected, not approximated. The reviewed solver API also has no explicit user roll parameter matching our member local-axis roll.
+- Member point/distributed loads are not accepted by the reviewed nodal-load assembly function. Converting them to equivalent nodal loads would require a separately verified fixed-end-action correction during member-force recovery; simply inserting equivalent nodal loads would not preserve the same output contract.
+- The reviewed API does not expose a verified condition estimate or stability certificate. Those diagnostics would remain the responsibility of a separate adapter/verification layer.
+- The WASM wrapper depends on a generated Emscripten module. The upstream `build:wasm` command embeds a developer-specific absolute Eigen include path (`/Users/mohamed/Applications/eigen/`). A reproducible build therefore needs a pinned Emscripten/Eigen toolchain and a corrected portable build script, or an audited binary provenance/hash and browser smoke test.
+
+**Awatif outcome:** keep it as the first browser-runtime prototype candidate, but do not add the npm package, Git dependency, vendored source or WASM binary until the exact distributable, API, dependency tree, toolchain, license notices and adapter parity tests are reproducible.
+
+### PyNiteFEA — CI-only reference candidate
+
+- PyPI lists PyNiteFEA `3.2.1`, released 2026-10-29, with MIT licensing and Python `>=3.11`. The upstream project README describes elastic 3D static analysis, P-Delta and modal analysis, member point/linearly varying distributed/nodal loads, load cases/combinations, member force/deflection diagrams, springs and plate elements. It documents a textbook-example regression suite in CI.
+- This is a different implementation and language from the TypeScript solver, so it is a plausible independent CI comparison engine. It is not a browser runtime and should not be shipped in the client bundle.
+- Before selecting it for automated comparison, pin the exact PyPI artifact and hash, inspect its release source and test conventions, prove identical units/axes/releases/load conventions on the target fixture set, and run parity tests in a separate Python CI job. Do not treat its own test suite as validation of this project's adapter.
+
+### Other candidates retained as non-selected
+
+- **Frame3DD:** plain ANSI C; supports static/dynamic 2D/3D frames and trusses, with direct-stiffness assembly and local member-force/global reaction outputs. Its upstream repository declares GPL-3.0. It may be technically portable to WebAssembly, but GPL obligations and a separate browser/adapter/toolchain effort make it a poor default for a closed-source/commercial distribution.
+- **OpenSees:** mature C++ framework with broad structural/geotechnical analysis. The upstream `COPYRIGHT` file grants noncommercial educational/research use and internal-purpose use to other entities, and requires separate permission for commercial distribution. Do not embed or redistribute without a written licence decision.
+- **PORTICO core** and **Stabileo** remain AGPL-3.0 candidates; no integration is approved without product/legal review of the applicable source/network obligations.
+
+### Canonical model contract that any adapter must preserve
+
+The current model contract is explicit and must remain the source of truth:
+
+- Global coordinates: plan X maps to global X, elevation maps to global Y, plan Z maps to global Z; lengths are metres.
+- Six global DOFs per node, ordered `ux, uy, uz, rx, ry, rz`; translations are metres and rotations radians.
+- Material inputs: elastic modulus Pa, Poisson ratio dimensionless, density kg/m³ and optional strengths Pa. Section inputs: area m², second moments m⁴ and torsional constant m⁴.
+- Supports are explicit booleans for all six DOFs. Member-end releases are explicit local `rx/ry/rz` booleans per end. Semi-rigid connections are rejected by the current solver.
+- Load components are global XYZ: nodal forces N, nodal moments N·m, member line-load intensities N/m. Member loads can include normalized position/interval ratios and linearly varying end intensity.
+- Result mapping must retain stable node/member IDs, global displacement/reaction components, local member-end actions/axes, applied load factors, equilibrium residual vectors and numerical diagnostics.
+
+An adapter must reject unsupported input before calling a candidate engine. It must not silently drop torsional releases, member loads, local-axis roll, support DOFs, or result components. Equivalent nodal-load conversion and member fixed-end-force recovery require their own closed-form and equilibrium tests.
+
+### Source provenance and pinned references
+
+- Awatif repository and MIT licence: https://github.com/madil4/awatif
+- Awatif reviewed source commit: https://github.com/madil4/awatif/tree/c962730396ba9cc61b09c588130251f24d9383c6
+- Awatif component package manifest at that commit: https://github.com/madil4/awatif/blob/c962730396ba9cc61b09c588130251f24d9383c6/components/package.json
+- Awatif TypeScript solver at that commit: https://github.com/madil4/awatif/blob/c962730396ba9cc61b09c588130251f24d9383c6/components/analysis/l-solver/getPositionsAndForces.ts
+- Awatif WASM wrapper at that commit: https://github.com/madil4/awatif/blob/c962730396ba9cc61b09c588130251f24d9383c6/components/analysis/l-solver/getPositionsAndForcesCpp.ts
+- Awatif local stiffness/release mapping at that commit: https://github.com/madil4/awatif/blob/c962730396ba9cc61b09c588130251f24d9383c6/components/analysis/l-solver/helpers/getLocalStiffnessMatrix.ts
+- Published `@awatif/components` package: https://www.npmjs.com/package/@awatif/components
+- PyNiteFEA upstream source/tests and MIT licence: https://github.com/JWock82/Pynite
+- PyNiteFEA 3.2.1 package metadata: https://pypi.org/project/PyNiteFEA/3.2.1/
+- Frame3DD upstream source and GPL-3.0 licence: https://github.com/hpgavin/frame3dd
+- OpenSees upstream source and copyright terms: https://github.com/OpenSees/OpenSees/blob/master/COPYRIGHT
+
+This review records a candidate decision only. No third-party solver dependency or source code has been added.

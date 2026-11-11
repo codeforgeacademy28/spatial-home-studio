@@ -165,3 +165,25 @@ GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-h
 - A non-fatal Node.js `punycode` deprecation warning was emitted during CI cleanup.
 
 These checks verify the automated software regression suite, not independent cross-solver validity, structural adequacy or professional approval. Browser/device acceptance remains outstanding.
+
+
+## Simply supported midspan point-load reference integration (2026-11-11)
+
+- Added a two-member, three-node simply supported beam fixture with an explicit 2 kN downward global-Y nodal point load at the shared centre node.
+- The solver is compared against the separate closed-form oracle for both 1 kN support reactions, 2 kN·m midspan bending moment and the 4 m beam's midspan displacement (SI units).
+- The centre displacement is an actual solved DOF because the beam is split into two members at midspan; the moment is checked from both adjacent member-end actions. The support reaction sum is also checked against the applied point load.
+- This exercises shared-node stiffness assembly and point-load transfer across adjacent elements. It does not add a new element formulation or validate arbitrary multi-member frames.
+
+
+## CI verification for the midspan point-load increment (2026-11-11)
+
+GitHub Actions run [43032369065](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43032369065) completed successfully on commit `8e6270009c7566c78e67b68270988203732e737c`:
+
+- Dependency installation completed; npm audit reported **0 vulnerabilities**, and the high/critical vulnerability gate passed.
+- TypeScript typecheck passed.
+- Vitest: **46 test files / 356 tests passed** (including the new two-element midspan point-load reference test).
+- Production build passed; 2,181 modules transformed in 5.96 s.
+- Existing non-blocking bundle advisory remains: JavaScript output 1,624.61 kB minified / 474.38 kB gzip, above the configured 500 kB warning threshold.
+- Non-fatal warnings remain for Node.js `punycode` deprecation and GitHub Actions actions/checkout@v4 and setup-node@v4 targeting Node.js 20 while the runner forces Node.js 24.
+
+This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`; it does not establish independent cross-solver validation, structural adequacy or safety. The subsequent documentation-only updates are checked by the current PR run separately.

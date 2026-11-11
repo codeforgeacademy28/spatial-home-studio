@@ -5,7 +5,7 @@ import {
   StructuralSolverError,
 } from "./linear-static-frame-solver";
 import type { StructuralModel, StructuralSupportRestraints } from "./structural-model";
-import { fixedFixedUniformLoadClosedForm, simplySupportedUniformLoadClosedForm } from "./structural-closed-form-benchmarks";
+import { fixedFixedUniformLoadClosedForm, simplySupportedMidspanPointLoadClosedForm, simplySupportedUniformLoadClosedForm } from "./structural-closed-form-benchmarks";
 
 const LEVELS = [{ id: "L0" }];
 const MATERIAL = {
@@ -508,6 +508,52 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
     expectReferenceClose(Math.abs(member.localEndAction[5]), reference.eachSupportMomentMagnitudeNm);
     expect(result.equilibrium.withinTolerance).toBe(true);
     expect(result.numericalDiagnostics.freeDofCount).toBe(0);
+  });
+
+
+  it("matches the independently sourced simply supported midspan point-load reactions, moment and deflection", () => {
+    const length = 4;
+    const pointLoad = 2_000;
+    const midpoint = length / 2;
+    const nodes = [
+      { id: "n0", levelId: "L0", position: [0, 0] as const, elevation: 0 },
+      { id: "nm", levelId: "L0", position: [midpoint, 0] as const, elevation: 0 },
+      { id: "n1", levelId: "L0", position: [length, 0] as const, elevation: 0 },
+    ];
+    const makeBeam = (id: string, start: number, end: number) => ({
+      id, levelId: "L0", start: [start, 0] as const, end: [end, 0] as const,
+      width: 0.1, depth: 0.2, baseElevation: 0, materialId: "steel", sectionId: "section",
+    });
+    const beams = [makeBeam("b0", 0, midpoint), makeBeam("b1", midpoint, length)];
+    const connections = [
+      { id: "b0-start", nodeId: "n0", memberKind: "beam" as const, memberId: "b0", memberEnd: "start" as const, type: "rigid" as const },
+      { id: "b0-end", nodeId: "nm", memberKind: "beam" as const, memberId: "b0", memberEnd: "end" as const, type: "rigid" as const },
+      { id: "b1-start", nodeId: "nm", memberKind: "beam" as const, memberId: "b1", memberEnd: "start" as const, type: "rigid" as const },
+      { id: "b1-end", nodeId: "n1", memberKind: "beam" as const, memberId: "b1", memberEnd: "end" as const, type: "rigid" as const },
+    ];
+    const model = beamModel(nodes, beams, connections, [
+      support("pin", "n0", { ...FREE, ux: true, uy: true, uz: true, rx: true }),
+      support("roller", "n1", { ...FREE, uy: true, uz: true, rx: true }),
+    ], [{
+      id: "midspan-point-load", targetKind: "node", targetId: "nm",
+      kind: "point-force", components: [0, -pointLoad, 0],
+    }]);
+    const reference = simplySupportedMidspanPointLoadClosedForm({
+      load: pointLoad, lengthM: length,
+      elasticModulusPa: MATERIAL.elasticModulusPa, inertiaM4: SECTION.inertiaZM4,
+    });
+    const result = solveLinearStaticFrame(model, LEVELS, "LC1");
+    const left = result.nodeResults.find(node => node.nodeId === "n0")!;
+    const middle = result.nodeResults.find(node => node.nodeId === "nm")!;
+    const right = result.nodeResults.find(node => node.nodeId === "n1")!;
+
+    expectReferenceClose(left.reactionNAndNm.forceN[1], reference.eachSupportReactionMagnitudeN);
+    expectReferenceClose(right.reactionNAndNm.forceN[1], reference.eachSupportReactionMagnitudeN);
+    expectReferenceClose(Math.abs(middle.displacementM[1]), reference.midspanDeflectionMagnitudeM);
+    expectReferenceClose(Math.abs(result.memberResults[0]!.localEndAction[5]), reference.maximumMomentMagnitudeNm);
+    expectReferenceClose(Math.abs(result.memberResults[1]!.localStartAction[5]), reference.maximumMomentMagnitudeNm);
+    expectReferenceClose(left.reactionNAndNm.forceN[1] + right.reactionNAndNm.forceN[1], pointLoad);
+    expect(result.equilibrium.withinTolerance).toBe(true);
   });
 
 });

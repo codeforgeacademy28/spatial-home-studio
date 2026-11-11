@@ -751,3 +751,24 @@ GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-h
 - A non-fatal Node.js `punycode` deprecation warning was emitted during CI cleanup.
 
 These checks verify the automated software regression suite, not independent cross-solver validity, structural adequacy or professional approval. Browser/device acceptance remains outstanding.
+
+
+## Unreleased — simply supported midspan point-load verification
+
+- Added a two-member/three-node simply supported beam solver regression with a central nodal point load.
+- Compared support reactions, solved midspan displacement and both adjacent member-end moment magnitudes against an independent closed-form oracle; checked reaction sum and global equilibrium.
+- Re-reviewed solver candidates against primary source, package and licence evidence. No external solver dependency or product adapter was added because the Awatif 3.4.0 package/API boundary and member-load/release mappings remain unresolved.
+
+
+## CI verification for the midspan point-load increment (2026-11-11)
+
+GitHub Actions run [43032369065](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43032369065) completed successfully on commit `8e6270009c7566c78e67b68270988203732e737c`:
+
+- Dependency installation completed; npm audit reported **0 vulnerabilities**, and the high/critical vulnerability gate passed.
+- TypeScript typecheck passed.
+- Vitest: **46 test files / 356 tests passed** (including the new two-element midspan point-load reference test).
+- Production build passed; 2,181 modules transformed in 5.96 s.
+- Existing non-blocking bundle advisory remains: JavaScript output 1,624.61 kB minified / 474.38 kB gzip, above the configured 500 kB warning threshold.
+- Non-fatal warnings remain for Node.js `punycode` deprecation and GitHub Actions actions/checkout@v4 and setup-node@v4 targeting Node.js 20 while the runner forces Node.js 24.
+
+This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`; it does not establish independent cross-solver validation, structural adequacy or safety. The subsequent documentation-only updates are checked by the current PR run separately.

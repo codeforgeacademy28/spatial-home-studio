@@ -563,3 +563,27 @@ GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-h
 - A non-fatal Node.js `punycode` deprecation warning was emitted during CI cleanup.
 
 These checks verify the automated software regression suite, not independent cross-solver validity, structural adequacy or professional approval. Browser/device acceptance remains outstanding.
+
+
+## Structural reference benchmark and solver-candidate follow-up (2026-11-11)
+
+- [x] Add a simply supported midspan point-load fixture that checks reactions, actual centre-node displacement, adjacent member-end moments and global equilibrium.
+- [x] Reassess solver candidates against current upstream source, package, runtime, numerical backend and licence evidence; keep Awatif as a blocked browser candidate and PyNiteFEA as a CI-only reference candidate.
+- [ ] Pin and validate PyNiteFEA 3.2.1 in an isolated CI reference harness, including source/artifact hash and exact model/units/sign convention mapping.
+- [ ] Resolve the Awatif 3.4.0 distributable/version mismatch and reproduce its Emscripten/Eigen build before any browser adapter prototype.
+- [ ] Implement a replaceable adapter with explicit unit/DOF/support/release/load/result contracts and rejection tests for unsupported inputs.
+- [ ] Add portal and multi-storey cross-solver benchmark manifests, tolerances and machine-readable diffs.
+
+
+## CI verification for the midspan point-load increment (2026-11-11)
+
+GitHub Actions run [43032369065](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43032369065) completed successfully on commit `8e6270009c7566c78e67b68270988203732e737c`:
+
+- Dependency installation completed; npm audit reported **0 vulnerabilities**, and the high/critical vulnerability gate passed.
+- TypeScript typecheck passed.
+- Vitest: **46 test files / 356 tests passed** (including the new two-element midspan point-load reference test).
+- Production build passed; 2,181 modules transformed in 5.96 s.
+- Existing non-blocking bundle advisory remains: JavaScript output 1,624.61 kB minified / 474.38 kB gzip, above the configured 500 kB warning threshold.
+- Non-fatal warnings remain for Node.js `punycode` deprecation and GitHub Actions actions/checkout@v4 and setup-node@v4 targeting Node.js 20 while the runner forces Node.js 24.
+
+This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`; it does not establish independent cross-solver validation, structural adequacy or safety. The subsequent documentation-only updates are checked by the current PR run separately.

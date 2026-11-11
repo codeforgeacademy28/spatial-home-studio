@@ -44,7 +44,7 @@ Reference equations:
 
 - Each vertical reaction: R = wL/2 = 4,000 N.
 - Maximum midspan moment: Mmax = wL²/8 = 4,000 N·m.
-- Maximum midspan deflection magnitude: 5wL⁴/(384EI) = 0.002777777777777778 m.
+- Maximum midspan deflection magnitude: 5wL⁴/(384EI) = 0.001111111111111111 m.
 
 Automated solver comparison:
 
@@ -101,3 +101,46 @@ GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-h
 - A non-fatal Node.js `punycode` deprecation warning was emitted during CI cleanup.
 
 These checks verify the automated software regression suite, not independent cross-solver validity, structural adequacy or professional approval. Browser/device acceptance remains outstanding.
+
+
+## Fixture C — simply supported beam with a midspan point load
+
+| Input | Value |
+|---|---:|
+| Span L | 4 m |
+| Midspan point-load magnitude P | 2,000 N |
+| Elastic modulus E | 200,000,000,000 Pa |
+| Second moment Iz | 0.000012 m⁴ |
+| Applied global load at centre node | [0, -2,000, 0] N |
+| Start support | ux, uy, uz and rx restrained |
+| End support | uy, uz and rx restrained; ux free |
+| Element layout | Two 2 m Euler-Bernoulli members sharing an explicit centre node |
+
+Reference equations for a central point load:
+
+- Each vertical reaction: R = P/2 = 1,000 N.
+- Maximum midspan moment: Mmax = PL/4 = 2,000 N·m.
+- Midspan deflection magnitude: δ = PL³/(48EI) = 0.002777777777777778 m.
+
+Automated solver comparison:
+
+- Both global-Y support reactions are compared with the 1,000 N reference.
+- The centre-node vertical displacement is compared with the closed-form midspan deflection.
+- The two adjacent member-end bending-moment magnitudes at the shared centre node are compared with 2,000 N·m.
+- The sum of support vertical reactions is compared with the applied point load, and the solver's global force/moment equilibrium flag must be true.
+
+The model is intentionally split into two members so the physical midspan displacement is a solved nodal degree of freedom. This fixture verifies shared-node assembly and nodal point-load transfer in addition to the single-member load cases. It remains a small-deflection linear-elastic regression case, not a general frame validation.
+
+
+## CI verification for the midspan point-load increment (2026-11-11)
+
+GitHub Actions run [43032369065](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43032369065) completed successfully on commit `8e6270009c7566c78e67b68270988203732e737c`:
+
+- Dependency installation completed; npm audit reported **0 vulnerabilities**, and the high/critical vulnerability gate passed.
+- TypeScript typecheck passed.
+- Vitest: **46 test files / 356 tests passed** (including the new two-element midspan point-load reference test).
+- Production build passed; 2,181 modules transformed in 5.96 s.
+- Existing non-blocking bundle advisory remains: JavaScript output 1,624.61 kB minified / 474.38 kB gzip, above the configured 500 kB warning threshold.
+- Non-fatal warnings remain for Node.js `punycode` deprecation and GitHub Actions actions/checkout@v4 and setup-node@v4 targeting Node.js 20 while the runner forces Node.js 24.
+
+This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`; it does not establish independent cross-solver validation, structural adequacy or safety. The subsequent documentation-only updates are checked by the current PR run separately.
