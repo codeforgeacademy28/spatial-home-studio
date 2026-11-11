@@ -1,6 +1,6 @@
 # Structural Analysis Engine Evaluation
 
-**Status:** research and integration gate; no solver is enabled in the product yet  
+**Status:** an experimental in-repository linear-static frame solver and inspector workflow are implemented on the active PR stack; independent reference-engine validation remains a release gate  
 **Review date:** 2026-11-10
 
 ## Decision
@@ -81,3 +81,12 @@ A benchmark passing is necessary, not sufficient. A qualified structural enginee
 ## Explicit non-claims
 
 This evaluation does not integrate or certify a solver. A frame-only linear-static result cannot certify a complete building, foundations, slabs, walls, seismic performance, fire/egress, constructability or local code compliance. A clean solve is not proof of structural safety.
+
+
+## Current implementation and reference-fixture update (2026-11-11)
+
+The repository now contains an experimental deterministic in-repository 3D Euler-Bernoulli frame solver, explicit load-case/load-combination selection, numerical/equilibrium diagnostics and deterministic audit CSV export. It is not an external solver integration and remains non-certifying.
+
+The latest verification increment adds solver-level comparisons against independently tabulated simply supported and fixed-fixed uniform-load beam solutions. The fixtures record SI units, global/local sign conventions, boundary conditions and numerical tolerances in `docs/STRUCTURAL_REFERENCE_BENCHMARKS.md`. They validate selected reactions and end actions only; they do not establish broad solver correctness or replace comparison against a second implementation.
+
+Awatif remains a candidate for future cross-solver comparison, not a dependency: the reviewed upstream source/package version boundary and release-contract mismatch must be resolved before an adapter can be considered reproducible.

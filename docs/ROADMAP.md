@@ -547,5 +547,5 @@ These items are not marked complete by the documentation audit. Preserve explici
 ## Structural analysis audit export follow-up (2026-11-10)
 
 - [x] Include full solver identity, status, numerical diagnostic method/warnings, solver limitations and component-wise equilibrium residuals in deterministic CSV output.
-- [ ] Add independently sourced reference-result fixtures with documented model assumptions, sign conventions, units and comparison tolerances.
+- [x] Add independently sourced simply-supported and fixed-fixed uniform-load reference fixtures with documented assumptions, sign conventions, SI units and comparison tolerances; solver-level reactions/end actions are regression-tested.
 - [ ] Run the full CI pipeline and browser/device download acceptance for the extended CSV schema.

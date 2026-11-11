@@ -55,3 +55,11 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [ ] Verify invalid/overlapping wall topology fails closed and surfaces a useful diagnostic.
 - [ ] Verify large-model geometry cache invalidation by replacing the immutable building-model snapshot.
 - [ ] Perform desktop and mobile browser acceptance; automated CI does not replace this check.
+
+
+## Structural analysis reference verification
+
+- [x] Automated regression fixtures compare selected simply supported and fixed-fixed uniform-load frame responses with independent closed-form reference equations.
+- [ ] Compare identical portal-frame and multi-storey-frame inputs/results against a separately licensed, pinned reference solver.
+- [ ] Complete browser/device acceptance for structural authoring, analysis execution, diagnostics and result export.
+- [ ] Obtain qualified structural-engineer review before any real-project structural use or compliance claim.

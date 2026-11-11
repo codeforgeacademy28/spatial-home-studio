@@ -729,3 +729,11 @@
 
 - Extended deterministic structural result CSV with solver identity/status, condition-estimate method, conditioning warning, pivot interpretation, explicit limitations, free-DOF residual maxima and component-wise global equilibrium residuals.
 - Repeated audit metadata on each node/member record to preserve context when rows are filtered or extracted; retained fixed-width schema, deterministic ordering, finite-number rejection and spreadsheet formula neutralization.
+
+
+## Unreleased — independent structural beam reference fixtures
+
+- Added solver-level regression comparisons for simply supported and fixed-fixed beams under full-span uniform loading, using separate closed-form oracle functions and publicly documented reference equations.
+- Verified support reactions, simple-support end-moment boundary conditions, fixed-end moment magnitudes, a statics-derived midspan moment and global equilibrium.
+- Documented fixture assumptions, SI units, global/local sign conventions, provenance and comparison tolerances.
+- No external solver dependency was added; cross-solver validation and qualified structural-engineer review remain open.
