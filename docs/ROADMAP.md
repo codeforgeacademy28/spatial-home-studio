@@ -573,3 +573,8 @@ These checks verify the automated software regression suite, not independent cro
 - [ ] Resolve the Awatif 3.4.0 distributable/version mismatch and reproduce its Emscripten/Eigen build before any browser adapter prototype.
 - [ ] Implement a replaceable adapter with explicit unit/DOF/support/release/load/result contracts and rejection tests for unsupported inputs.
 - [ ] Add portal and multi-storey cross-solver benchmark manifests, tolerances and machine-readable diffs.
+
+
+## CI verification for the midspan point-load increment (2026-11-11)
+
+GitHub Actions run [43032369065](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43032369065) completed successfully on commit `8e6270009c7566c78e67b68270988203732e737c`. Dependency installation, the dependency audit/high-critical gate, TypeScript typecheck, the complete Vitest unit-test command and the production build all completed with success. The run verifies the code at that commit; it does not establish independent cross-solver validation, structural adequacy or safety.
