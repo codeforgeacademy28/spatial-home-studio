@@ -751,3 +751,10 @@ GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-h
 - A non-fatal Node.js `punycode` deprecation warning was emitted during CI cleanup.
 
 These checks verify the automated software regression suite, not independent cross-solver validity, structural adequacy or professional approval. Browser/device acceptance remains outstanding.
+
+
+## Unreleased — simply supported midspan point-load verification
+
+- Added a two-member/three-node simply supported beam solver regression with a central nodal point load.
+- Compared support reactions, solved midspan displacement and both adjacent member-end moment magnitudes against an independent closed-form oracle; checked reaction sum and global equilibrium.
+- Re-reviewed solver candidates against primary source, package and licence evidence. No external solver dependency or product adapter was added because the Awatif 3.4.0 package/API boundary and member-load/release mappings remain unresolved.
