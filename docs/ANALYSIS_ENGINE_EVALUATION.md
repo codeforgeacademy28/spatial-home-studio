@@ -74,18 +74,21 @@ These are independent analytical references for small, linear-elastic beam/bar c
 
 ## Independent verification gate
 
-Before enabling results in the product, add tests against analytical solutions and an independent reference implementation:
+Before any external solver is selected or results are enabled for real-project use:
 
-1. Axially loaded bar and cantilever beam with closed-form displacement and reaction checks.
-2. Simply supported beam under point and uniform loads, including shear/moment and deflection checks.
-3. Portal frame with pin/roller supports and equilibrium checks.
-4. Multi-storey frame, end releases, rotated members and mixed support restraints.
-5. Global force and moment equilibrium: applied actions plus reactions within a declared numerical tolerance.
-6. Mesh-refinement and coordinate-invariance tests where the element formulation supports them.
-7. Singular mechanism, disconnected node, zero-length member, invalid material/section and unsupported load rejection tests.
-8. Compare a curated benchmark set against a separately executed, legally approved independent solver. OpenSees is not approved for commercial redistribution under the reviewed licence; obtain legal permission or select a separately licensed reference engine before automating it. Retain input files, solver versions, tolerances and result diffs.
+1. Pin a reproducible candidate distribution and all transitive/toolchain artifacts; retain source commit, package hashes, license notices and build provenance.
+2. Implement a replaceable adapter that maps SI units, X/Y/Z coordinates, six DOFs per node, support restraints, local-axis roll, all three rotational end releases, load-case factors and supported load types without silent loss.
+3. Reject unsupported torsional releases, member loads, semi-rigid behavior, local-axis definitions or result fields explicitly until their mapping is verified.
+4. Compare identical portal-frame and multi-storey-frame models against a separately executed solver with documented assumptions, sign conventions, units, solver versions and tolerances.
+5. Add rotated-member, mixed-axis, end-release, multi-member loading and coordinate-invariance cases; compare reactions and member-end actions, not only displacements.
+6. Verify global force and moment equilibrium independently from the solver's own pass flag, and test singular mechanisms, disconnected nodes, zero-length members, invalid properties and unsupported inputs.
+7. Add mesh-refinement or element-subdivision comparisons where the formulation supports them.
+8. Run the adapter in a browser worker where appropriate, with deterministic repeatability, bounded memory/time, cancellation/error handling and browser/device acceptance.
+9. Retain a human engineering review gate for formulations, material/section provenance, load assumptions, applicable Indian/project-jurisdiction standards and representative reports.
 
-A benchmark passing is necessary, not sufficient. A qualified structural engineer must review formulations, sign conventions, load combinations, applicable Indian and project-jurisdiction standards, and representative reports before any real-project use.
+PyNiteFEA is a candidate for a CI-only independent reference harness, not a browser dependency. Awatif is the leading browser candidate but remains blocked by its package/API and mapping gaps described above. No candidate has yet passed this gate.
+
+A benchmark passing is necessary, not sufficient. A qualified structural engineer must review formulations and representative outputs before any real-project use.
 
 ## Explicit non-claims
 
