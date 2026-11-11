@@ -165,3 +165,11 @@ GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-h
 - A non-fatal Node.js `punycode` deprecation warning was emitted during CI cleanup.
 
 These checks verify the automated software regression suite, not independent cross-solver validity, structural adequacy or professional approval. Browser/device acceptance remains outstanding.
+
+
+## Simply supported midspan point-load reference integration (2026-11-11)
+
+- Added a two-member, three-node simply supported beam fixture with an explicit 2 kN downward global-Y nodal point load at the shared centre node.
+- The solver is compared against the separate closed-form oracle for both 1 kN support reactions, 2 kN·m midspan bending moment and the 4 m beam's midspan displacement (SI units).
+- The centre displacement is an actual solved DOF because the beam is split into two members at midspan; the moment is checked from both adjacent member-end actions. The support reaction sum is also checked against the applied point load.
+- This exercises shared-node stiffness assembly and point-load transfer across adjacent elements. It does not add a new element formulation or validate arbitrary multi-member frames.
