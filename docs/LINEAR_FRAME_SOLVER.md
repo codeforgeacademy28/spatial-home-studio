@@ -173,3 +173,8 @@ These checks verify the automated software regression suite, not independent cro
 - The solver is compared against the separate closed-form oracle for both 1 kN support reactions, 2 kN·m midspan bending moment and the 4 m beam's midspan displacement (SI units).
 - The centre displacement is an actual solved DOF because the beam is split into two members at midspan; the moment is checked from both adjacent member-end actions. The support reaction sum is also checked against the applied point load.
 - This exercises shared-node stiffness assembly and point-load transfer across adjacent elements. It does not add a new element formulation or validate arbitrary multi-member frames.
+
+
+## CI verification for the midspan point-load increment (2026-11-11)
+
+GitHub Actions run [43032369065](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43032369065) completed successfully on commit `8e6270009c7566c78e67b68270988203732e737c`. Dependency installation, the dependency audit/high-critical gate, TypeScript typecheck, the complete Vitest unit-test command and the production build all completed with success. The run verifies the code at that commit; it does not establish independent cross-solver validation, structural adequacy or safety.
