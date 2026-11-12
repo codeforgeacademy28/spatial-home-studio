@@ -778,3 +778,17 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 
 - Added an independent closed-form cantilever oracle for a transverse point load applied at a normalized interior member position.
 - Strengthened the solver regression to compare tip displacement/rotation, support shear/moment, recovered member-start moment and global equilibrium; invalid position ratios are rejected.
+
+
+## CI verification for the interior member point-load increment (2026-11-12)
+
+GitHub Actions run [43231649746](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43231649746) completed successfully on commit c43144ea077a7cdc14c9107c0df5e0546761c2a2:
+
+- Dependency installation completed; npm audit reported 0 vulnerabilities and the high/critical dependency gate passed.
+- TypeScript typecheck passed.
+- Vitest: 46 test files / 357 tests passed, including the new cantilever interior member point-load oracle comparison and range-validation regression.
+- Production build passed; 2,181 modules transformed in 5.69 s.
+- Non-blocking bundle warning remains: JavaScript output 1,624.61 kB minified / 474.38 kB gzip, above the 500 kB chunk advisory threshold.
+- Non-fatal Node.js punycode deprecation and GitHub Actions Node.js 20-to-24 migration warnings remain.
+
+This verifies the repository CI suite for the recorded commit. Browser/device acceptance, independent second-solver parity and qualified engineering review remain outstanding; this CI result is not a structural safety or adequacy certification.
