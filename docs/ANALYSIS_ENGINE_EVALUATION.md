@@ -222,3 +222,6 @@ Primary-source links:
 - PyNiteFEA upstream source and MIT licence: https://github.com/JWock82/Pynite
 - Frame3DD upstream source/GPL-3.0: https://github.com/hpgavin/frame3dd
 - OpenSees upstream copyright: https://github.com/OpenSees/OpenSees/blob/master/COPYRIGHT
+
+
+PyNiteFEA 3.2.1 wheel artifact pin candidate (PyPI-listed SHA-256): 4b00443e29ca7bcc747676fc3fcc680888a610c809c29828154b20dd1b7d180f. This hash identifies the listed py3-none-any wheel only; it is not a provenance attestation. Before a CI harness is added, independently download/verify this artifact, inspect its source and license files, and record the source commit plus all transitive environment locks.
