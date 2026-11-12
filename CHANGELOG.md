@@ -772,3 +772,9 @@ GitHub Actions run [43032369065](https://github.com/codeforgeacademy28/spatial-h
 - Non-fatal warnings remain for Node.js `punycode` deprecation and GitHub Actions actions/checkout@v4 and setup-node@v4 targeting Node.js 20 while the runner forces Node.js 24.
 
 This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`; it does not establish independent cross-solver validation, structural adequacy or safety. The subsequent documentation-only updates are checked by the current PR run separately.
+
+
+## Unreleased — interior member point-load reference oracle
+
+- Added an independent closed-form cantilever oracle for a transverse point load applied at a normalized interior member position.
+- Strengthened the solver regression to compare tip displacement/rotation, support shear/moment, recovered member-start moment and global equilibrium; invalid position ratios are rejected.
