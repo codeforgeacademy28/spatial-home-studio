@@ -772,3 +772,14 @@ GitHub Actions run [43032369065](https://github.com/codeforgeacademy28/spatial-h
 - Non-fatal warnings remain for Node.js `punycode` deprecation and GitHub Actions actions/checkout@v4 and setup-node@v4 targeting Node.js 20 while the runner forces Node.js 24.
 
 This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`; it does not establish independent cross-solver validation, structural adequacy or safety. The subsequent documentation-only updates are checked by the current PR run separately.
+
+
+## Unreleased — reject overlapping room-coverage region collections (2026-11-12)
+
+- Validate target floor-domain and per-room multipolygon collections before union-based coverage calculations.
+- Reject positive-area overlap within either collection so target area cannot be double-counted and overlapping same-room regions cannot be silently hidden by polygon union.
+- Preserve valid edge-adjacent partitions and islands strictly inside parent-region holes.
+- Add regression tests for overlapping target regions, overlapping regions within a room, adjacent target regions and nested islands.
+- Reuse the existing `polyclip-ts` dependency; no package or lockfile changes.
+- GitHub Actions PR run [43151504866](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43151504866) passed on commit `474c9887f3f66f07b7b1914535fd532b83f64f52`: dependency installation, audit-summary step, high/critical vulnerability gate, TypeScript typecheck, unit tests and production build completed successfully. Exact npm audit totals and test count were not exposed by the run metadata.
+- Browser/device acceptance remains outstanding.
