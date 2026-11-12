@@ -196,3 +196,17 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - The solver test now compares tip displacement/rotation, support force/moment and recovered member-start moment against the separate oracle, and requires the free-DOF/global force and moment residuals to remain within configured tolerances.
 - The oracle rejects non-finite or out-of-range normalized load positions rather than extrapolating.
 - This improves verification of the existing member-point-load equivalent-load and force-recovery path; it does not add a new element formulation or establish cross-solver validity.
+
+
+## CI verification for the interior member point-load increment (2026-11-12)
+
+GitHub Actions run [43231649746](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43231649746) completed successfully on commit c43144ea077a7cdc14c9107c0df5e0546761c2a2:
+
+- Dependency installation completed; npm audit reported 0 vulnerabilities and the high/critical dependency gate passed.
+- TypeScript typecheck passed.
+- Vitest: 46 test files / 357 tests passed, including the new cantilever interior member point-load oracle comparison and range-validation regression.
+- Production build passed; 2,181 modules transformed in 5.69 s.
+- Non-blocking bundle warning remains: JavaScript output 1,624.61 kB minified / 474.38 kB gzip, above the 500 kB chunk advisory threshold.
+- Non-fatal Node.js punycode deprecation and GitHub Actions Node.js 20-to-24 migration warnings remain.
+
+This verifies the repository CI suite for the recorded commit. Browser/device acceptance, independent second-solver parity and qualified engineering review remain outstanding; this CI result is not a structural safety or adequacy certification.
