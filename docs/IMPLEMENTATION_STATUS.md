@@ -671,4 +671,5 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Edge-adjacent regions and an island strictly inside a parent region's hole remain valid; regression tests cover both cases.
 - Added regression cases for overlapping target regions, overlapping regions within one room, valid nested islands and adjacent target partitions.
 - Existing `polyclip-ts` is reused; no dependency changes.
-- CI verification for this increment is pending. Browser/device acceptance and the broader joined-wall/room coverage acceptance checklist remain outstanding.
+- GitHub Actions PR run [43151504866](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43151504866) passed on commit `474c9887f3f66f07b7b1914535fd532b83f64f52`: dependency installation, audit-summary step, high/critical vulnerability gate, TypeScript typecheck, unit tests and production build all completed successfully. The run metadata did not expose the npm audit vulnerability totals or Vitest test count, so neither is asserted here.
+- Browser/device acceptance and the broader joined-wall/room coverage acceptance checklist remain outstanding.
