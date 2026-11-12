@@ -43,7 +43,7 @@ Use this once the stacked walkthrough PRs have been integrated and the applicati
 - [ ] GitHub Actions dependency audit, TypeScript typecheck, unit tests and production build all pass on the final integrated commit.
 - [ ] Review browser console for runtime errors and WebGL warnings.
 - [ ] Test at least one desktop browser and one mobile browser/device.
-- [ ] Review the documented limitations: demo room polygons are explicit, collision is against finite individual wall footprints (not joined wall solids), and the prototype is not an egress/accessibility/code-compliance or construction-safety validator.
+- [ ] Review the documented limitations: joined-wall collision is a 2D swept-disc query against boolean-unioned plan regions with caller-supplied vertical filtering and hosted-door handling; full 3D body capsules, stair edges/handrails and overhead solids remain outstanding. The prototype is not an egress/accessibility/code-compliance or construction-safety validator.
 
 Record browser/device, commit SHA, test date and any failed step in the PR discussion before promoting the stacked changes out of draft.
 
@@ -63,3 +63,11 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [ ] Compare identical portal-frame and multi-storey-frame inputs/results against a separately licensed, pinned reference solver.
 - [ ] Complete browser/device acceptance for structural authoring, analysis execution, diagnostics and result export.
 - [ ] Obtain qualified structural-engineer review before any real-project structural use or compliance claim.
+
+
+## Room coverage region-set checks
+
+- [ ] Confirm a target floor domain with two overlapping polygon regions is rejected with an explicit diagnostic rather than double-counted.
+- [ ] Confirm a single room containing overlapping polygon regions is rejected atomically.
+- [ ] Confirm edge-adjacent target regions and an island strictly inside a parent region's courtyard hole are accepted.
+- [ ] Confirm overlap between distinct room IDs is reported separately from overlap within one room's region collection.

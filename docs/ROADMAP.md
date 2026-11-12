@@ -31,6 +31,7 @@
 - [x] Integrate joined-wall collision with walkthrough movement, elevation bands and hosted door passage.
 - [ ] Extend navigation collision to full 3D body capsules, stair edges/handrails and overhead solids.
 - [x] Add a room-boundary coverage validator for explicit target floor domains, including gap, outside-area and overlap diagnostics, holes, multiple regions and nested islands represented as separate polygons.
+- [x] Reject positive-area overlap inside target and per-room multipolygon region collections before union-based coverage arithmetic; preserve adjacent partitions and islands inside parent holes.
 - [x] Adapt bounded wall-network room faces into coverage validation and report uncovered area for open/incomplete networks.
 - [x] Normalize arbitrary simple nested boundary rings into deterministic outer/hole multipolygon regions, including depth-two islands and disjoint regions.
 - [x] Extend canonical RoomSpace and navigation queries to represent multiple disjoint regions and explicit holes.

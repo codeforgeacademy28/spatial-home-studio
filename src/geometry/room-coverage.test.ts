@@ -80,6 +80,47 @@ describe("validateRoomBoundaryCoverage", () => {
     expect(result.uncoveredArea).toBeCloseTo(0);
   });
 
+  it("rejects overlapping regions in the target boundary instead of double-counting floor area", () => {
+    const overlappingTarget = {
+      regions: [rect(0, 0, 6, 5), rect(4, 0, 10, 5)],
+    };
+    expect(() => validateRoomBoundaryCoverage(overlappingTarget, [], tolerance))
+      .toThrow(/Target boundary contains overlapping polygon regions/);
+  });
+
+  it("rejects overlapping regions within one room but permits an island inside a parent hole", () => {
+    const overlappingRoom = {
+      id: "overlap",
+      regions: [rect(0, 0, 6, 5), rect(4, 0, 10, 5)],
+    };
+    expect(() => validateRoomBoundaryCoverage(target, [overlappingRoom], tolerance))
+      .toThrow(/Room overlap contains overlapping polygon regions/);
+
+    const donut: RoomCoverageRegion = {
+      outer: rect(0, 0, 10, 10).outer,
+      holes: [[
+        { x: 3, y: 3 }, { x: 3, y: 7 }, { x: 7, y: 7 }, { x: 7, y: 3 },
+      ]],
+    };
+    const island = rect(4, 4, 6, 6);
+    const nestedTarget = { regions: [donut, island] };
+    const result = validateRoomBoundaryCoverage(nestedTarget, [
+      { id: "courtyard-building", regions: [donut, island] },
+    ], tolerance);
+    expect(result.valid).toBe(true);
+    expect(result.targetArea).toBeCloseTo(88);
+    expect(result.assignedUnionArea).toBeCloseTo(88);
+  });
+
+  it("accepts adjacent target regions that share a boundary without overlapping in area", () => {
+    const splitTarget = { regions: [rect(0, 0, 5, 5), rect(5, 0, 10, 5)] };
+    const result = validateRoomBoundaryCoverage(splitTarget, [
+      { id: "whole", regions: [rect(0, 0, 10, 5)] },
+    ], tolerance);
+    expect(result.valid).toBe(true);
+    expect(result.targetArea).toBeCloseTo(50);
+  });
+
   it("rejects malformed rings, duplicate IDs and empty room geometry", () => {
     const clockwise = { outer: [...rect(0, 0, 1, 1).outer].reverse(), holes: [] };
     expect(() => validateRoomBoundaryCoverage({ regions: [clockwise] }, [], tolerance)).toThrow(/counter-clockwise/);

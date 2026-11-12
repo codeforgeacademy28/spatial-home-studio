@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2026-11-10
+Last updated: 2026-11-12
 
 ## Implemented
 
@@ -663,3 +663,12 @@ GitHub Actions run [43032369065](https://github.com/codeforgeacademy28/spatial-h
 - Non-fatal warnings remain for Node.js `punycode` deprecation and GitHub Actions actions/checkout@v4 and setup-node@v4 targeting Node.js 20 while the runner forces Node.js 24.
 
 This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`; it does not establish independent cross-solver validation, structural adequacy or safety. The subsequent documentation-only updates are checked by the current PR run separately.
+
+
+## Room coverage region-collection validation (2026-11-12)
+
+- Target floor regions and each room's multi-region geometry are now checked for positive-area overlap before coverage arithmetic. The union result is no longer allowed to hide duplicate/overlapping polygons or double-count target area.
+- Edge-adjacent regions and an island strictly inside a parent region's hole remain valid; regression tests cover both cases.
+- Added regression cases for overlapping target regions, overlapping regions within one room, valid nested islands and adjacent target partitions.
+- Existing `polyclip-ts` is reused; no dependency changes.
+- CI verification for this increment is pending. Browser/device acceptance and the broader joined-wall/room coverage acceptance checklist remain outstanding.
