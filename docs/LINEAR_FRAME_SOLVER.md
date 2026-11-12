@@ -187,3 +187,12 @@ GitHub Actions run [43032369065](https://github.com/codeforgeacademy28/spatial-h
 - Non-fatal warnings remain for Node.js `punycode` deprecation and GitHub Actions actions/checkout@v4 and setup-node@v4 targeting Node.js 20 while the runner forces Node.js 24.
 
 This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`; it does not establish independent cross-solver validation, structural adequacy or safety. The subsequent documentation-only updates are checked by the current PR run separately.
+
+
+## Interior member point-load reference fixture (2026-11-12)
+
+- Added an independent closed-form oracle for a cantilever carrying a transverse point load at a normalized interior member position.
+- The 3 m cantilever uses a 1 kN global −Z point force at 0.4L (1.2 m), E = 200 GPa and Iy = 8×10⁻⁶ m⁴. The reference tip deflection is 0.00117 m, tip rotation 0.00045 rad, fixed shear 1,000 N and fixed moment 1,200 N·m.
+- The solver test now compares tip displacement/rotation, support force/moment and recovered member-start moment against the separate oracle, and requires the free-DOF/global force and moment residuals to remain within configured tolerances.
+- The oracle rejects non-finite or out-of-range normalized load positions rather than extrapolating.
+- This improves verification of the existing member-point-load equivalent-load and force-recovery path; it does not add a new element formulation or establish cross-solver validity.
