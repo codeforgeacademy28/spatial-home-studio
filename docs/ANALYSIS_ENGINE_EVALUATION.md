@@ -168,3 +168,60 @@ An adapter must reject unsupported input before calling a candidate engine. It m
 - OpenSees upstream source and copyright terms: https://github.com/OpenSees/OpenSees/blob/master/COPYRIGHT
 
 This review records a candidate decision only. No third-party solver dependency or source code has been added.
+
+
+## Current upstream compatibility re-check (2026-11-12)
+
+This check supersedes any implication that the Awatif application version, latest GitHub release tag and published npm component version are the same artifact.
+
+### Awatif current source and distribution boundary
+
+Reviewed current upstream main source files through GitHub contents API:
+
+- Root package manifest commit: b95e67d9532ffd7d6e0af472e39e50b18694161a
+- Components package manifest blob: a6093625bceaa92bbf96a61fd38d90e03edae81a
+- TypeScript linear solver blob: 01d18cc6ac39644b130da65ea9cd85c4a6210025
+- C++/WASM wrapper blob: 7c8091f4bfd6d6b2a58abe4ef690bae1c458a82d
+- Local stiffness/release mapping blob: 29023344e0401ec1a03c01977002ea982b82ed89
+
+Findings from these primary source files and the upstream release/npm pages:
+
+- Current upstream README describes Awatif 3.4 as a browser tool for linear-static 3D frames, six DOFs per node, two-node beam elements, end moment releases, local axes, line meshing, point/distributed loads, load cases/combinations and supports. It identifies a C++/WASM solver plus a TypeScript reference implementation.
+- Root and components package manifests both declare 3.4.0, MIT and ESM. The components package exports TypeScript source (index.ts) and its build script explicitly says there is no standalone package build. Its dependency ranges include MathJS ^15.2.0, Three.js ^0.183.2, lit-html ^3.3.2 and vanjs-core ^1.6.0.
+- The root application manifest requires Node >=22 and Vite ^8.0.8. Its build:wasm script embeds a developer-specific absolute Eigen include path under /Users; this is not a reproducible portable WASM build command as checked.
+- The GitHub releases page still lists v3.3.0 as the latest published release tag, while current main manifests declare 3.4.0. The npm registry page for @awatif/components reports 3.2.0. These are distinct source/release/registry versions; do not describe npm 3.2.0 as the published 3.4.0 component.
+- The current product package manifest uses Vite 7 and Three.js 0.179.x; Awatif main uses Vite 8 and Three.js 0.183.x. This is a dependency/runtime integration delta requiring a deliberate compatibility test, not an assumed drop-in.
+- Current TypeScript getPositionsAndForces accepts indexed mesh nodes/elements, nodal loads, supports, element properties and optional releases. It assembles sparse stiffness with MathJS LU and returns positions plus local internal-force maps. Reaction recovery is a separate API. The function signature does not represent this product's member point/distributed-load records.
+- Current local stiffness release mapping remains four bending rotations [4, 5, 10, 11] (My/Mz at both ends). It does not represent all six local rotational release flags (rx/ry/rz at both ends); torsional releases must be rejected, not silently dropped.
+- The current root dependency ranges for @awatif/ui and @awatif/components are *, and the component workspace does not create a standalone package build. A reproducible product adapter needs a source commit, dependency graph, generated WASM artifact/toolchain and complete licence/provenance record—not just the application version string.
+
+**Decision remains unchanged:** Awatif is the leading browser-oriented prototype candidate, but no product dependency or adapter is approved. The current API has no direct member point/distributed-load contract, no direct torsional release mapping, separate reaction recovery, and an unverified runtime/toolchain boundary. No approximation is permitted until equivalent-load conversion and force recovery have dedicated closed-form and cross-engine tests.
+
+### PyNiteFEA current package evidence
+
+PyPI currently lists PyNiteFEA 3.2.1 (released 2026-10-29), MIT licence and Python >=3.11. Its project page describes 3D elastic static analysis, P-Delta and modal analysis, member point and linearly varying distributed loads, nodal loads, load cases/combinations, member response diagrams and support reactions. It is suitable for a separately executed CI reference experiment, not a browser bundle dependency. The release page reports no PyPI provenance attestation for the listed files, so pin the exact artifact SHA-256 and inspect the source archive before using it in a verification pipeline.
+
+### Current candidate disposition
+
+| Candidate | Current disposition |
+|---|---|
+| Awatif 3.4.0 source | Leading browser prototype candidate; blocked by release/package mismatch, Vite/Three delta, non-portable WASM build path and incomplete model-contract mapping |
+| PyNiteFEA 3.2.1 | CI-only reference candidate; MIT/Python runtime, package hash/source review and sign/axis/release parity still required |
+| Frame3DD | Technically relevant 2D/3D frame/truss solver; GPL-3.0 remains a redistribution constraint |
+| OpenSees | Broad C++ framework; upstream copyright/use terms require separate legal approval before bundling or commercial redistribution |
+
+Primary-source links:
+- Awatif current README/root manifest: https://github.com/madil4/awatif and https://github.com/madil4/awatif/blob/main/package.json
+- Awatif components manifest: https://github.com/madil4/awatif/blob/main/components/package.json
+- Awatif current TypeScript solver: https://github.com/madil4/awatif/blob/main/components/analysis/l-solver/getPositionsAndForces.ts
+- Awatif current C++/WASM wrapper: https://github.com/madil4/awatif/blob/main/components/analysis/l-solver/getPositionsAndForcesCpp.ts
+- Awatif current local stiffness/release mapping: https://github.com/madil4/awatif/blob/main/components/analysis/l-solver/helpers/getLocalStiffnessMatrix.ts
+- Awatif release tags: https://github.com/madil4/awatif/releases
+- Published @awatif/components: https://www.npmjs.com/package/@awatif/components
+- PyNiteFEA 3.2.1 metadata/source distribution: https://pypi.org/project/PyNiteFEA/3.2.1/
+- PyNiteFEA upstream source and MIT licence: https://github.com/JWock82/Pynite
+- Frame3DD upstream source/GPL-3.0: https://github.com/hpgavin/frame3dd
+- OpenSees upstream copyright: https://github.com/OpenSees/OpenSees/blob/master/COPYRIGHT
+
+
+PyNiteFEA 3.2.1 wheel artifact pin candidate (PyPI-listed SHA-256): 4b00443e29ca7bcc747676fc3fcc680888a610c809c29828154b20dd1b7d180f. This hash identifies the listed py3-none-any wheel only; it is not a provenance attestation. Before a CI harness is added, independently download/verify this artifact, inspect its source and license files, and record the source commit plus all transitive environment locks.

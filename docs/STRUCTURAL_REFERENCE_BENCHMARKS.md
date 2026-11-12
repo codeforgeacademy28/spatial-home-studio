@@ -144,3 +144,41 @@ GitHub Actions run [43032369065](https://github.com/codeforgeacademy28/spatial-h
 - Non-fatal warnings remain for Node.js `punycode` deprecation and GitHub Actions actions/checkout@v4 and setup-node@v4 targeting Node.js 20 while the runner forces Node.js 24.
 
 This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`; it does not establish independent cross-solver validation, structural adequacy or safety. The subsequent documentation-only updates are checked by the current PR run separately.
+
+
+## Fixture D — cantilever with an interior member point load
+
+| Input | Value |
+|---|---:|
+| Cantilever length L | 3 m |
+| Transverse point-load magnitude P | 1,000 N |
+| Load position a/L | 0.4 |
+| Load position a | 1.2 m from the fixed end |
+| Elastic modulus E | 200,000,000,000 Pa |
+| Second moment Iy | 0.000008 m⁴ |
+| Applied global load | [0, 0, -1,000] N on member b1 |
+| Support | All six DOFs fixed at n0 |
+| Load application | Member point force at normalized position 0.4 |
+
+Reference equations for a cantilever with a transverse point load at distance a from the fixed end:
+
+- Tip deflection magnitude: δ = P a² (3L − a) / (6EI) = 0.00117 m.
+- Tip rotation magnitude: θ = P a² / (2EI) = 0.00045 rad.
+- Fixed support shear magnitude: V = P = 1,000 N.
+- Fixed support moment magnitude: M = Pa = 1,200 N·m.
+
+The new independent oracle helper validates that the normalized position is finite and lies in [0, 1]. The solver regression compares tip translation and rotation, support shear and moment, recovered local member start moment, and global force/moment equilibrium. This is a single straight Euler-Bernoulli cantilever fixture; it does not verify arbitrary point-load placement in multi-member or rotated frames.
+
+
+## CI verification for the interior member point-load increment (2026-11-12)
+
+GitHub Actions run [43231649746](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43231649746) completed successfully on commit c43144ea077a7cdc14c9107c0df5e0546761c2a2:
+
+- Dependency installation completed; npm audit reported 0 vulnerabilities and the high/critical dependency gate passed.
+- TypeScript typecheck passed.
+- Vitest: 46 test files / 357 tests passed, including the new cantilever interior member point-load oracle comparison and range-validation regression.
+- Production build passed; 2,181 modules transformed in 5.69 s.
+- Non-blocking bundle warning remains: JavaScript output 1,624.61 kB minified / 474.38 kB gzip, above the 500 kB chunk advisory threshold.
+- Non-fatal Node.js punycode deprecation and GitHub Actions Node.js 20-to-24 migration warnings remain.
+
+This verifies the repository CI suite for the recorded commit. Browser/device acceptance, independent second-solver parity and qualified engineering review remain outstanding; this CI result is not a structural safety or adequacy certification.

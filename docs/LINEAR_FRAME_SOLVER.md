@@ -187,3 +187,26 @@ GitHub Actions run [43032369065](https://github.com/codeforgeacademy28/spatial-h
 - Non-fatal warnings remain for Node.js `punycode` deprecation and GitHub Actions actions/checkout@v4 and setup-node@v4 targeting Node.js 20 while the runner forces Node.js 24.
 
 This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`; it does not establish independent cross-solver validation, structural adequacy or safety. The subsequent documentation-only updates are checked by the current PR run separately.
+
+
+## Interior member point-load reference fixture (2026-11-12)
+
+- Added an independent closed-form oracle for a cantilever carrying a transverse point load at a normalized interior member position.
+- The 3 m cantilever uses a 1 kN global −Z point force at 0.4L (1.2 m), E = 200 GPa and Iy = 8×10⁻⁶ m⁴. The reference tip deflection is 0.00117 m, tip rotation 0.00045 rad, fixed shear 1,000 N and fixed moment 1,200 N·m.
+- The solver test now compares tip displacement/rotation, support force/moment and recovered member-start moment against the separate oracle, and requires the free-DOF/global force and moment residuals to remain within configured tolerances.
+- The oracle rejects non-finite or out-of-range normalized load positions rather than extrapolating.
+- This improves verification of the existing member-point-load equivalent-load and force-recovery path; it does not add a new element formulation or establish cross-solver validity.
+
+
+## CI verification for the interior member point-load increment (2026-11-12)
+
+GitHub Actions run [43231649746](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43231649746) completed successfully on commit c43144ea077a7cdc14c9107c0df5e0546761c2a2:
+
+- Dependency installation completed; npm audit reported 0 vulnerabilities and the high/critical dependency gate passed.
+- TypeScript typecheck passed.
+- Vitest: 46 test files / 357 tests passed, including the new cantilever interior member point-load oracle comparison and range-validation regression.
+- Production build passed; 2,181 modules transformed in 5.69 s.
+- Non-blocking bundle warning remains: JavaScript output 1,624.61 kB minified / 474.38 kB gzip, above the 500 kB chunk advisory threshold.
+- Non-fatal Node.js punycode deprecation and GitHub Actions Node.js 20-to-24 migration warnings remain.
+
+This verifies the repository CI suite for the recorded commit. Browser/device acceptance, independent second-solver parity and qualified engineering review remain outstanding; this CI result is not a structural safety or adequacy certification.
