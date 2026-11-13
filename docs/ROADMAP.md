@@ -588,3 +588,15 @@ GitHub Actions run [43032369065](https://github.com/codeforgeacademy28/spatial-h
 - Non-fatal warnings remain for Node.js `punycode` deprecation and GitHub Actions actions/checkout@v4 and setup-node@v4 targeting Node.js 20 while the runner forces Node.js 24.
 
 This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`; it does not establish independent cross-solver validation, structural adequacy or safety. The subsequent documentation-only updates are checked by the current PR run separately.
+
+
+## Finite-height joined wall-solid collision (2026-11-13)
+
+- [x] Build a reusable collision snapshot from opening-aware vertical wall-volume bands.
+- [x] Validate region-to-solid correspondence, layer elevations, volume accounting and the stitched external shell before collision queries.
+- [x] Add exact vertical-overlap parameter clipping for a translating finite-height vertical cylinder.
+- [x] Reuse joined-region swept-disc collision for L/T/cross junctions, courtyard holes and hosted opening voids.
+- [x] Add regression tests for tunnelling, vertical filtering, doors, windows, jamb clearance, courtyard clearance, malformed topology and determinism.
+- [ ] Wire the validated 3D wall-solid query into the first-person controller and invalidate/rebuild its snapshot on canonical model changes.
+- [ ] Add rounded capsule end-cap collision and explicit floor/slab/ceiling, stair-edge, handrail and overhead-solid queries.
+- [ ] Complete browser/device walkthrough acceptance and large-model performance profiling.
