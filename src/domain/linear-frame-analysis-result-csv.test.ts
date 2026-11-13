@@ -23,6 +23,13 @@ function result(overrides: Partial<LinearFrameAnalysisResult> = {}): LinearFrame
       localStartAction: [1, 2, 3, 4, 5, 6],
       localEndAction: [-1, -2, -3, -4, -5, -6],
       localAxes: { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] },
+      equilibrium: {
+        localForceResidualN: [0.01, -0.02, 0.03],
+        localMomentResidualNm: [0.04, -0.05, 0.06],
+        forceResidualMagnitudeN: 0.037,
+        momentResidualMagnitudeNm: 0.088,
+        withinTolerance: true,
+      },
     }],
     equilibrium: {
       freeDofForceResidualMaxN: 0.01,
@@ -31,6 +38,9 @@ function result(overrides: Partial<LinearFrameAnalysisResult> = {}): LinearFrame
       globalMomentResidualNm: [0.004, -0.005, 0.006],
       globalForceResidualMagnitudeN: 0.0037,
       globalMomentResidualMagnitudeNm: 0.0088,
+      memberForceResidualMaxN: 0.037,
+      memberMomentResidualMaxNm: 0.088,
+      memberActionsWithinTolerance: true,
       withinTolerance: true,
     },
     numericalDiagnostics: {
@@ -41,6 +51,31 @@ function result(overrides: Partial<LinearFrameAnalysisResult> = {}): LinearFrame
     limitations: ["experimental", "not a design check"],
     ...overrides,
   };
+}
+
+function parseCsvRow(line: string): string[] {
+  const fields: string[] = [];
+  let value = "";
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const character = line[i]!;
+    if (character === '"') {
+      if (quoted && line[i + 1] === '"') {
+        value += '"';
+        i++;
+      } else {
+        quoted = !quoted;
+      }
+    } else if (character === "," && !quoted) {
+      fields.push(value);
+      value = "";
+    } else {
+      value += character;
+    }
+  }
+  if (quoted) throw new Error("Unterminated CSV quote");
+  fields.push(value);
+  return fields;
 }
 
 function csvColumnCount(line: string): number {
@@ -72,7 +107,21 @@ describe("linear frame analysis CSV", () => {
     expect(csv).toContain("global_force_residual_x_N");
     expect(csv).toContain("0.001,-0.002,0.003,0.004,-0.005,0.006");
     expect(csv).toContain("free_dof_force_residual_max_N");
+    expect(csv).toContain("member_local_force_residual_x_N");
+    expect(csv).toContain("member_action_equilibrium_within_tolerance");
+    expect(csv).toContain("0.01,-0.02,0.03,0.04,-0.05,0.06,0.037,0.088,true");
     expect(csv).toContain(",1,0,0,0,1,0,0,0,1");
+  });
+
+  it("aligns metadata audit fields with their named CSV columns", () => {
+    const rows = linearFrameAnalysisResultToCsv(result()).trimEnd().split("\\r\\n");
+    const headers = parseCsvRow(rows[0]!);
+    const metadata = parseCsvRow(rows[1]!);
+    expect(metadata.length).toBe(headers.length);
+    expect(metadata[headers.indexOf("dx_m")]).toBe("");
+    expect(metadata[headers.indexOf("solver_engine")]).toBe("spatial-home-studio-3d-euler-bernoulli-frame");
+    expect(metadata[headers.indexOf("condition_estimate_method")]).toBe("computed-inverse-1-norm");
+    expect(metadata[headers.indexOf("member_actions_within_tolerance")]).toBe("true");
   });
 
   it("sorts node and member records by ID independent of input order", () => {
@@ -93,6 +142,15 @@ describe("linear frame analysis CSV", () => {
     const base = result();
     const node = { ...base.nodeResults[0]!, displacementM: [Number.NaN, 0, 0] as const };
     expect(() => linearFrameAnalysisResultToCsv({ ...base, nodeResults: [node] })).toThrow(/non-finite/);
+  });
+
+  it("rejects non-finite member-action diagnostics", () => {
+    const base = result();
+    const member = {
+      ...base.memberResults[0]!,
+      equilibrium: { ...base.memberResults[0]!.equilibrium, momentResidualMagnitudeNm: Number.POSITIVE_INFINITY },
+    };
+    expect(() => linearFrameAnalysisResultToCsv({ ...base, memberResults: [member] })).toThrow(/non-finite/);
   });
 
   it("emits the same number of fields in every row", () => {
