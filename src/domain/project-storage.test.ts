@@ -154,6 +154,10 @@ describe("persisted parametric roof planes", () => {
       { ...roof, origin: [0, Number.NaN] },
       { ...roof, levelId: "missing" },
       { ...roof, regions: [{ outer: [[0, 0], [2, 2], [0, 2], [2, 0]], holes: [] }] },
+      { ...roof, regions: [
+        { outer: [[0, 0], [5, 0], [5, 5], [0, 5]], holes: [] },
+        { outer: [[4, 4], [8, 4], [8, 8], [4, 8]], holes: [] },
+      ] },
       { ...roof, id: "g-ext-1" },
     ];
     for (const invalidRoof of invalidRoofs) {
