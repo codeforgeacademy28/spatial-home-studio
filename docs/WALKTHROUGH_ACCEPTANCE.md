@@ -94,3 +94,5 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [x] Automated regression: replacing the immutable building snapshot rebuilds the per-storey collision model.
 - [ ] Confirm the walkthrough uses the currently edited project after save/restore and storey edits in a running browser.
 - [ ] Repeat desktop/mobile movement, door, stair and touch-control checks after the stacked PRs are integrated.
+
+- [ ] Confirm a restored/edited project renders its own wall geometry in walkthrough and does not reuse starter-demo closed-shell faces.

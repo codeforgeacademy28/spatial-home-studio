@@ -356,7 +356,20 @@ export function moveWalkPosition(
   const steps = Math.max(1, Math.ceil(distance / (WALK_RADIUS * 0.5)));
   const stepX = dx / steps;
   const stepZ = dz / steps;
-  let current = { ...clampWalkPosition(from.x, from.z, building, levelId), y: from.y };
+  const boundedStart = clampWalkPosition(from.x, from.z, building, levelId);
+  // Normalize the supplied camera pose to its floor/stair datum before
+  // sweeping. The controller never treats an arbitrary stale Y value as a
+  // real vertical teleport through the building.
+  const startStair = stairProgressAt(
+    boundedStart.x,
+    boundedStart.z,
+    building,
+    from.y - WALK_BODY_HEIGHT,
+  );
+  let current = {
+    ...boundedStart,
+    y: startStair ? startStair.elevation + WALK_EYE_HEIGHT : level.elevation + WALK_EYE_HEIGHT,
+  };
 
   for (let index = 0; index < steps; index += 1) {
     const currentFoot = current.y - WALK_BODY_HEIGHT;

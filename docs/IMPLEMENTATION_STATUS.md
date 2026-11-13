@@ -691,6 +691,10 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Replaced eye-elevation-only 2D collision filtering with finite-height vertical-cylinder sweeps against the validated wall-solid collision model.
 - Check all storeys with walls on every body sweep so stair transitions and vertical movement cannot pass through an adjacent storey's wall band.
 - Keep bounded stair-following substeps, but test each substep continuously in plan and elevation; preserve deterministic axis sliding.
-- Pass the active editable `BuildingModel` into `WalkthroughControls`; derive room spaces, spawn and collision from the same snapshot rather than a module-level demo constant.
+- Pass the active editable `BuildingModel` into `WalkthroughControls`; derive room spaces, spawn and collision from the same snapshot rather than a module-level demo constant. Normalize a stale starting camera Y to the selected floor/stair datum before movement sweeps.
+- Keep the precomputed closed-shell preview demo-only; restored/edited projects render their own active wall elements rather than stale demo shell faces.
 - Cache validated collision models by immutable building object identity and storey; add regression tests for raised door sills, vertical tunnelling, adjacent-storey walls and snapshot-replacement cache invalidation.
 - No new dependency. Rounded capsule ends, slab/ceiling, stair-edge, handrail and overhead-solid collision plus browser/device acceptance remain open.
+
+- The controller's start pose is normalized to its active floor/stair elevation before collision sweeps; an arbitrary stale camera Y is not treated as a physical vertical teleport.
+- Walkthrough rendering no longer reuses the starter demo's precomputed closed-shell faces for restored or edited project snapshots.

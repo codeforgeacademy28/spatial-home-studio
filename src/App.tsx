@@ -296,7 +296,14 @@ export default function App() {
   const [showGeometryPreview, setShowGeometryPreview] = useState(false);
   const [saveStatus, setSaveStatus] = useState(initialProject.status === "restored" ? "Restored saved project" : initialProject.status === "invalid" ? "Saved project could not be restored" : initialProject.status === "unavailable" ? "Local storage unavailable" : "Demo model");
   const autosaveAllowed = initialProject.status !== "invalid";
-  const shellsByLevel = useMemo(() => buildDemoWallVolumeShells(), []);
+  // The closed-shell preview helper is intentionally a starter-model fixture.
+  // Never reuse those demo faces for a restored or edited project in walkthrough.
+  const shellsByLevel = useMemo(
+    () => building === demoBuilding
+      ? buildDemoWallVolumeShells()
+      : {} as Record<LevelId, WallUnifiedBoundaryShell>,
+    [building],
+  );
   const active = useMemo(() => building.levels.find((l) => l.id === activeLevel) ?? building.levels[0]!, [building.levels, activeLevel]);
   const activeRoomName = building.rooms.find(room => room.id === activeRoomId)?.name ?? "Outside";
   const activeLevelHasStructuralGeometry = Boolean(building.structural && (

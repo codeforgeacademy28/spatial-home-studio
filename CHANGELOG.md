@@ -805,3 +805,6 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Cache validated collision models per immutable building identity/storey; replacing the snapshot invalidates the old cache without mutable global state.
 - Add regressions for raised door sills, vertical tunnelling with clear endpoints, adjacent-storey collision and cache invalidation.
 - No runtime or development dependencies added. Rounded capsule ends, slabs/ceilings, stair-edge, handrail and overhead-solid collision and browser/device acceptance remain outstanding.
+
+- Normalize the initial walkthrough camera pose to the active floor/stair datum before collision sweeps; do not interpret stale camera Y as a real vertical teleport.
+- Restrict the starter model's precomputed closed-shell preview to the starter model; restored/edited projects render their own active wall elements.
