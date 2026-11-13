@@ -225,19 +225,19 @@ describe("queryWallSolidCylinderCollision", () => {
   });
 
   it("is deterministic under equivalent model and region ordering", () => {
-    const model = buildWallSolidCollisionModel(
-      volumeFor([
-        wall("a", [0, 0], [2, 0]),
-        wall("b", [5, 0], [7, 0]),
-      ]),
-      tolerance,
-    );
+    const walls = [
+      wall("a", [0, 0], [2, 0]),
+      wall("b", [5, 0], [7, 0]),
+    ];
+    const model = buildWallSolidCollisionModel(volumeFor(walls), tolerance);
+    const reversedModel = buildWallSolidCollisionModel(volumeFor([...walls].reverse()), tolerance);
     const body = sweep({
       start: { plan: { x: 1, y: 0 }, footElevation: 0 },
       end: { plan: { x: 6, y: 0 }, footElevation: 0 },
     });
+    expect(Object.isFrozen(model.layers)).toBe(true);
     expect(queryWallSolidCylinderCollision(body, model, tolerance)).toEqual(
-      queryWallSolidCylinderCollision(body, model, tolerance),
+      queryWallSolidCylinderCollision(body, reversedModel, tolerance),
     );
   });
 
