@@ -808,3 +808,5 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 
 - Normalize the initial walkthrough camera pose to the active floor/stair datum before collision sweeps; do not interpret stale camera Y as a real vertical teleport.
 - Restrict the starter model's precomputed closed-shell preview to the starter model; restored/edited projects render their own active wall elements.
+
+- Final PR-head verification: GitHub Actions run [#43362874988](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43362874988) passed typecheck, 47 test files / 374 tests, dependency audit with 0 vulnerabilities, high/critical gate and production build. Non-blocking bundle/deprecation warnings remain.

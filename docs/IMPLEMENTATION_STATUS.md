@@ -698,3 +698,7 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 
 - The controller's start pose is normalized to its active floor/stair elevation before collision sweeps; an arbitrary stale camera Y is not treated as a physical vertical teleport.
 - Walkthrough rendering no longer reuses the starter demo's precomputed closed-shell faces for restored or edited project snapshots.
+
+- Final PR-head CI verification: GitHub Actions run [#43362874988](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43362874988) on commit `19e542f7891d9f20395880b89ad855084a941094` passed dependency installation, `npm audit` (0 vulnerabilities across info/low/moderate/high/critical), the high/critical gate, TypeScript typecheck, all 47 Vitest files / 374 tests, and the production build (8.73 s).
+- The first implementation attempt failed one existing stale-camera-Y regression because the new continuous sweep correctly rejected an unrealistic vertical teleport through an upper-storey wall. The controller now normalizes its starting pose to the active floor/stair datum before movement; the final PR-head CI above passed.
+- Remaining non-blocking CI warnings: production bundle chunk exceeds the 500 kB warning threshold; Node.js `punycode` deprecation; GitHub Actions `checkout@v4`/`setup-node@v4` Node.js 20 deprecation warning. Browser/device acceptance and performance profiling have not run.
