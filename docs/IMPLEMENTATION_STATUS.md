@@ -697,6 +697,6 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - [x] Include member-action checks in the overall equilibrium pass flag; a member action mismatch can no longer be hidden by a balanced global resultant alone.
 - [x] Export per-member residuals and aggregate flags in deterministic CSV; correct metadata-row audit-column alignment and enforce fixed row width.
 - [x] Add regression assertions across axial, cantilever, distributed/member-point loading, simple-support, release, rolled-axis and load-combination solve cases.
-- [ ] Confirm typecheck, complete unit suite, production build and dependency audit on the PR's actual GitHub Actions run.
+- [x] Confirm typecheck, complete unit suite, production build and dependency audit on the PR's actual GitHub Actions run.
 - [ ] Compare identical member action results against a separately executed and provenance-verified reference solver; current local residuals are not independent cross-solver evidence.
 - [ ] Complete browser download/device acceptance and qualified structural-engineer review.
