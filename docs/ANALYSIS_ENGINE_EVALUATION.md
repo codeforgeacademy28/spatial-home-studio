@@ -1,7 +1,7 @@
 # Structural Analysis Engine Evaluation
 
 **Status:** an experimental in-repository linear-static frame solver and inspector workflow are implemented on the active PR stack; independent reference-engine validation remains a release gate  
-**Review date:** 2026-11-11
+**Review date:** 2026-11-13
 
 ## Decision
 
