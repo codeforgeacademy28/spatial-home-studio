@@ -76,6 +76,23 @@ export interface RoomBoundaryRegion {
   holes: readonly (readonly (readonly [number, number])[])[];
 }
 
+/**
+ * A storey-relative single-plane roof surface. Plan regions preserve disconnected
+ * footprints and holes. The top plane is anchored at origin and rises by slopeX
+ * / slopeZ metres per plan metre; thickness is measured normal to that plane.
+ */
+export interface RoofSurface {
+  id: string;
+  levelId: LevelId;
+  name: string;
+  regions: readonly RoomBoundaryRegion[];
+  origin: readonly [number, number];
+  elevationOffset: number;
+  slopeX: number;
+  slopeZ: number;
+  thickness: number;
+}
+
 export interface RoomSpace {
   id: string;
   levelId: LevelId;
@@ -97,6 +114,8 @@ export interface BuildingModel {
   wallConstraints?: readonly WallConstraint[];
   openings: readonly HostedOpening[];
   stairs: readonly StairConnection[];
+  /** Optional parametric roof planes; absent in legacy projects. */
+  roofs?: readonly RoofSurface[];
   /** Optional structural geometry; absent in legacy projects. */
   structural?: StructuralModel;
   rooms: readonly RoomSpace[];
