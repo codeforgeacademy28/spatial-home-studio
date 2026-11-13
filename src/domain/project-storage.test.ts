@@ -134,7 +134,10 @@ describe("persisted parametric roof planes", () => {
     id: "roof-main",
     levelId: "ground",
     name: "Main roof",
-    regions: [{ outer: [[0, 0], [8, 0], [8, 6], [0, 6]], holes: [[[2, 2], [2, 4], [4, 4], [4, 2]]] }],
+    regions: [
+      { outer: [[0, 0], [8, 0], [8, 6], [0, 6]], holes: [[[2, 2], [2, 4], [4, 4], [4, 2]]] },
+      { outer: [[2.5, 2.5], [3.5, 2.5], [3.5, 3.5], [2.5, 3.5]], holes: [] },
+    ],
     origin: [4, 3],
     elevationOffset: 3,
     slopeX: 0.05,
