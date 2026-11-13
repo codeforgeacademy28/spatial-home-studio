@@ -1,7 +1,7 @@
 # Structural reference benchmark fixtures
 
 **Status:** automated analytical regression fixtures; not a solver certification or code check.  
-**Last updated:** 2026-11-11
+**Last updated:** 2026-11-13
 
 ## Purpose and verification boundary
 
