@@ -9,7 +9,9 @@ export function roofPlaneNormal(roof: Pick<RoofSurface, "slopeX" | "slopeZ">): R
     throw new Error("Roof slopes must be finite");
   }
   const length = Math.hypot(roof.slopeX, 1, roof.slopeZ);
-  return [-roof.slopeX / length, 1 / length, -roof.slopeZ / length];
+  const x = -roof.slopeX / length;
+  const z = -roof.slopeZ / length;
+  return [x === 0 ? 0 : x, 1 / length, z === 0 ? 0 : z];
 }
 
 /**
