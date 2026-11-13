@@ -43,7 +43,7 @@ Use this once the stacked walkthrough PRs have been integrated and the applicati
 - [ ] GitHub Actions dependency audit, TypeScript typecheck, unit tests and production build all pass on the final integrated commit.
 - [ ] Review browser console for runtime errors and WebGL warnings.
 - [ ] Test at least one desktop browser and one mobile browser/device.
-- [ ] Review the documented limitations: joined-wall collision is a 2D swept-disc query against boolean-unioned plan regions with caller-supplied vertical filtering and hosted-door handling; full 3D body capsules, stair edges/handrails and overhead solids remain outstanding. The prototype is not an egress/accessibility/code-compliance or construction-safety validator.
+- [ ] Review the documented limitations: walkthrough collision uses a finite-height vertical cylinder against validated wall solids on every storey, with continuous plan/elevation sweeps and hosted door openings. Rounded capsule end-caps, slabs/ceilings, stair edges/handrails and overhead solids remain outstanding. The prototype is not an egress/accessibility/code-compliance or construction-safety validator.
 
 Record browser/device, commit SHA, test date and any failed step in the PR discussion before promoting the stacked changes out of draft.
 
@@ -81,6 +81,18 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [x] Automated test: a body that fits through a hosted door is clear, while insufficient jamb clearance collides.
 - [x] Automated test: window sill/head bands remain blocking for a full-height body.
 - [x] Automated test: courtyard holes preserve interior clearance.
-- [ ] Integrate the finite-height wall-solid query into the walkthrough controller and verify cache invalidation after edits.
+- [x] Integrate the finite-height wall-solid query into the walkthrough controller and test cache invalidation when an immutable building snapshot is replaced.
 - [ ] Add rounded capsule end-caps, slab/ceiling, stair-edge, handrail and overhead collision acceptance.
 - [ ] Repeat the desktop/mobile browser checks above against the integrated controller. Unit tests do not replace browser/device acceptance.
+
+
+## Finite-height walkthrough controller integration
+
+- [x] Automated regression: a raised door sill blocks the lower body even when the camera eye lies inside the door's vertical opening.
+- [x] Automated regression: a continuous vertical body sweep collides with a wall band even when both endpoint poses are individually clear.
+- [x] Automated regression: a body on the lower selected plan level still collides with an overlapping wall band on the adjacent upper storey.
+- [x] Automated regression: replacing the immutable building snapshot rebuilds the per-storey collision model.
+- [ ] Confirm the walkthrough uses the currently edited project after save/restore and storey edits in a running browser.
+- [ ] Repeat desktop/mobile movement, door, stair and touch-control checks after the stacked PRs are integrated.
+
+- [ ] Confirm a restored/edited project renders its own wall geometry in walkthrough and does not reuse starter-demo closed-shell faces.
