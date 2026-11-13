@@ -612,3 +612,13 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [x] Add regression coverage for raised door sills, vertical sweeps, cross-storey wall collision and immutable-snapshot cache invalidation.
 - [ ] Add rounded capsule end-caps, slab/floor/ceiling, stair-edge, handrail and overhead-solid collision.
 - [ ] Complete desktop/mobile browser acceptance and large-model collision-cache performance profiling.
+
+
+## Parametric storey slab foundation (2026-11-13)
+
+- [x] Make storey floor-slab thickness an explicit optional metre parameter with a backward-compatible 0.18 m display default.
+- [x] Drive the existing 3D slab extrusion from the active storey parameter while retaining floor-region islands, holes and stair voids.
+- [x] Validate persistence and positive thickness; preserve the value through storey duplication and undo/redo.
+- [ ] Introduce independent slab objects with per-region elevation/thickness, edge conditions, openings and material/finish assemblies.
+- [ ] Add deterministic slab solid topology, collision, quantity and structural load-transfer models.
+- [ ] Add roof/ceiling authoring and qualified structural/waterproofing/code validation using applicable sourced standards.

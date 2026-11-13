@@ -810,3 +810,17 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Restrict the starter model's precomputed closed-shell preview to the starter model; restored/edited projects render their own active wall elements.
 
 - Final PR-head verification: GitHub Actions run [#43362874988](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43362874988) passed typecheck, 47 test files / 374 tests, dependency audit with 0 vulnerabilities, high/critical gate and production build. Non-blocking bundle/deprecation warnings remain.
+
+
+## Unreleased — parametric storey slab thickness (2026-11-13)
+
+- Add optional positive `Level.slabThickness` and expose it in storey properties; the top face follows the storey datum and the slab extrudes downward.
+- Drive the existing 3D floor-slab extrusion from the per-storey value while preserving explicit floor regions, courtyard holes and stair openings.
+- Preserve backward compatibility for version-1 projects without the field using the legacy 0.18 m display default.
+- Validate persisted thickness, copy explicit values during storey duplication and include the value in level-update inverse history.
+- Add command-history and persistence regressions for update/undo/redo, legacy projects and invalid thickness.
+- No dependency added. Independent slab objects, structural design, reinforcement, support/edge conditions, roof/ceiling systems and qualified code review remain outstanding.
+
+- Final code-bearing PR verification: GitHub Actions run [#43363876443](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43363876443) passed typecheck, 47 test files / 378 tests, dependency audit with 0 vulnerabilities, high/critical gate and production build. Bundle and runtime/action deprecation warnings remain non-blocking.
+
+- Final documentation-only PR-head verification also passed on `5e6ce9bf894439b923e147c608951c6ce343a62d`: push run [#43364128520](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43364128520) and PR run [#43364134404](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43364134404).

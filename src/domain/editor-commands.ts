@@ -176,8 +176,9 @@ function validateWall(wall: Wall, building: BuildingModel): void {
 function validateLevel(level: Level): void {
   if (!level.id.trim() || !level.name.trim() ||
       !Number.isFinite(level.elevation) || !Number.isFinite(level.floorToFloor) ||
-      level.floorToFloor <= 0) {
-    throw new Error("Storey requires a stable ID/name, finite elevation and positive floor-to-floor height");
+      level.floorToFloor <= 0 ||
+      (level.slabThickness !== undefined && (!Number.isFinite(level.slabThickness) || level.slabThickness <= 0))) {
+    throw new Error("Storey requires a stable ID/name, finite elevation, positive floor-to-floor height and positive optional slab thickness");
   }
 }
 
@@ -514,6 +515,7 @@ export function applyBuildingEdit(
             name: current.name,
             elevation: current.elevation,
             floorToFloor: current.floorToFloor,
+            slabThickness: current.slabThickness,
             floorRegions: current.floorRegions ? cloneLevel(current).floorRegions : undefined,
           },
           ...(building.structural ? { structuralSnapshot: cloneStructuralModel(building.structural) } : {}),
