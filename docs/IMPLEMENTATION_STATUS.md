@@ -725,6 +725,6 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Added deterministic plane evaluation and true normal-offset geometry helpers; the 3D renderer derives an extruded mesh while retaining disconnected regions and courtyard holes.
 - Added immutable roof add/update/remove commands, deep-cloned history, project persistence validation, cross-element ID checks, storey deletion guards and roof-aware storey duplication/undo.
 - Added project-explorer roof authoring and dimensional inspector controls. Footprints copy explicit floor regions or use a documented wall-envelope fallback.
-- Regression coverage includes plane gradients, normal thickness, flat roofs, malformed parameters/rings, persistence, legacy projects, command undo/redo and storey duplication.
+- Regression coverage includes plane gradients, normal thickness, flat roofs, malformed parameters/rings, positive-area overlapping-region rejection, persistence, legacy projects, command undo/redo and storey duplication.
 - No dependency added. This is single-plane architectural display geometry only; pointer-based footprint editing, gable/hip/multi-plane roofs, openings, ceiling/drainage/finish assemblies, roof collision, structural framing/load transfer, wind/snow/waterproofing design and qualified code review remain open. Browser/device acceptance has not run.
 
