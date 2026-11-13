@@ -621,4 +621,6 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [x] Validate persistence and positive thickness; preserve the value through storey duplication and undo/redo.
 - [ ] Introduce independent slab objects with per-region elevation/thickness, edge conditions, openings and material/finish assemblies.
 - [ ] Add deterministic slab solid topology, collision, quantity and structural load-transfer models.
-- [ ] Add roof/ceiling authoring and qualified structural/waterproofing/code validation using applicable sourced standards.
+- [x] Add storey-relative single-plane roof objects with explicit polygon regions/holes, rise gradients, normal thickness, positive-area overlap rejection, persistence, immutable history and 3D rendering.
+- [ ] Add plan-pointer roof-footprint editing, gable/hip/multi-plane assemblies, ridges/valleys, roof openings, fascia/soffit and ceiling/finish assemblies.
+- [ ] Add roof drainage/gutter geometry, deterministic roof quantities, collision and structural load-transfer models; validate wind/snow/waterproofing and local requirements only through sourced standards and qualified review.

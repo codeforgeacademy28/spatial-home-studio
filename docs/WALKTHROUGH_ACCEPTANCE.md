@@ -106,3 +106,17 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [ ] Restore a legacy version-1 project without `slabThickness` and confirm the 0.18 m display default is preserved.
 - [ ] Confirm zero, negative, null and non-finite thickness values are rejected without changing the project snapshot.
 - [ ] Treat the field as display geometry only; do not infer structural adequacy, reinforcement or code compliance from thickness.
+
+
+## Parametric single-plane roof authoring
+
+- [ ] Add a roof to a storey with an explicit floor boundary and confirm disconnected regions and courtyard holes are retained.
+- [ ] Add a roof to a storey without an explicit floor boundary and confirm the documented exterior-wall envelope fallback is used.
+- [ ] Change the roof's height-at-origin and X/Z rise gradients; compare several top-plane points with the documented plane equation.
+- [ ] Confirm the underside is offset by the configured thickness along the plane normal, including on a sloped roof.
+- [ ] Confirm roof geometry is rendered from the active project snapshot and is preserved after local save/restore.
+- [ ] Duplicate a storey containing a roof; confirm roof IDs are remapped and the roof follows the duplicate storey datum; undo/redo the complete transaction.
+- [ ] Confirm a storey with a roof cannot be deleted until the roof is removed or reassigned.
+- [ ] Confirm malformed rings, overlapping regions, unknown storeys, duplicate IDs, non-finite slopes and non-positive thickness are rejected atomically.
+- [ ] Confirm adjacent regions sharing an edge and a depth-two island inside a courtyard hole remain valid, while positive-area region overlap is rejected.
+- [ ] Do not treat this single-plane display object as a roof-framing, drainage, wind/snow, waterproofing, structural or code-compliance check. Roof collision and pointer-based 2D footprint editing remain outstanding.

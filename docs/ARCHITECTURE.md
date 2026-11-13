@@ -420,3 +420,14 @@ The query is exact for this explicitly defined vertical-cylinder model against v
 `Level.slabThickness` is an optional positive metre value. The 3D floor slab uses the storey's explicit `floorRegions` (outer rings, courtyard holes and stair-opening voids) and extrudes them downward from the storey elevation by this thickness. When the field is absent, the renderer preserves the legacy 0.18 m display thickness; project schema version 1 remains backward-compatible. The storey properties panel edits the value through the canonical `level.update` command, so undo/redo and immutable project snapshots retain it. Storey duplication copies an explicitly authored thickness.
 
 This is parametric architectural display geometry only. It does not calculate reinforcement, one-way/two-way action, punching shear, deflection, bearing, fire rating, waterproofing, construction joints, edge support or code compliance. Independent slab objects, local thickness zones, openings other than existing floor-region/stair voids, structural load transfer and qualified engineering review remain separate work.
+
+
+## Parametric single-plane roofs
+
+The optional `BuildingModel.roofs` collection stores stable-ID roof planes attached to a storey. Each roof has one or more explicit plan regions (outer rings plus holes), a plan origin, a storey-relative elevation offset, independent X/Z rise gradients and positive thickness measured normal to the top plane. The top elevation is evaluated as:
+
+\[y = y_{level} + h_0 + s_x(x-x_0) + s_z(z-z_0)\]
+
+The renderer derives a Three.js extrusion from each polygon region and maps extrusion depth along the plane's downward unit normal. Roof rings are validated before use; positive-area overlap between regions is rejected, while shared edges and islands nested inside explicit holes remain valid. Meshes are disposable views; the canonical roof parameters and polygon rings remain renderer-independent. Roof edits use immutable commands/history, version-1 local project persistence and storey duplication with ID remapping.
+
+The initial footprint copies explicit `Level.floorRegions` when available. If absent, the UI uses a deterministic axis-aligned rectangle around the active storey's exterior-wall endpoints expanded by half the largest selected wall thickness; this is a convenience envelope, not a survey or eaves/setback calculation. The current roof is a single plane only. Plan-pointer footprint editing, gable/hip/multi-plane assemblies, ridges/valleys, roof openings, fascia/soffit, gutters, drainage, ceiling assemblies, roof collision, structural framing/load transfer, wind/snow design, waterproofing and code validation remain outstanding. No compliance is inferred.
