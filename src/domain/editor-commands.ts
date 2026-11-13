@@ -236,7 +236,7 @@ function validateRegions(regions: NonNullable<Level["floorRegions"]>, label: str
 function validateRoof(roof: RoofSurface, building: BuildingModel): void {
   if (!roof.id.trim() || !roof.name.trim()) throw new Error("Roof requires a stable ID and non-empty name");
   if (!building.levels.some(level => level.id === roof.levelId)) throw new Error("Roof " + roof.id + " references an unknown storey " + roof.levelId);
-  if (!Array.isArray(roof.regions) || roof.regions.length === 0 ||
+  if (roof.regions.length === 0 ||
       ![...roof.origin, roof.elevationOffset, roof.slopeX, roof.slopeZ, roof.thickness].every(Number.isFinite) ||
       roof.thickness <= 0) {
     throw new Error("Roof " + roof.id + " requires finite plane parameters and positive normal thickness");
@@ -246,7 +246,13 @@ function validateRoof(roof: RoofSurface, building: BuildingModel): void {
     outer: region.outer.map(([x, z]) => ({ x, y: z })),
     holes: region.holes.map(hole => hole.map(([x, z]) => ({ x, y: z }))),
   })) };
-  const coverage = validateRoomBoundaryCoverage(target, roof.regions.map((region, index) => ({ id: roof.id + "-region-" + index, regions: [region] })), { linear: 1e-7, area: 1e-9 });
+  const coverage = validateRoomBoundaryCoverage(target, roof.regions.map((region, index) => ({
+    id: roof.id + "-region-" + index,
+    regions: [{
+      outer: region.outer.map(([x, z]) => ({ x, y: z })),
+      holes: region.holes.map(hole => hole.map(([x, z]) => ({ x, y: z }))),
+    }],
+  })), { linear: 1e-7, area: 1e-9 });
   if (coverage.overlapArea > coverage.areaTolerance) throw new Error("Roof " + roof.id + " footprint regions must not overlap; represent voids as holes and nested islands as separate regions");
 }
 
