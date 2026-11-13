@@ -650,6 +650,10 @@ describe("parametric roof authoring commands", () => {
       { ...roof, levelId: "missing-level" },
       { ...roof, id: "g-ext-1" },
       { ...roof, regions: [{ outer: [[0, 0], [2, 2], [0, 2], [2, 0]] as const, holes: [] }] },
+      { ...roof, regions: [
+        { outer: [[0, 0], [5, 0], [5, 5], [0, 5]] as const, holes: [] },
+        { outer: [[4, 4], [8, 4], [8, 8], [4, 8]] as const, holes: [] },
+      ] },
     ]) {
       expect(() => history.execute({ type: "roof.add", roof: invalid })).toThrow();
     }
