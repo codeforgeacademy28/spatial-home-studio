@@ -140,7 +140,7 @@ describe("persisted parametric roof planes", () => {
     slopeX: 0.05,
     slopeZ: 0.12,
     thickness: 0.18,
-  };
+  } as const;
 
   it("round-trips roofs with disconnected/void-capable region data and preserves legacy projects", () => {
     const building = { ...demoBuilding, roofs: [roof] };
