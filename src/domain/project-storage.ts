@@ -131,10 +131,12 @@ export function decodeBuildingProject(raw: string): BuildingModel {
       }
       const regions = roof.regions as { outer: readonly (readonly [number, number])[]; holes: readonly (readonly (readonly [number, number])[])[] }[];
       try {
-        validateRoomBoundaryCoverage({ regions: regions.map(region => ({
+        const target = { regions: regions.map(region => ({
           outer: region.outer.map(([x, z]) => ({ x, y: z })),
           holes: region.holes.map(hole => hole.map(([x, z]) => ({ x, y: z }))),
-        })) }, [], { linear: 1e-7, area: 1e-9 });
+        })) };
+        const coverage = validateRoomBoundaryCoverage(target, regions.map((region, index) => ({ id: roof.id + "-region-" + index, regions: [region] })), { linear: 1e-7, area: 1e-9 });
+        if (coverage.overlapArea > coverage.areaTolerance) throw new Error("Saved roof footprint regions overlap.");
       } catch {
         throw new Error("Saved project contains invalid roof footprint topology.");
       }
