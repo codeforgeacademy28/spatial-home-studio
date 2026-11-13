@@ -828,7 +828,7 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 ## Unreleased — parametric single-plane roof authoring (2026-11-13)
 
 - Added storey-attached roof planes with explicit disconnected footprint regions and holes, plan origin, storey-relative elevation offset, X/Z rise gradients and positive normal thickness.
-- Added deterministic roof plane/normal geometry helpers and derived 3D extrusion meshes; no new runtime or development dependency.
+- Added deterministic roof plane/normal geometry helpers and derived 3D extrusion meshes; positive-area overlapping footprint regions are rejected; no new runtime or development dependency.
 - Added immutable roof add/update/remove commands, deep-cloned undo/redo, persistence validation, global element-ID checks, storey deletion guards and roof-aware storey duplication.
 - Added project-explorer creation and slope/elevation/thickness inspector controls; footprint defaults to explicit floor regions or a documented wall-envelope rectangle.
 - Added regression tests for plane gradients, normal thickness, flat planes, invalid values/rings, persistence/legacy projects and storey duplication/history.
