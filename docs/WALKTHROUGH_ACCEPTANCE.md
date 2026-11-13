@@ -118,4 +118,5 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [ ] Duplicate a storey containing a roof; confirm roof IDs are remapped and the roof follows the duplicate storey datum; undo/redo the complete transaction.
 - [ ] Confirm a storey with a roof cannot be deleted until the roof is removed or reassigned.
 - [ ] Confirm malformed rings, overlapping regions, unknown storeys, duplicate IDs, non-finite slopes and non-positive thickness are rejected atomically.
+- [ ] Confirm adjacent regions sharing an edge and a depth-two island inside a courtyard hole remain valid, while positive-area region overlap is rejected.
 - [ ] Do not treat this single-plane display object as a roof-framing, drainage, wind/snow, waterproofing, structural or code-compliance check. Roof collision and pointer-based 2D footprint editing remain outstanding.
