@@ -114,7 +114,7 @@ describe("linear frame analysis CSV", () => {
   });
 
   it("aligns metadata audit fields with their named CSV columns", () => {
-    const rows = linearFrameAnalysisResultToCsv(result()).trimEnd().split("\\r\\n");
+    const rows = linearFrameAnalysisResultToCsv(result()).trimEnd().split("\r\n");
     const headers = parseCsvRow(rows[0]!);
     const metadata = parseCsvRow(rows[1]!);
     expect(metadata.length).toBe(headers.length);
