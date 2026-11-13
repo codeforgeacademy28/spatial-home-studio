@@ -28,8 +28,8 @@
 - [x] Add single-cycle vertex-link validation to the post-opening boundary shell.
 - [ ] Add broader adversarial fuzz/metamorphic geometry tests and independent review for post-opening shells.
 - [x] Add swept-disc collision query against boolean-unioned joined-wall regions, including continuous path checks and hole clearance.
-- [x] Integrate joined-wall collision with walkthrough movement, elevation bands and hosted door passage.
-- [ ] Extend navigation collision to full 3D body capsules, stair edges/handrails and overhead solids.
+- [x] Integrate finite-height vertical-cylinder sweeps with walkthrough movement, hosted door passage and wall bands from every storey; cache by immutable model snapshot.
+- [ ] Extend the cylinder model with rounded capsule end-caps and collision against slabs/ceilings, stair edges, handrails and overhead solids.
 - [x] Add a room-boundary coverage validator for explicit target floor domains, including gap, outside-area and overlap diagnostics, holes, multiple regions and nested islands represented as separate polygons.
 - [x] Reject positive-area overlap inside target and per-room multipolygon region collections before union-based coverage arithmetic; preserve adjacent partitions and islands inside parent holes.
 - [x] Adapt bounded wall-network room faces into coverage validation and report uncovered area for open/incomplete networks.
@@ -602,3 +602,13 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [ ] Complete browser/device walkthrough acceptance and large-model performance profiling.
 - GitHub Actions run [43361139461](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43361139461) passed on code-bearing commit `1833713cc894b07be3424fa686bde89ccc9a7017`: dependency installation, npm audit (**0 vulnerabilities**), high/critical vulnerability gate, TypeScript typecheck, Vitest (**47 test files / 370 tests passed**) and production build (**2,181 modules**, 5.93 s).
 - Existing non-blocking build warning remains: JavaScript bundle **1,624.93 kB minified / 474.45 kB gzip**, above the 500 kB chunk warning threshold. Non-fatal Node.js `punycode` deprecation and GitHub Actions Node.js 20-to-24 migration warnings remain.
+
+
+## Walkthrough finite-height controller integration (2026-11-13)
+
+- [x] Build and cache the validated stitched wall-solid model per immutable building snapshot/storey.
+- [x] Use the active editable building snapshot for walkthrough room resolution, spawn selection and collision.
+- [x] Test continuous finite-height cylinder sweeps against every storey with walls, including adjacent-storey wall bands during stair traversal.
+- [x] Add regression coverage for raised door sills, vertical sweeps, cross-storey wall collision and immutable-snapshot cache invalidation.
+- [ ] Add rounded capsule end-caps, slab/floor/ceiling, stair-edge, handrail and overhead-solid collision.
+- [ ] Complete desktop/mobile browser acceptance and large-model collision-cache performance profiling.

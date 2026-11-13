@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { demoBuilding } from "../domain/building";
-import { WALK_RADIUS, clampWalkPosition, findWalkSpawn, isWalkPositionClear, moveWalkPosition, stairProgressAt, validateStairConnection } from "./walkthrough-collision";
+import { WALK_RADIUS, clampWalkPosition, findWalkSpawn, isWalkPositionClear, isWalkSweepClear, moveWalkPosition, stairProgressAt, validateStairConnection } from "./walkthrough-collision";
 
 describe("wall-aware walkthrough collision", () => {
   it("derives floor extents and camera eye elevation from the selected storey", () => {
@@ -199,5 +199,94 @@ describe("joined wall-region walkthrough collision", () => {
   it("opens a hosted door only while the camera eye elevation is inside its clear vertical interval", () => {
     expect(isWalkPositionClear(4.6, 0.1, demoBuilding, "ground", WALK_RADIUS, 1.6)).toBe(true);
     expect(isWalkPositionClear(4.6, 0.1, demoBuilding, "ground", WALK_RADIUS, 2.2)).toBe(false);
+  });
+});
+
+
+describe("finite-height walkthrough controller integration", () => {
+  it("blocks a raised-sill door when the camera eye clears but the lower body intersects the sill band", () => {
+    const wall = {
+      id: "raised-sill-wall",
+      levelId: "ground" as const,
+      start: [0, 0] as const,
+      end: [4, 0] as const,
+      thickness: 0.2,
+      height: 3,
+      role: "external" as const,
+    };
+    const fixture = {
+      ...demoBuilding,
+      levels: [demoBuilding.levels[0]],
+      walls: [wall],
+      stairs: [],
+      openings: [{
+        id: "raised-sill-door",
+        kind: "door" as const,
+        hostWallId: wall.id,
+        offset: 1,
+        width: 2,
+        sillHeight: 0.6,
+        height: 1.5,
+      }],
+    };
+    // The eye at 1.6 m is inside the 0.6–2.1 m opening, but the body's
+    // 0–1.6 m vertical span still intersects the solid 0–0.6 m sill band.
+    expect(isWalkPositionClear(2, 0, fixture, "ground", WALK_RADIUS, 1.6)).toBe(false);
+  });
+
+  it("detects a vertical sweep through a wall even when both endpoint poses are clear", () => {
+    const wall = {
+      id: "vertical-sweep-wall",
+      levelId: "ground" as const,
+      start: [0, 0] as const,
+      end: [4, 0] as const,
+      thickness: 0.2,
+      height: 3,
+      role: "internal" as const,
+    };
+    const fixture = {
+      ...demoBuilding,
+      levels: [demoBuilding.levels[0]],
+      walls: [wall],
+      stairs: [],
+      openings: [],
+    };
+    const below = { x: 2, z: 0, y: -1 };
+    const above = { x: 2, z: 0, y: 4.8 };
+    expect(isWalkPositionClear(below.x, below.z, fixture, "ground", WALK_RADIUS, below.y)).toBe(true);
+    expect(isWalkPositionClear(above.x, above.z, fixture, "ground", WALK_RADIUS, above.y)).toBe(true);
+    expect(isWalkSweepClear(below, above, fixture, "ground")).toBe(false);
+  });
+
+  it("checks wall solids on adjacent storeys while the controller is still on the lower plan level", () => {
+    // At this pose the body is above the ground-storey wall tops but overlaps
+    // the first-storey internal wall at x=4. The selected plan level is ground.
+    expect(isWalkPositionClear(4.2, 2.5, demoBuilding, "ground", WALK_RADIUS, 4.8)).toBe(false);
+  });
+
+  it("rebuilds cached collision geometry when an immutable building snapshot is replaced", () => {
+    const wall = {
+      id: "cache-invalidation-wall",
+      levelId: "ground" as const,
+      start: [2, 2] as const,
+      end: [4, 2] as const,
+      thickness: 0.2,
+      height: 3,
+      role: "internal" as const,
+    };
+    const original = {
+      ...demoBuilding,
+      levels: [demoBuilding.levels[0]],
+      walls: [wall],
+      stairs: [],
+      openings: [],
+    };
+    expect(isWalkPositionClear(3, 2, original, "ground")).toBe(false);
+
+    const edited = {
+      ...original,
+      walls: [{ ...wall, start: [2, 5] as const, end: [4, 5] as const }],
+    };
+    expect(isWalkPositionClear(3, 2, edited, "ground")).toBe(true);
   });
 });
