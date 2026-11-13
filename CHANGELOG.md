@@ -822,3 +822,5 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - No dependency added. Independent slab objects, structural design, reinforcement, support/edge conditions, roof/ceiling systems and qualified code review remain outstanding.
 
 - Final code-bearing PR verification: GitHub Actions run [#43363876443](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43363876443) passed typecheck, 47 test files / 378 tests, dependency audit with 0 vulnerabilities, high/critical gate and production build. Bundle and runtime/action deprecation warnings remain non-blocking.
+
+- Final documentation-only PR-head verification also passed on `5e6ce9bf894439b923e147c608951c6ce343a62d`: push run [#43364128520](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43364128520) and PR run [#43364134404](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43364134404).

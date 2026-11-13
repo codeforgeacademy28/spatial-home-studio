@@ -711,8 +711,10 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - `FloorSlab` now uses the per-storey thickness while preserving explicit floor-region islands, courtyard holes and stair-opening voids.
 - Project persistence validates the optional value and continues to round-trip legacy schema-version-1 projects without it.
 - Regression tests cover positive-value validation, undo/redo, legacy default preservation and persisted invalid values.
-- This does not establish structural adequacy or code compliance. Independent slab objects, local zones, reinforcement, support/edge conditions, dead-load transfer and engineering review remain open. CI verification is pending for the new stacked PR.
+- This does not establish structural adequacy or code compliance. Independent slab objects, local zones, reinforcement, support/edge conditions, dead-load transfer and engineering review remain open. Code-bearing verification and final documentation-only PR-head verification are recorded below.
 
 - Final code-bearing PR CI: GitHub Actions run [#43363876443](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43363876443) passed dependency installation, `npm audit` with 0 vulnerabilities at every severity, the high/critical gate, TypeScript typecheck, 47 Vitest files / 378 tests, and production build (7.61 s).
 - Non-blocking warnings remain: the production JavaScript chunk is 1,630.56 kB minified (476.01 kB gzip), above the 500 kB warning threshold; Node.js `punycode` deprecation; GitHub Actions Node.js 20 deprecation for current checkout/setup-node wrappers.
 - Browser/device acceptance and structural slab engineering validation have not run; the thickness field is a display geometry parameter only.
+
+- Final documentation-only PR-head verification: GitHub Actions push run [#43364128520](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43364128520) and PR run [#43364134404](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43364134404) both passed on final head `5e6ce9bf894439b923e147c608951c6ce343a62d`.
