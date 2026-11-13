@@ -101,7 +101,6 @@ export function buildWallSolidCollisionModel(
 
   const layers: WallSolidCollisionLayer[] = [];
   let calculatedVolume = 0;
-  let calculatedFaceCount = 0;
   let totalHeight = 0;
   let previousTop: number | undefined;
 
@@ -138,7 +137,6 @@ export function buildWallSolidCollisionModel(
         throw new Error("Wall collision layer contains a missing or duplicate solid ID");
       }
       solidsById.set(solid.id, solid);
-      calculatedFaceCount += solid.faces.length;
     }
     if (solidsById.size !== layer.regions.regions.length) {
       throw new Error("Wall collision layer solid count does not match its region count");
