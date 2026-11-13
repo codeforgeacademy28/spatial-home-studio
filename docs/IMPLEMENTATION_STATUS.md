@@ -718,3 +718,13 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Browser/device acceptance and structural slab engineering validation have not run; the thickness field is a display geometry parameter only.
 
 - Final documentation-only PR-head verification: GitHub Actions push run [#43364128520](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43364128520) and PR run [#43364134404](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43364134404) both passed on final head `5e6ce9bf894439b923e147c608951c6ce343a62d`.
+
+## Parametric single-plane roof authoring (2026-11-13)
+
+- Added optional `BuildingModel.roofs` storey-attached parametric roof planes with explicit multipolygon footprints, holes, plan origin, storey-relative height, X/Z rise gradients and positive normal thickness.
+- Added deterministic plane evaluation and true normal-offset geometry helpers; the 3D renderer derives an extruded mesh while retaining disconnected regions and courtyard holes.
+- Added immutable roof add/update/remove commands, deep-cloned history, project persistence validation, cross-element ID checks, storey deletion guards and roof-aware storey duplication/undo.
+- Added project-explorer roof authoring and dimensional inspector controls. Footprints copy explicit floor regions or use a documented wall-envelope fallback.
+- Regression coverage includes plane gradients, normal thickness, flat roofs, malformed parameters/rings, persistence, legacy projects, command undo/redo and storey duplication.
+- No dependency added. This is single-plane architectural display geometry only; pointer-based footprint editing, gable/hip/multi-plane roofs, openings, ceiling/drainage/finish assemblies, roof collision, structural framing/load transfer, wind/snow/waterproofing design and qualified code review remain open. Browser/device acceptance has not run.
+
