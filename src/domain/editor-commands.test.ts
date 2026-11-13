@@ -661,6 +661,28 @@ describe("parametric roof authoring commands", () => {
     expect(history.canUndo).toBe(false);
   });
 
+  it("allows adjacent regions and nested islands inside explicit holes", () => {
+    const adjacent = {
+      ...roof,
+      id: "roof-adjacent",
+      regions: [
+        { outer: [[0, 0], [4, 0], [4, 6], [0, 6]] as const, holes: [] },
+        { outer: [[4, 0], [8, 0], [8, 6], [4, 6]] as const, holes: [] },
+      ],
+    };
+    expect(applyBuildingEdit(demoBuilding, { type: "roof.add", roof: adjacent }).building.roofs).toHaveLength(1);
+
+    const nestedIsland = {
+      ...roof,
+      id: "roof-nested-island",
+      regions: [
+        { outer: [[0, 0], [8, 0], [8, 8], [0, 8]] as const, holes: [[[2, 2], [2, 6], [6, 6], [6, 2]] as const] },
+        { outer: [[3, 3], [5, 3], [5, 5], [3, 5]] as const, holes: [] },
+      ],
+    };
+    expect(applyBuildingEdit(demoBuilding, { type: "roof.add", roof: nestedIsland }).building.roofs).toHaveLength(1);
+  });
+
   it("duplicates roof geometry with a remapped ID and storey reference, then undoes it atomically", () => {
     const history = new BuildingEditHistory({ ...demoBuilding, roofs: [roof] });
     history.execute({
