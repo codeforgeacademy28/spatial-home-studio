@@ -2,6 +2,7 @@ import type { WallOpeningVolumeResult } from "./wall-opening-volume";
 import type { WallPlanRegion } from "./wall-regions";
 import { queryWallRegionCollision } from "./wall-region-collision";
 import { stitchWallOpeningVolume } from "./wall-volume-shell";
+import type { WallSolid } from "./wall-solids";
 import type { GeometryTolerance, Point2 } from "./primitives";
 
 export interface WallBodyPose {
@@ -127,30 +128,33 @@ export function buildWallSolidCollisionModel(
       throw new Error("Wall collision layer is missing its validated regions or solids");
     }
 
+    const regions = layer.regions.regions as readonly WallPlanRegion[];
+    const solids = layer.solids.solids as readonly WallSolid[];
+
     // Reuse the canonical region validator before copying any collision input.
     queryWallRegionCollision({
       start: { x: 0, y: 0 },
       end: { x: 0, y: 0 },
       radius: 0,
-    }, layer.regions.regions, tolerance);
+    }, regions, tolerance);
 
-    const solidsById = new Map<string, typeof layer.solids.solids[number]>();
-    for (const solid of layer.solids.solids) {
+    const solidsById = new Map<string, WallSolid>();
+    for (const solid of solids) {
       if (!solid.id || solidsById.has(solid.id)) {
         throw new Error("Wall collision layer contains a missing or duplicate solid ID");
       }
       solidsById.set(solid.id, solid);
     }
-    if (solidsById.size !== layer.regions.regions.length) {
+    if (solidsById.size !== regions.length) {
       throw new Error("Wall collision layer solid count does not match its region count");
     }
-    if (layer.solids.faceCount !== layer.solids.solids.reduce(
-      (sum, solid) => sum + solid.faces.length, 0,
+    if (layer.solids.faceCount !== solids.reduce(
+      (sum: number, solid: WallSolid) => sum + solid.faces.length, 0,
     )) {
       throw new Error("Wall collision layer face count is inconsistent");
     }
 
-    const copiedRegions = [...layer.regions.regions]
+    const copiedRegions = [...regions]
       .sort((first, second) => first.id.localeCompare(second.id))
       .map(region => {
         const solid = solidsById.get(region.id + ":solid");
