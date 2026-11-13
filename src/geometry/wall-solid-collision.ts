@@ -68,14 +68,16 @@ function volumeTolerance(volume: number, height: number, tolerance: GeometryTole
 }
 
 function cloneRegion(region: WallPlanRegion): WallPlanRegion {
-  return {
+  return Object.freeze({
     id: region.id,
-    outer: region.outer.map(point => ({ x: point.x, y: point.y })),
-    holes: region.holes.map(ring => ring.map(point => ({ x: point.x, y: point.y }))),
+    outer: Object.freeze(region.outer.map(point => Object.freeze({ x: point.x, y: point.y }))),
+    holes: Object.freeze(region.holes.map(ring =>
+      Object.freeze(ring.map(point => Object.freeze({ x: point.x, y: point.y }))),
+    )),
     area: region.area,
-    sourceEdgeIds: [...region.sourceEdgeIds],
-    sourceWallIds: [...region.sourceWallIds],
-  };
+    sourceEdgeIds: Object.freeze([...region.sourceEdgeIds]),
+    sourceWallIds: Object.freeze([...region.sourceWallIds]),
+  });
 }
 
 /**
@@ -90,8 +92,9 @@ export function buildWallSolidCollisionModel(
   volume: WallOpeningVolumeResult,
   tolerance: GeometryTolerance,
 ): WallSolidCollisionModel {
-  if (![tolerance.linear, tolerance.area, volume.baseVolume, volume.removedVolume,
-    volume.remainingVolume].every(Number.isFinite) ||
+  if (!Array.isArray(volume.layers) ||
+      ![tolerance.linear, tolerance.area, volume.baseVolume, volume.removedVolume,
+        volume.remainingVolume].every(Number.isFinite) ||
       tolerance.linear < 0 || tolerance.area < 0 ||
       volume.baseVolume < -tolerance.area ||
       volume.removedVolume < -tolerance.area ||
@@ -165,11 +168,11 @@ export function buildWallSolidCollisionModel(
         return cloneRegion(region);
       });
 
-    layers.push({
+    layers.push(Object.freeze({
       baseElevation: layer.baseElevation,
       topElevation: layer.topElevation,
-      regions: copiedRegions,
-    });
+      regions: Object.freeze(copiedRegions),
+    }));
   }
 
   const summaryTolerance = volumeTolerance(volume.remainingVolume, totalHeight, tolerance);
@@ -185,14 +188,14 @@ export function buildWallSolidCollisionModel(
     throw new Error("Stitched wall boundary volume does not match its layer regions");
   }
 
-  return {
-    layers,
-    topology: {
+  return Object.freeze({
+    layers: Object.freeze(layers),
+    topology: Object.freeze({
       faceCount: shell.faces.length,
       edgeCount: shell.edgeCount,
       volume: calculatedVolume,
-    },
-  };
+    }),
+  });
 }
 
 /**
