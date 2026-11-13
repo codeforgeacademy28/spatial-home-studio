@@ -242,6 +242,12 @@ function validateRoof(roof: RoofSurface, building: BuildingModel): void {
     throw new Error("Roof " + roof.id + " requires finite plane parameters and positive normal thickness");
   }
   validateRegions(roof.regions, "Roof " + roof.id + " footprint");
+  const target = { regions: roof.regions.map(region => ({
+    outer: region.outer.map(([x, z]) => ({ x, y: z })),
+    holes: region.holes.map(hole => hole.map(([x, z]) => ({ x, y: z }))),
+  })) };
+  const coverage = validateRoomBoundaryCoverage(target, roof.regions.map((region, index) => ({ id: roof.id + "-region-" + index, regions: [region] })), { linear: 1e-7, area: 1e-9 });
+  if (coverage.overlapArea > coverage.areaTolerance) throw new Error("Roof " + roof.id + " footprint regions must not overlap; represent voids as holes and nested islands as separate regions");
 }
 
 function assertRoofIdAvailable(building: BuildingModel, id: string, exceptRoofId?: string): void {
@@ -608,8 +614,10 @@ export function applyBuildingEdit(
         ...building.levels.map(item => item.id), ...building.walls.map(item => item.id), ...building.rooms.map(item => item.id),
         ...building.openings.map(item => item.id), ...building.stairs.map(item => item.id),
         ...(building.wallConstraints ?? []).map(item => item.id), ...(building.roofs ?? []).map(item => item.id),
-        ...(building.structural ? [...building.structural.columns, ...building.structural.beams, ...building.structural.foundations].map(item => item.id) : []),
-        ...(building.structural?.nodes ?? []).map(item => item.id),
+        ...(building.structural ? [...building.structural.columns, ...building.structural.beams, ...building.structural.foundations,
+          ...(building.structural.nodes ?? []), ...(building.structural.connections ?? []), ...(building.structural.supports ?? []),
+          ...(building.structural.materials ?? []), ...(building.structural.sections ?? []), ...(building.structural.loadCases ?? []),
+          ...(building.structural.loadCombinations ?? []), ...(building.structural.loadCases ?? []).flatMap(item => item.loads)].map(item => item.id) : []),
       ]);
       if (existingIds.has(duplicateLevel.id)) {
         throw new Error("Storey duplication generated an ID collision with an existing building entity");
