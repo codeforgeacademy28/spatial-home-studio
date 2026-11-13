@@ -736,7 +736,7 @@ function recoverMemberActions(state: ElementState, globalDisplacements: readonly
 
 function calculateMemberActionEquilibrium(
   state: ElementState,
-  actions: { start: readonly number[]; end: readonly number[] },
+  actions: { start: readonly [number, number, number, number, number, number]; end: readonly [number, number, number, number, number, number] },
   forceToleranceN: number,
   momentToleranceNm: number,
 ): FrameMemberEquilibriumResult {
