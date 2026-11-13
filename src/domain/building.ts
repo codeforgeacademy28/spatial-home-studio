@@ -13,6 +13,8 @@ export interface Level {
   name: string;
   elevation: number;
   floorToFloor: number;
+  /** Optional per-storey slab thickness in metres; top face follows elevation, thickness extends downward. Legacy default is 0.18 m. */
+  slabThickness?: number;
   /** Explicit usable floor domain for room-coverage validation; never inferred from wall centrelines. */
   floorRegions?: readonly RoomBoundaryRegion[];
 }

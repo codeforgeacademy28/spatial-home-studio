@@ -702,3 +702,13 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Final PR-head CI verification: GitHub Actions run [#43362874988](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43362874988) on commit `19e542f7891d9f20395880b89ad855084a941094` passed dependency installation, `npm audit` (0 vulnerabilities across info/low/moderate/high/critical), the high/critical gate, TypeScript typecheck, all 47 Vitest files / 374 tests, and the production build (8.73 s).
 - The first implementation attempt failed one existing stale-camera-Y regression because the new continuous sweep correctly rejected an unrealistic vertical teleport through an upper-storey wall. The controller now normalizes its starting pose to the active floor/stair datum before movement; the final PR-head CI above passed.
 - Remaining non-blocking CI warnings: production bundle chunk exceeds the 500 kB warning threshold; Node.js `punycode` deprecation; GitHub Actions `checkout@v4`/`setup-node@v4` Node.js 20 deprecation warning. Browser/device acceptance and performance profiling have not run.
+
+
+## Parametric storey slab thickness (2026-11-13)
+
+- Added optional `Level.slabThickness` in metres; the top face follows the storey elevation and the extrusion extends downward. Legacy projects retain the 0.18 m display default.
+- Added a storey-properties field; edits use `level.update`, immutable history and exact inverse restoration. Storey duplication copies an explicitly authored thickness.
+- `FloorSlab` now uses the per-storey thickness while preserving explicit floor-region islands, courtyard holes and stair-opening voids.
+- Project persistence validates the optional value and continues to round-trip legacy schema-version-1 projects without it.
+- Regression tests cover positive-value validation, undo/redo, legacy default preservation and persisted invalid values.
+- This does not establish structural adequacy or code compliance. Independent slab objects, local zones, reinforcement, support/edge conditions, dead-load transfer and engineering review remain open. CI verification is pending for the new stacked PR.
