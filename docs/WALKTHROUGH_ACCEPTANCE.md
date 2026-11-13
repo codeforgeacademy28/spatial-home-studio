@@ -71,3 +71,16 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [ ] Confirm a single room containing overlapping polygon regions is rejected atomically.
 - [ ] Confirm edge-adjacent target regions and an island strictly inside a parent region's courtyard hole are accepted.
 - [ ] Confirm overlap between distinct room IDs is reported separately from overlap within one room's region collection.
+
+
+## Finite-height wall-solid collision regression coverage
+
+- [x] Automated test: continuous body sweep detects tunnelling through joined cross-junction wall material.
+- [x] Automated test: walls wholly above the finite body do not block it; collision begins when vertical intervals overlap.
+- [x] Automated test: vertical movement is clipped to the wall-band overlap interval.
+- [x] Automated test: a body that fits through a hosted door is clear, while insufficient jamb clearance collides.
+- [x] Automated test: window sill/head bands remain blocking for a full-height body.
+- [x] Automated test: courtyard holes preserve interior clearance.
+- [ ] Integrate the finite-height wall-solid query into the walkthrough controller and verify cache invalidation after edits.
+- [ ] Add rounded capsule end-caps, slab/ceiling, stair-edge, handrail and overhead collision acceptance.
+- [ ] Repeat the desktop/mobile browser checks above against the integrated controller. Unit tests do not replace browser/device acceptance.

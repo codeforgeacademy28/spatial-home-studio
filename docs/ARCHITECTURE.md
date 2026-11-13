@@ -401,3 +401,12 @@ Reference fixtures are test-only. They do not participate in runtime calculation
 Regions that share an edge without overlapping area remain valid. A separate island region strictly contained by a parent region's hole also remains valid because the island occupies void area rather than parent material. Overlap between different room IDs is still reported by the existing `ROOM_OVERLAP` coverage diagnostic. The union geometry is used for target area, uncovered-area and outside-area calculations only after collection validation succeeds.
 
 This is planar area/topology validation, not semantic room assignment, wall-thickness compensation or a building-code check. No new dependency was introduced; the existing pinned `polyclip-ts` polygon-set operation is reused.
+
+
+## Finite-height joined wall collision (2026-11-13)
+
+The wall collision snapshot is built from the opening-aware vertical bands returned by `buildWallOpeningVolume`. Before a snapshot is published, the geometry layer validates each band's polygon regions against the matching extruded solid metadata, checks layer order/contiguity and volume accounting, and calls `stitchWallOpeningVolume` to construct and validate the external edge-closed boundary. The snapshot copies and freezes the validated plan regions so a later edit cannot mutate an in-flight collision query.
+
+`queryWallSolidCylinderCollision` models a vertically oriented circular cylinder with constant plan radius and finite height, translated linearly between two poses. For each wall band it solves the exact parameter interval in which the body's vertical interval overlaps that band's elevation interval, clips the plan path to that same parameter interval, and delegates continuous plan-space swept-disc testing to `queryWallRegionCollision`. This preserves joined L/T/cross regions, holes, hosted door voids and window sill/head material while avoiding collisions with wall bands wholly above or below the body.
+
+The query is exact for this explicitly defined vertical-cylinder model against vertical prismatic wall bands, subject to the geometry tolerance contract. It is not a rounded capsule: cap taper, slab/ceiling collision, stair/handrail collision and arbitrary non-prismatic solids require separate geometry. The new query is a renderer-independent domain primitive and is not yet wired into the walkthrough controller. No runtime dependency was added.

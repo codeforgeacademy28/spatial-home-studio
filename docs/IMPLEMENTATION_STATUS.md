@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2026-11-12
+Last updated: 2026-11-13
 
 ## Implemented
 
@@ -54,7 +54,7 @@ Last updated: 2026-11-12
 - Full interactive multi-floor authoring remains incomplete: wall and hosted-opening editing, explicit floor/room authoring, multi-region/courtyard editing and basic straight-flight stair creation/edit/removal are implemented through validated commands. Persistent dimension annotations and multi-wall constraint solving, guided nested-room semantic assignment, multi-flight/landing stair authoring, parametric components and browser/device acceptance remain outstanding. Pointer-driven plan edits use 0.25 m grid snapping for wall geometry; explicit dimensions and opening offsets retain continuous metric precision.
 - Undo/redo is connected for in-session commands only; persistent project storage, cross-session history, collaboration and design-option comparison are not implemented.
 - Automatic semantic room assignment and nested-ring-to-room grouping remain incomplete. Storey coverage validation is integrated when an explicit `Level.floorRegions` target is supplied; floor regions still need to be authored by the user/editor and are not inferred from walls.
-- First-person controller now consumes joined wall-region collision, vertical wall layers and hosted door cuts; windows remain blocking and invalid topology fails closed. Remaining: full 3D body capsule, stair-edge/handrail collision and overhead-solid headroom.
+- First-person controller currently consumes the 2D swept-disc joined-wall query with vertical filtering. A separate geometry-level finite-height vertical-cylinder query now validates the stitched wall shell and clips movement against opening-aware vertical bands, but controller integration remains outstanding. Rounded capsule end-caps, slabs/ceilings, stair edges, handrails and overhead-solid collision remain unimplemented.
 - Quantity schedules, drawing sheets, IFC/CAD exchange and engineering analysis.
 - The 3D standard wall renderer now represents rectangular hosted opening voids, but arbitrary polygonal/curved openings and generalized wall-junction repair are unsupported.
 - Browser/device acceptance of the new 2D editor has not yet been performed; no persistence or autosave service exists.
@@ -673,3 +673,14 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Existing `polyclip-ts` is reused; no dependency changes.
 - GitHub Actions PR run [43151504866](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43151504866) passed on commit `474c9887f3f66f07b7b1914535fd532b83f64f52`: dependency installation, audit-summary step, high/critical vulnerability gate, TypeScript typecheck, unit tests and production build all completed successfully. The run metadata did not expose the npm audit vulnerability totals or Vitest test count, so neither is asserted here.
 - Browser/device acceptance and the broader joined-wall/room coverage acceptance checklist remain outstanding.
+
+
+## Finite-height joined wall-solid collision (2026-11-13)
+
+- Added a validated collision snapshot built from the opening-aware wall-volume layers. It checks region/solid count and metadata, face-count consistency, ordered contiguous vertical bands, volume totals and the stitched external boundary shell before publishing a reusable copied/frozen snapshot.
+- Added `queryWallSolidCylinderCollision` for a finite-height vertical circular cylinder translated linearly through the actual joined wall regions. The body path is clipped to each layer's exact vertical-overlap parameter interval before continuous swept-disc testing.
+- Added regression coverage for joined-cross tunnelling, elevated wall filtering, vertical movement, hosted-door clearance, jamb clearance, window sill blocking, courtyard-hole clearance, malformed solid metadata, layer ordering, invalid body inputs and input-order determinism.
+- The geometry primitive is not yet integrated into the walkthrough controller. The existing controller path remains the prior 2D swept-disc query with vertical filtering. Rounded capsule end-caps, slabs/ceilings, stairs, rails and overhead-solid collision remain outstanding.
+- No new runtime or development dependency was added. Browser/device acceptance remains outstanding.
+- GitHub Actions run [43361139461](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43361139461) passed on code-bearing commit `1833713cc894b07be3424fa686bde89ccc9a7017`: dependency installation, npm audit (**0 vulnerabilities**), high/critical vulnerability gate, TypeScript typecheck, Vitest (**47 test files / 370 tests passed**) and production build (**2,181 modules**, 5.93 s).
+- Existing non-blocking build warning remains: JavaScript bundle **1,624.93 kB minified / 474.45 kB gzip**, above the 500 kB chunk warning threshold. Non-fatal Node.js `punycode` deprecation and GitHub Actions Node.js 20-to-24 migration warnings remain.

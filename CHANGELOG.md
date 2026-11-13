@@ -783,3 +783,15 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Reuse the existing `polyclip-ts` dependency; no package or lockfile changes.
 - GitHub Actions PR run [43151504866](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43151504866) passed on commit `474c9887f3f66f07b7b1914535fd532b83f64f52`: dependency installation, audit-summary step, high/critical vulnerability gate, TypeScript typecheck, unit tests and production build completed successfully. Exact npm audit totals and test count were not exposed by the run metadata.
 - Browser/device acceptance remains outstanding.
+
+
+## Unreleased — finite-height joined wall-solid collision (2026-11-13)
+
+- Add a validated, copied/frozen collision snapshot from opening-aware wall-volume layers, including region/solid metadata, volume and stitched-shell checks.
+- Add continuous collision for a translating finite-height vertical cylinder, clipped to the exact vertical-overlap interval of each wall band.
+- Preserve joined wall junctions, courtyard holes, hosted door passage, jamb clearance and window sill/head blocking.
+- Add regression tests for fast tunnelling, vertical movement, elevated walls, door/window behaviour, courtyard clearance, malformed solid metadata and deterministic ordering.
+- No new runtime or development dependencies.
+- The geometry primitive is not yet wired into the walkthrough controller; rounded capsule end-caps, slabs/ceilings, stairs, railings, overhead solids and browser/device acceptance remain outstanding.
+
+- GitHub Actions run [43361139461](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43361139461) passed on code-bearing commit `1833713cc894b07be3424fa686bde89ccc9a7017`: npm audit reported 0 vulnerabilities; TypeScript typecheck passed; 47 test files / 370 tests passed; production build passed (2,181 modules, 5.93 s). The existing 1,624.93 kB minified / 474.45 kB gzip chunk warning and non-fatal Node.js deprecation/action-runtime warnings remain.
