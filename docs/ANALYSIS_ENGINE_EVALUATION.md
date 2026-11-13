@@ -1,7 +1,7 @@
 # Structural Analysis Engine Evaluation
 
 **Status:** an experimental in-repository linear-static frame solver and inspector workflow are implemented on the active PR stack; independent reference-engine validation remains a release gate  
-**Review date:** 2026-11-11
+**Review date:** 2026-11-13
 
 ## Decision
 
@@ -225,3 +225,21 @@ Primary-source links:
 
 
 PyNiteFEA 3.2.1 wheel artifact pin candidate (PyPI-listed SHA-256): 4b00443e29ca7bcc747676fc3fcc680888a610c809c29828154b20dd1b7d180f. This hash identifies the listed py3-none-any wheel only; it is not a provenance attestation. Before a CI harness is added, independently download/verify this artifact, inspect its source and license files, and record the source commit plus all transitive environment locks.
+
+
+## PyNiteFEA artifact provenance re-check (2026-11-13)
+
+A fresh check of the primary PyPI release page and upstream GitHub project changes the reference-harness readiness assessment:
+
+- PyPI lists PyNiteFEA 3.2.1, uploaded 2026-10-29, MIT licensed, requiring Python >=3.11. The package page documents 3D elastic static analysis, nodal/member point/member linearly varying distributed loads and load combinations.
+- The published wheel `pynitefea-3.2.1-py3-none-any.whl` has PyPI SHA-256 `4b00443e29ca7bcc747676fc3fcc680888a610c809c29828154b20dd1b7d180f`; the source archive `pynitefea-3.2.1.tar.gz` has SHA-256 `ed3200dfd04ce29fd1c03f0a9d5cc6a9ac58190e1742b0355efce4490f6241f1`.
+- PyPI explicitly reports **no provenance attestation** for either file. The current upstream GitHub `main` pyproject manifest still declares package version 3.2.0, and the visible GitHub release history identifies 3.2.0 rather than a matching 3.2.1 source tag. The PyPI page's 3.2.1 changelog is useful evidence but does not by itself bind the uploaded artifact to an immutable source commit.
+- The current upstream project requires Python >=3.11 and declares NumPy >=2.4 plus SciPy and other dependencies. It is therefore an isolated Python CI candidate, not a browser runtime or a product-bundle dependency.
+
+**Disposition:** do not yet install or execute PyNiteFEA in the reference CI job. First download and inspect the exact sdist/wheel, compare their source trees and LICENSE to an immutable upstream commit, identify the exact release commit (or obtain a maintainer-verifiable mapping), and lock all transitive Python dependencies. The recorded PyPI hashes identify the release artifacts but do not replace source provenance. The existing Awatif browser candidate remains blocked by its separate package/WASM/API mapping issues. No external solver is approved or integrated in this increment.
+
+Primary sources:
+- PyPI PyNiteFEA 3.2.1 metadata, files, hashes, release date and provenance status: https://pypi.org/project/PyNiteFEA/3.2.1/
+- Upstream PyNite project README, capability notes and 3.2.1 changelog: https://github.com/JWock82/Pynite
+- Upstream current pyproject manifest: https://github.com/JWock82/Pynite/blob/main/pyproject.toml
+- Upstream GitHub release history: https://github.com/JWock82/Pynite/releases

@@ -687,3 +687,30 @@ GitHub Actions run [43231649746](https://github.com/codeforgeacademy28/spatial-h
 - Non-fatal Node.js punycode deprecation and GitHub Actions Node.js 20-to-24 migration warnings remain.
 
 This verifies the repository CI suite for the recorded commit. Browser/device acceptance, independent second-solver parity and qualified engineering review remain outstanding; this CI result is not a structural safety or adequacy certification.
+
+
+## Per-member action equilibrium verification (2026-11-13)
+
+- [x] Calculate local free-body force residuals from both recovered member-end actions and the consistent equivalent nodal member-load vector.
+- [x] Calculate local moment residuals about the member start, including end-force lever arms and equivalent nodal load moments.
+- [x] Expose per-member residual vectors/magnitudes and aggregate maximum member residuals in the analysis result.
+- [x] Include member-action checks in the overall equilibrium pass flag; a member action mismatch can no longer be hidden by a balanced global resultant alone.
+- [x] Export per-member residuals and aggregate flags in deterministic CSV; correct metadata-row audit-column alignment and enforce fixed row width.
+- [x] Add regression assertions across axial, cantilever, distributed/member-point loading, simple-support, release, rolled-axis and load-combination solve cases.
+- [x] Confirm typecheck, complete unit suite, production build and dependency audit on the PR's actual GitHub Actions run.
+- [ ] Compare identical member action results against a separately executed and provenance-verified reference solver; current local residuals are not independent cross-solver evidence.
+- [ ] Complete browser download/device acceptance and qualified structural-engineer review.
+
+
+## CI verification for member-action equilibrium increment (2026-11-13)
+
+GitHub Actions run [43438106829](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43438106829) passed on commit `653b746bd3509ef44d8cabb78008a4fd3c3da5ee`:
+
+- Dependency installation and npm audit completed; **0 vulnerabilities** were reported and the high/critical gate passed.
+- TypeScript typecheck passed.
+- Vitest: **46 test files / 359 tests passed**.
+- Production build passed; 2,181 modules transformed in 5.80 s.
+- Non-blocking bundle advisory: JavaScript output 1,626.44 kB minified / 474.86 kB gzip, above the 500 kB warning threshold.
+- Non-fatal Node.js `punycode` deprecation and GitHub Actions actions/checkout@v4 / setup-node@v4 Node.js 20-to-24 migration warnings remain.
+
+The first run exposed a test-only assertion mismatch for CSV boolean quoting (358 passed, one failed); the assertion was corrected to match the exporter's quoted boolean field, and the follow-up run above passed. No solver regression failed. Browser/device acceptance, independent second-solver parity and qualified engineering review remain outstanding.

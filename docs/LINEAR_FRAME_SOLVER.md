@@ -210,3 +210,21 @@ GitHub Actions run [43231649746](https://github.com/codeforgeacademy28/spatial-h
 - Non-fatal Node.js punycode deprecation and GitHub Actions Node.js 20-to-24 migration warnings remain.
 
 This verifies the repository CI suite for the recorded commit. Browser/device acceptance, independent second-solver parity and qualified engineering review remain outstanding; this CI result is not a structural safety or adequacy certification.
+
+
+## Per-member end-action free-body equilibrium diagnostics (2026-11-13)
+
+The solver now checks each recovered member's local end actions against the member's consistent equivalent nodal load before publishing its result:
+
+- Local end action order is `[Fx, Fy, Fz, Mx, My, Mz]` at both member ends, in N and N·m.
+- The member residual adds start/end resisting actions to the original local equivalent nodal load vector.
+- Force balance is checked component-wise in the member's local axes.
+- Moment balance is checked about the member start, including the moment arm of end forces and equivalent end-load forces over the member length.
+- Each member result exposes the local force/moment residual vectors, their magnitudes and a tolerance flag. Analysis-level diagnostics expose the maximum member residuals and aggregate member-action pass flag.
+- The overall equilibrium flag now requires free-DOF residuals, global force/moment balance and every member free-body check to satisfy the configured absolute SI tolerances.
+
+This is a recovery/load-conversion consistency check based on the current element stiffness, equivalent-load and recovered-action calculations. It is not a second solver, an independent certification of the element formulation, a stability proof or a structural safety check. The default solver remains experimental and non-certifying.
+
+The structural CSV now exports per-member residual vectors/magnitudes and the aggregate member-action flag. Its metadata row was also corrected so audit values align with their named CSV header columns; every output row is checked against the fixed schema width before serialization.
+
+Focused regression assertions cover axial, cantilever, partial and varying member loads, interior member point loads, split simply-supported members, local-axis roll, released end rotations and authored combinations. GitHub Actions run [43438106829](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43438106829) passed on commit `653b746bd3509ef44d8cabb78008a4fd3c3da5ee`: dependency install/audit (0 vulnerabilities), high/critical gate, TypeScript typecheck, 46 test files / 359 tests, and production build (2,181 modules, 5.80 s). The build still emits a non-blocking 1,626.44 kB minified / 474.86 kB gzip JavaScript chunk warning; Node.js `punycode` and GitHub Actions Node.js 20-to-24 migration warnings remain. Browser/device acceptance and independent cross-solver verification are outstanding.

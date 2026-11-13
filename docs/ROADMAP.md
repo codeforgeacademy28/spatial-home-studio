@@ -587,3 +587,13 @@ GitHub Actions run [43032369065](https://github.com/codeforgeacademy28/spatial-h
 - Non-fatal warnings remain for Node.js `punycode` deprecation and GitHub Actions actions/checkout@v4 and setup-node@v4 targeting Node.js 20 while the runner forces Node.js 24.
 
 This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`; it does not establish independent cross-solver validation, structural adequacy or safety. The subsequent documentation-only updates are checked by the current PR run separately.
+
+
+## Structural member-action equilibrium verification (2026-11-13)
+
+- [x] Add local per-member force and moment free-body residuals from recovered end actions plus the consistent equivalent nodal load vector.
+- [x] Include member residual maxima in the analysis-level equilibrium gate and deterministic audit CSV.
+- [x] Cover existing analytical beam/bar, member-load, release and local-axis fixtures with member-action balance assertions.
+- [ ] Add an independently executed, artifact-hash-verified reference solver and compare reactions/member actions on rotated and multi-member models.
+- [ ] Validate the adapter's exact support/release/DOF/load mapping before any external engine is enabled.
+- [ ] Complete browser/device acceptance and qualified professional review.

@@ -32,6 +32,15 @@ function expectReferenceClose(actual: number, expected: number): void {
   expect(Math.abs(actual - expected)).toBeLessThanOrEqual(tolerance);
 }
 
+function expectMemberActionsBalanced(result: ReturnType<typeof solveLinearStaticFrame>): void {
+  expect(result.equilibrium.memberActionsWithinTolerance).toBe(true);
+  for (const member of result.memberResults) {
+    expect(member.equilibrium.withinTolerance).toBe(true);
+    expect(member.equilibrium.forceResidualMagnitudeN).toBeLessThanOrEqual(1e-4);
+    expect(member.equilibrium.momentResidualMagnitudeNm).toBeLessThanOrEqual(1e-4);
+  }
+}
+
 function beamModel(
   nodes: StructuralModel["nodes"],
   beams: NonNullable<StructuralModel["beams"]>,
@@ -83,6 +92,7 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
       support("s1", "n1", { ...FIXED, ux: false }),
     ], [{ id: "p", targetKind: "node", targetId: "n1", kind: "point-force", components: [force, 0, 0] }]);
     const result = solveLinearStaticFrame(model, LEVELS, "LC1");
+    expectMemberActionsBalanced(result);
     const tip = result.nodeResults.find(node => node.nodeId === "n1")!;
     expect(tip.displacementM[0]).toBeCloseTo(force * length / (MATERIAL.elasticModulusPa * SECTION.areaM2), 11);
     expect(result.nodeResults.find(node => node.nodeId === "n0")!.reactionNAndNm.forceN[0]).toBeCloseTo(-force, 7);
@@ -101,6 +111,7 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
       { id: "tip", targetKind: "node", targetId: "n1", kind: "point-force", components: [0, 0, force] },
     ]);
     const result = solveLinearStaticFrame(model, LEVELS, "LC1");
+    expectMemberActionsBalanced(result);
     const tip = result.nodeResults.find(node => node.nodeId === "n1")!;
     const expected = force * length ** 3 / (3 * MATERIAL.elasticModulusPa * SECTION.inertiaYM4);
     expect(tip.displacementM[2]).toBeCloseTo(expected, 10);
@@ -119,6 +130,7 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
       { id: "partial-udl", targetKind: "member", targetId: "b1", kind: "distributed-force", components: [0, 0, q], startRatio, endRatio },
     ]);
     const result = solveLinearStaticFrame(model, LEVELS, "LC1");
+    expectMemberActionsBalanced(result);
     const tip = result.nodeResults.find(node => node.nodeId === "n1")!;
     const expected = q * (length * (b ** 3 - a ** 3) - (b ** 4 - a ** 4) / 4) /
       (6 * MATERIAL.elasticModulusPa * SECTION.inertiaYM4);
@@ -139,6 +151,7 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
       },
     ]);
     const result = solveLinearStaticFrame(model, LEVELS, "LC1");
+    expectMemberActionsBalanced(result);
     const tip = result.nodeResults.find(node => node.nodeId === "n1")!;
     const expected = (4 * startIntensity + 11 * endIntensity) * length ** 4 /
       (120 * MATERIAL.elasticModulusPa * SECTION.inertiaYM4);
@@ -161,6 +174,7 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
       { id: "member-point", targetKind: "member", targetId: "b1", kind: "point-force", components: [0, 0, force], positionRatio },
     ]);
     const result = solveLinearStaticFrame(model, LEVELS, "LC1");
+    expectMemberActionsBalanced(result);
     const tip = result.nodeResults.find(node => node.nodeId === "n1")!;
     const fixed = result.nodeResults.find(node => node.nodeId === "n0")!;
     const member = result.memberResults[0]!;
@@ -213,6 +227,7 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
       { id: "udl", targetKind: "member", targetId: "b1", kind: "distributed-force", components: [0, 0, q] },
     ]);
     const result = solveLinearStaticFrame(model, LEVELS, "LC1");
+    expectMemberActionsBalanced(result);
     const tip = result.nodeResults.find(node => node.nodeId === "n1")!;
     const expected = q * length ** 4 / (8 * MATERIAL.elasticModulusPa * SECTION.inertiaYM4);
     expect(tip.displacementM[2]).toBeCloseTo(expected, 10);
@@ -245,6 +260,7 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
       { id: "mid", targetKind: "node", targetId: "n1", kind: "point-force", components: [0, force, 0] },
     ]);
     const result = solveLinearStaticFrame(model, LEVELS, "LC1");
+    expectMemberActionsBalanced(result);
     const middle = result.nodeResults.find(node => node.nodeId === "n1")!;
     const expected = force * length ** 3 / (48 * MATERIAL.elasticModulusPa * SECTION.inertiaZM4);
     expect(middle.displacementM[1]).toBeCloseTo(expected, 10);
@@ -263,6 +279,7 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
       { id: "tip", targetKind: "node", targetId: "n1", kind: "point-force", components: [0, 0, force] },
     ], { end: { rx: false, ry: false, rz: true } });
     const result = solveLinearStaticFrame(model, LEVELS, "LC1");
+    expectMemberActionsBalanced(result);
     const expected = force * length ** 3 / (3 * MATERIAL.elasticModulusPa * SECTION.inertiaYM4);
     expect(result.nodeResults.find(node => node.nodeId === "n1")!.displacementM[2]).toBeCloseTo(expected, 10);
     expect(result.memberResults[0].localEndAction[5]).toBeCloseTo(0, 8);
@@ -279,6 +296,7 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
       beams: [{ ...base.beams[0], localAxisRollRadians: Math.PI / 2 }],
     };
     const result = solveLinearStaticFrame(rolled, LEVELS, "LC1");
+    expectMemberActionsBalanced(result);
     const expected = force * length ** 3 / (3 * MATERIAL.elasticModulusPa * SECTION.inertiaZM4);
     expect(result.nodeResults.find(node => node.nodeId === "n1")!.displacementM[2]).toBeCloseTo(expected, 10);
   });
@@ -311,6 +329,7 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
       }],
     };
     const result = solveLinearStaticFrame(model, [{ id: "L0" }, { id: "L1" }], "LC1");
+    expectMemberActionsBalanced(result);
     const top = result.nodeResults.find(node => node.nodeId === "top")!;
     expect(top.displacementM[1]).toBeCloseTo(force * length / (MATERIAL.elasticModulusPa * SECTION.areaM2), 10);
   });
@@ -355,9 +374,13 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
     };
 
     const combined = solveLinearStaticFrame(model, LEVELS, { kind: "load-combination", id: "ULS-authored" });
+    expectMemberActionsBalanced(combined);
     const dead = solveLinearStaticFrame(model, LEVELS, "DEAD");
+    expectMemberActionsBalanced(dead);
     const live = solveLinearStaticFrame(model, LEVELS, "LIVE");
+    expectMemberActionsBalanced(live);
     const wind = solveLinearStaticFrame(model, LEVELS, "WIND");
+    expectMemberActionsBalanced(wind);
     const tip = combined.nodeResults.find(node => node.nodeId === "n1")!;
     const ei = MATERIAL.elasticModulusPa * SECTION.inertiaYM4;
     const a = length * pointPosition;
@@ -393,6 +416,7 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
       }],
     };
     const reorderedResult = solveLinearStaticFrame(reordered, LEVELS, { kind: "load-combination", id: "ULS-authored" });
+    expectMemberActionsBalanced(reorderedResult);
     expect(reorderedResult.nodeResults).toEqual(combined.nodeResults);
     expect(reorderedResult.memberResults).toEqual(combined.memberResults);
     expect(reorderedResult.equilibrium).toEqual(combined.equilibrium);
@@ -404,7 +428,9 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
       { id: "axial", targetKind: "node", targetId: "n1", kind: "point-force", components: [100, 0, 0] },
     ]);
     const legacy = solveLinearStaticFrame(base, LEVELS, "LC1");
+    expectMemberActionsBalanced(legacy);
     const explicit = solveLinearStaticFrame(base, LEVELS, { kind: "load-case", id: "LC1" });
+    expectMemberActionsBalanced(explicit);
     expect(explicit.nodeResults).toEqual(legacy.nodeResults);
     expect(explicit.loadFactors).toEqual([{ loadCaseId: "LC1", factor: 1 }]);
 
@@ -417,6 +443,7 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
       loadCombinations: [{ id: "reverse", name: "Reverse", factors: [{ loadCaseId: "LC1", factor: -2 }] }],
     };
     const reverseResult = solveLinearStaticFrame(reversed, LEVELS, { kind: "load-combination", id: "reverse" });
+    expectMemberActionsBalanced(reverseResult);
     expect(reverseResult.nodeResults[1].displacementM[0]).toBeCloseTo(-2 * legacy.nodeResults[1].displacementM[0], 10);
 
     const huge: StructuralModel = {
@@ -464,6 +491,7 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
       { id: "torque", targetKind: "node", targetId: "n1", kind: "moment", components: [5, 0, 0] },
     ], releases);
     const result = solveLinearStaticFrame(model, LEVELS, "LC1");
+    expectMemberActionsBalanced(result);
     expect(result.memberResults[0].localStartAction[3]).toBeCloseTo(0, 10);
     expect(result.memberResults[0].localEndAction[3]).toBeCloseTo(0, 10);
   });
@@ -486,6 +514,7 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
       load, lengthM: length, elasticModulusPa: MATERIAL.elasticModulusPa, inertiaM4: SECTION.inertiaZM4,
     });
     const result = solveLinearStaticFrame(model, LEVELS, "LC1");
+    expectMemberActionsBalanced(result);
     const left = result.nodeResults.find(node => node.nodeId === "n0")!;
     const right = result.nodeResults.find(node => node.nodeId === "n1")!;
     const midspanMomentFromEquilibrium = left.reactionNAndNm.forceN[1] * length / 2 - load * (length / 2) ** 2 / 2;
@@ -512,6 +541,7 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
       load, lengthM: length, elasticModulusPa: MATERIAL.elasticModulusPa, inertiaM4: SECTION.inertiaZM4,
     });
     const result = solveLinearStaticFrame(model, LEVELS, "LC1");
+    expectMemberActionsBalanced(result);
     const left = result.nodeResults.find(node => node.nodeId === "n0")!;
     const right = result.nodeResults.find(node => node.nodeId === "n1")!;
     const member = result.memberResults[0]!;
@@ -559,6 +589,7 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
       elasticModulusPa: MATERIAL.elasticModulusPa, inertiaM4: SECTION.inertiaZM4,
     });
     const result = solveLinearStaticFrame(model, LEVELS, "LC1");
+    expectMemberActionsBalanced(result);
     const left = result.nodeResults.find(node => node.nodeId === "n0")!;
     const middle = result.nodeResults.find(node => node.nodeId === "nm")!;
     const right = result.nodeResults.find(node => node.nodeId === "n1")!;
