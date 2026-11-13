@@ -182,3 +182,16 @@ GitHub Actions run [43231649746](https://github.com/codeforgeacademy28/spatial-h
 - Non-fatal Node.js punycode deprecation and GitHub Actions Node.js 20-to-24 migration warnings remain.
 
 This verifies the repository CI suite for the recorded commit. Browser/device acceptance, independent second-solver parity and qualified engineering review remain outstanding; this CI result is not a structural safety or adequacy certification.
+
+
+## Member end-action free-body equilibrium cross-check (2026-11-13)
+
+Every successful frame fixture now checks each member independently in its local coordinate system. For each member, the solver adds the recovered start/end resisting actions to the consistent equivalent nodal load vector and computes:
+
+- The three local force residual components.
+- The three local moment residual components about the member start, including the end-force lever arm.
+- Force and moment residual magnitudes and a per-member tolerance flag.
+
+The analysis-level equilibrium result records the maximum member force/moment residuals and requires every member check to pass in addition to the existing free-DOF and global force/moment checks. The same per-member residual vectors and aggregate maxima are included in the audit CSV.
+
+The regression assertions exercise the existing independent-reference axial-bar, cantilever, partial/varying distributed-load, member point-load, simply-supported, released-end and rolled-axis cases. This checks member action recovery and consistency of the equivalent nodal-load representation across those fixtures. It is not independent cross-solver verification: both member actions and equivalent loads originate from the in-repository solver implementation. The external reference-engine gate remains open.
