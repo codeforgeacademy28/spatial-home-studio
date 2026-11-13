@@ -117,5 +117,5 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [ ] Confirm roof geometry is rendered from the active project snapshot and is preserved after local save/restore.
 - [ ] Duplicate a storey containing a roof; confirm roof IDs are remapped and the roof follows the duplicate storey datum; undo/redo the complete transaction.
 - [ ] Confirm a storey with a roof cannot be deleted until the roof is removed or reassigned.
-- [ ] Confirm malformed rings, unknown storeys, duplicate IDs, non-finite slopes and non-positive thickness are rejected atomically.
+- [ ] Confirm malformed rings, overlapping regions, unknown storeys, duplicate IDs, non-finite slopes and non-positive thickness are rejected atomically.
 - [ ] Do not treat this single-plane display object as a roof-framing, drainage, wind/snow, waterproofing, structural or code-compliance check. Roof collision and pointer-based 2D footprint editing remain outstanding.
