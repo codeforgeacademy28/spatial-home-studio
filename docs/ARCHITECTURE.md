@@ -435,7 +435,7 @@ The initial footprint copies explicit `Level.floorRegions` when available. If ab
 
 ## Horizontal floor-slab collision
 
-`buildFloorSlabCollisionModel` derives the same horizontal slab plan material used by the 3D floor renderer. An explicit `Level.floorRegions` collection is authoritative; when it is absent, the deterministic wall-endpoint envelope matches the renderer's legacy fallback. The slab top is the storey elevation and the underside is `elevation - slabThickness` (legacy display default 0.18 m).
+`buildFloorSlabCollisionModel` derives the same horizontal slab plan material used by the 3D floor renderer. An explicit `Level.floorRegions` collection is authoritative; when it is absent, the deterministic wall-endpoint envelope matches the renderer's fallback. A single/collinear wall set has no 2D slab footprint and yields no fallback slab rather than a zero-area solid. The slab top is the storey elevation and the underside is `elevation - slabThickness` (legacy display default 0.18 m).
 
 The geometry adapter validates simple outer/hole rings, rejects positive-area overlap between authored regions while allowing shared edges, unions adjacent regions, and subtracts each destination-storey's axis-aligned stair opening bounds with the pinned `polyclip-ts` boolean engine. An opening must be fully contained in the floor domain; overlapping openings and openings that cut through an existing courtyard void are rejected. The resulting polygon-with-holes regions are extruded through `extrudeWallRegions`, which checks closed two-manifold edge incidence before the collision model is published.
 
