@@ -130,6 +130,7 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [x] Automated regression: courtyard and stairwell holes remain traversable only when the full circular footprint clears the hole boundary.
 - [x] Automated regression: adjacent floor regions sharing an edge are unioned; positive-area overlap is rejected.
 - [x] Automated regression: stair openings outside the floor domain or overlapping another opening fail closed.
+- [x] Automated regression: a single/collinear wall-only envelope does not invent a zero-area slab.
 - [x] Automated regression: collision geometry is rebuilt when an immutable building snapshot changes.
 - [ ] In a browser, walk normally on each storey and confirm the slab top never blocks floor contact or horizontal movement.
 - [ ] Walk through every modeled stairwell opening in both directions; confirm the slab blocks movement immediately outside the opening.
