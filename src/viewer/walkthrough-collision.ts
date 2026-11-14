@@ -306,8 +306,9 @@ function getLevelFloorSlabCollisionGeometry(
 
 /**
  * Tests a complete finite-height body sweep against every storey's validated
- * wall-solid model. This matters on stairs: the body may overlap a wall band
- * belonging to the storey above or below the currently selected plan level.
+ * wall-solid and horizontal floor-slab models. This matters on stairs: the body
+ * may overlap a wall band or slab prism belonging to a storey above or below
+ * the currently selected plan level. Slab face contact is non-penetrating.
  *
  * The caller supplies immutable BuildingModel snapshots. A new snapshot has a
  * new WeakMap identity and therefore cannot reuse geometry cached for an edit.
