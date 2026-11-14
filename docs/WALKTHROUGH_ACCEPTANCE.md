@@ -43,7 +43,7 @@ Use this once the stacked walkthrough PRs have been integrated and the applicati
 - [ ] GitHub Actions dependency audit, TypeScript typecheck, unit tests and production build all pass on the final integrated commit.
 - [ ] Review browser console for runtime errors and WebGL warnings.
 - [ ] Test at least one desktop browser and one mobile browser/device.
-- [ ] Review the documented limitations: walkthrough collision uses a finite-height vertical cylinder against validated wall solids on every storey, with continuous plan/elevation sweeps and hosted door openings. Rounded capsule end-caps, slabs/ceilings, stair edges/handrails and overhead solids remain outstanding. The prototype is not an egress/accessibility/code-compliance or construction-safety validator.
+- [ ] Review the documented limitations: walkthrough collision uses a finite-height vertical cylinder against validated wall solids and horizontal floor slabs on every storey, with continuous plan/elevation sweeps, hosted door openings and boolean-subtracted stairwell/courtyard holes. Rounded capsule end-caps, sloped roofs/ceilings, stair treads/landings, handrails and overhead solids remain outstanding. The prototype is not an egress/accessibility/code-compliance or construction-safety validator.
 
 Record browser/device, commit SHA, test date and any failed step in the PR discussion before promoting the stacked changes out of draft.
 
@@ -120,3 +120,20 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [ ] Confirm malformed rings, overlapping regions, unknown storeys, duplicate IDs, non-finite slopes and non-positive thickness are rejected atomically.
 - [ ] Confirm adjacent regions sharing an edge and a depth-two island inside a courtyard hole remain valid, while positive-area region overlap is rejected.
 - [ ] Do not treat this single-plane display object as a roof-framing, drainage, wind/snow, waterproofing, structural or code-compliance check. Roof collision and pointer-based 2D footprint editing remain outstanding.
+
+
+## Horizontal floor-slab collision
+
+- [x] Automated regression: standing contact on the slab top does not block horizontal movement.
+- [x] Automated regression: exact contact immediately below the slab underside is not penetration.
+- [x] Automated regression: a continuous vertical sweep through a slab is blocked even when both endpoint poses are clear.
+- [x] Automated regression: courtyard and stairwell holes remain traversable only when the full circular footprint clears the hole boundary.
+- [x] Automated regression: adjacent floor regions sharing an edge are unioned; positive-area overlap is rejected.
+- [x] Automated regression: stair openings outside the floor domain or overlapping another opening fail closed.
+- [x] Automated regression: collision geometry is rebuilt when an immutable building snapshot changes.
+- [ ] In a browser, walk normally on each storey and confirm the slab top never blocks floor contact or horizontal movement.
+- [ ] Walk through every modeled stairwell opening in both directions; confirm the slab blocks movement immediately outside the opening.
+- [ ] Verify courtyard voids, disjoint floor regions and a partially open floor boundary at desktop and mobile camera scales.
+- [ ] Confirm an invalid floor boundary/opening displays the slab diagnostic and prevents walkthrough movement rather than permitting fall-through.
+- [ ] Record browser/device, commit SHA, test date and any failed step before promoting the stacked changes.
+
