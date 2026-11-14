@@ -1,3 +1,13 @@
+## Unreleased — finite-height horizontal floor-slab collision (2026-11-14)
+
+- Added deterministic floor-slab region derivation from explicit floor boundaries or the renderer's wall-envelope fallback.
+- Validated region topology, merged adjacent floor regions, rejected positive-area overlap, preserved holes/multiple regions and subtracted fully contained destination-storey stair openings.
+- Validated closed slab prisms and added continuous finite-height vertical-cylinder collision with strict non-penetrating top/underside contact.
+- Integrated slab collision across all storeys, immutable-snapshot caching and fail-closed handling for invalid floor/opening topology.
+- Updated the 3D slab renderer to consume the same canonical boolean-subtracted regions used by collision.
+- Added regression coverage for holes, disjoint regions, shared edges, overlap, stair opening containment, vertical tunnelling, contact semantics, degenerate wall-envelope fallback and cache invalidation.
+- No new dependency. Sloped roof/ceiling, stair/rail/overhead collision, structural slab design and browser/device acceptance remain outstanding.
+
 ## Unreleased — structural analysis inspector integration
 
 - Connected authored load-case and load-combination selection to the experimental deterministic 3D linear-static frame solver.

@@ -5,6 +5,7 @@ import { buildWallOffsetPanels } from "../geometry/wall-offsets";
 import { unionWallOffsetPanels } from "../geometry/wall-regions";
 import { buildWallOpeningVolume } from "../geometry/wall-opening-volume";
 import { buildWallSolidCollisionModel, queryWallSolidCylinderCollision, type WallSolidCollisionModel } from "../geometry/wall-solid-collision";
+import { buildFloorSlabCollisionModel, queryFloorSlabCylinderCollision, type FloorSlabCollisionModel } from "../geometry/floor-slab-collision";
 
 export const WALK_EYE_HEIGHT = 1.6;
 /** The controller uses a vertical cylinder from floor contact to eye height. */
@@ -264,10 +265,50 @@ function getLevelWallCollisionGeometry(building: BuildingModel, levelId: LevelId
   return geometry;
 }
 
+interface LevelFloorSlabCollisionGeometry {
+  valid: boolean;
+  model: FloorSlabCollisionModel | null;
+}
+
+/** Floor slabs are derived from the same immutable project snapshot as wall solids. */
+const floorSlabCollisionCache = new WeakMap<BuildingModel, Map<LevelId, LevelFloorSlabCollisionGeometry>>();
+
+function buildLevelFloorSlabCollisionGeometry(
+  building: BuildingModel,
+  levelId: LevelId,
+): LevelFloorSlabCollisionGeometry {
+  try {
+    return {
+      valid: true,
+      model: buildFloorSlabCollisionModel(building, levelId, WALK_GEOMETRY_TOLERANCE),
+    };
+  } catch {
+    // Invalid floor topology/openings fail closed rather than permitting a fall-through.
+    return { valid: false, model: null };
+  }
+}
+
+function getLevelFloorSlabCollisionGeometry(
+  building: BuildingModel,
+  levelId: LevelId,
+): LevelFloorSlabCollisionGeometry {
+  let levels = floorSlabCollisionCache.get(building);
+  if (!levels) {
+    levels = new Map<LevelId, LevelFloorSlabCollisionGeometry>();
+    floorSlabCollisionCache.set(building, levels);
+  }
+  const cached = levels.get(levelId);
+  if (cached) return cached;
+  const geometry = buildLevelFloorSlabCollisionGeometry(building, levelId);
+  levels.set(levelId, geometry);
+  return geometry;
+}
+
 /**
  * Tests a complete finite-height body sweep against every storey's validated
- * wall-solid model. This matters on stairs: the body may overlap a wall band
- * belonging to the storey above or below the currently selected plan level.
+ * wall-solid and horizontal floor-slab models. This matters on stairs: the body
+ * may overlap a wall band or slab prism belonging to a storey above or below
+ * the currently selected plan level. Slab face contact is non-penetrating.
  *
  * The caller supplies immutable BuildingModel snapshots. A new snapshot has a
  * new WeakMap identity and therefore cannot reuse geometry cached for an edit.
@@ -284,17 +325,13 @@ export function isWalkSweepClear(
     return false;
   }
 
-  const activeGeometry = getLevelWallCollisionGeometry(building, levelId);
-  if (!activeGeometry.valid || !activeGeometry.model) return false;
-
   const levelsWithWalls = building.levels.filter(candidate =>
     building.walls.some(wall => wall.levelId === candidate.id),
   );
   for (const candidateLevel of levelsWithWalls) {
-    const geometry = candidateLevel.id === levelId
-      ? activeGeometry
-      : getLevelWallCollisionGeometry(building, candidateLevel.id);
-    if (!geometry.valid || !geometry.model) return false;
+    const geometry = getLevelWallCollisionGeometry(building, candidateLevel.id);
+    if (!geometry.valid) return false;
+    if (!geometry.model) continue;
 
     try {
       const result = queryWallSolidCylinderCollision({
@@ -312,6 +349,33 @@ export function isWalkSweepClear(
       if (result.collides) return false;
     } catch {
       // A malformed cached model or query fails closed.
+      return false;
+    }
+  }
+
+  // Horizontal slabs are checked on every storey, not just the active plan
+  // level. A stair transition can put the body through an adjacent floor.
+  for (const candidateLevel of building.levels) {
+    const geometry = getLevelFloorSlabCollisionGeometry(building, candidateLevel.id);
+    if (!geometry.valid) return false;
+    if (!geometry.model) continue;
+
+    try {
+      const result = queryFloorSlabCylinderCollision({
+        start: {
+          plan: { x: from.x, y: from.z },
+          footElevation: from.y - WALK_BODY_HEIGHT,
+        },
+        end: {
+          plan: { x: to.x, y: to.z },
+          footElevation: to.y - WALK_BODY_HEIGHT,
+        },
+        radius,
+        height: WALK_BODY_HEIGHT,
+      }, geometry.model, WALK_GEOMETRY_TOLERANCE);
+      if (result.collides) return false;
+    } catch {
+      // A malformed cached slab model or query fails closed.
       return false;
     }
   }

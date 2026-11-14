@@ -290,3 +290,136 @@ describe("finite-height walkthrough controller integration", () => {
     expect(isWalkPositionClear(3, 2, edited, "ground")).toBe(true);
   });
 });
+
+
+describe("finite-height floor-slab walkthrough collision", () => {
+  const slabOnlyBuilding = {
+    ...demoBuilding,
+    levels: [{
+      id: "ground",
+      name: "Ground",
+      elevation: 0,
+      floorToFloor: 3.2,
+      slabThickness: 0.2,
+      floorRegions: [{
+        outer: [[0, 0], [4, 0], [4, 4], [0, 4]] as const,
+        holes: [],
+      }],
+    }],
+    walls: [],
+    openings: [],
+    stairs: [],
+    rooms: [],
+  };
+
+  it("allows standing contact on either slab face but blocks a continuous vertical sweep through it", () => {
+    expect(isWalkPositionClear(2, 2, slabOnlyBuilding, "ground", WALK_RADIUS, 1.6)).toBe(true);
+    expect(isWalkPositionClear(2, 2, slabOnlyBuilding, "ground", WALK_RADIUS, -0.2)).toBe(true);
+    expect(isWalkPositionClear(2, 2, slabOnlyBuilding, "ground", WALK_RADIUS, 1.5)).toBe(false);
+
+    const below = { x: 2, z: 2, y: -0.2 };
+    const above = { x: 2, z: 2, y: 1.6 };
+    expect(isWalkPositionClear(below.x, below.z, slabOnlyBuilding, "ground", WALK_RADIUS, below.y)).toBe(true);
+    expect(isWalkPositionClear(above.x, above.z, slabOnlyBuilding, "ground", WALK_RADIUS, above.y)).toBe(true);
+    expect(isWalkSweepClear(below, above, slabOnlyBuilding, "ground")).toBe(false);
+  });
+
+  it("allows a vertical stair transition through the destination slab opening and blocks beside it", () => {
+    const stair = {
+      id: "slab-stair",
+      fromLevelId: "ground",
+      toLevelId: "first",
+      start: [1.5, 1.5] as const,
+      end: [1.5, 2.5] as const,
+      width: 1,
+      riserCount: 16,
+      treadDepth: 0.2,
+      riserHeight: 0.2,
+      headroom: 2.1,
+      openingBounds: [1, 1, 3, 3] as const,
+    };
+    const building = {
+      ...demoBuilding,
+      levels: [
+        { id: "ground", name: "Ground", elevation: 0, floorToFloor: 3.2 },
+        {
+          id: "first",
+          name: "First",
+          elevation: 3.2,
+          floorToFloor: 3,
+          slabThickness: 0.2,
+          floorRegions: [{
+            outer: [[0, 0], [4, 0], [4, 4], [0, 4]] as const,
+            holes: [],
+          }],
+        },
+      ],
+      walls: [],
+      openings: [],
+      stairs: [stair],
+      rooms: [],
+    };
+    const lower = { x: 2, z: 2, y: 1.6 };
+    const upper = { x: 2, z: 2, y: 4.8 };
+    expect(isWalkSweepClear(lower, upper, building, "ground")).toBe(true);
+    expect(isWalkSweepClear(
+      { ...lower, x: 0.5, z: 0.5 },
+      { ...upper, x: 0.5, z: 0.5 },
+      building,
+      "ground",
+    )).toBe(false);
+  });
+
+  it("fails closed for an opening outside the floor domain and rebuilds after snapshot replacement", () => {
+    const stair = {
+      id: "invalid-slab-stair",
+      fromLevelId: "ground",
+      toLevelId: "first",
+      start: [1.5, 1.5] as const,
+      end: [1.5, 2.5] as const,
+      width: 1,
+      riserCount: 16,
+      treadDepth: 0.2,
+      riserHeight: 0.2,
+      headroom: 2.1,
+      openingBounds: [4, 1, 5, 2] as const,
+    };
+    const base = {
+      ...demoBuilding,
+      levels: [
+        { id: "ground", name: "Ground", elevation: 0, floorToFloor: 3.2 },
+        {
+          id: "first",
+          name: "First",
+          elevation: 3.2,
+          floorToFloor: 3,
+          slabThickness: 0.2,
+          floorRegions: [{
+            outer: [[0, 0], [4, 0], [4, 4], [0, 4]] as const,
+            holes: [],
+          }],
+        },
+      ],
+      walls: [],
+      openings: [],
+      stairs: [stair],
+      rooms: [],
+    };
+    const lower = { x: 2, z: 2, y: 1.6 };
+    const upper = { x: 2, z: 2, y: 4.8 };
+    expect(isWalkSweepClear(lower, upper, base, "ground")).toBe(false);
+
+    const edited = {
+      ...base,
+      stairs: [],
+      levels: base.levels.map(level => level.id === "first" ? {
+        ...level,
+        floorRegions: [{
+          outer: [[5, 5], [9, 5], [9, 9], [5, 9]] as const,
+          holes: [],
+        }],
+      } : level),
+    };
+    expect(isWalkSweepClear(lower, upper, edited, "ground")).toBe(true);
+  });
+});
