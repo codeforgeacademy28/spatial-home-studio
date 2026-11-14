@@ -632,7 +632,7 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 
 ## Horizontal floor-slab collision (2026-11-14)
 
-- [x] Derive slab regions from explicit floor boundaries or the renderer's deterministic wall-envelope fallback.
+- [x] Derive slab regions from explicit floor boundaries or the deterministic wall-envelope fallback; treat a zero-area single/collinear wall envelope as no slab.
 - [x] Validate and boolean-union adjacent regions; reject positive-area overlap; preserve courtyard holes and disconnected regions.
 - [x] Subtract destination-storey stairwell rectangles only when fully contained and non-overlapping.
 - [x] Validate closed horizontal slab prisms and continuous finite-height cylinder collision with strict top/underside contact.
