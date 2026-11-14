@@ -724,3 +724,6 @@ The first run exposed a test-only assertion mismatch for CSV boolean quoting (35
 - [ ] Extend coordinate-invariance coverage to distributed loads, mixed-axis bending, rolled sections and multi-member frames.
 - [ ] Complete an independently executed second-solver comparison after candidate artifact provenance is verified.
 - [ ] Browser/device and worker acceptance remains outstanding.
+
+
+- Verification for the diagonal axial benchmark: GitHub Actions run 43601722545 passed on commit dbc0c5828a577c7f5f28e0008bc52791072ddf90 (0 npm audit vulnerabilities, typecheck passed, 46 test files / 360 tests passed, production build passed; 2,181 modules, 6.82 s).
