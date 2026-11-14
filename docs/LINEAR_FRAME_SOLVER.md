@@ -228,3 +228,15 @@ This is a recovery/load-conversion consistency check based on the current elemen
 The structural CSV now exports per-member residual vectors/magnitudes and the aggregate member-action flag. Its metadata row was also corrected so audit values align with their named CSV header columns; every output row is checked against the fixed schema width before serialization.
 
 Focused regression assertions cover axial, cantilever, partial and varying member loads, interior member point loads, split simply-supported members, local-axis roll, released end rotations and authored combinations. GitHub Actions run [43438106829](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43438106829) passed on commit `653b746bd3509ef44d8cabb78008a4fd3c3da5ee`: dependency install/audit (0 vulnerabilities), high/critical gate, TypeScript typecheck, 46 test files / 359 tests, and production build (2,181 modules, 5.80 s). The build still emits a non-blocking 1,626.44 kB minified / 474.86 kB gzip JavaScript chunk warning; Node.js `punycode` and GitHub Actions Node.js 20-to-24 migration warnings remain. Browser/device acceptance and independent cross-solver verification are outstanding.
+
+
+## Diagonal-member coordinate-mapping regression (2026-11-14)
+
+A new solver regression rotates the same 2 m, 1,000 N axial-tension member through 45°, 90° and 135° in the global plan X/Z plane. The independent reference is \(PL/(EA)\), with SI inputs (N, m, Pa, m²). It compares global tip translations and fixed-base reactions against the rotated axial response, checks the recovered local member axis and axial end actions, and requires member and global equilibrium checks to pass.
+
+This is a coordinate transformation/result-mapping regression for horizontal plan-diagonal members. The model's current beam/column geometry does not author arbitrary spatially inclined members, so no such capability is implied. The in-repository solver remains experimental and this fixture is not independent second-solver validation or an engineering approval.
+
+
+### Verification record for diagonal coordinate mapping (2026-11-14)
+
+GitHub Actions run [43601722545](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43601722545) passed on commit dbc0c5828a577c7f5f28e0008bc52791072ddf90: dependency installation, npm audit (0 vulnerabilities), high/critical dependency gate, TypeScript typecheck, 46 Vitest files / 360 tests and production build (2,181 modules, 6.82 s). Browser/device acceptance and independent solver comparison remain outstanding.

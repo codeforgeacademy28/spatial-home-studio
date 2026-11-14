@@ -197,3 +197,26 @@ The analysis-level equilibrium result records the maximum member force/moment re
 The regression assertions exercise the existing independent-reference axial-bar, cantilever, partial/varying distributed-load, member point-load, simply-supported, released-end and rolled-axis cases. This checks member action recovery and consistency of the equivalent nodal-load representation across those fixtures. It is not independent cross-solver verification: both member actions and equivalent loads originate from the in-repository solver implementation. The external reference-engine gate remains open.
 
 GitHub Actions run [43438106829](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43438106829) passed on commit `653b746bd3509ef44d8cabb78008a4fd3c3da5ee`: npm audit found 0 vulnerabilities, the high/critical gate and TypeScript typecheck passed, all 46 test files / 359 tests passed, and the production build transformed 2,181 modules in 5.80 s. A non-blocking bundle-size warning (1,626.44 kB minified / 474.86 kB gzip), Node.js `punycode` deprecation and GitHub Actions Node.js 20-to-24 migration warning remain. These are software checks, not independent solver validation.
+
+
+## Fixture F — diagonal plan-axis axial member and coordinate invariance
+
+| Input | Value |
+|---|---:|
+| Member length | 2 m |
+| Axial tension | 1,000 N |
+| Elastic modulus | 200,000,000,000 Pa |
+| Cross-sectional area | 0.01 m² |
+| Plan orientations | 45°, 90° and 135° from global +X toward global +Z |
+| Start support | All six global DOFs fixed |
+| End node | All six DOFs free |
+| Applied load | Global X/Z vector aligned with the member's local +X axis |
+
+The independent axial-bar oracle gives \(\delta = PL/(EA) = 0.000001\,m\). For each plan orientation, the regression compares the solved global tip-displacement vector and fixed-support reaction vector with the rotated closed-form axial response. It also checks the member local +X axis, local start/end axial actions, absence of non-axial member actions within the stated numerical tolerance, member free-body equilibrium and global equilibrium.
+
+This fixture targets the global-to-local transformation and result mapping for horizontal members that are not aligned with a global plan axis. It does not cover arbitrary inclined 3D members (the current architectural beam/column geometry contract does not author those), eccentricity, torsion-coupled sections, or a second solver. The reference is the elementary axial-bar solution, not a certification of frame adequacy.
+
+
+### CI verification for Fixture F (2026-11-14)
+
+GitHub Actions run [43601722545](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43601722545) completed successfully on commit dbc0c5828a577c7f5f28e0008bc52791072ddf90. Dependency installation completed; npm audit reported 0 vulnerabilities; the high/critical dependency gate, TypeScript typecheck and production build passed. Vitest reported 46 test files and 360 tests passed, including the three plan-diagonal axial orientations. Vite transformed 2,181 modules and completed the production build in 6.82 seconds. This verifies software behaviour for the recorded test suite, not independent solver parity, structural adequacy or safety.

@@ -714,3 +714,16 @@ GitHub Actions run [43438106829](https://github.com/codeforgeacademy28/spatial-h
 - Non-fatal Node.js `punycode` deprecation and GitHub Actions actions/checkout@v4 / setup-node@v4 Node.js 20-to-24 migration warnings remain.
 
 The first run exposed a test-only assertion mismatch for CSV boolean quoting (358 passed, one failed); the assertion was corrected to match the exporter's quoted boolean field, and the follow-up run above passed. No solver regression failed. Browser/device acceptance, independent second-solver parity and qualified engineering review remain outstanding.
+
+
+### Diagonal plan-axis axial benchmark (2026-11-14)
+
+- [x] Add a closed-form axial-bar regression for members rotated 45°, 90° and 135° in the plan X/Z plane.
+- [x] Compare rotated global tip displacement and fixed-support reaction vectors, recovered local axis and local axial end actions.
+- [x] Require per-member and global equilibrium checks for every rotated case.
+- [ ] Extend coordinate-invariance coverage to distributed loads, mixed-axis bending, rolled sections and multi-member frames.
+- [ ] Complete an independently executed second-solver comparison after candidate artifact provenance is verified.
+- [ ] Browser/device and worker acceptance remains outstanding.
+
+
+- Verification for the diagonal axial benchmark: GitHub Actions run 43601722545 passed on commit dbc0c5828a577c7f5f28e0008bc52791072ddf90 (0 npm audit vulnerabilities, typecheck passed, 46 test files / 360 tests passed, production build passed; 2,181 modules, 6.82 s).
