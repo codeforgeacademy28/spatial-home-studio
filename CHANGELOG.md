@@ -5,7 +5,7 @@
 - Validated closed slab prisms and added continuous finite-height vertical-cylinder collision with strict non-penetrating top/underside contact.
 - Integrated slab collision across all storeys, immutable-snapshot caching and fail-closed handling for invalid floor/opening topology.
 - Updated the 3D slab renderer to consume the same canonical boolean-subtracted regions used by collision.
-- Added regression coverage for holes, disjoint regions, shared edges, overlap, stair opening containment, vertical tunnelling, contact semantics and cache invalidation.
+- Added regression coverage for holes, disjoint regions, shared edges, overlap, stair opening containment, vertical tunnelling, contact semantics, degenerate wall-envelope fallback and cache invalidation.
 - No new dependency. Sloped roof/ceiling, stair/rail/overhead collision, structural slab design and browser/device acceptance remain outstanding.
 
 ## Unreleased — structural analysis inspector integration
