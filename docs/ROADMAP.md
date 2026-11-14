@@ -597,3 +597,11 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [ ] Add an independently executed, artifact-hash-verified reference solver and compare reactions/member actions on rotated and multi-member models.
 - [ ] Validate the adapter's exact support/release/DOF/load mapping before any external engine is enabled.
 - [ ] Complete browser/device acceptance and qualified professional review.
+
+
+## Structural solver coordinate-mapping follow-up (2026-11-14)
+
+- [x] Verify a plan-diagonal axial member at 45°, 90° and 135° against the independent axial-bar closed form, including global displacement/reaction mapping and local member actions.
+- [ ] Add rotated distributed-load, combined axial/bending, rolled-axis and multi-member frame reference cases.
+- [ ] Resolve immutable source and artifact provenance for an independent CI solver; do not treat an un-attested package checksum as provenance.
+- [ ] Implement and validate a bounded adapter only after exact DOF, release, support, load and result mappings are proven.
