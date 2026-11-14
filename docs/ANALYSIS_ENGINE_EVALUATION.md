@@ -243,3 +243,33 @@ Primary sources:
 - Upstream PyNite project README, capability notes and 3.2.1 changelog: https://github.com/JWock82/Pynite
 - Upstream current pyproject manifest: https://github.com/JWock82/Pynite/blob/main/pyproject.toml
 - Upstream GitHub release history: https://github.com/JWock82/Pynite/releases
+
+
+## Primary-source candidate recheck (2026-11-14)
+
+The current upstream files were re-read directly from their repositories; no candidate dependency was added.
+
+### Awatif 3.4.0 — browser candidate, still not adapter-ready
+
+- Current upstream main package.json reports 3.4.0, MIT, ESM, Node >=22, Vite ^8.0.8, and wildcard dependencies on @awatif/components and @awatif/ui. The package manifest blob SHA observed in this review is b95e67d9532ffd7d6e0af472e39e50b18694161a; this is a file-blob identifier, not a source commit pin.
+- Current README describes a linear-static 3D two-node frame, six DOF per node, point/distributed loads, end moment releases, local axes, C++/WASM solve and a TypeScript reference implementation. The repository's visible latest release tag remains v3.3.0, so source-main and released-package provenance must not be conflated.
+- Reviewed components/analysis/l-solver/getPositionsAndForces.ts (blob SHA 01d18cc6ac39644b130da65ea9cd85c4a6210025) assembles a six-DOF/node reduced sparse system through mathjs lup/lusolve. Its released-DOF map in that result-recovery path is [4, 5, 10, 11], i.e. the two bending rotations at each end; the current adapter contract also has torsional rx releases. A direct mapping would therefore be lossy unless torsional releases are explicitly rejected or handled by a separately verified layer.
+- The repository's Node 22+/Vite 8 baseline also differs from this application's current Vite 7 dependency/runtime configuration. The wildcard component dependencies and source-main/release mismatch prevent a reproducible package pin today.
+- Decision: retain as the leading browser candidate, but do not integrate until an immutable source commit, exact published component versions and dependency tree, WASM build provenance, and complete SI/DOF/support/release/load/result mapping are verified.
+
+Primary sources: https://github.com/madil4/awatif (README, package manifest, MIT licence); components/analysis/l-solver/getPositionsAndForces.ts at the repository's current main branch.
+
+### PyNiteFEA 3.2.1 — independent CI reference candidate, provenance still blocked
+
+- Current upstream main pyproject.toml now declares version 3.2.1, MIT, Python >=3.11, and dependencies matplotlib, numpy>=2.4.0, prettytable and scipy. This resolves the earlier observed source-manifest 3.2.0 / PyPI 3.2.1 discrepancy as of this review; the current upstream manifest blob SHA is a0bb6ebbff15365a7fdfe0345b18694d2f2c0a14.
+- PyPI's 3.2.1 wheel SHA-256 is 4b00443e29ca7bcc747676fc3fcc680888a610c809c29828154b20dd1b7d180f; PyPI reports the upload date as 2026-10-29 and explicitly reports no provenance attestation for the wheel or source distribution.
+- The current project is TypeScript/Vite/browser-first, whereas PyNite is a Python runtime with NumPy/SciPy dependencies. It is suitable only as an isolated CI/reference process, not a browser bundle.
+- Decision: keep as the leading independent CI reference candidate, but do not install or trust the wheel as an acceptance oracle until its exact source commit/artifact relationship and reproducible environment are independently established. A checksum proves downloaded bytes match a known digest; it does not prove who built or published them.
+
+Primary sources: https://github.com/JWock82/Pynite/blob/main/pyproject.toml; https://github.com/JWock82/Pynite/blob/main/LICENSE; https://pypi.org/project/PyNiteFEA/3.2.1/.
+
+### OpenSees — not approved for product bundling
+
+The upstream COPYRIGHT file permits non-commercial use by educational/research/non-profit entities and internal-purpose use by other entities; commercial distribution requires separate permission from the University of California. Do not bundle or redistribute it in this product without a written licence decision. Source: https://github.com/OpenSees/OpenSees/blob/master/COPYRIGHT.
+
+No solver was selected or integrated in this increment. No project dependency or lockfile was changed. The application currently has no checked-in npm lockfile at the inspected branch, so full dependency-tree reproducibility remains a separate release blocker.
