@@ -29,7 +29,8 @@
 - [ ] Add broader adversarial fuzz/metamorphic geometry tests and independent review for post-opening shells.
 - [x] Add swept-disc collision query against boolean-unioned joined-wall regions, including continuous path checks and hole clearance.
 - [x] Integrate finite-height vertical-cylinder sweeps with walkthrough movement, hosted door passage and wall bands from every storey; cache by immutable model snapshot.
-- [ ] Extend the cylinder model with rounded capsule end-caps and collision against slabs/ceilings, stair edges, handrails and overhead solids.
+- [x] Add finite-height vertical-cylinder collision against validated horizontal storey slab prisms, including strict non-penetrating face contact and stairwell/courtyard holes.
+- [ ] Extend the cylinder model with rounded capsule end-caps and collision against sloped roofs/ceilings, stair edges, handrails and overhead solids.
 - [x] Add a room-boundary coverage validator for explicit target floor domains, including gap, outside-area and overlap diagnostics, holes, multiple regions and nested islands represented as separate polygons.
 - [x] Reject positive-area overlap inside target and per-room multipolygon region collections before union-based coverage arithmetic; preserve adjacent partitions and islands inside parent holes.
 - [x] Adapt bounded wall-network room faces into coverage validation and report uncovered area for open/incomplete networks.
@@ -598,7 +599,8 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [x] Reuse joined-region swept-disc collision for L/T/cross junctions, courtyard holes and hosted opening voids.
 - [x] Add regression tests for tunnelling, vertical filtering, doors, windows, jamb clearance, courtyard clearance, malformed topology and determinism.
 - [ ] Wire the validated 3D wall-solid query into the first-person controller and invalidate/rebuild its snapshot on canonical model changes.
-- [ ] Add rounded capsule end-cap collision and explicit floor/slab/ceiling, stair-edge, handrail and overhead-solid queries.
+- [x] Add horizontal floor-slab solid validation and finite-height collision with strict contact semantics and boolean-subtracted stairwell openings.
+- [ ] Add rounded capsule end-caps, ceiling/sloped-roof, stair-edge, handrail and overhead-solid queries.
 - [ ] Complete browser/device walkthrough acceptance and large-model performance profiling.
 - GitHub Actions run [43361139461](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43361139461) passed on code-bearing commit `1833713cc894b07be3424fa686bde89ccc9a7017`: dependency installation, npm audit (**0 vulnerabilities**), high/critical vulnerability gate, TypeScript typecheck, Vitest (**47 test files / 370 tests passed**) and production build (**2,181 modules**, 5.93 s).
 - Existing non-blocking build warning remains: JavaScript bundle **1,624.93 kB minified / 474.45 kB gzip**, above the 500 kB chunk warning threshold. Non-fatal Node.js `punycode` deprecation and GitHub Actions Node.js 20-to-24 migration warnings remain.
@@ -610,7 +612,8 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [x] Use the active editable building snapshot for walkthrough room resolution, spawn selection and collision.
 - [x] Test continuous finite-height cylinder sweeps against every storey with walls, including adjacent-storey wall bands during stair traversal.
 - [x] Add regression coverage for raised door sills, vertical sweeps, cross-storey wall collision and immutable-snapshot cache invalidation.
-- [ ] Add rounded capsule end-caps, slab/floor/ceiling, stair-edge, handrail and overhead-solid collision.
+- [x] Add horizontal floor-slab collision across all storeys, preserving courtyard and destination stairwell openings.
+- [ ] Add rounded capsule end-caps, sloped roof/ceiling, stair-edge, handrail and overhead-solid collision.
 - [ ] Complete desktop/mobile browser acceptance and large-model collision-cache performance profiling.
 
 
@@ -620,7 +623,20 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [x] Drive the existing 3D slab extrusion from the active storey parameter while retaining floor-region islands, holes and stair voids.
 - [x] Validate persistence and positive thickness; preserve the value through storey duplication and undo/redo.
 - [ ] Introduce independent slab objects with per-region elevation/thickness, edge conditions, openings and material/finish assemblies.
-- [ ] Add deterministic slab solid topology, collision, quantity and structural load-transfer models.
+- [x] Validate horizontal storey slab solid topology and integrate finite-height walkthrough collision with stairwell/courtyard openings.
+- [ ] Add independent slab quantity, edge/support conditions and structural load-transfer models.
 - [x] Add storey-relative single-plane roof objects with explicit polygon regions/holes, rise gradients, normal thickness, positive-area overlap rejection, persistence, immutable history and 3D rendering.
 - [ ] Add plan-pointer roof-footprint editing, gable/hip/multi-plane assemblies, ridges/valleys, roof openings, fascia/soffit and ceiling/finish assemblies.
 - [ ] Add roof drainage/gutter geometry, deterministic roof quantities, collision and structural load-transfer models; validate wind/snow/waterproofing and local requirements only through sourced standards and qualified review.
+
+
+## Horizontal floor-slab collision (2026-11-14)
+
+- [x] Derive slab regions from explicit floor boundaries or the renderer's deterministic wall-envelope fallback.
+- [x] Validate and boolean-union adjacent regions; reject positive-area overlap; preserve courtyard holes and disconnected regions.
+- [x] Subtract destination-storey stairwell rectangles only when fully contained and non-overlapping.
+- [x] Validate closed horizontal slab prisms and continuous finite-height cylinder collision with strict top/underside contact.
+- [x] Check slab collision across all storeys and invalidate cached geometry when the immutable building snapshot changes.
+- [ ] Add sloped roof/ceiling, stair tread/landing, handrail, overhead-solid and rounded capsule end-cap collision.
+- [ ] Complete desktop/mobile browser acceptance and large-model profiling.
+- [ ] Add independent slab quantities, structural load transfer, edge/support conditions and qualified engineering review.
