@@ -123,7 +123,11 @@ function rectangleGeometry(bounds: readonly [number, number, number, number]): G
   ]]] as MultiPolygon;
 }
 
-function fallbackFloorRegion(building: BuildingModel, levelId: LevelId): RoomBoundaryRegion[] {
+function fallbackFloorRegion(
+  building: BuildingModel,
+  levelId: LevelId,
+  tolerance: GeometryTolerance,
+): RoomBoundaryRegion[] {
   const walls = building.walls.filter(wall => wall.levelId === levelId);
   if (walls.length === 0) return [];
   const xs = walls.flatMap(wall => [wall.start[0], wall.end[0]]);
@@ -132,6 +136,9 @@ function fallbackFloorRegion(building: BuildingModel, levelId: LevelId): RoomBou
   const maxX = Math.max(...xs);
   const minZ = Math.min(...zs);
   const maxZ = Math.max(...zs);
+  // A single/collinear wall set has no 2D fallback slab footprint. Treat it
+  // as no rendered slab instead of failing closed on a zero-area rectangle.
+  if (maxX - minX <= tolerance.linear || maxZ - minZ <= tolerance.linear) return [];
   return [{
     outer: [[minX, minZ], [maxX, minZ], [maxX, maxZ], [minX, maxZ]],
     holes: [],
@@ -188,7 +195,7 @@ export function buildFloorSlabCollisionModel(
 
   const authoredRegions = level.floorRegions?.length
     ? level.floorRegions
-    : fallbackFloorRegion(building, levelId);
+    : fallbackFloorRegion(building, levelId, tolerance);
   if (authoredRegions.length === 0) return null;
 
   const sourceRegions = authoredRegions.map((region, index) =>
