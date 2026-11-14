@@ -235,3 +235,8 @@ Focused regression assertions cover axial, cantilever, partial and varying membe
 A new solver regression rotates the same 2 m, 1,000 N axial-tension member through 45°, 90° and 135° in the global plan X/Z plane. The independent reference is \(PL/(EA)\), with SI inputs (N, m, Pa, m²). It compares global tip translations and fixed-base reactions against the rotated axial response, checks the recovered local member axis and axial end actions, and requires member and global equilibrium checks to pass.
 
 This is a coordinate transformation/result-mapping regression for horizontal plan-diagonal members. The model's current beam/column geometry does not author arbitrary spatially inclined members, so no such capability is implied. The in-repository solver remains experimental and this fixture is not independent second-solver validation or an engineering approval.
+
+
+### Verification record for diagonal coordinate mapping (2026-11-14)
+
+GitHub Actions run [43601722545](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43601722545) passed on commit dbc0c5828a577c7f5f28e0008bc52791072ddf90: dependency installation, npm audit (0 vulnerabilities), high/critical dependency gate, TypeScript typecheck, 46 Vitest files / 360 tests and production build (2,181 modules, 6.82 s). Browser/device acceptance and independent solver comparison remain outstanding.
