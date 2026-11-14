@@ -138,7 +138,9 @@ describe("horizontal floor-slab collision geometry", () => {
     expect(sweep(-1.8, -1.8).collides).toBe(false);
     expect(sweep(-1.8, 0).collides).toBe(true);
     expect(sweep(-0.1, -0.1).collides).toBe(true);
-    expect(sweep(-1.8, -0.2).collides).toBe(false);
+    // Moving the body bottom to the slab underside penetrates the slab; only
+    // the pose whose body top merely touches the underside is clear.
+    expect(sweep(-2, -1.8).collides).toBe(false);
   });
 
   it("preserves courtyard voids and blocks the finite body at their boundaries", () => {
@@ -156,6 +158,24 @@ describe("horizontal floor-slab collision geometry", () => {
     expect(query(2, 0.1).collides).toBe(false);
     expect(query(0.9, 0.2).collides).toBe(true);
     expect(query(0.5, 0.1).collides).toBe(true);
+  });
+
+
+  it("does not invent a zero-area slab from a single or collinear wall envelope", () => {
+    const degenerate: BuildingModel = {
+      ...building([]),
+      walls: [{
+        id: "single-wall",
+        levelId: "ground",
+        start: [0, 0] as const,
+        end: [4, 0] as const,
+        thickness: 0.2,
+        height: 3,
+        role: "internal" as const,
+      }],
+      levels: [{ id: "ground", name: "Ground", elevation: 0, floorToFloor: 3 }],
+    };
+    expect(buildFloorSlabCollisionModel(degenerate, "ground", TOLERANCE)).toBeNull();
   });
 
   it("returns no slab model when neither explicit floor regions nor storey walls exist", () => {
