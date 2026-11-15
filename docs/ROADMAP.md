@@ -640,6 +640,7 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [x] Validate closed horizontal slab prisms and continuous finite-height cylinder collision with strict top/underside contact.
 - [x] Check slab collision across all storeys and invalidate cached geometry when the immutable building snapshot changes.
 - [x] Add initial stair tread/riser/landing and flight-side rail/post collision using the shared convex GJK core.
+- [x] Clip flight-side rail segments and omit posts within canonical landing footprints so switchback and end-landing transfers remain traversable.
 - [ ] Add landing-perimeter guardrails, stairwell-edge guard closures, ceilings/overhead solids and rounded capsule end-cap collision.
 - [ ] Complete desktop/mobile browser acceptance and large-model profiling.
 - [ ] Add independent slab quantities, structural load transfer, edge/support conditions and qualified engineering review.

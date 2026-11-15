@@ -140,12 +140,78 @@ function addBox(
   solids.push({ id, kind, shape: createOrientedBoxSupportShape(id, center, halfAxes) });
 }
 
+interface PlanRectangle { minX: number; minZ: number; maxX: number; maxZ: number }
+
+function rectangleAround(center: readonly [number, number], width: number, depth: number): PlanRectangle {
+  return { minX: center[0] - width / 2, minZ: center[1] - depth / 2,
+    maxX: center[0] + width / 2, maxZ: center[1] + depth / 2 };
+}
+
+/** Footprints match the axis-aligned landing boxes generated below. */
+function stairLandingRectangles(stair: StairConnection, flights: readonly StairFlight[]): readonly PlanRectangle[] {
+  const first = flights[0], last = flights[flights.length - 1];
+  return [
+    rectangleAround(first.start, stair.width + STAIR_END_LANDING_WIDTH_MARGIN, STAIR_END_LANDING_DEPTH),
+    ...(stair.landings ?? []).map(landing => rectangleAround(landing.center, landing.width, landing.depth)),
+    rectangleAround(last.end, stair.width + STAIR_END_LANDING_WIDTH_MARGIN, STAIR_END_LANDING_DEPTH),
+  ];
+}
+
+/** Liang–Barsky clipping returns the parameter interval inside a landing footprint. */
+function clipSegmentToRectangle(
+  start: readonly [number, number], end: readonly [number, number], rectangle: PlanRectangle,
+): readonly [number, number] | null {
+  const dx=end[0]-start[0], dz=end[1]-start[1];
+  let lower=0, upper=1;
+  const clip=(p:number,q:number):boolean=>{
+    if(Math.abs(p)<=EPSILON) return q>=-EPSILON;
+    const ratio=q/p;
+    if(p<0){if(ratio>upper)return false;lower=Math.max(lower,ratio);}
+    else {if(ratio<lower)return false;upper=Math.min(upper,ratio);}
+    return true;
+  };
+  if(!clip(-dx,start[0]-rectangle.minX)||!clip(dx,rectangle.maxX-start[0])||
+     !clip(-dz,start[1]-rectangle.minZ)||!clip(dz,rectangle.maxZ-start[1])||
+     upper-lower<=EPSILON) return null;
+  return [Math.max(0,lower),Math.min(1,upper)];
+}
+
+/** Rail intervals outside the union of lower/intermediate/upper landing footprints. */
+function railIntervalsOutsideLandings(
+  start: readonly [number, number], end: readonly [number, number], rectangles: readonly PlanRectangle[],
+): readonly (readonly [number, number])[] {
+  const clipped=rectangles.map(rect=>clipSegmentToRectangle(start,end,rect))
+    .filter((v):v is readonly [number,number]=>v!==null).sort((a,b)=>a[0]-b[0]);
+  const merged:Array<[number,number]>=[];
+  for(const interval of clipped){
+    const previous=merged[merged.length-1];
+    if(previous&&interval[0]<=previous[1]+EPSILON) previous[1]=Math.max(previous[1],interval[1]);
+    else merged.push([interval[0],interval[1]]);
+  }
+  const visible:Array<[number,number]>=[];
+  let cursor=0;
+  for(const interval of merged){
+    if(interval[0]>cursor+EPSILON) visible.push([cursor,interval[0]]);
+    cursor=Math.max(cursor,interval[1]);
+  }
+  if(cursor<1-EPSILON) visible.push([cursor,1]);
+  return visible;
+}
+
+function pointInsideLandingFootprint(
+  point: readonly [number,number], rectangles: readonly PlanRectangle[], margin=STAIR_POST_RADIUS,
+): boolean {
+  return rectangles.some(rect=>point[0]>=rect.minX-margin&&point[0]<=rect.maxX+margin&&
+    point[1]>=rect.minZ-margin&&point[1]<=rect.maxZ+margin);
+}
+
 function addFlightSolids(
   solids: StairCollisionSolid[],
   stair: StairConnection,
   flight: StairFlight,
   flightIndex: number,
   baseElevation: number,
+  landingRectangles: readonly PlanRectangle[],
 ): void {
   const dx = flight.end[0] - flight.start[0], dz = flight.end[1] - flight.start[1];
   const length = Math.hypot(dx, dz);
@@ -160,35 +226,27 @@ function addFlightSolids(
     const sx = flight.start[0] + ox, sz = flight.start[1] + oz;
     const ex = flight.end[0] + ox, ez = flight.end[1] + oz;
     const railId = stair.id + ":flight:" + flightIndex + ":rail:" + side;
-    solids.push({
-      id: railId,
-      kind: "guard",
-      shape: createCylinderSupportShape(
-        railId,
-        [sx, baseElevation + STAIR_RAIL_HEIGHT_OFFSET, sz],
-        [ex, topElevation + STAIR_RAIL_HEIGHT_OFFSET, ez],
-        STAIR_RAIL_RADIUS,
-      ),
+    const interpolate=(a:number,b:number,t:number)=>a+(b-a)*t;
+    railIntervalsOutsideLandings([sx,sz],[ex,ez],landingRectangles).forEach(([t0,t1],segmentIndex)=>{
+      const segmentId=railId+":segment:"+segmentIndex;
+      solids.push({
+        id:segmentId, kind:"guard",
+        shape:createCylinderSupportShape(segmentId,
+          [interpolate(sx,ex,t0),interpolate(baseElevation+STAIR_RAIL_HEIGHT_OFFSET,topElevation+STAIR_RAIL_HEIGHT_OFFSET,t0),interpolate(sz,ez,t0)],
+          [interpolate(sx,ex,t1),interpolate(baseElevation+STAIR_RAIL_HEIGHT_OFFSET,topElevation+STAIR_RAIL_HEIGHT_OFFSET,t1),interpolate(sz,ez,t1)],
+          STAIR_RAIL_RADIUS),
+      });
     });
     for (let index = 0; index <= flight.riserCount; index += 1) {
-      const fraction = index / flight.riserCount;
-      const center: Vec3 = [
-        sx + (ex - sx) * fraction,
-        baseElevation + (topElevation - baseElevation) * fraction + STAIR_POST_CENTER_OFFSET,
-        sz + (ez - sz) * fraction,
-      ];
-      const halfHeight = STAIR_POST_HEIGHT / 2;
-      const postId = stair.id + ":flight:" + flightIndex + ":post:" + side + ":" + index;
-      solids.push({
-        id: postId,
-        kind: "guard",
-        shape: createCylinderSupportShape(
-          postId,
-          [center[0], center[1] - halfHeight, center[2]],
-          [center[0], center[1] + halfHeight, center[2]],
-          STAIR_POST_RADIUS,
-        ),
-      });
+      const fraction=index/flight.riserCount;
+      const plan:readonly [number,number]=[sx+(ex-sx)*fraction,sz+(ez-sz)*fraction];
+      // Posts inside the canonical landing box would obstruct its traversable path.
+      if(pointInsideLandingFootprint(plan,landingRectangles)) continue;
+      const center:Vec3=[plan[0],baseElevation+(topElevation-baseElevation)*fraction+STAIR_POST_CENTER_OFFSET,plan[1]];
+      const halfHeight=STAIR_POST_HEIGHT/2;
+      const postId=stair.id+":flight:"+flightIndex+":post:"+side+":"+index;
+      solids.push({id:postId,kind:"guard",shape:createCylinderSupportShape(
+        postId,[center[0],center[1]-halfHeight,center[2]],[center[0],center[1]+halfHeight,center[2]],STAIR_POST_RADIUS)});
     }
   }
 
@@ -227,9 +285,10 @@ export function buildStairSolidCollisionModels(building: BuildingModel): readonl
     ids.add(stair.id);
     const validated = validateStairGeometry(stair, building);
     const solids: StairCollisionSolid[] = [];
+    const landingRectangles=stairLandingRectangles(stair,validated.flights);
     let accumulatedRise = 0;
     validated.flights.forEach((flight, flightIndex) => {
-      addFlightSolids(solids, stair, flight, flightIndex, validated.fromElevation + accumulatedRise);
+      addFlightSolids(solids,stair,flight,flightIndex,validated.fromElevation+accumulatedRise,landingRectangles);
       accumulatedRise += flight.riserCount * flight.riserHeight;
     });
 

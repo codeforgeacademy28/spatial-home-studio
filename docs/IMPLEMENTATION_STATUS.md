@@ -756,9 +756,11 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 
 ## Stair tread, landing and flight-guard collision (2026-11-15)
 
+The initial PR-head CI run exposed that flight-side rails and endpoint posts continued through the switchback landing and blocked horizontal transfer. Rails are now clipped against canonical landing rectangles and posts within those rectangles are omitted. The slab-opening regression fixture now uses a consistent 3.2 m plan run for 16 × 0.2 m treads; its former 1.0 m run was correctly rejected before the slab-opening assertion could execute.
+
 - Added a shared convex support-mapping GJK core for swept finite-height vertical cylinders against polyhedra, oriented boxes and analytic finite circular cylinders; the roof collision adapter now uses the same core.
 - Added deterministic stair solids for oriented treads/risers, intermediate and end landings, two flight-side handrails and vertical posts. Stair model inputs are validated and invalid geometry fails closed.
 - Integrated stair collision across every authored stair and cached it by immutable building snapshot. On an active validated stair path, walkable tread/riser/landing solids are treated as support surfaces while rails/posts remain blocking; outside that path all stair solids block.
 - Shared stair geometry dimensions between the 3D renderer and collision builder; corrected diagonal riser placement to offset in both X and Z.
-- Added regression tests for exact box contact/penetration, continuous sweeps, analytic cylinder guards, large-coordinate translation, stair solid counts, active-path support, rail/post collision and walkthrough flight/escape behavior.
+- Added regression tests for exact box contact/penetration, continuous sweeps, analytic cylinder guards, large-coordinate translation, stair solid counts, active-path support, rail/post collision, a clear switchback-landing transfer gap and walkthrough flight/escape behavior.
 - No new dependencies. Landing perimeter guardrails, exact polygonal openings, ceiling/overhead solids, rounded capsule end-caps and browser/device acceptance remain outstanding. This is not a stair, guard, egress, accessibility or code-compliance certification.

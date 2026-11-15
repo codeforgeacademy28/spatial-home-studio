@@ -331,13 +331,13 @@ describe("finite-height floor-slab walkthrough collision", () => {
       fromLevelId: "ground",
       toLevelId: "first",
       start: [1.5, 1.5] as const,
-      end: [1.5, 2.5] as const,
+      end: [1.5, 4.7] as const,
       width: 1,
       riserCount: 16,
       treadDepth: 0.2,
       riserHeight: 0.2,
       headroom: 2.1,
-      openingBounds: [1, 1, 3, 3] as const,
+      openingBounds: [0.5, 0.5, 2.5, 5.5] as const,
     };
     const building = {
       ...demoBuilding,
@@ -350,7 +350,7 @@ describe("finite-height floor-slab walkthrough collision", () => {
           floorToFloor: 3,
           slabThickness: 0.2,
           floorRegions: [{
-            outer: [[0, 0], [4, 0], [4, 4], [0, 4]] as const,
+            outer: [[0, 0], [4, 0], [4, 6], [0, 6]] as const,
             holes: [],
           }],
         },
@@ -360,8 +360,8 @@ describe("finite-height floor-slab walkthrough collision", () => {
       stairs: [stair],
       rooms: [],
     };
-    const lower = { x: 2, z: 2, y: 1.6 };
-    const upper = { x: 2, z: 2, y: 4.8 };
+    const lower = { x: 1.5, z: 3.1, y: 1.6 };
+    const upper = { x: 1.5, z: 3.1, y: 4.8 };
     expect(isWalkSweepClear(lower, upper, building, "ground")).toBe(true);
     expect(isWalkSweepClear(
       { ...lower, x: 0.5, z: 0.5 },
@@ -377,13 +377,13 @@ describe("finite-height floor-slab walkthrough collision", () => {
       fromLevelId: "ground",
       toLevelId: "first",
       start: [1.5, 1.5] as const,
-      end: [1.5, 2.5] as const,
+      end: [1.5, 4.7] as const,
       width: 1,
       riserCount: 16,
       treadDepth: 0.2,
       riserHeight: 0.2,
       headroom: 2.1,
-      openingBounds: [4, 1, 5, 2] as const,
+      openingBounds: [0.5, 0.5, 2.5, 5.5] as const,
     };
     const base = {
       ...demoBuilding,

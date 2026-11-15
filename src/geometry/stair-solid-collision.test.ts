@@ -23,6 +23,11 @@ describe("stair tread, landing and guard solid collision",()=>{
   const result=queryStairSolidCylinderCollision(body(c[0],c[2],c[1]-.8),model,tolerance,{ignoreWalkableSolids:true});
   expect(result.collides).toBe(true);expect(result.collidingSolidIds).toContain(rail!.id);
  });
+ it("leaves a clear guard gap through the intermediate switchback landing",()=>{
+  const [model]=buildStairSolidCollisionModels(demoBuilding);
+  const sweep={start:{plan:{x:5.8,y:2.85},footElevation:1.6},end:{plan:{x:6.8,y:2.85},footElevation:1.6},radius:.22,height:1.6};
+  expect(queryStairSolidCylinderCollision(sweep,model,tolerance,{ignoreWalkableSolids:true}).collides).toBe(false);
+ });
  it("blocks a continuous vertical sweep through a guard post",()=>{
   const [model]=buildStairSolidCollisionModels(demoBuilding),post=model.solids.find(s=>s.id.includes(":post:"));
   expect(post).toBeDefined();const c=post!.shape.center;
