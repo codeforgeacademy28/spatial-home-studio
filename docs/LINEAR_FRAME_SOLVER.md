@@ -240,3 +240,16 @@ This is a coordinate transformation/result-mapping regression for horizontal pla
 ### Verification record for diagonal coordinate mapping (2026-11-14)
 
 GitHub Actions run [43601722545](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43601722545) passed on commit dbc0c5828a577c7f5f28e0008bc52791072ddf90: dependency installation, npm audit (0 vulnerabilities), high/critical dependency gate, TypeScript typecheck, 46 Vitest files / 360 tests and production build (2,181 modules, 6.82 s). Browser/device acceptance and independent solver comparison remain outstanding.
+
+
+
+## Versioned external solver adapter boundary (2026-11-15)
+
+- Added `src/domain/structural-frame-adapter-contract.ts`, contract v1, as an engine-neutral SI boundary; no third-party solver is selected or invoked.
+- Canonicalizes node/member order by stable lexical ID, global XYZ coordinates, six DOFs in ux/uy/uz/rx/ry/rz order, all six support flags, per-end connection types and all rx/ry/rz releases, local-axis roll, explicit material/section properties, and source-aware nodal/member loads with authored combination factors applied deterministically.
+- Rejects foundations, foundation connections and semi-rigid joints instead of silently omitting or approximating them. A candidate capability gate checks every required DOF, release, load form, local roll, reaction, member-end-action and canonical-axis capability before `solve` is called.
+- Requires immutable source revision, SPDX license expression and executable SHA-256 for mapped results. The result mapper checks stable node/member IDs/order, exact SI, finite vectors, local-axis orthonormality/right-handedness and exact canonical roll convention, released rotational actions, residual vector/magnitude consistency, and the free-DOF count derived from six-DOF support masks. It recomputes per-member and aggregate equilibrium pass/fail from returned residuals and explicit SI tolerances.
+- The adapter runner wraps candidate exceptions in a deterministic error code and never returns fabricated zero results. Mapped output remains `experimental-unverified` / `not-certified`.
+- Tests use a deterministic test double; no external engine numerical comparison is claimed. Awatif remains blocked by current API/release mapping gaps and non-portable WASM build provenance; PyNiteFEA remains a CI-only candidate blocked by missing PyPI provenance and source/artifact mapping.
+- The application branch has no checked-in package lockfile; CI uses Node 22 and `npm install`. No dependency was added and no lockfile was fabricated.
+- Focused verification is recorded in `docs/STRUCTURAL_FRAME_ADAPTER_CONTRACT.md`; actual GitHub CI outcome is recorded after the PR run.
