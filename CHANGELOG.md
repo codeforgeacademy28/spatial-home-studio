@@ -1,3 +1,13 @@
+## Unreleased — continuous sloped roof-solid walkthrough collision (2026-11-15)
+
+- Added deterministic polygon-with-holes triangulation and normal-thickness triangular-prism collision geometry using existing Three.js r179 ShapeUtils/Earcut.
+- Added continuous GJK support-mapping collision between the linearly swept finite-height vertical cylinder and each convex roof prism; no endpoint-only or fixed-sampling approximation is used.
+- Preserved courtyard holes, nested islands represented as separate regions and disconnected regions; reject overlapping regions and verify triangle area.
+- Integrated roof collision across walkthrough with immutable-snapshot caching and fail-closed invalid geometry.
+- Render roof solids translucently during walkthrough so overhead collision geometry remains visible.
+- Added regressions for sloped planes, normal thickness, horizontal/vertical tunnelling, holes, disjoint regions, overlap rejection, contact tolerance and cache invalidation.
+- Reused existing MIT-licensed Three.js dependency; no package or copied source added. Ceilings, multi-plane roofs, roof openings, stair/rail solids, rounded capsule end-caps and browser/device acceptance remain outstanding.
+
 ## Unreleased — finite-height horizontal floor-slab collision (2026-11-14)
 
 - Added deterministic floor-slab region derivation from explicit floor boundaries or the renderer's wall-envelope fallback.
@@ -844,3 +854,12 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Added regression tests for plane gradients, normal thickness, flat planes, invalid values/rings, persistence/legacy projects and storey duplication/history.
 - Single-plane display geometry only. Gable/hip/multi-plane roofs, pointer footprint editing, roof openings, drainage, ceiling/finish assemblies, roof collision, structural framing/load transfer, wind/snow/waterproofing design and qualified code review remain outstanding.
 - GitHub Actions run [#43366660330](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43366660330) passed dependency audit (0 vulnerabilities), typecheck, 389 tests across 48 files and production build; the existing large JavaScript chunk warning remains.
+
+
+## Unreleased — roof collision contact-tolerance correction (2026-11-15)
+
+- Corrected roof-solid GJK tolerance handling so the declared linear contact margin is applied once by shrinking the moving body; GJK now uses a smaller scale-aware numerical tolerance instead of applying the same geometric margin a second time.
+- Recentered the swept body and roof prism into a local coordinate frame before support mapping to reduce cancellation for large plan coordinates.
+- Added regressions for exact underside contact, measurable penetration and a 1,000 km plan-coordinate translation.
+- Corrected the roof collision type import and preserved readonly tuple typing in the overlap fixture.
+- No runtime or development dependency added; browser/device acceptance and independent geometric reference validation remain outstanding.
