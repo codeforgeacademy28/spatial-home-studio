@@ -110,7 +110,11 @@ function rawResult(): StructuralFrameAdapterRawResult {
       memberId: member.id,
       localStartAction: [0, 0, 0, 0, 0, 0],
       localEndAction: [0, 0, 0, 0, 0, 0],
-      localAxes: { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] },
+      localAxes: {
+        x: [1, 0, 0],
+        y: [0, Math.cos(0.2), Math.sin(0.2)],
+        z: [0, -Math.sin(0.2), Math.cos(0.2)],
+      },
       equilibrium: {
         localForceResidualN: [0, 0, 0],
         localMomentResidualNm: [0, 0, 0],
