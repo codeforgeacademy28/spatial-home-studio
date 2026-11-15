@@ -246,7 +246,7 @@ function mapLoad(
 ): StructuralFrameAdapterLoad {
   const source = { sourceLoadCaseId, sourceLoadId: load.id, factorApplied: factor };
   if (load.targetKind === "node" && load.kind === "point-force") {
-    return { ...source, kind: "node-force", targetNodeId: load.targetId, sourceComponents: [...load.components], appliedForceN: scaleVector(load.components, factor, load.id) };
+    return { ...source, kind: "node-force", targetNodeId: load.targetId, sourceComponents: [load.components[0], load.components[1], load.components[2]], appliedForceN: scaleVector(load.components, factor, load.id) };
   }
   if (load.targetKind === "node" && load.kind === "moment") {
     return { ...source, kind: "node-moment", targetNodeId: load.targetId, sourceComponents: [...load.components], appliedMomentNm: scaleVector(load.components, factor, load.id) };
@@ -262,8 +262,8 @@ function mapLoad(
       targetMemberId: load.targetId,
       startRatio: load.startRatio ?? 0,
       endRatio: load.endRatio ?? 1,
-      sourceStartIntensityNPerM: [...load.components],
-      sourceEndIntensityNPerM: [...end],
+      sourceStartIntensityNPerM: [load.components[0], load.components[1], load.components[2]],
+      sourceEndIntensityNPerM: [end[0], end[1], end[2]],
       appliedStartIntensityNPerM: scaleVector(load.components, factor, load.id),
       appliedEndIntensityNPerM: scaleVector(end, factor, load.id),
     };
@@ -440,14 +440,16 @@ export function findStructuralFrameAdapterIncompatibilities(
 
 export interface StructuralFrameAdapterRawResult {
   units: "SI";
-  /** Arrays must follow the stable input.nodes order. */
+  /** IDs and arrays must follow the stable input.nodes order exactly. */
   nodeResults: readonly {
+    nodeId: string;
     displacementM: StructuralFrameVec3;
     rotationRad: StructuralFrameVec3;
     reactionNAndNm: { forceN: StructuralFrameVec3; momentNm: StructuralFrameVec3 };
   }[];
-  /** Arrays must follow the stable input.members order. */
+  /** IDs and arrays must follow the stable input.members order exactly. */
   memberResults: readonly {
+    memberId: string;
     localStartAction: StructuralFrameVec6;
     localEndAction: StructuralFrameVec6;
     localAxes: { x: StructuralFrameVec3; y: StructuralFrameVec3; z: StructuralFrameVec3 };
@@ -456,7 +458,6 @@ export interface StructuralFrameAdapterRawResult {
       localMomentResidualNm: StructuralFrameVec3;
       forceResidualMagnitudeN: number;
       momentResidualMagnitudeNm: number;
-      withinTolerance: boolean;
     };
   }[];
   equilibrium: {
@@ -466,10 +467,9 @@ export interface StructuralFrameAdapterRawResult {
     globalMomentResidualNm: StructuralFrameVec3;
     globalForceResidualMagnitudeN: number;
     globalMomentResidualMagnitudeNm: number;
-    memberForceResidualMaxN: number;
-    memberMomentResidualMaxNm: number;
-    memberActionsWithinTolerance: boolean;
-    withinTolerance: boolean;
+    /** Adapter tolerances in SI; mapper recomputes pass/fail flags from residuals. */
+    forceToleranceN: number;
+    momentToleranceNm: number;
   };
   numericalDiagnostics: {
     freeDofCount: number;
@@ -495,9 +495,22 @@ export interface StructuralFrameAdapterMappedResult {
   solver: StructuralFrameAdapterProvenance;
   analysis: StructuralFrameAdapterInput["analysis"];
   units: "SI";
-  nodeResults: readonly (StructuralFrameAdapterRawResult["nodeResults"][number] & { nodeId: string })[];
-  memberResults: readonly (StructuralFrameAdapterRawResult["memberResults"][number] & { memberId: string })[];
-  equilibrium: StructuralFrameAdapterRawResult["equilibrium"];
+  nodeResults: readonly StructuralFrameAdapterRawResult["nodeResults"][number][];
+  memberResults: readonly (Omit<StructuralFrameAdapterRawResult["memberResults"][number], "equilibrium"> & {
+    equilibrium: StructuralFrameAdapterRawResult["memberResults"][number]["equilibrium"] & { withinTolerance: boolean };
+  })[];
+  equilibrium: {
+    freeDofForceResidualMaxN: number;
+    freeDofMomentResidualMaxNm: number;
+    globalForceResidualN: StructuralFrameVec3;
+    globalMomentResidualNm: StructuralFrameVec3;
+    globalForceResidualMagnitudeN: number;
+    globalMomentResidualMagnitudeNm: number;
+    memberForceResidualMaxN: number;
+    memberMomentResidualMaxNm: number;
+    memberActionsWithinTolerance: boolean;
+    withinTolerance: boolean;
+  };
   numericalDiagnostics: StructuralFrameAdapterRawResult["numericalDiagnostics"];
   limitations: readonly string[];
 }
@@ -541,9 +554,10 @@ export function mapStructuralFrameAdapterResult(
   raw: StructuralFrameAdapterRawResult,
 ): StructuralFrameAdapterMappedResult {
   if (raw.units !== "SI") throw new StructuralFrameAdapterError("ADAPTER_RESULT_UNITS_MISMATCH", "External adapter result must be normalized to SI before mapping");
-  if (!provenance.id.trim() || !provenance.version.trim() || !provenance.sourceRevision.trim() || !provenance.licenseExpression.trim() ||
-      !/^[a-f0-9]{64}$/i.test(provenance.artifactSha256)) {
-    throw new StructuralFrameAdapterError("INCOMPLETE_SOLVER_PROVENANCE", "Solver ID, version, immutable source revision, license expression and executable SHA-256 are required");
+  if (!provenance.id.trim() || !provenance.version.trim() ||
+      !/^[a-f0-9]{40}([a-f0-9]{24})?$/i.test(provenance.sourceRevision) ||
+      !provenance.licenseExpression.trim() || !/^[a-f0-9]{64}$/i.test(provenance.artifactSha256)) {
+    throw new StructuralFrameAdapterError("INCOMPLETE_SOLVER_PROVENANCE", "Solver ID, version, immutable Git source revision, SPDX license expression and executable SHA-256 are required");
   }
   if (raw.nodeResults.length !== input.nodes.length || raw.memberResults.length !== input.members.length) {
     throw new StructuralFrameAdapterError("ADAPTER_RESULT_COUNT_MISMATCH", "Solver result counts must exactly match the requested stable node/member arrays", {
@@ -554,23 +568,50 @@ export function mapStructuralFrameAdapterResult(
 
   const nodeResults = raw.nodeResults.map((result, index) => {
     const id = input.nodes[index].id;
+    if (result.nodeId !== id) {
+      throw new StructuralFrameAdapterError("ADAPTER_NODE_ORDER_MISMATCH", "Adapter node results must be returned in canonical input order with matching stable IDs", { expectedNodeId: id, actualNodeId: result.nodeId });
+    }
     assertFiniteVector(result.displacementM, 3, "Node " + id + " displacement");
     assertFiniteVector(result.rotationRad, 3, "Node " + id + " rotation");
     assertFiniteVector(result.reactionNAndNm.forceN, 3, "Node " + id + " reaction force");
     assertFiniteVector(result.reactionNAndNm.momentNm, 3, "Node " + id + " reaction moment");
-    return { nodeId: id, ...result };
+    return { ...result };
   });
 
+  const nodesById = new Map(input.nodes.map(node => [node.id, node]));
   const memberResults = raw.memberResults.map((result, index) => {
     const member = input.members[index];
+    if (result.memberId !== member.id) {
+      throw new StructuralFrameAdapterError("ADAPTER_MEMBER_ORDER_MISMATCH", "Adapter member results must be returned in canonical input order with matching stable IDs", { expectedMemberId: member.id, actualMemberId: result.memberId });
+    }
     assertFiniteVector(result.localStartAction, 6, "Member " + member.id + " start action");
     assertFiniteVector(result.localEndAction, 6, "Member " + member.id + " end action");
     assertFiniteVector(result.equilibrium.localForceResidualN, 3, "Member " + member.id + " force residual");
     assertFiniteVector(result.equilibrium.localMomentResidualNm, 3, "Member " + member.id + " moment residual");
-    if (![result.equilibrium.forceResidualMagnitudeN, result.equilibrium.momentResidualMagnitudeNm].every(Number.isFinite)) {
-      throw new StructuralFrameAdapterError("INVALID_ADAPTER_MEMBER_EQUILIBRIUM", "Member equilibrium magnitudes must be finite", { memberId: member.id });
+    const forceMagnitude = Math.hypot(...result.equilibrium.localForceResidualN);
+    const momentMagnitude = Math.hypot(...result.equilibrium.localMomentResidualNm);
+    if (![result.equilibrium.forceResidualMagnitudeN, result.equilibrium.momentResidualMagnitudeNm].every(Number.isFinite) ||
+        result.equilibrium.forceResidualMagnitudeN < 0 || result.equilibrium.momentResidualMagnitudeNm < 0 ||
+        Math.abs(forceMagnitude - result.equilibrium.forceResidualMagnitudeN) > Math.max(1e-9, forceMagnitude * 1e-8) ||
+        Math.abs(momentMagnitude - result.equilibrium.momentResidualMagnitudeNm) > Math.max(1e-9, momentMagnitude * 1e-8)) {
+      throw new StructuralFrameAdapterError("INVALID_ADAPTER_MEMBER_EQUILIBRIUM", "Member equilibrium magnitudes must match the supplied residual vectors", { memberId: member.id });
     }
     assertLocalAxes(result.localAxes, "Member " + member.id);
+    const start = nodesById.get(member.startNodeId)!;
+    const end = nodesById.get(member.endNodeId)!;
+    const delta: StructuralFrameVec3 = [
+      end.positionM[0] - start.positionM[0],
+      end.positionM[1] - start.positionM[1],
+      end.positionM[2] - start.positionM[2],
+    ];
+    const length = Math.hypot(...delta);
+    if (!Number.isFinite(length) || length <= 1e-9) {
+      throw new StructuralFrameAdapterError("INVALID_ADAPTER_MEMBER_GEOMETRY", "Adapter member geometry is degenerate", { memberId: member.id });
+    }
+    const expectedX = delta.map(value => value / length) as [number, number, number];
+    if (result.localAxes.x.some((value, axis) => Math.abs(value - expectedX[axis]) > 1e-8)) {
+      throw new StructuralFrameAdapterError("ADAPTER_LOCAL_X_MISMATCH", "Adapter local +X must follow the canonical member start-to-end direction", { memberId: member.id });
+    }
     const releasedDofs: Array<{ flag: boolean; actionIndex: number; end: "start" | "end" }> = [
       { flag: member.startReleases.rx, actionIndex: 3, end: "start" },
       { flag: member.startReleases.ry, actionIndex: 4, end: "start" },
@@ -585,20 +626,54 @@ export function mapStructuralFrameAdapterResult(
         throw new StructuralFrameAdapterError("RELEASED_END_ACTION_NONZERO", "Adapter returned a non-zero action at an explicitly released local rotational DOF", { memberId: member.id, end: release.end, dof: release.actionIndex });
       }
     }
-    return { memberId: member.id, ...result };
+    return {
+      memberId: member.id,
+      localStartAction: result.localStartAction,
+      localEndAction: result.localEndAction,
+      localAxes: result.localAxes,
+      equilibrium: {
+        ...result.equilibrium,
+        withinTolerance: result.equilibrium.forceResidualMagnitudeN <= raw.equilibrium.forceToleranceN &&
+          result.equilibrium.momentResidualMagnitudeNm <= raw.equilibrium.momentToleranceNm,
+      },
+    };
   });
 
+  const eq = raw.equilibrium;
   const equilibriumNumbers = [
-    raw.equilibrium.freeDofForceResidualMaxN,
-    raw.equilibrium.freeDofMomentResidualMaxNm,
-    ...raw.equilibrium.globalForceResidualN,
-    ...raw.equilibrium.globalMomentResidualNm,
-    raw.equilibrium.globalForceResidualMagnitudeN,
-    raw.equilibrium.globalMomentResidualMagnitudeNm,
-    raw.equilibrium.memberForceResidualMaxN,
-    raw.equilibrium.memberMomentResidualMaxNm,
+    eq.freeDofForceResidualMaxN, eq.freeDofMomentResidualMaxNm,
+    ...eq.globalForceResidualN, ...eq.globalMomentResidualNm,
+    eq.globalForceResidualMagnitudeN, eq.globalMomentResidualMagnitudeNm,
+    eq.forceToleranceN, eq.momentToleranceNm,
   ];
-  if (!equilibriumNumbers.every(Number.isFinite)) throw new StructuralFrameAdapterError("INVALID_ADAPTER_EQUILIBRIUM", "Global and aggregate equilibrium diagnostics must be finite");
+  const globalForceMagnitude = Math.hypot(...eq.globalForceResidualN);
+  const globalMomentMagnitude = Math.hypot(...eq.globalMomentResidualNm);
+  if (!equilibriumNumbers.every(Number.isFinite) ||
+      [eq.freeDofForceResidualMaxN, eq.freeDofMomentResidualMaxNm, eq.globalForceResidualMagnitudeN, eq.globalMomentResidualMagnitudeNm, eq.forceToleranceN, eq.momentToleranceNm].some(value => value < 0) ||
+      Math.abs(globalForceMagnitude - eq.globalForceResidualMagnitudeN) > Math.max(1e-9, globalForceMagnitude * 1e-8) ||
+      Math.abs(globalMomentMagnitude - eq.globalMomentResidualMagnitudeNm) > Math.max(1e-9, globalMomentMagnitude * 1e-8)) {
+    throw new StructuralFrameAdapterError("INVALID_ADAPTER_EQUILIBRIUM", "Global equilibrium magnitudes must match finite residual vectors and non-negative SI tolerances");
+  }
+  const memberForceResidualMaxN = Math.max(0, ...memberResults.map(member => member.equilibrium.forceResidualMagnitudeN));
+  const memberMomentResidualMaxNm = Math.max(0, ...memberResults.map(member => member.equilibrium.momentResidualMagnitudeNm));
+  const memberActionsWithinTolerance = memberResults.every(member => member.equilibrium.withinTolerance);
+  const equilibrium = {
+    freeDofForceResidualMaxN: eq.freeDofForceResidualMaxN,
+    freeDofMomentResidualMaxNm: eq.freeDofMomentResidualMaxNm,
+    globalForceResidualN: eq.globalForceResidualN,
+    globalMomentResidualNm: eq.globalMomentResidualNm,
+    globalForceResidualMagnitudeN: eq.globalForceResidualMagnitudeN,
+    globalMomentResidualMagnitudeNm: eq.globalMomentResidualMagnitudeNm,
+    memberForceResidualMaxN,
+    memberMomentResidualMaxNm,
+    memberActionsWithinTolerance,
+    withinTolerance: eq.freeDofForceResidualMaxN <= eq.forceToleranceN &&
+      eq.freeDofMomentResidualMaxNm <= eq.momentToleranceNm &&
+      eq.globalForceResidualMagnitudeN <= eq.forceToleranceN &&
+      eq.globalMomentResidualMagnitudeNm <= eq.momentToleranceNm &&
+      memberActionsWithinTolerance,
+  };
+
   const diagnostics = raw.numericalDiagnostics;
   if (!Number.isInteger(diagnostics.freeDofCount) || diagnostics.freeDofCount < 0 ||
       (diagnostics.minimumScaledPivot !== null && (!Number.isFinite(diagnostics.minimumScaledPivot) || diagnostics.minimumScaledPivot < 0)) ||
@@ -616,7 +691,7 @@ export function mapStructuralFrameAdapterResult(
     units: "SI",
     nodeResults,
     memberResults,
-    equilibrium: { ...raw.equilibrium },
+    equilibrium,
     numericalDiagnostics: { ...diagnostics },
     limitations: [
       "External solver output is normalized by an adapter contract; candidate-specific numerical equivalence has not been established by this mapper.",
