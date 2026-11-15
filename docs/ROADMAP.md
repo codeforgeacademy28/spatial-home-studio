@@ -617,3 +617,12 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [ ] Select and pin a real candidate only after immutable artifact provenance and complete model-contract parity are demonstrated. Awatif currently lacks direct mapping for member loads, torsional rx releases and this project's local roll; PyNiteFEA 3.2.1 has no PyPI provenance attestation and is Python-only.
 - [ ] Generate and audit a committed lockfile; the inspected branch currently has no npm/pnpm/yarn/Bun lockfile and CI uses `npm install`.
 - [ ] Run independent cross-solver axial, cantilever, simply-supported, release, rotated-axis, portal-frame and multi-storey comparisons, then browser worker/device acceptance and professional review.
+
+
+
+### Next independent reference-engine milestone — PyNiteFEA 3.2.1
+
+- [x] Verify immutable source tag commit `cfd2cd75f4c8d7141f5cdff250d1362e67668393`, MIT license, Python >=3.11 and the exact support/release/load/roll/linear-analysis API at that commit.
+- [ ] Build only from that immutable source commit in CI; pin Python, build tooling, NumPy, SciPy, Matplotlib, PrettyTable and all transitive dependencies. Do not use the PyPI 3.2.1 artifact as an oracle while it has no provenance attestation.
+- [ ] Add a separate Python reference harness and map SI units, all six supports, rx/ry/rz releases, local roll, nodal/member loads and result signs.
+- [ ] Validate PyNite's different vertical-member local-axis fallback and member-end sign conventions against canonical closed-form fixtures before comparing multi-member frames.
