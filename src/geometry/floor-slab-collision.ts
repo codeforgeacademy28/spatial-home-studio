@@ -227,7 +227,24 @@ export function buildFloorSlabCollisionModel(
       if (!bounds.every(Number.isFinite) || bounds[0] >= bounds[2] || bounds[1] >= bounds[3]) {
         throw new Error(`Stair ${stair.id} has invalid slab opening bounds`);
       }
-      return { id: stair.id, geometry: rectangleGeometry(bounds), area: (bounds[2] - bounds[0]) * (bounds[3] - bounds[1]) };
+      if (!stair.openingRegions) {
+        return { id: stair.id, geometry: rectangleGeometry(bounds), area: (bounds[2] - bounds[0]) * (bounds[3] - bounds[1]) };
+      }
+      if (stair.openingRegions.length === 0) throw new Error(`Stair ${stair.id} polygonal opening must contain at least one region`);
+      const points=stair.openingRegions.flatMap(region=>[...region.outer,...region.holes.flat()]);
+      if(points.some(([x,z])=>x<bounds[0]-tolerance.linear||x>bounds[2]+tolerance.linear||z<bounds[1]-tolerance.linear||z>bounds[3]+tolerance.linear)) {
+        throw new Error(`Stair ${stair.id} polygonal opening extends outside its conservative bounds`);
+      }
+      const regions=stair.openingRegions.map((region,index)=>sourceRegion(region,`stair:${stair.id}:opening:${index+1}`));
+      queryWallRegionCollision({start:{x:0,y:0},end:{x:0,y:0},radius:0},regions,tolerance);
+      const geometries=regions.map(region=>regionGeometry(region));
+      const geometry=geometries.length===1?geometries[0]:union(geometries[0],...geometries.slice(1));
+      const summedArea=regions.reduce((sum,region)=>sum+region.area,0);
+      const area=geometryArea(geometry);
+      if(!Number.isFinite(area)||area<=tolerance.area||summedArea-area>areaTolerance(summedArea,tolerance)) {
+        throw new Error(`Stair ${stair.id} polygonal opening regions overlap or have invalid area`);
+      }
+      return {id:stair.id,geometry,area};
     })
     .sort((first, second) => first.id.localeCompare(second.id));
 

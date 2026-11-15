@@ -1,4 +1,5 @@
-import type { BuildingModel, StairConnection, StairFlight } from "../domain/building";
+import type { BuildingModel, RoomBoundaryRegion, StairConnection, StairFlight } from "../domain/building";
+import { validateRoomBoundaryCoverage } from "./room-coverage";
 import type { GeometryTolerance } from "./primitives";
 import {
   createCylinderSupportShape,
@@ -125,6 +126,36 @@ function validateStairGeometry(stair: StairConnection, building: BuildingModel):
     }
     if (Math.abs(landing.elevation - (from.elevation + riseAtLanding)) > 0.005) {
       throw new Error("Stair " + stair.id + " landing elevation does not match its riser index");
+    }
+  }
+  if (stair.openingRegions) {
+    const target={regions:stair.openingRegions.map(region=>({
+      outer:region.outer.map(([x,z])=>({x,y:z})),
+      holes:region.holes.map(hole=>hole.map(([x,z])=>({x,y:z}))),
+    }))};
+    const topology=validateRoomBoundaryCoverage(target,[],{linear:1e-7,area:1e-9});
+    if(!topology.targetArea) throw new Error("Stair "+stair.id+" polygonal opening has no usable area");
+    const assertContained=(outer:readonly (readonly [number,number])[],label:string)=>{
+      const report=validateRoomBoundaryCoverage(target,[{id:label,regions:[{outer:outer.map(([x,z])=>({x,y:z})),holes:[]}]}],{linear:1e-7,area:1e-9});
+      if(report.outsideArea>report.areaTolerance) throw new Error("Stair "+stair.id+" polygonal opening does not contain "+label);
+    };
+    const halfWidth=stair.width/2+STAIR_RAIL_SIDE_OFFSET;
+    for(const [index,flight] of flights.entries()){
+      const dx=flight.end[0]-flight.start[0],dz=flight.end[1]-flight.start[1],length=Math.hypot(dx,dz);
+      const nx=-dz/length*halfWidth,nz=dx/length*halfWidth;
+      assertContained([
+        [flight.start[0]-nx,flight.start[1]-nz],[flight.end[0]-nx,flight.end[1]-nz],
+        [flight.end[0]+nx,flight.end[1]+nz],[flight.start[0]+nx,flight.start[1]+nz],
+      ],"flight "+(index+1)+" footprint");
+    }
+    for(const [index,landing] of (stair.landings??[]).entries()){
+      const halfW=landing.width/2,halfD=landing.depth/2;
+      assertContained([
+        [landing.center[0]-halfW,landing.center[1]-halfD],
+        [landing.center[0]+halfW,landing.center[1]-halfD],
+        [landing.center[0]+halfW,landing.center[1]+halfD],
+        [landing.center[0]-halfW,landing.center[1]+halfD],
+      ],"landing "+(index+1)+" footprint");
     }
   }
   return { flights, fromElevation: from.elevation, toElevation: to.elevation };

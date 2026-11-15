@@ -59,6 +59,36 @@ describe("horizontal floor-slab collision geometry", () => {
     expect(model.topology.volumeM3).toBeCloseTo(2.4, 10);
   });
 
+  it("subtracts an exact concave polygonal stair opening instead of its rectangular envelope",()=>{
+    const stair={
+      id:"polygon-stair",fromLevelId:"lower",toLevelId:"ground",
+      start:[1.5,1.5] as const,end:[1.5,2.5] as const,width:1,riserCount:5,
+      treadDepth:.2,riserHeight:.2,headroom:2.1,openingBounds:[1,1,3,3] as const,
+      openingRegions:[{outer:[[1,1],[3,1],[3,2],[2,2],[2,3],[1,3]] as const,holes:[]}],
+    };
+    const model=buildFloorSlabCollisionModel(building([square],{stairs:[stair]}),"ground",TOLERANCE)!;
+    expect(model.topology.volumeM3).toBeCloseTo(2.6,10);
+    const query=(x:number,z:number)=>queryFloorSlabCylinderCollision({
+      start:{plan:{x,y:z},footElevation:-.1},end:{plan:{x,y:z},footElevation:-.1},radius:.1,height:1.6,
+    },model,TOLERANCE);
+    expect(query(1.5,2.5).collides).toBe(false);
+    expect(query(2.5,2.5).collides).toBe(true);
+  });
+
+  it("rejects overlapping polygonal opening regions rather than hiding them in a union",()=>{
+    const stair={
+      id:"overlap-stair",fromLevelId:"lower",toLevelId:"ground",
+      start:[1.5,1.5] as const,end:[1.5,2.5] as const,width:1,riserCount:5,
+      treadDepth:.2,riserHeight:.2,headroom:2.1,openingBounds:[1,1,3,3] as const,
+      openingRegions:[
+        {outer:[[1,1],[2.6,1],[2.6,2.6],[1,2.6]] as const,holes:[]},
+        {outer:[[2,2],[3,2],[3,3],[2,3]] as const,holes:[]},
+      ],
+    };
+    expect(()=>buildFloorSlabCollisionModel(building([square],{stairs:[stair]}),"ground",TOLERANCE))
+      .toThrow(/polygonal opening regions overlap/);
+  });
+
   it("subtracts a destination-storey stair opening and retains other disjoint floor regions", () => {
     const second = {
       outer: [[6, 0], [8, 0], [8, 2], [6, 2]] as const,

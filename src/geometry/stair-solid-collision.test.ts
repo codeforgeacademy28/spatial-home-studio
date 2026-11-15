@@ -20,6 +20,13 @@ describe("stair tread, landing and guard solid collision",()=>{
   expect(queryStairSolidCylinderCollision(q,model,tolerance).collides).toBe(true);
   expect(queryStairSolidCylinderCollision(q,model,tolerance,{ignoreWalkableSolids:true}).collides).toBe(false);
  });
+ it("rejects an exact polygonal stair opening that clips a flight footprint",()=>{
+  const stair={...demoBuilding.stairs[0],openingRegions:[{
+    outer:[[5.7,2.2],[7.45,2.2],[7.45,5.7],[5.7,5.7]] as const,holes:[],
+  }]};
+  expect(()=>buildStairSolidCollisionModels({...demoBuilding,stairs:[stair]}))
+    .toThrow(/polygonal opening does not contain flight 1 footprint/);
+ });
  it("keeps rails blocking while active stair walkable surfaces are ignored",()=>{
   const [model]=buildStairSolidCollisionModels(demoBuilding),rail=model.solids.find(s=>s.id.includes(":rail:"));
   expect(rail).toBeDefined();const c=rail!.shape.center;
