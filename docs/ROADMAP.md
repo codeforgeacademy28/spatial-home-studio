@@ -651,6 +651,7 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [x] Extrude triangles along the exact roof normal and configured normal thickness into convex triangular prisms.
 - [x] Test the continuously swept finite-height vertical cylinder against every prism with deterministic GJK support mapping; use AABBs only as a conservative broad phase.
 - [x] Cache roof collision models by immutable building snapshot and fail closed on invalid roof geometry.
+- [x] Apply the geometric contact margin once and use a smaller scale-aware GJK tolerance in a local frame; regression-test exact contact, measurable penetration and large plan translation.
 - [x] Render roof solids translucently during walkthrough.
 - [ ] Extend collision to ceilings, gable/hip/multi-plane roofs, roof openings, stair treads/risers, landings, handrails and rounded capsule end-caps.
 - [ ] Complete browser/device acceptance and large-model profiling; validate against independent geometric reference fixtures.

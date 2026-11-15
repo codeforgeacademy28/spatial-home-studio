@@ -223,7 +223,9 @@ function updateSimplex(simplex: Vec3[], tolerance: number): SimplexUpdate {
 
 /** GJK between a linearly swept vertical cylinder and one convex roof prism. */
 function sweptCylinderIntersectsPrism(sweep: RoofBodySweep, prism: RoofTrianglePrism, tolerance: number): boolean {
-  // Shrink the body by the explicit tolerance so mere face contact is clear.
+  // Apply the declared geometric contact margin once by shrinking the moving
+  // body. GJK itself uses a smaller numerical tolerance, not the same margin
+  // again; otherwise exact face contact is incorrectly classified as overlap.
   const radius = Math.max(0, sweep.radius - tolerance);
   const height = sweep.height - 2 * tolerance;
   const adjusted: RoofBodySweep = {
@@ -231,33 +233,58 @@ function sweptCylinderIntersectsPrism(sweep: RoofBodySweep, prism: RoofTriangleP
     start: { ...sweep.start, footElevation: sweep.start.footElevation + tolerance },
     end: { ...sweep.end, footElevation: sweep.end.footElevation + tolerance },
   };
-  const start: Vec3 = [adjusted.start.plan.x, adjusted.start.footElevation + height / 2, adjusted.start.plan.y];
-  const end: Vec3 = [adjusted.end.plan.x, adjusted.end.footElevation + height / 2, adjusted.end.plan.y];
+
+  // Recenter both convex shapes around the roof prism. This avoids cancellation
+  // in support-point subtraction for projects whose plan coordinates are far
+  // from the world origin and keeps the numerical tolerance translation-safe.
   const prismCenter = prism.vertices.reduce((sum, point) => add3(sum, point), [0, 0, 0] as Vec3)
     .map(value => value / prism.vertices.length) as unknown as Vec3;
-  let direction = sub3(prismCenter, scale3(add3(start, end), 0.5));
-  if (len3(direction) <= tolerance) direction = [1, 0, 0];
+  const localSweep: RoofBodySweep = {
+    ...adjusted,
+    start: {
+      plan: { x: adjusted.start.plan.x - prismCenter[0], y: adjusted.start.plan.y - prismCenter[2] },
+      footElevation: adjusted.start.footElevation - prismCenter[1],
+    },
+    end: {
+      plan: { x: adjusted.end.plan.x - prismCenter[0], y: adjusted.end.plan.y - prismCenter[2] },
+      footElevation: adjusted.end.footElevation - prismCenter[1],
+    },
+  };
+  const localVertices = prism.vertices.map(point => sub3(point, prismCenter));
+  const prismBoundsScale = Math.max(...localVertices.map(point => len3(point)));
+  const movementLength = Math.hypot(
+    localSweep.end.plan.x - localSweep.start.plan.x,
+    localSweep.end.plan.y - localSweep.start.plan.y,
+    localSweep.end.footElevation - localSweep.start.footElevation,
+  );
+  const geometryScale = Math.max(1, radius, height, movementLength, prismBoundsScale);
+  const gjkTolerance = Math.max(Number.EPSILON * geometryScale * 64, tolerance * 1e-3);
+
+  const start: Vec3 = [localSweep.start.plan.x, localSweep.start.footElevation + height / 2, localSweep.start.plan.y];
+  const end: Vec3 = [localSweep.end.plan.x, localSweep.end.footElevation + height / 2, localSweep.end.plan.y];
+  let direction = neg3(scale3(add3(start, end), 0.5));
+  if (len3(direction) <= gjkTolerance) direction = [1, 0, 0];
   const support = (axis: Vec3) => sub3(
-    supportCylinderSweep(axis, adjusted, radius, height),
-    supportPrism(prism.vertices, neg3(axis)),
+    supportCylinderSweep(axis, localSweep, radius, height),
+    supportPrism(localVertices, neg3(axis)),
   );
   let simplex: Vec3[] = [support(direction)];
   direction = neg3(simplex[0]);
   for (let iteration = 0; iteration < 64; iteration++) {
     const directionLength = len3(direction);
-    if (directionLength <= tolerance) return true;
+    if (directionLength <= gjkTolerance) return true;
     const point = support(direction);
-    if (dot3(point, direction) < -tolerance * directionLength) return false;
-    if (simplex.some(existing => distanceSq3(existing, point) <= tolerance * tolerance * 0.0625)) return true;
+    if (dot3(point, direction) < -gjkTolerance * directionLength) return false;
+    if (simplex.some(existing => distanceSq3(existing, point) <= gjkTolerance * gjkTolerance * 0.0625)) return true;
     simplex = [point, ...simplex];
-    const update = updateSimplex(simplex, tolerance);
+    const update = updateSimplex(simplex, gjkTolerance);
     if (update.containsOrigin) return true;
     simplex = update.simplex;
     direction = update.direction;
   }
+  // An unresolved simplex is conservatively treated as colliding.
   return true;
 }
-
 function overlapsBounds(sweep: RoofBodySweep, prism: RoofTrianglePrism, tolerance: number): boolean {
   const minX = Math.min(sweep.start.plan.x, sweep.end.plan.x) - sweep.radius;
   const maxX = Math.max(sweep.start.plan.x, sweep.end.plan.x) + sweep.radius;

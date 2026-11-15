@@ -749,6 +749,6 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Added continuous GJK support-mapping collision between the swept vertical-cylinder body and each convex triangular roof prism; broad-phase AABBs only reject impossible pairs.
 - Integrated roof collision for every authored roof/storey. Geometry is cached by immutable building snapshot; invalid roof geometry fails closed.
 - Made walkthrough roof meshes translucent so overhead collision solids remain visible.
-- Added regressions for courtyard holes, disjoint regions, overlap rejection, horizontal/vertical tunnelling, sloped normal-thickness geometry, contact tolerance and cache invalidation.
+- Added regressions for courtyard holes, disjoint regions, overlap rejection, horizontal/vertical tunnelling, sloped normal-thickness geometry, exact contact, measurable penetration and cache invalidation. The GJK contact margin is applied once; its smaller scale-aware numerical tolerance operates in a prism-centred local frame.
 - Reuses existing Three.js r179 MIT-licensed ShapeUtils/Earcut; no dependency or copied source added.
 - Ceilings, multi-plane roofs, roof openings, stair/rail solids, rounded capsule end-caps and browser/device acceptance remain outstanding. No structural, waterproofing or code compliance is claimed.

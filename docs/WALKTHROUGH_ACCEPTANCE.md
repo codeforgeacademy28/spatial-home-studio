@@ -145,6 +145,7 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [x] Automated regression: continuous horizontal sweep blocked when both endpoint poses are outside the roof footprint but the swept body crosses a roof prism.
 - [x] Automated regression: continuous vertical sweep through a roof prism is blocked.
 - [x] Automated regression: body wholly below the underside or above the top plane remains clear; exact underside contact is non-penetrating within tolerance.
+- [x] Automated regression: the contact margin is applied once, measurable penetration is blocked, and contact classification is stable after a 1,000 km plan-coordinate translation.
 - [x] Automated regression: sloped roof top/underside vertices use the canonical plane gradient and normal thickness.
 - [x] Automated regression: courtyard holes remain clear; a circular footprint reaching the hole boundary collides with roof material.
 - [x] Automated regression: disconnected regions remain separate and positive-area overlap is rejected.

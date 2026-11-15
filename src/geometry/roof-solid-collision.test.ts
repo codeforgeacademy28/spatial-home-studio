@@ -48,6 +48,30 @@ describe("deterministic sloped roof solid collision", () => {
     expect(queryRoofSolidCylinderCollision(sweep([2, 2], [2, 2], 1.2), model, tolerance).collides).toBe(false);
   });
 
+  it("applies the contact margin once and blocks measurable roof penetration", () => {
+    const model = buildRoofSolidCollisionModel(flatRoof, 0, tolerance);
+    expect(queryRoofSolidCylinderCollision(sweep([2, 2], [2, 2], 1.1999), model, tolerance).collides).toBe(false);
+    expect(queryRoofSolidCylinderCollision(sweep([2, 2], [2, 2], 1.2001), model, tolerance).collides).toBe(true);
+  });
+
+  it("keeps roof contact classification stable after a large plan translation", () => {
+    const offset = 1_000_000;
+    const shiftedRoof: RoofSurface = {
+      ...flatRoof,
+      origin: [offset, offset],
+      regions: flatRoof.regions.map(region => ({
+        outer: region.outer.map(([x, z]) => [x + offset, z + offset] as const),
+        holes: region.holes.map(hole => hole.map(([x, z]) => [x + offset, z + offset] as const)),
+      })),
+    };
+    const model = buildRoofSolidCollisionModel(shiftedRoof, 0, tolerance);
+    expect(queryRoofSolidCylinderCollision(
+      sweep([offset + 2, offset + 2], [offset + 2, offset + 2], 1.2),
+      model,
+      tolerance,
+    ).collides).toBe(false);
+  });
+
   it("blocks a continuous vertical sweep through a horizontal roof prism", () => {
     const model = buildRoofSolidCollisionModel(flatRoof, 0, tolerance);
     const result = queryRoofSolidCylinderCollision({
