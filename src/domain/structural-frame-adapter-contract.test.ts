@@ -313,6 +313,15 @@ describe("versioned structural frame solver adapter contract", () => {
     expect(mapped.numericalDiagnostics.estimatedEquilibratedConditionNumber1).toBe(12);
   });
 
+  it("rejects a candidate free-DOF count that disagrees with the six-DOF support masks", () => {
+    const raw = rawResult();
+    const changed: StructuralFrameAdapterRawResult = {
+      ...raw,
+      numericalDiagnostics: { ...raw.numericalDiagnostics, freeDofCount: 5 },
+    };
+    expectSyncErrorCode(() => mapStructuralFrameAdapterResult(input(), PROVENANCE, changed), "ADAPTER_FREE_DOF_COUNT_MISMATCH");
+  });
+
   it("fails the mapped equilibrium gate when any member residual exceeds its SI tolerance", () => {
     const raw = rawResult();
     const member = raw.memberResults[0];
@@ -356,6 +365,15 @@ describe("versioned structural frame solver adapter contract", () => {
       memberResults: [{ ...raw.memberResults[0], localAxes: { x: [1, 0, 0], y: [1, 0, 0], z: [0, 0, 1] } }],
     };
     expectSyncErrorCode(() => mapStructuralFrameAdapterResult(input(), PROVENANCE, badAxes), "INVALID_ADAPTER_LOCAL_AXES");
+
+    const wrongRoll: StructuralFrameAdapterRawResult = {
+      ...raw,
+      memberResults: [{
+        ...raw.memberResults[0],
+        localAxes: { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] },
+      }],
+    };
+    expectSyncErrorCode(() => mapStructuralFrameAdapterResult(input(), PROVENANCE, wrongRoll), "ADAPTER_LOCAL_AXIS_CONVENTION_MISMATCH");
   });
 
   it("rejects non-zero actions at released member-end rotations", () => {
