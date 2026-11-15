@@ -296,6 +296,9 @@ export function createStructuralFrameAdapterInput(
 
   const nodes = [...(model.nodes ?? [])].sort((a, b) => compareIds(a.id, b.id));
   if (!nodes.length) throw new StructuralFrameAdapterError("NO_STRUCTURAL_NODES", "At least one explicit structural node is required");
+  if ((model.foundations ?? []).length > 0) {
+    throw new StructuralFrameAdapterError("FOUNDATION_ELEMENTS_UNSUPPORTED", "Foundation geometry is not part of the current frame-solver adapter contract; no foundation behaviour is silently omitted");
+  }
   const nodeById = new Map(nodes.map(node => [node.id, node]));
   const nodeIds = new Set(nodeById.keys());
 
