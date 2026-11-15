@@ -174,7 +174,10 @@ function compareIds(a: string, b: string): number {
 }
 
 function scaleVector(vector: StructuralFrameVec3, factor: number, loadId: string): StructuralFrameVec3 {
-  const scaled = vector.map(value => value * factor) as [number, number, number];
+  const scaled = vector.map(value => {
+    const product = value * factor;
+    return Object.is(product, -0) ? 0 : product;
+  }) as [number, number, number];
   if (!scaled.every(Number.isFinite)) {
     throw new StructuralFrameAdapterError("LOAD_FACTOR_OVERFLOW", "Applying a load-combination factor produced a non-finite component", { loadId, factor });
   }
