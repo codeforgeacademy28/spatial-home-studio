@@ -140,3 +140,17 @@ Required adapter conversions still needing tests:
 - PyNite local-axis and section-force sign conventions -> this contract's exact canonical rolled axes and local end-action convention. In particular, PyNite's vertical-member fallback differs from the canonical global-Y projection fallback.
 
 PyPI's 3.2.1 wheel/sdist still report no provenance attestation. The safe next approach is to fetch/build from the immutable Git commit in a separate CI-only environment and pin Python, build tooling and every runtime dependency, rather than trusting the PyPI wheel. This contract PR does not yet implement that harness or claim parity.
+
+
+
+## Repository CI verification (2026-11-15)
+
+GitHub Actions run [43722204057](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43722204057), commit `8560f47c3a983afc8ee6969e5c805153c91fe2dc`, completed successfully:
+
+- dependency installation and npm audit: 0 vulnerabilities;
+- high/critical dependency gate: passed;
+- TypeScript typecheck: passed;
+- Vitest: 47 test files / 377 tests passed;
+- production build: passed, 2,181 modules transformed in 8.95 s.
+
+The initial run on the preceding commit exposed one strict equality assertion for IEEE negative zero in a scaled load vector (376/377 passed). The mapper now canonicalizes `-0` to `0` at the SI load boundary; the subsequent run above passed. This is adapter-contract test coverage only. It does not run a production external solver, establish cross-solver parity, or certify structural safety. Browser/device acceptance remains outstanding.
