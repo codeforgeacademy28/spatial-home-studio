@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2026-11-13
+Last updated: 2026-11-15
 
 ## Implemented
 
@@ -54,7 +54,7 @@ Last updated: 2026-11-13
 - Full interactive multi-floor authoring remains incomplete: wall and hosted-opening editing, explicit floor/room authoring, multi-region/courtyard editing and basic straight-flight stair creation/edit/removal are implemented through validated commands. Persistent dimension annotations and multi-wall constraint solving, guided nested-room semantic assignment, multi-flight/landing stair authoring, parametric components and browser/device acceptance remain outstanding. Pointer-driven plan edits use 0.25 m grid snapping for wall geometry; explicit dimensions and opening offsets retain continuous metric precision.
 - Undo/redo is connected for in-session commands only; persistent project storage, cross-session history, collaboration and design-option comparison are not implemented.
 - Automatic semantic room assignment and nested-ring-to-room grouping remain incomplete. Storey coverage validation is integrated when an explicit `Level.floorRegions` target is supplied; floor regions still need to be authored by the user/editor and are not inferred from walls.
-- First-person controller now consumes the finite-height vertical-cylinder sweep against validated opening-aware wall-solid models for every storey. The active editable building snapshot is passed into walkthrough controls; room resolution and collision use the same snapshot. Collision geometry is cached by immutable building identity/storey, and a replacement snapshot rebuilds it. Horizontal storey floor slabs now have validated finite-height collision and stairwell/courtyard openings; rounded capsule end-caps, ceilings, stair edges, handrails, sloped roofs and overhead-solid collision remain unimplemented.
+- First-person controller now consumes the finite-height vertical-cylinder sweep against validated opening-aware wall-solid models for every storey. The active editable building snapshot is passed into walkthrough controls; room resolution and collision use the same snapshot. Collision geometry is cached by immutable building identity/storey, and a replacement snapshot rebuilds it. Horizontal storey floor slabs and single-plane sloped roof solids now have validated continuous finite-height collision, preserving stairwell/courtyard and roof courtyard holes; rounded capsule end-caps, ceilings, stair edges, handrails and overhead-solid collision remain unimplemented.
 - Quantity schedules, drawing sheets, IFC/CAD exchange and engineering analysis.
 - The 3D standard wall renderer now represents rectangular hosted opening voids, but arbitrary polygonal/curved openings and generalized wall-junction repair are unsupported.
 - Browser/device acceptance of the new 2D editor has not yet been performed; no persistence or autosave service exists.
@@ -741,3 +741,14 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Updated the 3D floor renderer to consume the same validated boolean-subtracted regions as collision, and to display a visible invalid-slab diagnostic instead of rendering a permissive fallback.
 - Added regression coverage for courtyard holes, multiple/disjoint regions, shared-edge union, positive-area overlap rejection, opening containment/overlap, top/underside contact, vertical tunnelling, stairwell passage, degenerate single/collinear wall fallback and cache invalidation.
 - No new dependency. Sloped roof/ceiling, stair tread/landing, rail, overhead and rounded capsule collision plus browser/device acceptance remain outstanding. This is not a structural slab design or code-compliance check.
+
+
+## Sloped roof solid collision (2026-11-15)
+
+- Added roof ring/hole and multi-region validation, polygon-with-holes triangulation, triangle-area conservation and normal-thickness prism generation.
+- Added continuous GJK support-mapping collision between the swept vertical-cylinder body and each convex triangular roof prism; broad-phase AABBs only reject impossible pairs.
+- Integrated roof collision for every authored roof/storey. Geometry is cached by immutable building snapshot; invalid roof geometry fails closed.
+- Made walkthrough roof meshes translucent so overhead collision solids remain visible.
+- Added regressions for courtyard holes, disjoint regions, overlap rejection, horizontal/vertical tunnelling, sloped normal-thickness geometry, contact tolerance and cache invalidation.
+- Reuses existing Three.js r179 MIT-licensed ShapeUtils/Earcut; no dependency or copied source added.
+- Ceilings, multi-plane roofs, roof openings, stair/rail solids, rounded capsule end-caps and browser/device acceptance remain outstanding. No structural, waterproofing or code compliance is claimed.

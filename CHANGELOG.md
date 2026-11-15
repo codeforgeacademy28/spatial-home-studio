@@ -1,3 +1,13 @@
+## Unreleased — continuous sloped roof-solid walkthrough collision (2026-11-15)
+
+- Added deterministic polygon-with-holes triangulation and normal-thickness triangular-prism collision geometry using existing Three.js r179 ShapeUtils/Earcut.
+- Added continuous GJK support-mapping collision between the linearly swept finite-height vertical cylinder and each convex roof prism; no endpoint-only or fixed-sampling approximation is used.
+- Preserved courtyard holes, nested islands represented as separate regions and disconnected regions; reject overlapping regions and verify triangle area.
+- Integrated roof collision across walkthrough with immutable-snapshot caching and fail-closed invalid geometry.
+- Render roof solids translucently during walkthrough so overhead collision geometry remains visible.
+- Added regressions for sloped planes, normal thickness, horizontal/vertical tunnelling, holes, disjoint regions, overlap rejection, contact tolerance and cache invalidation.
+- Reused existing MIT-licensed Three.js dependency; no package or copied source added. Ceilings, multi-plane roofs, roof openings, stair/rail solids, rounded capsule end-caps and browser/device acceptance remain outstanding.
+
 ## Unreleased — finite-height horizontal floor-slab collision (2026-11-14)
 
 - Added deterministic floor-slab region derivation from explicit floor boundaries or the renderer's wall-envelope fallback.

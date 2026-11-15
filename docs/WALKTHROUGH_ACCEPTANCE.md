@@ -119,7 +119,7 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [ ] Confirm a storey with a roof cannot be deleted until the roof is removed or reassigned.
 - [ ] Confirm malformed rings, overlapping regions, unknown storeys, duplicate IDs, non-finite slopes and non-positive thickness are rejected atomically.
 - [ ] Confirm adjacent regions sharing an edge and a depth-two island inside a courtyard hole remain valid, while positive-area region overlap is rejected.
-- [ ] Do not treat this single-plane display object as a roof-framing, drainage, wind/snow, waterproofing, structural or code-compliance check. Roof collision and pointer-based 2D footprint editing remain outstanding.
+- [ ] Do not treat this single-plane display object as a roof-framing, drainage, wind/snow, waterproofing, structural or code-compliance check. Single-plane roof-solid collision is covered by automated tests; browser walkthrough acceptance, pointer-based 2D footprint editing and multi-plane roof collision remain outstanding.
 
 
 ## Horizontal floor-slab collision
@@ -138,3 +138,19 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [ ] Confirm an invalid floor boundary/opening displays the slab diagnostic and prevents walkthrough movement rather than permitting fall-through.
 - [ ] Record browser/device, commit SHA, test date and any failed step before promoting the stacked changes.
 
+
+
+## Sloped roof solid collision
+
+- [x] Automated regression: continuous horizontal sweep blocked when both endpoint poses are outside the roof footprint but the swept body crosses a roof prism.
+- [x] Automated regression: continuous vertical sweep through a roof prism is blocked.
+- [x] Automated regression: body wholly below the underside or above the top plane remains clear; exact underside contact is non-penetrating within tolerance.
+- [x] Automated regression: sloped roof top/underside vertices use the canonical plane gradient and normal thickness.
+- [x] Automated regression: courtyard holes remain clear; a circular footprint reaching the hole boundary collides with roof material.
+- [x] Automated regression: disconnected regions remain separate and positive-area overlap is rejected.
+- [x] Automated regression: malformed/touching hole topology fails closed.
+- [x] Automated regression: replacing the immutable building snapshot rebuilds roof collision geometry.
+- [ ] In a browser, walk beneath a sloped roof and confirm the translucent roof remains visible without obscuring the view.
+- [ ] Walk along roof eaves and courtyard edges; confirm no tunnelling or unexpected blocking beyond tolerance.
+- [ ] Confirm invalid roof geometry prevents walkthrough movement and surfaces the existing diagnostic.
+- [ ] Record browser/device, commit SHA and test date before promoting the stacked changes.

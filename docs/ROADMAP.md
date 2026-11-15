@@ -30,7 +30,8 @@
 - [x] Add swept-disc collision query against boolean-unioned joined-wall regions, including continuous path checks and hole clearance.
 - [x] Integrate finite-height vertical-cylinder sweeps with walkthrough movement, hosted door passage and wall bands from every storey; cache by immutable model snapshot.
 - [x] Add finite-height vertical-cylinder collision against validated horizontal storey slab prisms, including strict non-penetrating face contact and stairwell/courtyard holes.
-- [ ] Extend the cylinder model with rounded capsule end-caps and collision against sloped roofs/ceilings, stair edges, handrails and overhead solids.
+- [x] Add continuous finite-height vertical-cylinder collision against triangulated single-plane normal-thickness roof prisms, preserving courtyard holes and disconnected regions.
+- [ ] Extend the cylinder model with rounded capsule end-caps and collision against ceilings, stair edges, handrails and remaining overhead solids.
 - [x] Add a room-boundary coverage validator for explicit target floor domains, including gap, outside-area and overlap diagnostics, holes, multiple regions and nested islands represented as separate polygons.
 - [x] Reject positive-area overlap inside target and per-room multipolygon region collections before union-based coverage arithmetic; preserve adjacent partitions and islands inside parent holes.
 - [x] Adapt bounded wall-network room faces into coverage validation and report uncovered area for open/incomplete networks.
@@ -600,7 +601,8 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [x] Add regression tests for tunnelling, vertical filtering, doors, windows, jamb clearance, courtyard clearance, malformed topology and determinism.
 - [ ] Wire the validated 3D wall-solid query into the first-person controller and invalidate/rebuild its snapshot on canonical model changes.
 - [x] Add horizontal floor-slab solid validation and finite-height collision with strict contact semantics and boolean-subtracted stairwell openings.
-- [ ] Add rounded capsule end-caps, ceiling/sloped-roof, stair-edge, handrail and overhead-solid queries.
+- [x] Add continuous swept-cylinder collision against single-plane sloped roof solids, including courtyard holes and normal-thickness geometry.
+- [ ] Add rounded capsule end-caps, ceiling, stair-edge, handrail and remaining overhead-solid queries.
 - [ ] Complete browser/device walkthrough acceptance and large-model performance profiling.
 - GitHub Actions run [43361139461](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43361139461) passed on code-bearing commit `1833713cc894b07be3424fa686bde89ccc9a7017`: dependency installation, npm audit (**0 vulnerabilities**), high/critical vulnerability gate, TypeScript typecheck, Vitest (**47 test files / 370 tests passed**) and production build (**2,181 modules**, 5.93 s).
 - Existing non-blocking build warning remains: JavaScript bundle **1,624.93 kB minified / 474.45 kB gzip**, above the 500 kB chunk warning threshold. Non-fatal Node.js `punycode` deprecation and GitHub Actions Node.js 20-to-24 migration warnings remain.
@@ -640,3 +642,16 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [ ] Add sloped roof/ceiling, stair tread/landing, handrail, overhead-solid and rounded capsule end-cap collision.
 - [ ] Complete desktop/mobile browser acceptance and large-model profiling.
 - [ ] Add independent slab quantities, structural load transfer, edge/support conditions and qualified engineering review.
+
+
+## Sloped roof solid collision (2026-11-15)
+
+- [x] Validate roof regions/holes and reject positive-area overlap between disconnected regions.
+- [x] Triangulate polygon-with-holes footprints with existing Three.js r179 ShapeUtils/Earcut and verify triangle-area conservation.
+- [x] Extrude triangles along the exact roof normal and configured normal thickness into convex triangular prisms.
+- [x] Test the continuously swept finite-height vertical cylinder against every prism with deterministic GJK support mapping; use AABBs only as a conservative broad phase.
+- [x] Cache roof collision models by immutable building snapshot and fail closed on invalid roof geometry.
+- [x] Render roof solids translucently during walkthrough.
+- [ ] Extend collision to ceilings, gable/hip/multi-plane roofs, roof openings, stair treads/risers, landings, handrails and rounded capsule end-caps.
+- [ ] Complete browser/device acceptance and large-model profiling; validate against independent geometric reference fixtures.
+- No new dependency. Three.js ShapeUtils is part of the existing MIT-licensed dependency. No structural, drainage, wind/snow, waterproofing or building-code compliance is inferred.
