@@ -645,7 +645,6 @@ export function mapStructuralFrameAdapterResult(
     return { ...result };
   });
 
-  const nodesById = new Map(input.nodes.map(node => [node.id, node]));
   const memberResults = raw.memberResults.map((result, index) => {
     const member = input.members[index];
     if (result.memberId !== member.id) {
