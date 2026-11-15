@@ -130,7 +130,9 @@ const COMPLETE_CAPABILITIES = {
   supportedSupportDofs: STRUCTURAL_FRAME_DOF_ORDER,
   supportedEndReleases: ["rx", "ry", "rz"] as const,
   supportsLocalAxisRoll: true,
+  supportsNodalForces: true,
   supportsNodalMoments: true,
+  supportsPinnedEndConnections: true,
   supportsMemberPointForces: true,
   supportsMemberDistributedForces: true,
   supportsPartialSpanLoads: true,
@@ -162,6 +164,8 @@ describe("versioned structural frame solver adapter contract", () => {
     const result = input();
     expect(result.supports[0].restraintMask).toEqual([true, true, true, true, true, true]);
     expect(result.supports[0].restrainedDofs).toEqual([...STRUCTURAL_FRAME_DOF_ORDER]);
+    expect(result.members[0].startConnectionType).toBe("rigid");
+    expect(result.members[0].endConnectionType).toBe("pinned");
     expect(result.members[0].startReleases).toEqual({ rx: true, ry: false, rz: true });
     expect(result.members[0].endReleases).toEqual({ rx: false, ry: true, rz: false });
     expect(result.members[0].startConnectionId).toBe("c-start");
@@ -207,13 +211,17 @@ describe("versioned structural frame solver adapter contract", () => {
       ...COMPLETE_CAPABILITIES,
       supportedEndReleases: ["ry", "rz"] as const,
       supportsLocalAxisRoll: false,
+      supportsNodalForces: false,
       supportsNodalMoments: false,
+      supportsPinnedEndConnections: false,
       supportsMemberPointForces: false,
       supportsMemberDistributedForces: false,
       supportsPartialSpanLoads: false,
       supportsLinearlyVaryingLoads: false,
     };
     const issues = findStructuralFrameAdapterIncompatibilities(input(), candidate);
+    expect(issues).toContain("pinned-end-connections-required");
+    expect(issues).toContain("nodal-force:z-node-force");
     expect(issues).toContain("member-end-release:rx:beam-1");
     expect(issues).toContain("local-axis-roll:beam-1");
     expect(issues).toContain("nodal-moment:a-node-moment");
@@ -221,6 +229,18 @@ describe("versioned structural frame solver adapter contract", () => {
     expect(issues).toContain("member-distributed-force:d-member-distributed");
     expect(issues).toContain("partial-span-load:d-member-distributed");
     expect(issues).toContain("linearly-varying-load:d-member-distributed");
+  });
+
+  it("rejects foundation elements instead of silently omitting them from a frame request", () => {
+    const changed: StructuralModel = {
+      ...MODEL,
+      foundations: [{
+        id: "foundation-1", levelId: "L0", kind: "isolated", center: [0, 0],
+        width: 1, depth: 1, thickness: 0.4, baseElevation: -0.4,
+      }],
+    };
+    expect(() => createStructuralFrameAdapterInput(changed, LEVELS, "LC-A"))
+      .toThrowError(expect.objectContaining({ code: "FOUNDATION_ELEMENTS_UNSUPPORTED" }));
   });
 
   it("rejects semi-rigid connections instead of approximating their stiffness", () => {
