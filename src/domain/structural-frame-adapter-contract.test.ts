@@ -4,10 +4,12 @@ import {
   createStructuralFrameAdapterInput,
   findStructuralFrameAdapterIncompatibilities,
   mapStructuralFrameAdapterResult,
+  runStructuralFrameSolverAdapter,
   StructuralFrameAdapterError,
   STRUCTURAL_FRAME_DOF_ORDER,
   type StructuralFrameAdapterRawResult,
   type StructuralFrameAdapterProvenance,
+  type StructuralFrameSolverAdapter,
 } from "./structural-frame-adapter-contract";
 
 const LEVELS = [{ id: "L0" }];
@@ -252,6 +254,40 @@ describe("versioned structural frame solver adapter contract", () => {
     };
     expect(() => createStructuralFrameAdapterInput(changed, LEVELS, "LC-A"))
       .toThrowError(expect.objectContaining({ code: "SEMI_RIGID_UNSUPPORTED" }));
+  });
+
+  it("runs only a capability-compatible adapter and maps its SI result", async () => {
+    const adapter: StructuralFrameSolverAdapter = {
+      provenance: PROVENANCE,
+      capabilities: COMPLETE_CAPABILITIES,
+      solve: async () => rawResult(),
+    };
+    const mapped = await runStructuralFrameSolverAdapter(adapter, input());
+    expect(mapped.solver.id).toBe("test-engine");
+    expect(mapped.status).toBe("experimental-unverified");
+    expect(mapped.equilibrium.withinTolerance).toBe(true);
+  });
+
+  it("rejects unsupported candidate capabilities before invoking the solver", async () => {
+    let invoked = false;
+    const adapter: StructuralFrameSolverAdapter = {
+      provenance: PROVENANCE,
+      capabilities: { ...COMPLETE_CAPABILITIES, supportsLocalAxisRoll: false },
+      solve: async () => { invoked = true; return rawResult(); },
+    };
+    await expect(runStructuralFrameSolverAdapter(adapter, input()))
+      .rejects.toThrowError(expect.objectContaining({ code: "ADAPTER_CAPABILITY_MISMATCH" }));
+    expect(invoked).toBe(false);
+  });
+
+  it("converts thrown candidate errors into a stable adapter failure without fabricated results", async () => {
+    const adapter: StructuralFrameSolverAdapter = {
+      provenance: PROVENANCE,
+      capabilities: COMPLETE_CAPABILITIES,
+      solve: async () => { throw new Error("candidate-specific unstable stack trace"); },
+    };
+    await expect(runStructuralFrameSolverAdapter(adapter, input()))
+      .rejects.toThrowError(expect.objectContaining({ code: "ADAPTER_EXECUTION_FAILED" }));
   });
 
   it("maps engine arrays back to stable IDs and recomputes equilibrium pass/fail", () => {
