@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { demoBuilding } from "../domain/building";
-import { WALK_RADIUS, clampWalkPosition, findWalkSpawn, isWalkPositionClear, isWalkSweepClear, moveWalkPosition, stairProgressAt, validateStairConnection } from "./walkthrough-collision";
+import { WALK_BODY_HEIGHT, WALK_RADIUS, clampWalkPosition, findWalkSpawn, isWalkPositionClear, isWalkSweepClear, moveWalkPosition, stairProgressAt, validateStairConnection } from "./walkthrough-collision";
+import { STAIR_RAIL_HEIGHT_OFFSET, STAIR_RAIL_SIDE_OFFSET } from "../geometry/stair-solid-collision";
 
 describe("wall-aware walkthrough collision", () => {
   it("derives floor extents and camera eye elevation from the selected storey", () => {
@@ -446,5 +447,47 @@ describe("sloped roof walkthrough collision integration", () => {
     expect(isWalkPositionClear(2, 2, edited, "ground", WALK_RADIUS, 1.6)).toBe(false);
     const invalid = { ...demoBuilding, roofs: [{ ...roof, slopeX: Number.NaN }] };
     expect(isWalkPositionClear(2, 2, invalid, "ground", WALK_RADIUS, 1.6)).toBe(false);
+  });
+});
+
+
+describe("stair solid walkthrough collision integration", () => {
+  const floorRegion = { outer: [[0, 0], [10, 0], [10, 8], [0, 8]] as const, holes: [] as const };
+  const building = {
+    ...demoBuilding,
+    walls: [],
+    rooms: [],
+    roofs: [],
+    levels: demoBuilding.levels.map(level => ({ ...level, floorRegions: [floorRegion] })),
+  };
+
+  it("allows both validated flight sweeps through the stair opening", () => {
+    expect(isWalkSweepClear(
+      { x: 5.8, z: 5.05, y: WALK_BODY_HEIGHT },
+      { x: 5.8, z: 2.85, y: WALK_BODY_HEIGHT + 1.6 },
+      building,
+      "ground",
+    )).toBe(true);
+    expect(isWalkSweepClear(
+      { x: 6.8, z: 2.85, y: WALK_BODY_HEIGHT + 1.6 },
+      { x: 6.8, z: 5.05, y: WALK_BODY_HEIGHT + 3.2 },
+      building,
+      "ground",
+    )).toBe(true);
+  });
+
+  it("blocks a lateral escape through the flight handrail", () => {
+    const stair = demoBuilding.stairs[0];
+    const flight = stair.flights![0];
+    const fraction = (flight.start[1] - 4) / (flight.start[1] - flight.end[1]);
+    const railX = flight.start[0] + stair.width / 2 + STAIR_RAIL_SIDE_OFFSET;
+    const railY = fraction * flight.riserCount * flight.riserHeight + STAIR_RAIL_HEIGHT_OFFSET;
+    const eye = railY + WALK_BODY_HEIGHT / 2;
+    expect(isWalkSweepClear(
+      { x: flight.start[0], z: 4, y: eye },
+      { x: railX, z: 4, y: eye },
+      building,
+      "ground",
+    )).toBe(false);
   });
 });

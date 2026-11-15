@@ -1,0 +1,36 @@
+import { describe, expect, it } from "vitest";
+import { demoBuilding } from "../domain/building";
+import { buildStairSolidCollisionModels, queryStairSolidCylinderCollision } from "./stair-solid-collision";
+const tolerance={linear:1e-8,area:1e-10};
+const body=(x:number,z:number,footElevation:number)=>({start:{plan:{x,y:z},footElevation},end:{plan:{x,y:z},footElevation},radius:.22,height:1.6});
+describe("stair tread, landing and guard solid collision",()=>{
+ it("builds deterministic solids for every rendered tread, riser, landing, rail and post",()=>{
+  const [model]=buildStairSolidCollisionModels(demoBuilding);
+  expect(model.stairId).toBe("g-stair-main");
+  expect(model.solids.filter(s=>s.kind==="guard")).toHaveLength(40);
+  expect(model.solids.filter(s=>s.kind==="walkable")).toHaveLength(35);
+  expect(model.solids.map(s=>s.id)).toEqual(buildStairSolidCollisionModels(demoBuilding)[0].solids.map(s=>s.id));
+ });
+ it("blocks walkable stair solids outside the active path but treats them as support on that path",()=>{
+  const [model]=buildStairSolidCollisionModels(demoBuilding),tread=model.solids.find(s=>s.id.includes(":tread:"));
+  expect(tread).toBeDefined();const c=tread!.shape.center,q=body(c[0],c[2],c[1]-.8);
+  expect(queryStairSolidCylinderCollision(q,model,tolerance).collides).toBe(true);
+  expect(queryStairSolidCylinderCollision(q,model,tolerance,{ignoreWalkableSolids:true}).collides).toBe(false);
+ });
+ it("keeps rails blocking while active stair walkable surfaces are ignored",()=>{
+  const [model]=buildStairSolidCollisionModels(demoBuilding),rail=model.solids.find(s=>s.id.includes(":rail:"));
+  expect(rail).toBeDefined();const c=rail!.shape.center;
+  const result=queryStairSolidCylinderCollision(body(c[0],c[2],c[1]-.8),model,tolerance,{ignoreWalkableSolids:true});
+  expect(result.collides).toBe(true);expect(result.collidingSolidIds).toContain(rail!.id);
+ });
+ it("blocks a continuous vertical sweep through a guard post",()=>{
+  const [model]=buildStairSolidCollisionModels(demoBuilding),post=model.solids.find(s=>s.id.includes(":post:"));
+  expect(post).toBeDefined();const c=post!.shape.center;
+  const q={start:{plan:{x:c[0],y:c[2]},footElevation:c[1]-2},end:{plan:{x:c[0],y:c[2]},footElevation:c[1]+2},radius:.22,height:1.6};
+  expect(queryStairSolidCylinderCollision(q,model,tolerance,{ignoreWalkableSolids:true}).collides).toBe(true);
+ });
+ it("rejects invalid stair geometry rather than creating permissive solids",()=>{
+  const invalid={...demoBuilding,stairs:[{...demoBuilding.stairs[0],width:.2}]};
+  expect(()=>buildStairSolidCollisionModels(invalid)).toThrow(/invalid storey, opening, width, headroom or flight metadata/);
+ });
+});

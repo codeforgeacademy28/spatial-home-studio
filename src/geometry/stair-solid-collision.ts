@@ -152,7 +152,6 @@ function addFlightSolids(
   const ux = dx / length, uz = dz / length;
   const axisX: Vec3 = [uz, 0, -ux];
   const axisZ: Vec3 = [ux, 0, uz];
-  const angle = Math.atan2(dx, dz);
   const topElevation = baseElevation + flight.riserCount * flight.riserHeight;
 
   for (const side of [-1, 1]) {

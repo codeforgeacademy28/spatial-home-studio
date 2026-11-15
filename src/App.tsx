@@ -154,7 +154,7 @@ function StairMesh({ building }: { building: BuildingModel }) {
         const topY = baseY + flight.riserCount * flight.riserHeight;
         accumulatedRise += flight.riserCount * flight.riserHeight;
         const rails = [-1, 1].flatMap(side => {
-          const ox = -uz * side * (stair.width / 2 + STAIR_RAIL_SIDE_OFFSET), oz = ux * side * (stair.width / 2 + 0.04);
+          const ox = -uz * side * (stair.width / 2 + STAIR_RAIL_SIDE_OFFSET), oz = ux * side * (stair.width / 2 + STAIR_RAIL_SIDE_OFFSET);
           const sx = flight.start[0] + ox, sz = flight.start[1] + oz;
           const ex = flight.end[0] + ox, ez = flight.end[1] + oz;
           const railLength = Math.hypot(length, topY - baseY);
@@ -187,7 +187,7 @@ function StairMesh({ building }: { building: BuildingModel }) {
       </mesh>);
       return [
         <mesh key={stair.id + "-lower-landing"} position={[flights[0].start[0], from.elevation - STAIR_LANDING_THICKNESS / 2, flights[0].start[1]]} receiveShadow><boxGeometry args={[stair.width + STAIR_END_LANDING_WIDTH_MARGIN, STAIR_LANDING_THICKNESS, STAIR_END_LANDING_DEPTH]} /><meshStandardMaterial color="#b9aa91" roughness={0.82} /></mesh>,
-        <mesh key={stair.id + "-upper-landing"} position={[flights[flights.length - 1].end[0], to.elevation - STAIR_LANDING_THICKNESS / 2, flights[flights.length - 1].end[1]]} receiveShadow><boxGeometry args={[stair.width + 0.1, 0.08, 0.6]} /><meshStandardMaterial color="#b9aa91" roughness={0.82} /></mesh>,
+        <mesh key={stair.id + "-upper-landing"} position={[flights[flights.length - 1].end[0], to.elevation - STAIR_LANDING_THICKNESS / 2, flights[flights.length - 1].end[1]]} receiveShadow><boxGeometry args={[stair.width + STAIR_END_LANDING_WIDTH_MARGIN, STAIR_LANDING_THICKNESS, STAIR_END_LANDING_DEPTH]} /><meshStandardMaterial color="#b9aa91" roughness={0.82} /></mesh>,
         ...landings, ...flightMeshes,
       ];
     })}

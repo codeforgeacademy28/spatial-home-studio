@@ -43,3 +43,12 @@ The domain command checks stable IDs, distinct existing storeys, ascending eleva
 - Increasing stair width through a validated stair update expands the conservative opening envelope to contain the wider flight footprints; shrinking or manually narrowing an opening never silently repairs an invalid cut.
 - An opening that clips any stair footprint is rejected atomically before it reaches rendering or project persistence.
 - This validates only the authored 2D envelope. It does not subtract an exact polygonal void, inspect slab thickness/reinforcement, verify headroom or collision, or certify structural/fire/accessibility compliance.
+
+
+## Walkthrough stair-solid collision
+
+- Stair treads and risers are generated as oriented convex boxes; intermediate and end landings use the same box dimensions as the 3D renderer.
+- Flight handrails and posts use analytic finite circular-cylinder collision shapes. The renderer and collision model share their radii, heights and offsets from stair-solid-collision.ts.
+- The walkthrough continuously sweeps its finite-height vertical cylinder against these solids. While on a validated stair/landing path, the analytic stair-progress controller treats that stair's treads, risers and landings as support surfaces; rails/posts remain blocking. Outside the active path all stair solids block.
+- The current geometry does not include guardrails around landing perimeters or exact polygonal stairwell opening boundaries. A user may still reach an unguarded landing/opening edge; browser acceptance is required.
+- This is collision geometry, not a stair/handrail/guard/headroom, structural, fire-egress, accessibility or jurisdictional compliance check.

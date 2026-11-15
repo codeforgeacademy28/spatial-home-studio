@@ -863,3 +863,12 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Added regressions for exact underside contact, measurable penetration and a 1,000 km plan-coordinate translation.
 - Corrected the roof collision type import and preserved readonly tuple typing in the overlap fixture.
 - No runtime or development dependency added; browser/device acceptance and independent geometric reference validation remain outstanding.
+
+
+## Unreleased — stair tread, landing and flight-guard collision (2026-11-15)
+
+- Extracted a reusable deterministic convex support-mapping GJK core and routed sloped-roof collision through it.
+- Added oriented stair tread/riser and landing boxes plus analytic finite-cylinder handrail/post solids; shared dimensions with the 3D renderer and corrected diagonal riser X/Z placement.
+- Integrated continuous stair-solid collision into walkthrough movement with immutable-snapshot caching. Active stair paths treat their own treads/risers/landings as support surfaces while flight rails/posts remain blocking.
+- Added generic convex, stair-solid and walkthrough integration regressions. No new dependency.
+- Landing-perimeter guards, exact polygonal stairwell openings, ceiling/overhead solids, rounded capsule end-caps and browser/device acceptance remain outstanding; no stair/guard/egress/accessibility compliance is claimed.
