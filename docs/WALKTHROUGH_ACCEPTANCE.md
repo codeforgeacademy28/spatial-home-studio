@@ -173,3 +173,14 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [ ] Check guard clearance at flight starts/ends, switchback landings and stacked stairs from every storey.
 - [ ] Record browser/device, commit SHA and test date before promoting the stacked changes.
 - The current active-stair path bypasses its own tread/riser/landing collision because elevation is analytically interpolated. It is not a rigid-body stair solver and does not certify stair, handrail, guard, egress or accessibility compliance.
+
+
+## Exact polygonal stairwell opening acceptance
+
+- [x] Automated regression: a diagonal flight cuts only its oriented corridor and actual landing footprints; unrelated slab material inside the old axis-aligned envelope remains blocking.
+- [x] Automated regression: legacy single-flight stairs are normalized through the existing flight fallback without a project schema migration.
+- [x] Automated regression: generated footprint polygons must remain inside the legacy bounds envelope and the destination floor domain.
+- [x] Automated regression: positive-area overlap between separate stair openings is rejected; edge contact remains allowed by boolean-area tolerance.
+- [ ] In a browser, traverse diagonal and multi-flight stairs from both storeys and confirm the visible slab void matches the stair flight/landing geometry.
+- [ ] Verify slab openings remain correct after stair edits, storey elevation changes, undo/redo, project save and restore.
+- [ ] Record browser/device, commit SHA and test date before promoting the stacked changes.

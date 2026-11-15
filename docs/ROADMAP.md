@@ -669,6 +669,19 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [x] Add regressions for collision/contact, vertical tunnelling, active flight traversal, lateral rail escape and malformed geometry.
 - [x] Add deterministic landing-perimeter guard rails/posts; clip end-landing openings through the floor-side footprints and intermediate openings only where flight corridors cross the perimeter.
 - [ ] Validate landing guard geometry against applicable jurisdictional requirements and close any remaining stairwell-edge voids.
-- [ ] Replace the rectangular stair opening with exact polygonal openings; add ceilings/overhead solids and rounded capsule end-caps.
+- [x] Derive exact polygonal stairwell cutouts from oriented flight corridors and lower/intermediate/upper landing footprints; retain openingBounds only as a validation envelope.
+- [ ] Add arbitrary user-authored polygonal opening editing, ceilings/overhead solids and rounded capsule end-caps.
 - [ ] Complete browser/device walkthrough acceptance and independent geometric reference checks.
 - No new dependency. This is geometric collision only, not stair/guard, fire-egress, accessibility or building-code compliance.
+
+
+## Exact polygonal stairwell openings (2026-11-15)
+
+- [x] Derive oriented flight-corridor polygons from canonical stair flights and rail-centreline offsets.
+- [x] Union lower, intermediate and upper landing footprints with the flight corridors before subtracting the destination-storey slab.
+- [x] Keep the legacy rectangular bounds as a validation envelope; do not cut unused bounding-box corners.
+- [x] Validate footprint-envelope containment, destination-floor containment and non-overlap between separate stair openings.
+- [x] Add a diagonal-flight regression that verifies the actual opening remains clear while adjacent slab material inside the old bounds stays blocking.
+- [ ] Add user-authored polygonal void editing and corresponding command/history/persistence support.
+- [ ] Add ceiling/headroom solids, rounded capsule end-caps and browser/device acceptance.
+- No new dependency; existing polyclip-ts boolean operations are reused. This is geometric clearance only, not stair/headroom/egress/accessibility or code compliance.

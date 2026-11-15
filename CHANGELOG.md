@@ -1,3 +1,13 @@
+## Unreleased — exact polygonal stairwell slab openings (2026-11-15)
+
+- Replaced rectangular stairwell slab cuts with the boolean union of each oriented flight corridor and the exact lower/intermediate/upper landing footprints used by the stair solids.
+- Retained legacy openingBounds only as a conservative validation envelope; it no longer removes unrelated slab area around diagonal flights.
+- Validate every generated footprint against that envelope, validate full containment in the destination slab, and reject positive-area overlap between separate stair openings.
+- Added regression coverage proving a diagonal stair remains open while slab material inside its former axis-aligned bounding rectangle but outside the actual stair footprint remains blocking.
+- Reused existing polyclip-ts boolean operations and the canonical stair geometry builder; no new dependency or third-party source added.
+- GitHub Actions run [#43681514779](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43681514779) passed: 0 npm vulnerabilities, TypeScript typecheck, 52 test files / 426 tests and production build (2,187 modules; 6.28 s). Bundle-size, punycode and Node.js 20 wrapper migration warnings remain non-blocking.
+- Arbitrary user-authored polygonal opening editing, ceiling/overhead solids, rounded capsule end-caps and browser/device acceptance remain outstanding. No stair, guard, headroom, egress, accessibility or code compliance is claimed.
+
 ## Unreleased — continuous sloped roof-solid walkthrough collision (2026-11-15)
 
 - Added deterministic polygon-with-holes triangulation and normal-thickness triangular-prism collision geometry using existing Three.js r179 ShapeUtils/Earcut.
