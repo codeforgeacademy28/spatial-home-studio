@@ -10,7 +10,6 @@ import {
   type StructuralModel,
   type StructuralNode,
   type StructuralSupport,
-  type StructuralSupportRestraints,
 } from "./structural-model";
 
 /**
@@ -69,7 +68,8 @@ export interface StructuralFrameAdapterInput {
     endNodeId: string;
     startConnectionId: string;
     endConnectionId: string;
-    connectionType: "rigid" | "pinned";
+    startConnectionType: "rigid" | "pinned";
+    endConnectionType: "rigid" | "pinned";
     localAxisRollRad: number;
     startReleases: Readonly<Record<StructuralFrameRelease, boolean>>;
     endReleases: Readonly<Record<StructuralFrameRelease, boolean>>;
@@ -78,6 +78,7 @@ export interface StructuralFrameAdapterInput {
       elasticModulusPa: number;
       poissonRatio: number;
       densityKgPerM3: number;
+      source: string | null;
       compressiveStrengthPa: number | null;
       tensileStrengthPa: number | null;
       yieldStrengthPa: number | null;
@@ -88,6 +89,7 @@ export interface StructuralFrameAdapterInput {
       inertiaYM4: number;
       inertiaZM4: number;
       torsionalConstantM4: number;
+      source: string | null;
     };
   }[];
   supports: readonly {
@@ -144,7 +146,9 @@ export interface StructuralFrameAdapterCapabilities {
   supportedSupportDofs: readonly StructuralFrameDof[];
   supportedEndReleases: readonly StructuralFrameRelease[];
   supportsLocalAxisRoll: boolean;
+  supportsNodalForces: boolean;
   supportsNodalMoments: boolean;
+  supportsPinnedEndConnections: boolean;
   supportsMemberPointForces: boolean;
   supportsMemberDistributedForces: boolean;
   supportsPartialSpanLoads: boolean;
@@ -342,7 +346,8 @@ export function createStructuralFrameAdapterInput(
       endNodeId: end.nodeId,
       startConnectionId: start.id,
       endConnectionId: end.id,
-      connectionType: start.type === "pinned" || end.type === "pinned" ? "pinned" as const : "rigid" as const,
+      startConnectionType: start.type as "rigid" | "pinned",
+      endConnectionType: end.type as "rigid" | "pinned",
       localAxisRollRad: roll,
       startReleases: releases(start),
       endReleases: releases(end),
@@ -351,6 +356,7 @@ export function createStructuralFrameAdapterInput(
         elasticModulusPa: material.elasticModulusPa,
         poissonRatio: material.poissonRatio,
         densityKgPerM3: material.densityKgPerM3,
+        source: material.source ?? null,
         compressiveStrengthPa: material.compressiveStrengthPa ?? null,
         tensileStrengthPa: material.tensileStrengthPa ?? null,
         yieldStrengthPa: material.yieldStrengthPa ?? null,
@@ -361,6 +367,7 @@ export function createStructuralFrameAdapterInput(
         inertiaYM4: section.inertiaYM4,
         inertiaZM4: section.inertiaZM4,
         torsionalConstantM4: section.torsionalConstantM4,
+        source: section.source ?? null,
       },
     };
   });
@@ -407,6 +414,10 @@ export function findStructuralFrameAdapterIncompatibilities(
   capabilities: StructuralFrameAdapterCapabilities,
 ): string[] {
   const issues: string[] = [];
+  if (!capabilities.supportsPinnedEndConnections &&
+      input.members.some(member => member.startConnectionType === "pinned" || member.endConnectionType === "pinned")) {
+    issues.push("pinned-end-connections-required");
+  }
   for (const dof of STRUCTURAL_FRAME_DOF_ORDER) {
     if (!capabilities.supportedNodeDofs.includes(dof)) issues.push("node-dof:" + dof);
     if (!capabilities.supportedSupportDofs.includes(dof)) issues.push("support-dof:" + dof);
@@ -421,6 +432,7 @@ export function findStructuralFrameAdapterIncompatibilities(
     if (member.localAxisRollRad !== 0 && !capabilities.supportsLocalAxisRoll) issues.push("local-axis-roll:" + member.id);
   }
   for (const load of input.loads) {
+    if (load.kind === "node-force" && !capabilities.supportsNodalForces) issues.push("nodal-force:" + load.sourceLoadId);
     if (load.kind === "node-moment" && !capabilities.supportsNodalMoments) issues.push("nodal-moment:" + load.sourceLoadId);
     if (load.kind === "member-point-force" && !capabilities.supportsMemberPointForces) issues.push("member-point-force:" + load.sourceLoadId);
     if (load.kind === "member-distributed-force") {
@@ -431,8 +443,7 @@ export function findStructuralFrameAdapterIncompatibilities(
       }
     }
   }
-  if (input.members.some(member => [...Object.values(member.startReleases), ...Object.values(member.endReleases)].some(Boolean)) &&
-      !capabilities.returnsMemberEndActions) issues.push("member-end-action-results-required");
+  if (!capabilities.returnsMemberEndActions) issues.push("member-end-action-results-required");
   if (!capabilities.returnsSupportReactions) issues.push("support-reactions-required");
   if (!capabilities.returnsCanonicalLocalAxes) issues.push("canonical-local-axes-required");
   return issues.sort(compareIds);
