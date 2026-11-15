@@ -42,6 +42,7 @@ describe("stair tread, landing and guard solid collision",()=>{
   const stair=demoBuilding.stairs[0],from=demoBuilding.levels.find(level=>level.id===stair.fromLevelId)!,to=demoBuilding.levels.find(level=>level.id===stair.toLevelId)!;
   const guards=buildStairLandingGuardSegments(stair,from.elevation,to.elevation);
   expect(guards.some(guard=>guard.kind==="rail"&&Math.abs(guard.start[2]-2.25)<1e-8&&Math.abs(guard.end[2]-2.25)<1e-8)).toBe(true);
+  expect(guards.some(guard=>guard.kind==="rail"&&Math.abs(guard.start[2]-5.35)<1e-8&&Math.abs(guard.end[2]-5.35)<1e-8)).toBe(false);
   const [model]=buildStairSolidCollisionModels(demoBuilding);
   const edgeSweep={start:{plan:{x:6.3,y:2.0},footElevation:1.6},end:{plan:{x:6.3,y:2.5},footElevation:1.6},radius:.22,height:1.6};
   expect(queryStairSolidCylinderCollision(edgeSweep,model,tolerance,{ignoreWalkableSolids:true}).collides).toBe(true);

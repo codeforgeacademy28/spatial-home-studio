@@ -274,16 +274,24 @@ function polygonArea2(polygon: readonly (readonly [number, number])[]): number {
   return area;
 }
 
-function flightCorridorPolygon(flight: StairFlight, halfWidth: number): readonly (readonly [number,number])[] {
+function flightCorridorPolygon(
+  flight: StairFlight,
+  halfWidth: number,
+  startExtension = 0,
+  endExtension = 0,
+): readonly (readonly [number,number])[] {
   const dx=flight.end[0]-flight.start[0], dz=flight.end[1]-flight.start[1];
   const length=Math.hypot(dx,dz);
   if(length<=EPSILON) throw new Error("Cannot build a guard opening for a degenerate stair flight");
-  const nx=-dz/length*halfWidth, nz=dx/length*halfWidth;
+  const ux=dx/length,uz=dz/length;
+  const sx=flight.start[0]-ux*startExtension,sz=flight.start[1]-uz*startExtension;
+  const ex=flight.end[0]+ux*endExtension,ez=flight.end[1]+uz*endExtension;
+  const nx=-uz*halfWidth,nz=ux*halfWidth;
   const points: [number,number][]=[
-    [flight.start[0]+nx,flight.start[1]+nz],
-    [flight.end[0]+nx,flight.end[1]+nz],
-    [flight.end[0]-nx,flight.end[1]-nz],
-    [flight.start[0]-nx,flight.start[1]-nz],
+    [sx+nx,sz+nz],
+    [ex+nx,ez+nz],
+    [ex-nx,ez-nz],
+    [sx-nx,sz-nz],
   ];
   if(polygonArea2(points)<0) points.reverse();
   return points;
@@ -361,16 +369,26 @@ export function buildStairLandingGuardSegments(
 ): readonly StairGuardSegment[] {
   if(!Number.isFinite(fromElevation)||!Number.isFinite(toElevation)) throw new Error("Stair landing guard elevations must be finite");
   const first=flights[0],last=flights[flights.length-1];
+  const halfWidth=stair.width/2+STAIR_RAIL_SIDE_OFFSET+STAIR_RAIL_RADIUS;
   const footprints=[
-    {rectangle:rectangleAround(first.start,stair.width+STAIR_END_LANDING_WIDTH_MARGIN,STAIR_END_LANDING_DEPTH),elevation:fromElevation},
-    ...(stair.landings??[]).map(landing=>({rectangle:rectangleAround(landing.center,landing.width,landing.depth),elevation:landing.elevation})),
-    {rectangle:rectangleAround(last.end,stair.width+STAIR_END_LANDING_WIDTH_MARGIN,STAIR_END_LANDING_DEPTH),elevation:toElevation},
+    {
+      rectangle:rectangleAround(first.start,stair.width+STAIR_END_LANDING_WIDTH_MARGIN,STAIR_END_LANDING_DEPTH),
+      elevation:fromElevation,
+      corridors:[flightCorridorPolygon(first,halfWidth,STAIR_END_LANDING_DEPTH/2,0)],
+    },
+    ...(stair.landings??[]).map(landing=>({
+      rectangle:rectangleAround(landing.center,landing.width,landing.depth),
+      elevation:landing.elevation,
+      corridors:[] as readonly (readonly (readonly [number,number])[])[],
+    })),
+    {
+      rectangle:rectangleAround(last.end,stair.width+STAIR_END_LANDING_WIDTH_MARGIN,STAIR_END_LANDING_DEPTH),
+      elevation:toElevation,
+      corridors:[flightCorridorPolygon(last,halfWidth,0,STAIR_END_LANDING_DEPTH/2)],
+    },
   ];
-  const corridors=flights.map(flight=>flightCorridorPolygon(
-    flight,stair.width/2+STAIR_RAIL_SIDE_OFFSET+STAIR_RAIL_RADIUS,
-  ));
   const guards:StairGuardSegment[]=[];
-  footprints.forEach(({rectangle,elevation},landingIndex)=>{
+  footprints.forEach(({rectangle,elevation,corridors},landingIndex)=>{
     const corners:readonly (readonly [number,number])[]=[
       [rectangle.minX,rectangle.minZ],[rectangle.maxX,rectangle.minZ],
       [rectangle.maxX,rectangle.maxZ],[rectangle.minX,rectangle.maxZ],
