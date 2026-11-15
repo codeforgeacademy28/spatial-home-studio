@@ -253,3 +253,11 @@ GitHub Actions run [43601722545](https://github.com/codeforgeacademy28/spatial-h
 - Tests use a deterministic test double; no external engine numerical comparison is claimed. Awatif remains blocked by current API/release mapping gaps and non-portable WASM build provenance; PyNiteFEA remains a CI-only candidate blocked by missing PyPI provenance and source/artifact mapping.
 - The application branch has no checked-in package lockfile; CI uses Node 22 and `npm install`. No dependency was added and no lockfile was fabricated.
 - Focused verification is recorded in `docs/STRUCTURAL_FRAME_ADAPTER_CONTRACT.md`; actual GitHub CI outcome is recorded after the PR run.
+
+
+
+### PyNiteFEA candidate API re-review (2026-11-15)
+
+The immutable Git tag `3.2.1` resolves to commit `cfd2cd75f4c8d7141f5cdff250d1362e67668393` (tagged manifest: version 3.2.1, MIT, Python >=3.11). Primary source inspection confirms PyNite exposes all six support DOFs, all 12 member-end release flags including torsion, degree-based member roll, global/local nodal/member point loads, partial linearly varying member loads and first-order linear analysis with optional stability/statics checks. This supersedes the earlier statement that its API was not yet established for the full load/release contract.
+
+PyNite is now the strongest CI-only independent reference candidate, not a browser runtime. A future adapter must convert roll radians to degrees, normalized member load positions/intervals to metres, vector loads into its directional load channels, map rx/ry/rz to its rotational release parameters, and normalize its distinct vertical-member local-axis and member-action sign conventions. The PyPI 3.2.1 artifacts still lack provenance attestations; build from the immutable source commit and pin the Python/build/dependency environment instead of using the un-attested wheel. No external adapter or dependency has been added in this increment.
