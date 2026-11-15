@@ -560,6 +560,56 @@ function assertLocalAxes(
   }
 }
 
+function expectedCanonicalLocalAxes(
+  input: StructuralFrameAdapterInput,
+  member: StructuralFrameAdapterInput["members"][number],
+): { x: StructuralFrameVec3; y: StructuralFrameVec3; z: StructuralFrameVec3 } {
+  const nodeById = new Map(input.nodes.map(node => [node.id, node]));
+  const start = nodeById.get(member.startNodeId)!;
+  const end = nodeById.get(member.endNodeId)!;
+  const delta: StructuralFrameVec3 = [
+    end.positionM[0] - start.positionM[0],
+    end.positionM[1] - start.positionM[1],
+    end.positionM[2] - start.positionM[2],
+  ];
+  const length = Math.hypot(...delta);
+  if (!Number.isFinite(length) || length <= 1e-9) {
+    throw new StructuralFrameAdapterError("INVALID_ADAPTER_MEMBER_GEOMETRY", "Adapter member geometry is degenerate", { memberId: member.id });
+  }
+  const x = delta.map(value => value / length) as [number, number, number];
+  const dot = (a: StructuralFrameVec3, b: StructuralFrameVec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a: StructuralFrameVec3, b: StructuralFrameVec3): StructuralFrameVec3 => [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
+  const reference: StructuralFrameVec3 = Math.abs(dot(x, [0, 1, 0])) > 0.99 ? [0, 0, 1] : [0, 1, 0];
+  const projection = dot(reference, x);
+  const projected: StructuralFrameVec3 = [
+    reference[0] - projection * x[0],
+    reference[1] - projection * x[1],
+    reference[2] - projection * x[2],
+  ];
+  const projectedLength = Math.hypot(...projected);
+  const y0 = projected.map(value => value / projectedLength) as [number, number, number];
+  const z0 = cross(x, y0);
+  const cosine = Math.cos(member.localAxisRollRad);
+  const sine = Math.sin(member.localAxisRollRad);
+  return {
+    x,
+    y: [
+      cosine * y0[0] + sine * z0[0],
+      cosine * y0[1] + sine * z0[1],
+      cosine * y0[2] + sine * z0[2],
+    ],
+    z: [
+      -sine * y0[0] + cosine * z0[0],
+      -sine * y0[1] + cosine * z0[1],
+      -sine * y0[2] + cosine * z0[2],
+    ],
+  };
+}
+
 /**
  * Maps ordered engine arrays back to stable project IDs and rejects incomplete,
  * non-finite, non-SI or malformed responses. It never upgrades a result to safe
@@ -614,20 +664,11 @@ export function mapStructuralFrameAdapterResult(
       throw new StructuralFrameAdapterError("INVALID_ADAPTER_MEMBER_EQUILIBRIUM", "Member equilibrium magnitudes must match the supplied residual vectors", { memberId: member.id });
     }
     assertLocalAxes(result.localAxes, "Member " + member.id);
-    const start = nodesById.get(member.startNodeId)!;
-    const end = nodesById.get(member.endNodeId)!;
-    const delta: StructuralFrameVec3 = [
-      end.positionM[0] - start.positionM[0],
-      end.positionM[1] - start.positionM[1],
-      end.positionM[2] - start.positionM[2],
-    ];
-    const length = Math.hypot(...delta);
-    if (!Number.isFinite(length) || length <= 1e-9) {
-      throw new StructuralFrameAdapterError("INVALID_ADAPTER_MEMBER_GEOMETRY", "Adapter member geometry is degenerate", { memberId: member.id });
-    }
-    const expectedX = delta.map(value => value / length) as [number, number, number];
-    if (result.localAxes.x.some((value, axis) => Math.abs(value - expectedX[axis]) > 1e-8)) {
-      throw new StructuralFrameAdapterError("ADAPTER_LOCAL_X_MISMATCH", "Adapter local +X must follow the canonical member start-to-end direction", { memberId: member.id });
+    const expectedAxes = expectedCanonicalLocalAxes(input, member);
+    for (const axis of ["x", "y", "z"] as const) {
+      if (result.localAxes[axis].some((value, component) => Math.abs(value - expectedAxes[axis][component]) > 1e-8)) {
+        throw new StructuralFrameAdapterError("ADAPTER_LOCAL_AXIS_CONVENTION_MISMATCH", "Adapter local axes must match the canonical right-handed axis and user-roll convention", { memberId: member.id, axis });
+      }
     }
     const releasedDofs: Array<{ flag: boolean; actionIndex: number; end: "start" | "end" }> = [
       { flag: member.startReleases.rx, actionIndex: 3, end: "start" },
