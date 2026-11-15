@@ -379,7 +379,7 @@ export function buildStairLandingGuardSegments(
     ...(stair.landings??[]).map(landing=>({
       rectangle:rectangleAround(landing.center,landing.width,landing.depth),
       elevation:landing.elevation,
-      corridors:[] as readonly (readonly (readonly [number,number])[])[],
+      corridors:flights.map(flight=>flightCorridorPolygon(flight,halfWidth)),
     })),
     {
       rectangle:rectangleAround(last.end,stair.width+STAIR_END_LANDING_WIDTH_MARGIN,STAIR_END_LANDING_DEPTH),

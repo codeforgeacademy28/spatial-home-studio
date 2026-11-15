@@ -872,5 +872,5 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Integrated continuous stair-solid collision into walkthrough movement with immutable-snapshot caching. Active stair paths treat their own treads/risers/landings as support surfaces while flight rails/posts remain blocking.
 - Added generic convex, stair-solid and walkthrough integration regressions. No new dependency.
 - Segmented flight-side rails and omitted posts within canonical landing footprints so intermediate/end landing transfers remain traversable; added a direct switchback-gap regression and updated its deterministic guard-solid fixture count.
-- Added deterministic landing-perimeter guard rails/posts; lower/upper floor-side openings extend through end-landing footprints while intermediate landing perimeters remain enclosed. Renderer and collision use the same segment descriptors.
+- Added deterministic landing-perimeter guard rails/posts; lower/upper floor-side openings extend through end-landing footprints, while intermediate openings are clipped only at actual flight-corridor intersections. Renderer and collision use the same segment descriptors.
 - Exact polygonal stairwell openings, ceiling/overhead solids, rounded capsule end-caps and browser/device acceptance remain outstanding; no stair/guard/egress/accessibility compliance is claimed.

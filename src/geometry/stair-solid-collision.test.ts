@@ -31,12 +31,13 @@ describe("stair tread, landing and guard solid collision",()=>{
   const [model]=buildStairSolidCollisionModels(demoBuilding);
   const fromElevation=demoBuilding.levels.find(level=>level.id===stair.fromLevelId)!.elevation;
   let rise=0;
-  const rendered=stair.flights!.flatMap((flight,index)=>{
+  const renderedFlight=stair.flights!.flatMap((flight,index)=>{
    const segments=buildStairFlightGuardSegments(stair,flight,index,fromElevation+rise);
    rise+=flight.riserCount*flight.riserHeight;
    return segments;
   });
-  expect(model.solids.filter(s=>s.kind==="guard").map(s=>s.id)).toEqual(rendered.map(s=>s.id));
+  const renderedLanding=buildStairLandingGuardSegments(stair,fromElevation,demoBuilding.levels.find(level=>level.id===stair.toLevelId)!.elevation);
+  expect(model.solids.filter(s=>s.kind==="guard").map(s=>s.id)).toEqual([...renderedFlight,...renderedLanding].map(s=>s.id));
  });
  it("blocks an unconnected intermediate-landing edge while leaving flight openings traversable",()=>{
   const stair=demoBuilding.stairs[0],from=demoBuilding.levels.find(level=>level.id===stair.fromLevelId)!,to=demoBuilding.levels.find(level=>level.id===stair.toLevelId)!;
