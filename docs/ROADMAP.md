@@ -605,3 +605,24 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [ ] Add rotated distributed-load, combined axial/bending, rolled-axis and multi-member frame reference cases.
 - [ ] Resolve immutable source and artifact provenance for an independent CI solver; do not treat an un-attested package checksum as provenance.
 - [ ] Implement and validate a bounded adapter only after exact DOF, release, support, load and result mappings are proven.
+
+
+
+## Structural solver adapter contract v1 (2026-11-15)
+
+- [x] Define a versioned engine-neutral SI adapter input for global XYZ nodes, six DOFs, beam/column topology, per-end connections and rx/ry/rz releases, supports, material/section properties and source-aware scaled loads.
+- [x] Add explicit candidate capability checks for every supported load/release/DOF/axis/result feature; reject incompatible candidates before execution.
+- [x] Add strict stable-ID result mapping, exact SI checks, canonical rolled-axis validation, released-end action checks, provenance/source/artifact hash requirements and free-DOF/equilibrium gate recomputation.
+- [x] Wrap external adapter failures deterministically without synthesizing results or changing the non-certified status.
+- [ ] Select and pin a real candidate only after immutable artifact provenance and complete model-contract parity are demonstrated. Awatif currently lacks direct mapping for member loads, torsional rx releases and this project's local roll; PyNiteFEA 3.2.1 has no PyPI provenance attestation and is Python-only.
+- [ ] Generate and audit a committed lockfile; the inspected branch currently has no npm/pnpm/yarn/Bun lockfile and CI uses `npm install`.
+- [ ] Run independent cross-solver axial, cantilever, simply-supported, release, rotated-axis, portal-frame and multi-storey comparisons, then browser worker/device acceptance and professional review.
+
+
+
+### Next independent reference-engine milestone — PyNiteFEA 3.2.1
+
+- [x] Verify immutable source tag commit `cfd2cd75f4c8d7141f5cdff250d1362e67668393`, MIT license, Python >=3.11 and the exact support/release/load/roll/linear-analysis API at that commit.
+- [ ] Build only from that immutable source commit in CI; pin Python, build tooling, NumPy, SciPy, Matplotlib, PrettyTable and all transitive dependencies. Do not use the PyPI 3.2.1 artifact as an oracle while it has no provenance attestation.
+- [ ] Add a separate Python reference harness and map SI units, all six supports, rx/ry/rz releases, local roll, nodal/member loads and result signs.
+- [ ] Validate PyNite's different vertical-member local-axis fallback and member-end sign conventions against canonical closed-form fixtures before comparing multi-member frames.

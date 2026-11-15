@@ -809,3 +809,23 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 
 
 - CI for the diagonal plan-axis axial regression passed on 2026-11-14: 46 test files / 360 tests, typecheck, dependency audit (0 vulnerabilities) and production build all passed in GitHub Actions run 43601722545.
+
+
+
+## Unreleased — versioned structural solver adapter contract (2026-11-15)
+
+- Added a versioned engine-neutral SI adapter input and async runner for a future external 3D frame solver. It preserves canonical global coordinates, six DOFs, per-end rigid/pinned connections, rx/ry/rz releases, local-axis roll, six-DOF support masks, material/section provenance and factor-scaled nodal/member load records.
+- Added fail-closed candidate capability checks for DOFs, supports, member kinds, releases, local roll, nodal/member load forms, partial/linearly varying loads, support reactions, member actions and canonical local axes.
+- Added strict result mapping with immutable source revision, license expression and executable SHA-256; stable node/member IDs/order; SI and finite-vector checks; canonical rolled-axis checks; released-end action checks; residual magnitude/vector consistency; support-derived free-DOF count; and mapper-recomputed per-member/aggregate equilibrium gates.
+- Adapter tests use a deterministic test double only. No external solver dependency or production adapter was added; Awatif and PyNiteFEA remain blocked by documented API/provenance gaps. No dependency lockfile was fabricated.
+
+
+
+## Unreleased — PyNiteFEA source/API candidate re-review (2026-11-15)
+
+- Resolved PyNiteFEA 3.2.1 to immutable Git source commit `cfd2cd75f4c8d7141f5cdff250d1362e67668393` and inspected its MIT manifest/license plus support, release, roll, nodal/member-load and linear-analysis APIs.
+- Promoted PyNiteFEA to the leading CI-only independent reference candidate; documented radians/degrees, normalized-distance/metre, vector-load, release and local-axis/sign conversion requirements. Its PyPI wheel remains un-attested, so a future harness must build from the immutable Git commit with a pinned Python dependency environment.
+
+
+
+- Adapter contract CI: GitHub Actions run [43722204057](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43722204057) passed (0 npm audit vulnerabilities, typecheck passed, 47 test files / 377 tests passed, production build passed; 2,181 modules, 8.95 s). A prior negative-zero assertion failure was corrected by canonicalizing scaled `-0` to `0`.

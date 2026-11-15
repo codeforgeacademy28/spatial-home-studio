@@ -273,3 +273,56 @@ Primary sources: https://github.com/JWock82/Pynite/blob/main/pyproject.toml; htt
 The upstream COPYRIGHT file permits non-commercial use by educational/research/non-profit entities and internal-purpose use by other entities; commercial distribution requires separate permission from the University of California. Do not bundle or redistribute it in this product without a written licence decision. Source: https://github.com/OpenSees/OpenSees/blob/master/COPYRIGHT.
 
 No solver was selected or integrated in this increment. No project dependency or lockfile was changed. The application currently has no checked-in npm lockfile at the inspected branch, so full dependency-tree reproducibility remains a separate release blocker.
+
+
+
+## Versioned adapter boundary and current upstream re-check (2026-11-15)
+
+A candidate-neutral TypeScript adapter contract is now implemented in `src/domain/structural-frame-adapter-contract.ts` (contract v1). It serializes the canonical model into stable SI nodes, beam/column members, per-end rigid/pinned connection types and rx/ry/rz releases, six-DOF support masks, material/section provenance, and factor-scaled nodal/member loads. It also declares a candidate capability gate and validates ordered ID-based results, SI units, exact local axes including roll, released-end actions, numerical diagnostics, provenance and recomputed equilibrium flags. This is an interface and validator only; it does not contain or invoke a production external solver.
+
+### Awatif primary-source re-check
+
+On 2026-11-15, current upstream `main` manifests and source were read directly:
+- Root manifest declares 3.4.0, MIT and Node >=22; root Vite range is ^8.0.8. Its `build:wasm` command still embeds a developer-specific absolute Eigen path.
+- Components manifest declares 3.4.0/MIT but has no standalone package build; it exports TypeScript source and declares MathJS ^15.2.0 and Three.js ^0.183.2. The app's Vite 7 / Three.js 0.179.x tree is not a verified drop-in match.
+- `getPositionsAndForces` accepts nodal load vectors, uses MathJS sparse LU and returns positions/internal-force maps. Reaction recovery is separate. The local stiffness helper maps four flexural releases [4,5,10,11], not torsional rx releases at both ends. The reviewed entry point does not directly represent our member point/distributed load records or local-axis roll.
+- Outcome unchanged: no dependency, Git submodule, vendored source or WASM binary is integrated. The candidate fails the adapter's current capability gate unless a versioned build and lossless pre/post-processing implementation are independently proven.
+
+Sources: https://github.com/madil4/awatif/blob/main/package.json; https://github.com/madil4/awatif/blob/main/components/package.json; https://github.com/madil4/awatif/blob/main/components/analysis/l-solver/getPositionsAndForces.ts; https://github.com/madil4/awatif/blob/main/components/analysis/l-solver/helpers/getLocalStiffnessMatrix.ts.
+
+### PyNiteFEA 3.2.1 primary-source re-check
+
+The upstream `pyproject.toml` currently declares PyNiteFEA 3.2.1, MIT, Python >=3.11, NumPy >=2.4.0 and SciPy. PyPI confirms the 2026-10-29 release and wheel SHA-256 `4b00443e29ca7bcc747676fc3fcc680888a610c809c29828154b20dd1b7d180f`, but explicitly says neither wheel nor sdist has provenance. The candidate remains CI-only, not browser runtime, and is not used as an acceptance oracle until immutable source/artifact provenance and model/sign/release/load parity are established.
+
+Sources: https://github.com/JWock82/Pynite/blob/main/pyproject.toml; https://github.com/JWock82/Pynite/blob/main/LICENSE; https://pypi.org/project/PyNiteFEA/3.2.1/.
+
+### Adapter verification and dependency blocker
+
+Focused tests use a deterministic test double only. They verify input conversion, capability rejection, stable-ID result mapping, provenance/hash requirements, canonical rolled axes, released-end zero actions, residual vector/magnitude consistency, free-DOF count and mapper-recomputed equilibrium gates. They do not call an external solver and do not prove numerical equivalence.
+
+The inspected app branch has no npm/pnpm/yarn/Bun lockfile; CI uses Node 22 and `npm install`. No dependency was added and no lockfile was fabricated. A reproducible lockfile/CI install change remains a separate controlled blocker. See `docs/STRUCTURAL_FRAME_ADAPTER_CONTRACT.md` for the full contract and fail-closed rules.
+
+
+
+### PyNiteFEA source/API compatibility update (2026-11-15, supersedes the earlier API-gap wording)
+
+The GitHub tag `3.2.1` resolves to immutable commit `cfd2cd75f4c8d7141f5cdff250d1362e67668393`. At that exact commit, `pyproject.toml` declares PyNiteFEA 3.2.1, MIT, Python >=3.11, and dependencies matplotlib, NumPy >=2.4.0, prettytable and SciPy; the tagged `LICENSE` is MIT. This gives a source-pinned candidate even though PyPI's 3.2.1 wheel/sdist have no provenance attestation. Do not use the un-attested PyPI wheel as an oracle; a future CI reference harness can build/install from the exact Git commit and pin its full Python tool/dependency environment.
+
+The tagged API is substantially closer to the canonical contract than the earlier high-level review established:
+
+- `FEModel3D.def_support` exposes all six global translational/rotational restraints.
+- `FEModel3D.def_releases` exposes all 12 local end DOFs, including torsional `Rxi/Rxj`, both flexural rotations and translations. The current model uses only rotational releases; the adapter can set translational releases false and map rx/ry/rz directly.
+- `FEModel3D.add_member` accepts cross-section rotation in degrees about local +X; convert canonical radians to degrees explicitly.
+- `add_node_load` accepts global forces and moments. `add_member_pt_load` accepts global or local point-force/moment directions. `add_member_dist_load` accepts global or local line-load directions, linear start/end intensities and partial member intervals in length units. Global vector loads can be split into separate global X/Y/Z components; normalized interval/position ratios must be multiplied by the member length.
+- `analyze_linear` is a first-order static solver with optional stability and statics checks and sparse SciPy solve support. It is Python/NumPy/SciPy, not browser-capable; use only as a separately executed CI reference engine.
+- `Member3D.T` has a different vertical-member local-axis fallback from this project. The adapter must convert the complete local triad/end-action convention, not just copy PyNite's local components. PyNite's roll is degrees, while this model stores radians. Reactions, load signs and member-end-action signs still require fixture-by-fixture parity tests.
+
+**Updated disposition:** PyNiteFEA 3.2.1 is now the strongest candidate for a CI-only independent reference harness. Its API can represent the current supported six-DOF beam/column, all rotational releases, supports and member-load contract with explicit conversion. It is not approved until a source-built CI environment pins Python/build tools and every runtime dependency, retains license/source provenance, and passes axial/cantilever/simply-supported/release/rotated/portal-frame comparisons including reactions and end actions. No adapter or package has been added in this PR.
+
+Primary sources at the immutable tag commit:
+- https://github.com/JWock82/Pynite/tree/cfd2cd75f4c8d7141f5cdff250d1362e67668393
+- https://github.com/JWock82/Pynite/blob/cfd2cd75f4c8d7141f5cdff250d1362e67668393/pyproject.toml
+- https://github.com/JWock82/Pynite/blob/cfd2cd75f4c8d7141f5cdff250d1362e67668393/LICENSE
+- https://github.com/JWock82/Pynite/blob/cfd2cd75f4c8d7141f5cdff250d1362e67668393/Pynite/FEModel3D.py
+- https://github.com/JWock82/Pynite/blob/cfd2cd75f4c8d7141f5cdff250d1362e67668393/Pynite/Member3D.py
+- PyPI 3.2.1 artifact provenance and SHA-256: https://pypi.org/project/PyNiteFEA/3.2.1/
