@@ -744,3 +744,13 @@ The first run exposed a test-only assertion mismatch for CSV boolean quoting (35
 - [ ] Execute independent closed-form plus second-engine parity for axial, beam, released, rotated and portal/multi-storey cases.
 - [ ] Add committed dependency lockfile and pinned CI installation in a separately generated/audited dependency update; current branch has no npm/pnpm/yarn/Bun lockfile and CI runs `npm install` under Node 22.
 - [ ] Browser worker/device acceptance and qualified structural-engineer review remain mandatory.
+
+
+
+### PyNiteFEA source-pinned CI candidate refinement (2026-11-15)
+
+- [x] Resolve the PyNiteFEA 3.2.1 Git tag to immutable source commit `cfd2cd75f4c8d7141f5cdff250d1362e67668393`; inspect tagged manifest and MIT license.
+- [x] Inspect primary API for six-DOF supports, all 12 member-end releases, degree-based local roll, nodal/member point and partial linearly varying member loads, and first-order linear analysis.
+- [x] Identify exact adapter conversions still required: radians/degrees, normalized distances/metres, vector load splitting, release parameter mapping, vertical-member local-axis normalization and member-action sign parity.
+- [ ] Build PyNite from the immutable Git commit in an isolated CI-only Python environment with pinned Python/build/runtime dependencies; do not consume the un-attested PyPI 3.2.1 wheel.
+- [ ] Implement and test the candidate adapter against closed-form fixtures and compare reactions/member actions for rotated/released/portal-frame models.
