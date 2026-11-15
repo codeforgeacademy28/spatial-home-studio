@@ -500,6 +500,12 @@ export interface StructuralFrameAdapterProvenance {
   artifactSha256: string;
 }
 
+export interface StructuralFrameSolverAdapter {
+  readonly provenance: StructuralFrameAdapterProvenance;
+  readonly capabilities: StructuralFrameAdapterCapabilities;
+  solve(input: StructuralFrameAdapterInput): Promise<StructuralFrameAdapterRawResult>;
+}
+
 export interface StructuralFrameAdapterMappedResult {
   status: "experimental-unverified";
   stability: "not-certified";
@@ -686,6 +692,14 @@ export function mapStructuralFrameAdapterResult(
   };
 
   const diagnostics = raw.numericalDiagnostics;
+  const restrainedDofCount = input.supports.reduce((count, support) =>
+    count + support.restraintMask.filter(Boolean).length, 0);
+  const expectedFreeDofCount = input.nodes.length * STRUCTURAL_FRAME_DOF_ORDER.length - restrainedDofCount;
+  if (diagnostics.freeDofCount !== expectedFreeDofCount) {
+    throw new StructuralFrameAdapterError("ADAPTER_FREE_DOF_COUNT_MISMATCH", "Adapter free-DOF count does not match the canonical six-DOF support mapping", {
+      expectedFreeDofCount, actualFreeDofCount: diagnostics.freeDofCount,
+    });
+  }
   if (!Number.isInteger(diagnostics.freeDofCount) || diagnostics.freeDofCount < 0 ||
       (diagnostics.minimumScaledPivot !== null && (!Number.isFinite(diagnostics.minimumScaledPivot) || diagnostics.minimumScaledPivot < 0)) ||
       (diagnostics.estimatedEquilibratedConditionNumber1 !== null &&
@@ -710,4 +724,34 @@ export function mapStructuralFrameAdapterResult(
       "Qualified structural-engineer review and applicable jurisdictional code checks remain mandatory.",
     ],
   };
+}
+
+/**
+ * Executes a candidate only after an explicit capability check, then maps its
+ * response through the strict SI/provenance/result contract. No candidate is
+ * implicitly selected and no failure is converted into a synthetic result.
+ */
+export async function runStructuralFrameSolverAdapter(
+  adapter: StructuralFrameSolverAdapter,
+  input: StructuralFrameAdapterInput,
+): Promise<StructuralFrameAdapterMappedResult> {
+  const incompatibilities = findStructuralFrameAdapterIncompatibilities(input, adapter.capabilities);
+  if (incompatibilities.length) {
+    throw new StructuralFrameAdapterError(
+      "ADAPTER_CAPABILITY_MISMATCH",
+      "Selected solver adapter cannot represent the complete requested model: " + incompatibilities.join(", "),
+      { incompatibilityCount: incompatibilities.length },
+    );
+  }
+  let raw: StructuralFrameAdapterRawResult;
+  try {
+    raw = await adapter.solve(input);
+  } catch {
+    throw new StructuralFrameAdapterError(
+      "ADAPTER_EXECUTION_FAILED",
+      "External solver adapter failed before returning a mappable result",
+      { adapterId: adapter.provenance.id },
+    );
+  }
+  return mapStructuralFrameAdapterResult(input, adapter.provenance, raw);
 }
