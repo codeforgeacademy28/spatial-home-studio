@@ -38,7 +38,7 @@ export function createCylinderSupportShape(id:string,start:Vec3,end:Vec3,radius:
  const axis=scale3(axisVector,1/length),center=scale3(add3(start,end),.5);
  const extents:Vec3=[0,1,2].map(i=>radius*Math.sqrt(Math.max(0,1-axis[i]*axis[i]))) as unknown as Vec3;
  const support=(d:Vec3):Vec3=>{const axial=dot3(d,axis),cap=axial>=0?end:start,radialDirection=sub3(d,scale3(axis,axial)),radialLength=len3(radialDirection);return radialLength>0?add3(cap,scale3(radialDirection,radius/radialLength)):cap;};
- return Object.freeze({id,center,bounds:Object.freeze({min:[Math.min(start[0],end[0])-extents[0],Math.min(start[1],end[1])-extents[1],Math.min(start[2],end[2])-extents[2]],max:[Math.max(start[0],end[0])+extents[0],Math.max(start[1],end[1])+extents[1],Math.max(start[2],end[2])+extents[2]]}),support});
+ return Object.freeze({id,center,bounds:Object.freeze({min:[Math.min(start[0],end[0])-extents[0],Math.min(start[1],end[1])-extents[1],Math.min(start[2],end[2])-extents[2]] as Vec3,max:[Math.max(start[0],end[0])+extents[0],Math.max(start[1],end[1])+extents[1],Math.max(start[2],end[2])+extents[2]] as Vec3}),support});
 }
 export function sweptCylinderOverlapsBounds(s:VerticalCylinderSweep,b:Bounds3,t:number):boolean{
  const minX=Math.min(s.start.plan.x,s.end.plan.x)-s.radius,maxX=Math.max(s.start.plan.x,s.end.plan.x)+s.radius;
