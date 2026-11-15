@@ -727,3 +727,20 @@ The first run exposed a test-only assertion mismatch for CSV boolean quoting (35
 
 
 - Verification for the diagonal axial benchmark: GitHub Actions run 43601722545 passed on commit dbc0c5828a577c7f5f28e0008bc52791072ddf90 (0 npm audit vulnerabilities, typecheck passed, 46 test files / 360 tests passed, production build passed; 2,181 modules, 6.82 s).
+
+
+
+### Versioned structural frame solver adapter boundary (2026-11-15)
+
+- [x] Add a versioned, engine-neutral SI input contract with stable node/member ordering, global coordinate convention and six-DOF order.
+- [x] Preserve beam/column topology, per-end rigid/pinned types, all six local rotational release flags, roll, explicit material/section values and source provenance.
+- [x] Map nodal forces/moments, member point forces and full/partial linearly varying member loads with source load IDs, load-case IDs, authored factors and scaled SI components.
+- [x] Reject foundations and semi-rigid joints in the frame adapter rather than silently omitting or approximating unsupported behaviour.
+- [x] Add a candidate capability gate for DOFs, supports, releases, loads, local-axis roll, reactions, member actions and canonical local axes.
+- [x] Add an async adapter runner with deterministic error wrapping and a result mapper that checks provenance, SHA-256, SI units, stable IDs/order, finite values, canonical rolled axes, released-end actions, residual-vector magnitudes and support-derived free DOF count.
+- [x] Recompute per-member and aggregate equilibrium flags from returned residuals and explicit SI tolerances; mapped results remain experimental and not certified.
+- [x] Add focused deterministic test-double coverage for mapping, capability rejection, invalid outputs and failure handling.
+- [ ] Implement a real candidate adapter only after exact artifact/source provenance and lossless candidate-specific DOF/release/load/result mappings are proven.
+- [ ] Execute independent closed-form plus second-engine parity for axial, beam, released, rotated and portal/multi-storey cases.
+- [ ] Add committed dependency lockfile and pinned CI installation in a separately generated/audited dependency update; current branch has no npm/pnpm/yarn/Bun lockfile and CI runs `npm install` under Node 22.
+- [ ] Browser worker/device acceptance and qualified structural-engineer review remain mandatory.
