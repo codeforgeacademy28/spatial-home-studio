@@ -7,7 +7,7 @@ describe("stair tread, landing and guard solid collision",()=>{
  it("builds deterministic solids for every rendered tread, riser, landing, rail and post",()=>{
   const [model]=buildStairSolidCollisionModels(demoBuilding);
   expect(model.stairId).toBe("g-stair-main");
-  expect(model.solids.filter(s=>s.kind==="guard")).toHaveLength(40);
+  expect(model.solids.filter(s=>s.kind==="guard")).toHaveLength(26);
   expect(model.solids.filter(s=>s.kind==="walkable")).toHaveLength(35);
   expect(model.solids.map(s=>s.id)).toEqual(buildStairSolidCollisionModels(demoBuilding)[0].solids.map(s=>s.id));
  });

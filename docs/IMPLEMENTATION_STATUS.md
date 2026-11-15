@@ -756,7 +756,7 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 
 ## Stair tread, landing and flight-guard collision (2026-11-15)
 
-The initial PR-head CI run exposed that flight-side rails and endpoint posts continued through the switchback landing and blocked horizontal transfer. Rails are now clipped against canonical landing rectangles and posts within those rectangles are omitted. The slab-opening regression fixture now uses a consistent 3.2 m plan run for 16 × 0.2 m treads; its former 1.0 m run was correctly rejected before the slab-opening assertion could execute.
+The initial PR-head CI run exposed that flight-side rails and endpoint posts continued through the switchback landing and blocked horizontal transfer. Rails are now clipped against canonical landing rectangles and posts within those rectangles are omitted. The slab-opening regression fixture now uses a consistent 3.2 m plan run for 16 × 0.2 m treads; its former 1.0 m run was correctly rejected before the slab-opening assertion could execute. The follow-up run confirmed the switchback gap and all walkthrough tests; the remaining failure was a stale pre-clipping guard-count expectation (40), updated to the deterministic segmented model count (26).
 
 - Added a shared convex support-mapping GJK core for swept finite-height vertical cylinders against polyhedra, oriented boxes and analytic finite circular cylinders; the roof collision adapter now uses the same core.
 - Added deterministic stair solids for oriented treads/risers, intermediate and end landings, two flight-side handrails and vertical posts. Stair model inputs are validated and invalid geometry fails closed.
