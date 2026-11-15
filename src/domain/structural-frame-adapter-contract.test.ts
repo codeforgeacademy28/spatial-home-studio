@@ -5,7 +5,6 @@ import {
   findStructuralFrameAdapterIncompatibilities,
   mapStructuralFrameAdapterResult,
   runStructuralFrameSolverAdapter,
-  StructuralFrameAdapterError,
   STRUCTURAL_FRAME_DOF_ORDER,
   type StructuralFrameAdapterRawResult,
   type StructuralFrameAdapterProvenance,
@@ -79,6 +78,19 @@ const PROVENANCE: StructuralFrameAdapterProvenance = {
   id: "test-engine", version: "1.0.0", sourceRevision: "b".repeat(40),
   licenseExpression: "MIT", artifactSha256: "a".repeat(64),
 };
+
+
+function expectSyncErrorCode(action: () => unknown, code: string): void {
+  let caught: unknown;
+  try { action(); } catch (error) { caught = error; }
+  expect(caught).toMatchObject({ code });
+}
+
+async function expectAsyncErrorCode(action: () => Promise<unknown>, code: string): Promise<void> {
+  let caught: unknown;
+  try { await action(); } catch (error) { caught = error; }
+  expect(caught).toMatchObject({ code });
+}
 
 function input() {
   return createStructuralFrameAdapterInput(MODEL, LEVELS, { kind: "load-combination", id: "ULS" });
@@ -241,8 +253,7 @@ describe("versioned structural frame solver adapter contract", () => {
         width: 1, depth: 1, thickness: 0.4, baseElevation: -0.4,
       }],
     };
-    expect(() => createStructuralFrameAdapterInput(changed, LEVELS, "LC-A"))
-      .toThrowError(expect.objectContaining({ code: "FOUNDATION_ELEMENTS_UNSUPPORTED" }));
+    expectSyncErrorCode(() => createStructuralFrameAdapterInput(changed, LEVELS, "LC-A"), "FOUNDATION_ELEMENTS_UNSUPPORTED");
   });
 
   it("rejects semi-rigid connections instead of approximating their stiffness", () => {
@@ -252,8 +263,7 @@ describe("versioned structural frame solver adapter contract", () => {
         connection.id === "c-start" ? { ...connection, type: "semi-rigid" as const } : connection,
       ),
     };
-    expect(() => createStructuralFrameAdapterInput(changed, LEVELS, "LC-A"))
-      .toThrowError(expect.objectContaining({ code: "SEMI_RIGID_UNSUPPORTED" }));
+    expectSyncErrorCode(() => createStructuralFrameAdapterInput(changed, LEVELS, "LC-A"), "SEMI_RIGID_UNSUPPORTED");
   });
 
   it("runs only a capability-compatible adapter and maps its SI result", async () => {
@@ -275,8 +285,7 @@ describe("versioned structural frame solver adapter contract", () => {
       capabilities: { ...COMPLETE_CAPABILITIES, supportsLocalAxisRoll: false },
       solve: async () => { invoked = true; return rawResult(); },
     };
-    await expect(runStructuralFrameSolverAdapter(adapter, input()))
-      .rejects.toThrowError(expect.objectContaining({ code: "ADAPTER_CAPABILITY_MISMATCH" }));
+    await expectAsyncErrorCode(() => runStructuralFrameSolverAdapter(adapter, input()), "ADAPTER_CAPABILITY_MISMATCH");
     expect(invoked).toBe(false);
   });
 
@@ -286,8 +295,7 @@ describe("versioned structural frame solver adapter contract", () => {
       capabilities: COMPLETE_CAPABILITIES,
       solve: async () => { throw new Error("candidate-specific unstable stack trace"); },
     };
-    await expect(runStructuralFrameSolverAdapter(adapter, input()))
-      .rejects.toThrowError(expect.objectContaining({ code: "ADAPTER_EXECUTION_FAILED" }));
+    await expectAsyncErrorCode(() => runStructuralFrameSolverAdapter(adapter, input()), "ADAPTER_EXECUTION_FAILED");
   });
 
   it("maps engine arrays back to stable IDs and recomputes equilibrium pass/fail", () => {
@@ -328,8 +336,7 @@ describe("versioned structural frame solver adapter contract", () => {
       ...raw,
       nodeResults: [raw.nodeResults[1], raw.nodeResults[0]],
     };
-    expect(() => mapStructuralFrameAdapterResult(input(), PROVENANCE, changed))
-      .toThrowError(expect.objectContaining({ code: "ADAPTER_NODE_ORDER_MISMATCH" }));
+    expectSyncErrorCode(() => mapStructuralFrameAdapterResult(input(), PROVENANCE, changed), "ADAPTER_NODE_ORDER_MISMATCH");
   });
 
   it("rejects non-finite output and non-canonical local axes", () => {
@@ -338,15 +345,13 @@ describe("versioned structural frame solver adapter contract", () => {
       ...raw,
       nodeResults: [{ ...raw.nodeResults[0], displacementM: [Number.NaN, 0, 0] }, raw.nodeResults[1]],
     };
-    expect(() => mapStructuralFrameAdapterResult(input(), PROVENANCE, badNode))
-      .toThrowError(expect.objectContaining({ code: "INVALID_ADAPTER_RESULT_VECTOR" }));
+    expectSyncErrorCode(() => mapStructuralFrameAdapterResult(input(), PROVENANCE, badNode), "INVALID_ADAPTER_RESULT_VECTOR");
 
     const badAxes: StructuralFrameAdapterRawResult = {
       ...raw,
       memberResults: [{ ...raw.memberResults[0], localAxes: { x: [1, 0, 0], y: [1, 0, 0], z: [0, 0, 1] } }],
     };
-    expect(() => mapStructuralFrameAdapterResult(input(), PROVENANCE, badAxes))
-      .toThrowError(expect.objectContaining({ code: "INVALID_ADAPTER_LOCAL_AXES" }));
+    expectSyncErrorCode(() => mapStructuralFrameAdapterResult(input(), PROVENANCE, badAxes), "INVALID_ADAPTER_LOCAL_AXES");
   });
 
   it("rejects non-zero actions at released member-end rotations", () => {
@@ -358,15 +363,12 @@ describe("versioned structural frame solver adapter contract", () => {
         localStartAction: [0, 0, 0, 1, 0, 0],
       }],
     };
-    expect(() => mapStructuralFrameAdapterResult(input(), PROVENANCE, badRelease))
-      .toThrowError(expect.objectContaining({ code: "RELEASED_END_ACTION_NONZERO" }));
+    expectSyncErrorCode(() => mapStructuralFrameAdapterResult(input(), PROVENANCE, badRelease), "RELEASED_END_ACTION_NONZERO");
   });
 
   it("requires immutable solver provenance and exact SI result units", () => {
     const raw = rawResult();
-    expect(() => mapStructuralFrameAdapterResult(input(), { ...PROVENANCE, artifactSha256: "unknown" }, raw))
-      .toThrowError(expect.objectContaining({ code: "INCOMPLETE_SOLVER_PROVENANCE" }));
-    expect(() => mapStructuralFrameAdapterResult(input(), PROVENANCE, { ...raw, units: "imperial" as "SI" }))
-      .toThrowError(expect.objectContaining({ code: "ADAPTER_RESULT_UNITS_MISMATCH" }));
+    expectSyncErrorCode(() => mapStructuralFrameAdapterResult(input(), { ...PROVENANCE, artifactSha256: "unknown" }, raw), "INCOMPLETE_SOLVER_PROVENANCE");
+    expectSyncErrorCode(() => mapStructuralFrameAdapterResult(input(), PROVENANCE, { ...raw, units: "imperial" as "SI" }), "ADAPTER_RESULT_UNITS_MISMATCH");
   });
 });
