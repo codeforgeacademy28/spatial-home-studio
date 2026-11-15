@@ -868,7 +868,7 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 ## Unreleased — stair tread, landing and flight-guard collision (2026-11-15)
 
 - Extracted a reusable deterministic convex support-mapping GJK core and routed sloped-roof collision through it.
-- Added oriented stair tread/riser and landing boxes plus analytic finite-cylinder handrail/post solids; shared dimensions with the 3D renderer and corrected diagonal riser X/Z placement.
+- Added oriented stair tread/riser and landing boxes plus analytic finite-cylinder handrail/post solids; shared exact clipped guard-segment endpoints, radii and IDs with the 3D renderer and corrected diagonal riser X/Z placement.
 - Integrated continuous stair-solid collision into walkthrough movement with immutable-snapshot caching. Active stair paths treat their own treads/risers/landings as support surfaces while flight rails/posts remain blocking.
 - Added generic convex, stair-solid and walkthrough integration regressions. No new dependency.
 - Segmented flight-side rails and omitted posts within canonical landing footprints so intermediate/end landing transfers remain traversable; added a direct switchback-gap regression and updated its deterministic guard-solid fixture count.

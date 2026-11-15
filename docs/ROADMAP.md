@@ -664,7 +664,7 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 
 - [x] Build deterministic oriented tread/riser and landing boxes from canonical stair parameters.
 - [x] Build exact analytic finite-cylinder support shapes for flight handrails and posts.
-- [x] Share dimensions between the renderer and collision builder; cache by immutable building snapshot.
+- [x] Share dimensions and the exact clipped rail/post segment descriptors between the renderer and collision builder; cache by immutable building snapshot.
 - [x] Sweep the finite-height walkthrough cylinder continuously against all stair solids; preserve the analytic active-stair path by treating its treads/risers/landings as support surfaces while keeping guards blocking.
 - [x] Add regressions for collision/contact, vertical tunnelling, active flight traversal, lateral rail escape and malformed geometry.
 - [ ] Add perimeter guards around intermediate/end landings and close unguarded stairwell edges.

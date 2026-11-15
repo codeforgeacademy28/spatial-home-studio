@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { demoBuilding } from "../domain/building";
-import { buildStairSolidCollisionModels, queryStairSolidCylinderCollision } from "./stair-solid-collision";
+import { buildStairFlightGuardSegments, buildStairSolidCollisionModels, queryStairSolidCylinderCollision } from "./stair-solid-collision";
 const tolerance={linear:1e-8,area:1e-10};
 const body=(x:number,z:number,footElevation:number)=>({start:{plan:{x,y:z},footElevation},end:{plan:{x,y:z},footElevation},radius:.22,height:1.6});
 describe("stair tread, landing and guard solid collision",()=>{
@@ -22,6 +22,18 @@ describe("stair tread, landing and guard solid collision",()=>{
   expect(rail).toBeDefined();const c=rail!.shape.center;
   const result=queryStairSolidCylinderCollision(body(c[0],c[2],c[1]-.8),model,tolerance,{ignoreWalkableSolids:true});
   expect(result.collides).toBe(true);expect(result.collidingSolidIds).toContain(rail!.id);
+ });
+ it("uses the same segmented flight-guard descriptors for collision and rendering",()=>{
+  const stair=demoBuilding.stairs[0];
+  const [model]=buildStairSolidCollisionModels(demoBuilding);
+  const fromElevation=demoBuilding.levels.find(level=>level.id===stair.fromLevelId)!.elevation;
+  let rise=0;
+  const rendered=stair.flights!.flatMap((flight,index)=>{
+   const segments=buildStairFlightGuardSegments(stair,flight,index,fromElevation+rise);
+   rise+=flight.riserCount*flight.riserHeight;
+   return segments;
+  });
+  expect(model.solids.filter(s=>s.kind==="guard").map(s=>s.id)).toEqual(rendered.map(s=>s.id));
  });
  it("leaves a clear guard gap through the intermediate switchback landing",()=>{
   const [model]=buildStairSolidCollisionModels(demoBuilding);

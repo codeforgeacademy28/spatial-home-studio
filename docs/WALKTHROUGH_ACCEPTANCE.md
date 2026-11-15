@@ -159,7 +159,7 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 
 ## Stair tread, landing and guard-solid collision
 
-- [x] Automated regression: canonical stair dimensions generate the same tread/riser/landing/rail/post dimensions used by the renderer.
+- [x] Automated regression: canonical stair dimensions and clipped flight-guard segment IDs/geometry are shared by the renderer and collision builder.
 - [x] Automated regression: continuous body sweeps collide with treads/risers outside an active stair path.
 - [x] Automated regression: active stair/landing traversal treats analytic tread/riser surfaces as support while retaining rail/post collision.
 - [x] Automated regression: lateral escape through a flight handrail is blocked.
