@@ -818,3 +818,10 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Added fail-closed candidate capability checks for DOFs, supports, member kinds, releases, local roll, nodal/member load forms, partial/linearly varying loads, support reactions, member actions and canonical local axes.
 - Added strict result mapping with immutable source revision, license expression and executable SHA-256; stable node/member IDs/order; SI and finite-vector checks; canonical rolled-axis checks; released-end action checks; residual magnitude/vector consistency; support-derived free-DOF count; and mapper-recomputed per-member/aggregate equilibrium gates.
 - Adapter tests use a deterministic test double only. No external solver dependency or production adapter was added; Awatif and PyNiteFEA remain blocked by documented API/provenance gaps. No dependency lockfile was fabricated.
+
+
+
+## Unreleased — PyNiteFEA source/API candidate re-review (2026-11-15)
+
+- Resolved PyNiteFEA 3.2.1 to immutable Git source commit `cfd2cd75f4c8d7141f5cdff250d1362e67668393` and inspected its MIT manifest/license plus support, release, roll, nodal/member-load and linear-analysis APIs.
+- Promoted PyNiteFEA to the leading CI-only independent reference candidate; documented radians/degrees, normalized-distance/metre, vector-load, release and local-axis/sign conversion requirements. Its PyPI wheel remains un-attested, so a future harness must build from the immutable Git commit with a pinned Python dependency environment.
