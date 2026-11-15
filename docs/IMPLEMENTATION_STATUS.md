@@ -754,3 +754,7 @@ The first run exposed a test-only assertion mismatch for CSV boolean quoting (35
 - [x] Identify exact adapter conversions still required: radians/degrees, normalized distances/metres, vector load splitting, release parameter mapping, vertical-member local-axis normalization and member-action sign parity.
 - [ ] Build PyNite from the immutable Git commit in an isolated CI-only Python environment with pinned Python/build/runtime dependencies; do not consume the un-attested PyPI 3.2.1 wheel.
 - [ ] Implement and test the candidate adapter against closed-form fixtures and compare reactions/member actions for rotated/released/portal-frame models.
+
+
+
+- Adapter contract verification: GitHub Actions run [43722204057](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43722204057) passed on commit `8560f47c3a983afc8ee6969e5c805153c91fe2dc`: npm audit 0 vulnerabilities; high/critical gate passed; typecheck passed; 47 test files / 377 tests passed; production build passed (2,181 modules, 8.95 s). The preceding attempt had one negative-zero equality assertion failure; canonicalizing scaled `-0` to `0` resolved it. This remains test-double/contract verification, not an external engine run.
