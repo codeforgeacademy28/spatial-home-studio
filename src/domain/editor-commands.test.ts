@@ -357,13 +357,16 @@ describe("validated stair edit commands", () => {
     expect(removed.building.stairs.some(item => item.id === stair.id)).toBe(false);
   });
 
-  it("deep-clones stair flights, landings and opening bounds", () => {
-    const source = { ...stair, flights: stair.flights!.map(flight => ({ ...flight, start: [...flight.start] as [number, number] })), landings: stair.landings!.map(landing => ({ ...landing, center: [...landing.center] as [number, number] })) };
+  it("deep-clones stair flights, landings, bounds and polygonal opening rings", () => {
+    const source = { ...stair, openingRegions: [{ outer: [[5.15,2.2],[7.45,2.2],[7.45,5.7],[5.15,5.7]] as const, holes: [[[5.3,2.35],[5.3,2.5],[5.45,2.5],[5.45,2.35]] as const] }], flights: stair.flights!.map(flight => ({ ...flight, start: [...flight.start] as [number, number] })), landings: stair.landings!.map(landing => ({ ...landing, center: [...landing.center] as [number, number] })) };
     const result = applyBuildingEdit(demoBuilding, { type: "stair.add", stair: source });
     expect(result.building.stairs[result.building.stairs.length - 1]).not.toBe(source);
     expect(result.building.stairs[result.building.stairs.length - 1]!.flights).not.toBe(source.flights);
     expect(result.building.stairs.at(-1)!.landings).not.toBe(source.landings);
     expect(result.building.stairs.at(-1)!.openingBounds).not.toBe(source.openingBounds);
+    expect(result.building.stairs.at(-1)!.openingRegions).not.toBe(source.openingRegions);
+    expect(result.building.stairs.at(-1)!.openingRegions![0].outer).not.toBe(source.openingRegions![0].outer);
+    expect(result.building.stairs.at(-1)!.openingRegions![0].holes[0]).not.toBe(source.openingRegions![0].holes[0]);
   });
 
   it("rejects invalid level references, non-ascending connections and mismatched total rise", () => {
@@ -384,6 +387,12 @@ describe("validated stair edit commands", () => {
       type: "stair.add",
       stair: { ...stair, id: "clipped-opening", openingBounds: [5.7, 2.2, 7.45, 5.7] },
     })).toThrow(/opening does not contain flight 1 footprint/);
+  });
+
+  it("rejects polygonal openings that do not contain the complete flight/landing footprint",()=>{
+    const openingRegions=[{outer:[[5.7,2.2],[7.45,2.2],[7.45,5.7],[5.7,5.7]] as const,holes:[]}];
+    expect(()=>applyBuildingEdit(demoBuilding,{type:"stair.add",stair:{...stair,id:"clipped-polygon",openingRegions}}))
+      .toThrow(/polygonal opening does not contain flight 1 rail footprint/);
   });
 
   it("requires every adjacent flight pair to meet a unique, correctly indexed landing", () => {

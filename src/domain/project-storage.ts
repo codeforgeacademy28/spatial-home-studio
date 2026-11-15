@@ -113,8 +113,25 @@ export function decodeBuildingProject(raw: string): BuildingModel {
         typeof stair.fromLevelId !== "string" || !levelIds.has(stair.fromLevelId) ||
         typeof stair.toLevelId !== "string" || !levelIds.has(stair.toLevelId) ||
         !finiteBounds(stair.openingBounds) || !finitePair(stair.start) || !finitePair(stair.end) ||
-        ![stair.width, stair.riserCount, stair.treadDepth, stair.riserHeight, stair.headroom].every(item => typeof item === "number" && Number.isFinite(item))) {
+        ![stair.width, stair.riserCount, stair.treadDepth, stair.riserHeight, stair.headroom].every(item => typeof item === "number" && Number.isFinite(item)) ||
+        (stair.openingRegions !== undefined && (!Array.isArray(stair.openingRegions) || stair.openingRegions.length === 0 || !stair.openingRegions.every(isRoofRegion)))) {
       throw new Error("Saved project contains an invalid stair connection.");
+    }
+    if (stair.openingRegions !== undefined) {
+      const regions=stair.openingRegions as {outer:readonly (readonly [number,number])[];holes:readonly (readonly (readonly [number,number])[])[]}[];
+      const [minX,minZ,maxX,maxZ]=stair.openingBounds as [number,number,number,number];
+      const points=regions.flatMap(region=>[...region.outer,...region.holes.flat()]);
+      if(points.some(([x,z])=>x<minX-1e-7||x>maxX+1e-7||z<minZ-1e-7||z>maxZ+1e-7)) {
+        throw new Error("Saved project contains polygonal stair opening points outside conservative bounds.");
+      }
+      try {
+        validateRoomBoundaryCoverage({regions:regions.map(region=>({
+          outer:region.outer.map(([x,z])=>({x,y:z})),
+          holes:region.holes.map(hole=>hole.map(([x,z])=>({x,y:z}))),
+        }))},[],{linear:1e-7,area:1e-9});
+      } catch {
+        throw new Error("Saved project contains invalid polygonal stair opening topology.");
+      }
     }
   }
   const roofIds = new Set<string>();

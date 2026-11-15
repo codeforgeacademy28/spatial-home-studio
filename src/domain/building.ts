@@ -66,6 +66,9 @@ export interface StairConnection {
   headroom: number;
   flights?: readonly StairFlight[];
   landings?: readonly StairLanding[];
+  /** Exact polygon-set void in the destination slab. Omitted for legacy rectangular openingBounds. */
+  openingRegions?: readonly RoomBoundaryRegion[];
+  /** Conservative bounds retained for broad-phase checks and legacy projects. */
   openingBounds: readonly [number, number, number, number];
 }
 

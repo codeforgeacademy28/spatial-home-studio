@@ -3,6 +3,7 @@ import type { BuildingModel, Level, RoomSpace, RoofSurface, StairConnection, Wal
 import { validateStructuralModel, type StructuralModel } from "./structural-model";
 import { solveWallConstraints } from "./wall-constraints";
 import { validateRoomBoundaryCoverage } from "../geometry/room-coverage";
+import { STAIR_RAIL_SIDE_OFFSET } from "../geometry/stair-solid-collision";
 
 export type BuildingEditCommand =
   | { type: "wall.add"; wall: Wall; index?: number }
@@ -87,6 +88,7 @@ function cloneStair(stair: StairConnection): StairConnection {
     openingBounds: [...stair.openingBounds] as [number, number, number, number],
     ...(stair.flights ? { flights: stair.flights.map(flight => ({ ...flight, start: [...flight.start] as [number, number], end: [...flight.end] as [number, number] })) } : {}),
     ...(stair.landings ? { landings: stair.landings.map(landing => ({ ...landing, center: [...landing.center] as [number, number] })) } : {}),
+    ...(stair.openingRegions ? { openingRegions: stair.openingRegions.map(region => ({ outer: region.outer.map(point => [point[0], point[1]] as const), holes: region.holes.map(hole => hole.map(point => [point[0], point[1]] as const)) })) } : {}),
   };
 }
 function cloneStairPatch(patch: Partial<Omit<StairConnection, "id">>): Partial<Omit<StairConnection, "id">> {
@@ -97,6 +99,7 @@ function cloneStairPatch(patch: Partial<Omit<StairConnection, "id">>): Partial<O
     ...(patch.openingBounds ? { openingBounds: [...patch.openingBounds] as [number, number, number, number] } : {}),
     ...(patch.flights ? { flights: patch.flights.map(flight => ({ ...flight, start: [...flight.start] as [number, number], end: [...flight.end] as [number, number] })) } : {}),
     ...(patch.landings ? { landings: patch.landings.map(landing => ({ ...landing, center: [...landing.center] as [number, number] })) } : {}),
+    ...(patch.openingRegions ? { openingRegions: patch.openingRegions.map(region => ({ outer: region.outer.map(point => [point[0], point[1]] as const), holes: region.holes.map(hole => hole.map(point => [point[0], point[1]] as const)) })) } : {}),
   };
 }
 
@@ -321,6 +324,23 @@ function validateStair(stair: StairConnection, building: BuildingModel): void {
       stair.treadDepth <= 0 || stair.riserHeight <= 0 || stair.headroom <= 0) throw new Error(`Stair ${stair.id} has invalid dimensions`);
   if (stair.openingBounds[0] >= stair.openingBounds[2] || stair.openingBounds[1] >= stair.openingBounds[3]) throw new Error(`Stair ${stair.id} requires a non-empty axis-aligned floor opening`);
   const [openingMinX, openingMinZ, openingMaxX, openingMaxZ] = stair.openingBounds;
+  const exactOpening = stair.openingRegions;
+  const exactTarget = exactOpening ? { regions: exactOpening.map(region => ({
+    outer: region.outer.map(([x,z]) => ({x,y:z})),
+    holes: region.holes.map(hole => hole.map(([x,z]) => ({x,y:z}))),
+  })) } : null;
+  if (exactOpening) {
+    validateRegions(exactOpening, `Stair ${stair.id} polygonal opening`);
+    const points=exactOpening.flatMap(region=>[...region.outer,...region.holes.flat()]);
+    if(points.some(([x,z])=>x<openingMinX-1e-7||x>openingMaxX+1e-7||z<openingMinZ-1e-7||z>openingMaxZ+1e-7)) {
+      throw new Error(`Stair ${stair.id} polygonal opening extends outside its conservative bounds`);
+    }
+  }
+  const assertInsideExactOpening=(outer: readonly (readonly [number,number])[],label:string)=>{
+    if(!exactTarget) return;
+    const report=validateRoomBoundaryCoverage(exactTarget,[{id:label,regions:[{outer:outer.map(([x,z])=>({x,y:z})),holes:[]}]}],{linear:1e-7,area:1e-9});
+    if(report.outsideArea>report.areaTolerance) throw new Error(`Stair ${stair.id} polygonal opening does not contain ${label}`);
+  };
   const flights = stair.flights ?? [{ start: stair.start, end: stair.end, riserCount: stair.riserCount, treadDepth: stair.treadDepth, riserHeight: stair.riserHeight }];
   for (const [index, flight] of flights.entries()) {
     const dx = flight.end[0] - flight.start[0], dz = flight.end[1] - flight.start[1];
@@ -334,6 +354,14 @@ function validateStair(stair: StairConnection, building: BuildingModel): void {
     if (footprint.some(([x, z]) => x < openingMinX - 1e-7 || x > openingMaxX + 1e-7 || z < openingMinZ - 1e-7 || z > openingMaxZ + 1e-7)) {
       throw new Error(`Stair ${stair.id} floor opening does not contain flight ${index + 1} footprint`);
     }
+    const exactHalfWidth=stair.width/2+STAIR_RAIL_SIDE_OFFSET;
+    const exactNx=-dz/length*exactHalfWidth,exactNz=dx/length*exactHalfWidth;
+    assertInsideExactOpening([
+      [flight.start[0]-exactNx,flight.start[1]-exactNz],
+      [flight.end[0]-exactNx,flight.end[1]-exactNz],
+      [flight.end[0]+exactNx,flight.end[1]+exactNz],
+      [flight.start[0]+exactNx,flight.start[1]+exactNz],
+    ],`flight ${index+1} rail footprint`);
   }
   for (const [index, landing] of (stair.landings ?? []).entries()) {
     const halfWidth = landing.width / 2, halfDepth = landing.depth / 2;
@@ -341,6 +369,12 @@ function validateStair(stair: StairConnection, building: BuildingModel): void {
         landing.center[1] - halfDepth < openingMinZ - 1e-7 || landing.center[1] + halfDepth > openingMaxZ + 1e-7) {
       throw new Error(`Stair ${stair.id} floor opening does not contain landing ${index + 1}`);
     }
+    assertInsideExactOpening([
+      [landing.center[0]-halfWidth,landing.center[1]-halfDepth],
+      [landing.center[0]+halfWidth,landing.center[1]-halfDepth],
+      [landing.center[0]+halfWidth,landing.center[1]+halfDepth],
+      [landing.center[0]-halfWidth,landing.center[1]+halfDepth],
+    ],`landing ${index+1} footprint`);
   }
   let risers = 0, rise = 0;
   for (const [index, flight] of flights.entries()) {

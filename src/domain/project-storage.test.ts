@@ -32,6 +32,17 @@ describe("versioned local project storage", () => {
     expect(loadBuildingProject(storage)).toMatchObject({ status: "invalid", building: null });
   });
 
+  it("round-trips exact polygonal stair openings and rejects invalid ring topology",()=>{
+    const stair={...demoBuilding.stairs[0],openingRegions:[{
+      outer:[[5.15,2.2],[7.45,2.2],[7.45,5.7],[5.15,5.7]] as const,
+      holes:[],
+    }]};
+    const building={...demoBuilding,stairs:[stair]};
+    expect(decodeBuildingProject(encodeBuildingProject(building)).stairs[0].openingRegions).toEqual(stair.openingRegions);
+    const invalid={...building,stairs:[{...stair,openingRegions:[{outer:[[5.15,2.2],[7.45,5.7],[5.15,5.7],[7.45,2.2]] as const,holes:[]}]}]};
+    expect(()=>decodeBuildingProject(encodeBuildingProject(invalid))).toThrow(/invalid polygonal stair opening topology/);
+  });
+
   it("rejects duplicate storeys, degenerate walls and missing host references", () => {
     const duplicateLevels = { ...demoBuilding, levels: [...demoBuilding.levels, demoBuilding.levels[0]] };
     expect(() => decodeBuildingProject(encodeBuildingProject(duplicateLevels))).toThrow(/duplicate storey/);
