@@ -3,7 +3,8 @@ import type { RoomBoundaryRegion, RoofSurface } from "../domain/building";
 import { validateRoomBoundaryCoverage } from "./room-coverage";
 import { signedRingArea, type GeometryTolerance, type Point2 } from "./primitives";
 import { roofSurfacePoint } from "./roof-plane";
-import { queryWallRegionCollision, type WallPlanRegion } from "./wall-region-collision";
+import { queryWallRegionCollision } from "./wall-region-collision";
+import type { WallPlanRegion } from "./wall-regions";
 
 type Vec3 = readonly [number, number, number];
 interface Bounds3 { min: Vec3; max: Vec3 }

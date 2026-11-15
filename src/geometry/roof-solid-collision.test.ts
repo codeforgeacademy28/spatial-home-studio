@@ -73,9 +73,9 @@ describe("deterministic sloped roof solid collision", () => {
     const model = buildRoofSolidCollisionModel(disjoint, 0, tolerance);
     expect(queryRoofSolidCylinderCollision(sweep([3, 1]), model, tolerance).collides).toBe(false);
     expect(queryRoofSolidCylinderCollision(sweep([1, 1]), model, tolerance).collides).toBe(true);
-    const overlapping = { ...disjoint, regions: [
+    const overlapping: RoofSurface = { ...disjoint, regions: [
       disjoint.regions[0],
-      { outer: [[1, 0], [3, 0], [3, 2], [1, 2]], holes: [] },
+      { outer: [[1, 0], [3, 0], [3, 2], [1, 2]] as const, holes: [] },
     ] };
     expect(() => buildRoofSolidCollisionModel(overlapping, 0, tolerance)).toThrow(/overlap/i);
   });
