@@ -124,3 +124,19 @@ The inspected application branch has no `package-lock.json`, `pnpm-lock.yaml`, `
 The focused Vitest suite exercises the adapter boundary with deterministic test doubles. It verifies canonical SI mapping, all six DOFs, supports, both-end rx/ry/rz releases, load-case/combination scaling, nodal/member load conversions, capability rejection, foundation/semi-rigid rejection, stable ID mapping, local-axis roll, released-action checks, result provenance, residual consistency and recomputed equilibrium flags.
 
 These tests do not call Awatif, PyNiteFEA or another production solver. They do not establish numerical parity or independently validate the in-repository frame formulation. A real candidate adapter, immutable artifact/source verification, independent axial/beam/portal/multi-storey parity, worker/browser testing and qualified engineering review remain release blockers.
+
+
+
+## PyNiteFEA source/API review refinement (2026-11-15)
+
+The immutable PyNiteFEA 3.2.1 Git tag resolves to commit `cfd2cd75f4c8d7141f5cdff250d1362e67668393`; its tagged manifest and LICENSE declare version 3.2.1, Python >=3.11 and MIT. The tagged API exposes all six global support restraints, 12 per-member end-release flags including torsion, member rotation in degrees, global/local nodal/member point loads, linearly varying partial-span member loads, load combinations, and first-order linear analysis with optional stability/statics checks. This makes it a technically plausible CI-only reference engine.
+
+Required adapter conversions still needing tests:
+
+- canonical roll radians -> PyNite member rotation degrees;
+- canonical global XYZ vector components -> separate `FX/FY/FZ` or nodal load channels, preserving sign and units;
+- normalized member position/interval -> physical member distance in metres;
+- canonical rx/ry/rz end releases -> PyNite Rxi/Ryi/Rzi and Rxj/Ryj/Rzj, leaving all translational release flags false;
+- PyNite local-axis and section-force sign conventions -> this contract's exact canonical rolled axes and local end-action convention. In particular, PyNite's vertical-member fallback differs from the canonical global-Y projection fallback.
+
+PyPI's 3.2.1 wheel/sdist still report no provenance attestation. The safe next approach is to fetch/build from the immutable Git commit in a separate CI-only environment and pin Python, build tooling and every runtime dependency, rather than trusting the PyPI wheel. This contract PR does not yet implement that harness or claim parity.
