@@ -19,7 +19,7 @@ The domain command checks stable IDs, distinct existing storeys, ascending eleva
 
 - The editor can split the longest eligible flight at a riser boundary and insert an intermediate landing. The split preserves total risers, rise, run-per-riser and command-history undo/redo. Repeated splits can create several collinear flights and landings.
 - This first multi-flight increment is collinear only: it does not yet create quarter-turns, switchbacks, winders or user-positioned flight geometry. Landing footprints are axis-aligned rectangles.
-- The upper-floor opening is an axis-aligned bounding rectangle; diagonal stairs can therefore reserve more slab area than the exact stair footprint.
+- The legacy openingBounds remains an axis-aligned validation envelope, but the rendered/collision slab cutout is now the boolean union of oriented flight-corridor polygons and the exact lower/intermediate/upper landing footprints. Diagonal stairs no longer remove unused bounding-box corners. Arbitrary user-authored polygonal void editing remains outstanding.
 - Headroom is stored and editable but is not measured against overhead solids. Handrail/guard geometry and collision are not validated by this command.
 - No jurisdictional stair width, riser/tread, landing, handrail, guard, fire or accessibility compliance is certified. Project-specific review by qualified professionals is required.
 - Browser/touch acceptance, stair navigation collision, and persistent project storage remain outstanding.
@@ -53,3 +53,11 @@ The domain command checks stable IDs, distinct existing storeys, ascending eleva
 - Landing-perimeter rails and posts are now generated around lower, intermediate and upper landing footprints from deterministic convex flight-corridor intersections. Lower/upper end-landing openings extend to the floor-side edge; intermediate landing gaps are limited to actual flight-corridor intersections. Renderer and collision share the same segment descriptors. This is not a code-compliant guard design.
 - Exact polygonal stairwell opening boundaries remain outstanding; the current opening is still an axis-aligned conservative envelope and browser acceptance is required.
 - This is collision geometry, not a stair/handrail/guard/headroom, structural, fire-egress, accessibility or jurisdictional compliance check.
+
+
+## Exact stairwell opening geometry
+
+- The slab cutout is generated from the same canonical flight corridors and landing footprints used by stair collision/rendering; it is not the full openingBounds rectangle.
+- Flight corridors are oriented polygons expanded to the rail-centreline envelope. Lower, intermediate and upper landings use their actual axis-aligned box footprints.
+- The footprint union must remain inside the legacy bounds envelope and be fully contained in the destination floor domain. Separate stair openings may touch but may not overlap in positive area.
+- Legacy single-flight projects are supported without a schema migration. User-authored arbitrary polygonal opening editing is not yet implemented.
