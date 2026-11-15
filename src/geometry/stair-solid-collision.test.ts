@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { demoBuilding } from "../domain/building";
-import { buildStairFlightGuardSegments, buildStairSolidCollisionModels, queryStairSolidCylinderCollision } from "./stair-solid-collision";
+import { buildStairFlightGuardSegments, buildStairLandingGuardSegments, buildStairSolidCollisionModels, queryStairSolidCylinderCollision } from "./stair-solid-collision";
 const tolerance={linear:1e-8,area:1e-10};
 const body=(x:number,z:number,footElevation:number)=>({start:{plan:{x,y:z},footElevation},end:{plan:{x,y:z},footElevation},radius:.22,height:1.6});
 describe("stair tread, landing and guard solid collision",()=>{
  it("builds deterministic solids for every rendered tread, riser, landing, rail and post",()=>{
   const [model]=buildStairSolidCollisionModels(demoBuilding);
   expect(model.stairId).toBe("g-stair-main");
-  expect(model.solids.filter(s=>s.kind==="guard")).toHaveLength(26);
+  const stair=demoBuilding.stairs[0],from=demoBuilding.levels.find(level=>level.id===stair.fromLevelId)!,to=demoBuilding.levels.find(level=>level.id===stair.toLevelId)!;
+  const expectedFlight=stair.flights!.flatMap((flight,index)=>buildStairFlightGuardSegments(stair,flight,index,from.elevation+stair.flights!.slice(0,index).reduce((sum,item)=>sum+item.riserCount*item.riserHeight,0)));
+  const expectedLanding=buildStairLandingGuardSegments(stair,from.elevation,to.elevation);
+  expect(model.solids.filter(s=>s.kind==="guard").map(s=>s.id)).toEqual([...expectedFlight,...expectedLanding].map(s=>s.id));
   expect(model.solids.filter(s=>s.kind==="walkable")).toHaveLength(35);
   expect(model.solids.map(s=>s.id)).toEqual(buildStairSolidCollisionModels(demoBuilding)[0].solids.map(s=>s.id));
  });
@@ -34,6 +37,14 @@ describe("stair tread, landing and guard solid collision",()=>{
    return segments;
   });
   expect(model.solids.filter(s=>s.kind==="guard").map(s=>s.id)).toEqual(rendered.map(s=>s.id));
+ });
+ it("blocks an unconnected intermediate-landing edge while leaving flight openings traversable",()=>{
+  const stair=demoBuilding.stairs[0],from=demoBuilding.levels.find(level=>level.id===stair.fromLevelId)!,to=demoBuilding.levels.find(level=>level.id===stair.toLevelId)!;
+  const guards=buildStairLandingGuardSegments(stair,from.elevation,to.elevation);
+  expect(guards.some(guard=>guard.kind==="rail"&&Math.abs(guard.start[2]-2.25)<1e-8&&Math.abs(guard.end[2]-2.25)<1e-8)).toBe(true);
+  const [model]=buildStairSolidCollisionModels(demoBuilding);
+  const edgeSweep={start:{plan:{x:6.3,y:2.0},footElevation:1.6},end:{plan:{x:6.3,y:2.5},footElevation:1.6},radius:.22,height:1.6};
+  expect(queryStairSolidCylinderCollision(edgeSweep,model,tolerance,{ignoreWalkableSolids:true}).collides).toBe(true);
  });
  it("leaves a clear guard gap through the intermediate switchback landing",()=>{
   const [model]=buildStairSolidCollisionModels(demoBuilding);

@@ -667,7 +667,8 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [x] Share dimensions and the exact clipped rail/post segment descriptors between the renderer and collision builder; cache by immutable building snapshot.
 - [x] Sweep the finite-height walkthrough cylinder continuously against all stair solids; preserve the analytic active-stair path by treating its treads/risers/landings as support surfaces while keeping guards blocking.
 - [x] Add regressions for collision/contact, vertical tunnelling, active flight traversal, lateral rail escape and malformed geometry.
-- [ ] Add perimeter guards around intermediate/end landings and close unguarded stairwell edges.
+- [x] Add deterministic landing-perimeter guard rails/posts and clip openings to the exact connected flight corridors.
+- [ ] Validate landing guard geometry against applicable jurisdictional requirements and close any remaining stairwell-edge voids.
 - [ ] Replace the rectangular stair opening with exact polygonal openings; add ceilings/overhead solids and rounded capsule end-caps.
 - [ ] Complete browser/device walkthrough acceptance and independent geometric reference checks.
 - No new dependency. This is geometric collision only, not stair/guard, fire-egress, accessibility or building-code compliance.

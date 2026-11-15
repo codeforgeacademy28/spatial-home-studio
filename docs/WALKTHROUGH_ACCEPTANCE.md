@@ -164,6 +164,7 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [x] Automated regression: active stair/landing traversal treats analytic tread/riser surfaces as support while retaining rail/post collision.
 - [x] Automated regression: lateral escape through a flight handrail is blocked.
 - [x] Automated regression: a continuous switchback-landing transfer is not blocked by flight-side rails/posts that overlap the landing footprint.
+- [x] Automated regression: an unconnected intermediate-landing perimeter edge blocks a finite-height body sweep while connected flight corridors remain open.
 - [x] Automated regression: vertical sweeps through guard posts are blocked.
 - [x] Automated regression: malformed stair dimensions and opening envelopes fail closed.
 - [ ] In a browser, traverse each flight in both directions and across every intermediate landing; verify no snagging or floating.
