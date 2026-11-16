@@ -479,3 +479,15 @@ The upper-storey slab cutout is now derived from the canonical stair geometry in
 The slab adapter unions those footprints with the existing polyclip-ts boolean engine, verifies the complete union is contained in the destination floor domain, rejects positive-area overlap with other stair openings, then subtracts the exact union before closed-solid extrusion. The renderer and walkthrough consume the same resulting slab regions. Diagonal stairs therefore no longer remove the unused corners of their axis-aligned bounding box. Legacy projects need no schema migration: openingBounds remains a validation envelope and old single-flight stairs are normalized by the existing fallback flight model.
 
 This is exact for the currently authored straight flight corridors and axis-aligned landing boxes, subject to the declared geometry tolerance. It does not provide arbitrary user-authored polygonal void editing, multi-plane/curved stair geometry, ceiling/headroom collision or code validation. No stair, guard, fire-egress, accessibility or construction-code compliance is claimed.
+
+
+
+## Parametric horizontal ceilings and overhead collision
+
+`CeilingSurface` is a canonical, renderer-independent building element owned by one storey. Its `elevationOffset` is the visible soffit height above that storey's elevation datum; positive `thickness` extends upward from the soffit. Its plan footprint is a set of polygon regions with explicit holes, so disconnected ceiling areas, courtyards and service voids are represented without inventing geometry.
+
+The walkthrough adapter maps the horizontal ceiling to the existing validated planar-prism pipeline with zero X/Z slope and a top-plane offset of `elevationOffset + thickness`. The existing Three.js r179 ShapeUtils/Earcut triangulation and convex swept-cylinder GJK query are reused. This keeps hole handling, triangle-area conservation, continuous sweeps, contact tolerance and immutable-snapshot caching consistent with sloped roofs. Invalid ceiling topology fails closed.
+
+The 3D ceiling mesh is derived from the same canonical region rings, soffit datum and thickness. Commands deep-clone region rings, validate region simplicity and positive-area disjointness, preserve undo/redo, persist optional ceiling collections, remap ceiling IDs during storey duplication and prevent deletion of a storey that still owns a ceiling.
+
+The controller's fixed finite-height vertical body is used as a geometric clearance envelope. This blocks movement that penetrates a ceiling during horizontal or vertical sweeps, including a stair climb beneath a low ceiling. It is not a statutory stair-headroom measurement, a rigid-body physics engine, or a fire/accessibility/code-compliance check. Ceiling finishes, suspended grids, service penetrations, arbitrary editable openings, acoustic/thermal performance and structural support design remain separate systems.
