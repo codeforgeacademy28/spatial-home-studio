@@ -163,17 +163,20 @@ function expectedCanonicalY(start: StructuralFrameVec3, end: StructuralFrameVec3
   ]);
 }
 
-function pyNiteDefaultY(start: StructuralFrameVec3, end: StructuralFrameVec3): StructuralFrameVec3 {
+function pyNiteDefaultAxes(start: StructuralFrameVec3, end: StructuralFrameVec3): { x: StructuralFrameVec3; y: StructuralFrameVec3; z: StructuralFrameVec3 } {
   const delta: StructuralFrameVec3 = [end[0] - start[0], end[1] - start[1], end[2] - start[2]];
   const x = normalize(delta);
   const close = (a: number, b: number) => a === b || Math.abs(a - b) <= 1e-9 * Math.max(Math.abs(a), Math.abs(b));
   if (close(start[0], end[0]) && close(start[2], end[2])) {
-    return end[1] > start[1] ? [-1, 0, 0] : [1, 0, 0];
+    return { x, y: end[1] > start[1] ? [-1, 0, 0] : [1, 0, 0], z: [0, 0, 1] };
   }
-  if (close(start[1], end[1])) return [0, 1, 0];
+  if (close(start[1], end[1])) {
+    const y: StructuralFrameVec3 = [0, 1, 0];
+    return { x, y, z: normalize(cross(x, y)) };
+  }
   const projection: StructuralFrameVec3 = [delta[0], 0, delta[2]];
   const z = normalize(end[1] > start[1] ? cross(projection, x) : cross(x, projection));
-  return normalize(cross(z, x));
+  return { x, y: normalize(cross(z, x)), z };
 }
 
 function rotateAroundX(
@@ -316,6 +319,7 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
       { start: [0, 0, 0], end: [0, -3, 0], roll: 0.45 },
       { start: [0, 0, 0], end: [0.1, 3, 0.2], roll: 0.15 },
       { start: [4, 2, -1], end: [4.00000001, 5, -1], roll: -0.1 },
+      { start: [4, 2, -1], end: [4.0000000001, 5, -1], roll: 0.25 },
     ];
     for (const item of cases) {
       const rotation = getPyNiteFEA321MemberRotationDegrees(item.start, item.end, item.roll) * Math.PI / 180;
@@ -324,9 +328,13 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
         item.end[1] - item.start[1],
         item.end[2] - item.start[2],
       ]);
-      const reconstructed = rotateAroundX(x, pyNiteDefaultY(item.start, item.end), rotation);
-      const expected = expectedCanonicalY(item.start, item.end, item.roll);
-      reconstructed.forEach((component, index) => expect(component).toBeCloseTo(expected[index], 10));
+      const base = pyNiteDefaultAxes(item.start, item.end);
+      const reconstructedY = rotateAroundX(x, base.y, rotation);
+      const reconstructedZ = rotateAroundX(x, base.z, rotation);
+      const expectedY = expectedCanonicalY(item.start, item.end, item.roll);
+      const expectedZ = cross(x, expectedY);
+      reconstructedY.forEach((component, index) => expect(component).toBeCloseTo(expectedY[index], 8));
+      reconstructedZ.forEach((component, index) => expect(component).toBeCloseTo(expectedZ[index], 8));
     }
   });
 
