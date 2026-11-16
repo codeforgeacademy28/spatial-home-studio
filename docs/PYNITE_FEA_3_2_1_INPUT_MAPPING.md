@@ -1,6 +1,6 @@
 # PyNiteFEA 3.2.1 input mapping
 
-**Status (2026-11-16):** deterministic TypeScript model-plan serializer implemented with focused Vitest cases authored. The latest PR head does not yet have a completed CI run; local execution was blocked by unavailable GitHub DNS. This module does not invoke PyNite, return analysis results, or approve PyNite as a production solver.
+**Status (2026-11-16):** deterministic TypeScript model-plan serializer implemented with focused Vitest cases authored. The latest PR code commit has a completed GitHub Actions run, but the job failed before runner assignment and executed no steps; local execution was blocked by unavailable GitHub DNS. This module does not invoke PyNite, return analysis results, or approve PyNite as a production solver.
 
 ## Pinned upstream source and licence
 
