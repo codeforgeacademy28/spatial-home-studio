@@ -792,3 +792,10 @@ Implemented in the dependent ceiling branch:
 - Existing Three.js r179 ShapeUtils/Earcut triangulation and the roof-solid convex GJK implementation are reused; no new dependency or third-party source was added.
 
 Outstanding: arbitrary user-authored ceiling opening/region editing, suspended ceiling grids and service penetrations, multi-plane/non-planar overhead assemblies, rounded capsule end-caps, browser/device acceptance, large-model profiling and independent geometric reference checks. The collision body is a 1.6 m controller envelope; this is not a statutory stair-headroom or accessibility check.
+
+
+### Verification blocker — parametric ceiling branch (2026-11-16)
+
+- Draft PR #127 head `f3b6649babe8f89e2ffb3f0b01baca177e6a7ec6` triggered GitHub Actions CI run [#43801353012](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43801353012).
+- The single `verify` job completed with `failure` but reported `steps: null`; a failed-job retry produced the same pre-step failure. The workflow-job log endpoint returned HTTP 404 `BlobNotFound`, so no runner-level reason was available.
+- Therefore dependency installation, npm audit, TypeScript typecheck, unit tests and production build did **not** execute. No check is reported as passed. The workflow must be rerun once GitHub provides a job that reaches its first step.
