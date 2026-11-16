@@ -1,0 +1,347 @@
+import { describe, expect, it } from "vitest";
+import {
+  STRUCTURAL_FRAME_ADAPTER_UNITS,
+  STRUCTURAL_FRAME_DOF_ORDER,
+  STRUCTURAL_FRAME_LOCAL_AXIS_CONVENTION,
+  type StructuralFrameAdapterInput,
+  type StructuralFrameVec3,
+} from "./structural-frame-adapter-contract";
+import {
+  createPyNiteFEA321ModelPlan,
+  getPyNiteFEA321MemberRotationDegrees,
+  PYNITE_FEA_ANALYSIS_COMBINATION,
+  PYNITE_FEA_SOURCE_REVISION,
+} from "./pynite-fea-3-2-1-model-plan";
+
+function makeInput(overrides: Partial<StructuralFrameAdapterInput> = {}): StructuralFrameAdapterInput {
+  const member: StructuralFrameAdapterInput["members"][number] = {
+    id: "beam-1",
+    kind: "beam",
+    startNodeId: "n0",
+    endNodeId: "n1",
+    startConnectionId: "c0",
+    endConnectionId: "c1",
+    startConnectionType: "rigid",
+    endConnectionType: "pinned",
+    localAxisRollRad: 0.2,
+    startReleases: { rx: true, ry: false, rz: true },
+    endReleases: { rx: false, ry: true, rz: false },
+    material: {
+      id: "steel",
+      elasticModulusPa: 200e9,
+      poissonRatio: 0.3,
+      densityKgPerM3: 7850,
+      source: "test fixture",
+      compressiveStrengthPa: null,
+      tensileStrengthPa: null,
+      yieldStrengthPa: 250e6,
+    },
+    section: {
+      id: "section-1",
+      areaM2: 0.01,
+      inertiaYM4: 8e-6,
+      inertiaZM4: 1.2e-5,
+      torsionalConstantM4: 2e-5,
+      source: "test fixture",
+    },
+  };
+  return {
+    contractVersion: 1,
+    units: STRUCTURAL_FRAME_ADAPTER_UNITS,
+    coordinateConvention: {
+      globalX: "plan-x",
+      globalY: "elevation",
+      globalZ: "plan-z",
+      localAxes: STRUCTURAL_FRAME_LOCAL_AXIS_CONVENTION,
+      nodeDofOrder: STRUCTURAL_FRAME_DOF_ORDER,
+    },
+    analysis: {
+      kind: "load-combination",
+      id: "ULS",
+      loadFactors: [
+        { loadCaseId: "LC-B", factor: 1.5 },
+        { loadCaseId: "LC-A", factor: -0.5 },
+      ],
+    },
+    // Reverse order to verify deterministic sorting.
+    nodes: [
+      { id: "n1", positionM: [2, 0, 0] },
+      { id: "n0", positionM: [0, 0, 0] },
+    ],
+    members: [member],
+    supports: [{
+      id: "support-1",
+      nodeId: "n0",
+      kind: "custom",
+      restraintMask: [true, true, true, true, false, true],
+      restrainedDofs: ["ux", "uy", "uz", "rx", "rz"],
+    }],
+    loads: [
+      {
+        kind: "node-force",
+        sourceLoadCaseId: "LC-B",
+        sourceLoadId: "load-node-force",
+        factorApplied: 1.5,
+        targetNodeId: "n1",
+        sourceComponents: [10, -20, 0],
+        appliedForceN: [15, -30, 0],
+      },
+      {
+        kind: "node-moment",
+        sourceLoadCaseId: "LC-A",
+        sourceLoadId: "load-node-moment",
+        factorApplied: -0.5,
+        targetNodeId: "n1",
+        sourceComponents: [0, 0, 8],
+        appliedMomentNm: [0, 0, -4],
+      },
+      {
+        kind: "member-point-force",
+        sourceLoadCaseId: "LC-A",
+        sourceLoadId: "load-member-point",
+        factorApplied: -0.5,
+        targetMemberId: "beam-1",
+        positionRatio: 0.25,
+        sourceComponents: [0, -100, 20],
+        appliedForceN: [0, 50, -10],
+      },
+      {
+        kind: "member-distributed-force",
+        sourceLoadCaseId: "LC-B",
+        sourceLoadId: "load-member-dist",
+        factorApplied: 1.5,
+        targetMemberId: "beam-1",
+        startRatio: 0.25,
+        endRatio: 0.75,
+        sourceStartIntensityNPerM: [0, -10, 0],
+        sourceEndIntensityNPerM: [0, -20, 5],
+        appliedStartIntensityNPerM: [0, -15, 0],
+        appliedEndIntensityNPerM: [0, -30, 7.5],
+      },
+    ],
+    ...overrides,
+  };
+}
+
+function dot(a: StructuralFrameVec3, b: StructuralFrameVec3): number {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+function cross(a: StructuralFrameVec3, b: StructuralFrameVec3): StructuralFrameVec3 {
+  return [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
+}
+
+function normalize(v: StructuralFrameVec3): StructuralFrameVec3 {
+  const length = Math.hypot(...v);
+  return [v[0] / length, v[1] / length, v[2] / length];
+}
+
+function expectedCanonicalY(start: StructuralFrameVec3, end: StructuralFrameVec3, roll: number): StructuralFrameVec3 {
+  const x = normalize([end[0] - start[0], end[1] - start[1], end[2] - start[2]]);
+  const reference: StructuralFrameVec3 = Math.abs(dot(x, [0, 1, 0])) > 0.99 ? [0, 0, 1] : [0, 1, 0];
+  const projection = dot(reference, x);
+  const y0 = normalize([
+    reference[0] - projection * x[0],
+    reference[1] - projection * x[1],
+    reference[2] - projection * x[2],
+  ]);
+  const z0 = cross(x, y0);
+  return normalize([
+    Math.cos(roll) * y0[0] + Math.sin(roll) * z0[0],
+    Math.cos(roll) * y0[1] + Math.sin(roll) * z0[1],
+    Math.cos(roll) * y0[2] + Math.sin(roll) * z0[2],
+  ]);
+}
+
+function pyNiteDefaultY(start: StructuralFrameVec3, end: StructuralFrameVec3): StructuralFrameVec3 {
+  const delta: StructuralFrameVec3 = [end[0] - start[0], end[1] - start[1], end[2] - start[2]];
+  const x = normalize(delta);
+  const close = (a: number, b: number) => a === b || Math.abs(a - b) <= 1e-9 * Math.max(Math.abs(a), Math.abs(b));
+  if (close(start[0], end[0]) && close(start[2], end[2])) {
+    return end[1] > start[1] ? [-1, 0, 0] : [1, 0, 0];
+  }
+  if (close(start[1], end[1])) return [0, 1, 0];
+  const projection: StructuralFrameVec3 = [delta[0], 0, delta[2]];
+  const z = normalize(end[1] > start[1] ? cross(projection, x) : cross(x, projection));
+  return normalize(cross(z, x));
+}
+
+function rotateAroundX(
+  x: StructuralFrameVec3,
+  vector: StructuralFrameVec3,
+  angle: number,
+): StructuralFrameVec3 {
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+  const xv = dot(x, vector);
+  const uv = cross(x, vector);
+  return normalize([
+    vector[0] * c + uv[0] * s + x[0] * xv * (1 - c),
+    vector[1] * c + uv[1] * s + x[1] * xv * (1 - c),
+    vector[2] * c + uv[2] * s + x[2] * xv * (1 - c),
+  ]);
+}
+
+describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
+  it("pins the source revision, MIT licence and SI execution boundary without claiming execution", () => {
+    const plan = createPyNiteFEA321ModelPlan(makeInput());
+    expect(plan.solver).toMatchObject({
+      id: "PyNiteFEA",
+      version: "3.2.1",
+      sourceRevision: PYNITE_FEA_SOURCE_REVISION,
+      licenseExpression: "MIT",
+      execution: "not-executed",
+    });
+    expect(plan.units).toBe("SI");
+    expect(plan.analysis).toEqual({
+      method: "FEModel3D.analyze_linear",
+      log: false,
+      checkStability: true,
+      checkStatics: true,
+      sparse: true,
+    });
+  });
+
+  it("sorts nodes and members deterministically and maps material shear modulus for isotropic elasticity", () => {
+    const plan = createPyNiteFEA321ModelPlan(makeInput());
+    expect(plan.nodes.map(node => node.name)).toEqual(["n0", "n1"]);
+    expect(plan.members.map(member => member.name)).toEqual(["beam-1"]);
+    expect(plan.materials).toEqual([{
+      name: "steel",
+      elasticModulusPa: 200e9,
+      shearModulusPa: 200e9 / 2.6,
+      poissonRatio: 0.3,
+      densityKgPerM3: 7850,
+      yieldStrengthPa: 250e6,
+    }]);
+    expect(plan.sections[0]).toEqual({
+      name: "section-1",
+      areaM2: 0.01,
+      inertiaYM4: 8e-6,
+      inertiaZM4: 1.2e-5,
+      torsionalConstantM4: 2e-5,
+    });
+  });
+
+  it("maps six global support restraints and all six rotational end-release flags exactly", () => {
+    const plan = createPyNiteFEA321ModelPlan(makeInput());
+    expect(plan.supports).toEqual([{
+      nodeName: "n0",
+      restraintMask: [true, true, true, true, false, true],
+    }]);
+    expect(plan.releases).toEqual([{
+      memberName: "beam-1",
+      flags: [false, false, false, true, false, true, false, false, false, false, true, false],
+    }]);
+  });
+
+  it("maps global nodal force and moment components without pre-applying combination factors", () => {
+    const plan = createPyNiteFEA321ModelPlan(makeInput());
+    expect(plan.loads.filter(load => load.kind === "node-load")).toEqual([
+      {
+        kind: "node-load", sourceLoadId: "load-node-force", sourceLoadCaseId: "LC-B",
+        nodeName: "n1", direction: "FX", magnitude: 10, caseName: "LC-B",
+      },
+      {
+        kind: "node-load", sourceLoadId: "load-node-force", sourceLoadCaseId: "LC-B",
+        nodeName: "n1", direction: "FY", magnitude: -20, caseName: "LC-B",
+      },
+      {
+        kind: "node-load", sourceLoadId: "load-node-moment", sourceLoadCaseId: "LC-A",
+        nodeName: "n1", direction: "MZ", magnitude: 8, caseName: "LC-A",
+      },
+    ]);
+    expect(plan.loadCombination).toEqual({
+      name: PYNITE_FEA_ANALYSIS_COMBINATION,
+      factors: { "LC-A": -0.5, "LC-B": 1.5 },
+    });
+  });
+
+  it("converts normalized member point-load position to physical metres and uses global directions", () => {
+    const plan = createPyNiteFEA321ModelPlan(makeInput());
+    expect(plan.loads.filter(load => load.kind === "member-point-load")).toEqual([
+      {
+        kind: "member-point-load", sourceLoadId: "load-member-point", sourceLoadCaseId: "LC-A",
+        memberName: "beam-1", direction: "FY", magnitudeN: -100,
+        distanceFromStartM: 0.5, caseName: "LC-A",
+      },
+      {
+        kind: "member-point-load", sourceLoadId: "load-member-point", sourceLoadCaseId: "LC-A",
+        memberName: "beam-1", direction: "FZ", magnitudeN: 20,
+        distanceFromStartM: 0.5, caseName: "LC-A",
+      },
+    ]);
+  });
+
+  it("converts partial linearly varying global distributed loads to physical distances and intensities", () => {
+    const plan = createPyNiteFEA321ModelPlan(makeInput());
+    expect(plan.loads.filter(load => load.kind === "member-distributed-load")).toEqual([
+      {
+        kind: "member-distributed-load", sourceLoadId: "load-member-dist", sourceLoadCaseId: "LC-B",
+        memberName: "beam-1", direction: "FY", startIntensityNPerM: -10,
+        endIntensityNPerM: -20, startDistanceM: 0.5, endDistanceM: 1.5, caseName: "LC-B",
+      },
+      {
+        kind: "member-distributed-load", sourceLoadId: "load-member-dist", sourceLoadCaseId: "LC-B",
+        memberName: "beam-1", direction: "FZ", startIntensityNPerM: 0,
+        endIntensityNPerM: 5, startDistanceM: 0.5, endDistanceM: 1.5, caseName: "LC-B",
+      },
+    ]);
+  });
+
+  it("maps the standard horizontal-member roll from radians to PyNite degrees", () => {
+    const rotation = getPyNiteFEA321MemberRotationDegrees([0, 0, 0], [2, 0, 0], 0.2);
+    expect(rotation).toBeCloseTo(0.2 * 180 / Math.PI, 12);
+  });
+
+  it("corrects PyNite's different vertical-member fallback by an explicit 90-degree basis offset", () => {
+    expect(getPyNiteFEA321MemberRotationDegrees([0, 0, 0], [0, 3, 0], 0)).toBeCloseTo(90, 12);
+    expect(getPyNiteFEA321MemberRotationDegrees([0, 0, 0], [0, -3, 0], 0)).toBeCloseTo(90, 12);
+  });
+
+  it("reconstructs the canonical rolled local y-axis for horizontal, vertical and near-vertical members", () => {
+    const cases: Array<{ start: StructuralFrameVec3; end: StructuralFrameVec3; roll: number }> = [
+      { start: [0, 0, 0], end: [2, 0, 1], roll: 0.3 },
+      { start: [0, 0, 0], end: [0, 3, 0], roll: -0.2 },
+      { start: [0, 0, 0], end: [0, -3, 0], roll: 0.45 },
+      { start: [0, 0, 0], end: [0.1, 3, 0.2], roll: 0.15 },
+      { start: [4, 2, -1], end: [4.00000001, 5, -1], roll: -0.1 },
+    ];
+    for (const item of cases) {
+      const rotation = getPyNiteFEA321MemberRotationDegrees(item.start, item.end, item.roll) * Math.PI / 180;
+      const x = normalize([
+        item.end[0] - item.start[0],
+        item.end[1] - item.start[1],
+        item.end[2] - item.start[2],
+      ]);
+      const reconstructed = rotateAroundX(x, pyNiteDefaultY(item.start, item.end), rotation);
+      const expected = expectedCanonicalY(item.start, item.end, item.roll);
+      reconstructed.forEach((component, index) => expect(component).toBeCloseTo(expected[index], 10));
+    }
+  });
+
+  it("rejects a zero-length member instead of generating an invalid rotation", () => {
+    const input = makeInput({
+      nodes: [
+        { id: "n0", positionM: [1, 2, 3] },
+        { id: "n1", positionM: [1, 2, 3] },
+      ],
+    });
+    expect(() => createPyNiteFEA321ModelPlan(input)).toThrow(
+      expect.objectContaining({ code: "PYNITE_ZERO_LENGTH_MEMBER" }),
+    );
+  });
+
+  it("rejects a non-SI contract rather than guessing conversion factors", () => {
+    const input = makeInput({
+      units: { ...STRUCTURAL_FRAME_ADAPTER_UNITS, force: "kN" } as typeof STRUCTURAL_FRAME_ADAPTER_UNITS,
+    });
+    expect(() => createPyNiteFEA321ModelPlan(input)).toThrow(
+      expect.objectContaining({ code: "PYNITE_INPUT_CONTRACT_UNSUPPORTED" }),
+    );
+  });
+});
