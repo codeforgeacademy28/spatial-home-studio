@@ -43,7 +43,7 @@ Use this once the stacked walkthrough PRs have been integrated and the applicati
 - [ ] GitHub Actions dependency audit, TypeScript typecheck, unit tests and production build all pass on the final integrated commit.
 - [ ] Review browser console for runtime errors and WebGL warnings.
 - [ ] Test at least one desktop browser and one mobile browser/device.
-- [ ] Review the documented limitations: walkthrough collision uses a finite-height vertical cylinder against validated wall solids and horizontal floor slabs on every storey, with continuous plan/elevation sweeps, hosted door openings and boolean-subtracted stairwell/courtyard holes. Rounded capsule end-caps, sloped roofs/ceilings, stair treads/landings, handrails and overhead solids remain outstanding. The prototype is not an egress/accessibility/code-compliance or construction-safety validator.
+- [ ] Review the documented limitations: walkthrough collision uses a finite-height vertical cylinder against validated wall solids and horizontal floor slabs on every storey, with continuous plan/elevation sweeps, hosted door openings and boolean-subtracted stairwell/courtyard holes. Rounded capsule end-caps, non-planar overhead assemblies and user-authored ceiling/service openings remain outstanding; single-plane roofs, horizontal ceilings, stair solids and handrails now have geometric collision adapters. The prototype is not an egress/accessibility/code-compliance or construction-safety validator.
 
 Record browser/device, commit SHA, test date and any failed step in the PR discussion before promoting the stacked changes out of draft.
 
@@ -82,7 +82,7 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [x] Automated test: window sill/head bands remain blocking for a full-height body.
 - [x] Automated test: courtyard holes preserve interior clearance.
 - [x] Integrate the finite-height wall-solid query into the walkthrough controller and test cache invalidation when an immutable building snapshot is replaced.
-- [ ] Add rounded capsule end-caps, slab/ceiling, stair-edge, handrail and overhead collision acceptance.
+- [ ] Add rounded capsule end-caps, non-planar overhead assemblies and user-authored ceiling/service-opening collision acceptance.
 - [ ] Repeat the desktop/mobile browser checks above against the integrated controller. Unit tests do not replace browser/device acceptance.
 
 
@@ -184,3 +184,19 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [ ] In a browser, traverse diagonal and multi-flight stairs from both storeys and confirm the visible slab void matches the stair flight/landing geometry.
 - [ ] Verify slab openings remain correct after stair edits, storey elevation changes, undo/redo, project save and restore.
 - [ ] Record browser/device, commit SHA and test date before promoting the stacked changes.
+
+
+## Parametric ceiling and overhead clearance
+
+- [x] Automated regression: the canonical soffit is the lower face and thickness extends upward.
+- [x] Automated regression: exact body/soffit contact is non-penetrating; measurable penetration is blocked.
+- [x] Automated regression: continuous vertical and horizontal sweeps cannot tunnel through ceiling solids.
+- [x] Automated regression: courtyard/service holes and disconnected ceiling regions remain open/solid as authored.
+- [x] Automated regression: invalid ceiling topology fails closed and immutable snapshot replacement rebuilds collision geometry.
+- [ ] In a browser, compare visible ceiling meshes with walkthrough collision at the same storey and elevation.
+- [ ] Traverse each stair beneath ceilings and confirm the controller blocks before its finite-height body intersects the ceiling; test both directions and landings.
+- [ ] Verify ceiling geometry after soffit/thickness edits, undo/redo, storey duplication, local save and restore.
+- [ ] Check mobile/touch and desktop performance with multiple ceiling regions and holes.
+- [ ] Record browser/device, commit SHA and test date before promoting the stack.
+
+The controller uses a fixed 1.6 m vertical body envelope. These tests are geometric movement-clearance checks, not statutory headroom, stair design, fire-egress, accessibility or building-code validation.

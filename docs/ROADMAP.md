@@ -31,7 +31,8 @@
 - [x] Integrate finite-height vertical-cylinder sweeps with walkthrough movement, hosted door passage and wall bands from every storey; cache by immutable model snapshot.
 - [x] Add finite-height vertical-cylinder collision against validated horizontal storey slab prisms, including strict non-penetrating face contact and stairwell/courtyard holes.
 - [x] Add continuous finite-height vertical-cylinder collision against triangulated single-plane normal-thickness roof prisms, preserving courtyard holes and disconnected regions.
-- [ ] Extend the cylinder model with rounded capsule end-caps and collision against ceilings, stair edges, handrails and remaining overhead solids.
+- [x] Add horizontal ceiling-solid collision to the finite-height controller through the separate validated ceiling adapter.
+- [ ] Extend the cylinder model with rounded capsule end-caps and collision against stair edges and remaining overhead solids.
 - [x] Add a room-boundary coverage validator for explicit target floor domains, including gap, outside-area and overlap diagnostics, holes, multiple regions and nested islands represented as separate polygons.
 - [x] Reject positive-area overlap inside target and per-room multipolygon region collections before union-based coverage arithmetic; preserve adjacent partitions and islands inside parent holes.
 - [x] Adapt bounded wall-network room faces into coverage validation and report uncovered area for open/incomplete networks.
@@ -602,7 +603,8 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [ ] Wire the validated 3D wall-solid query into the first-person controller and invalidate/rebuild its snapshot on canonical model changes.
 - [x] Add horizontal floor-slab solid validation and finite-height collision with strict contact semantics and boolean-subtracted stairwell openings.
 - [x] Add continuous swept-cylinder collision against single-plane sloped roof solids, including courtyard holes and normal-thickness geometry.
-- [ ] Add rounded capsule end-caps, ceiling, stair-edge, handrail and remaining overhead-solid queries.
+- [x] Add horizontal ceiling-solid queries using the shared validated roof-prism collision kernel.
+- [ ] Add rounded capsule end-caps and remaining non-planar overhead-solid queries.
 - [ ] Complete browser/device walkthrough acceptance and large-model performance profiling.
 - GitHub Actions run [43361139461](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43361139461) passed on code-bearing commit `1833713cc894b07be3424fa686bde89ccc9a7017`: dependency installation, npm audit (**0 vulnerabilities**), high/critical vulnerability gate, TypeScript typecheck, Vitest (**47 test files / 370 tests passed**) and production build (**2,181 modules**, 5.93 s).
 - Existing non-blocking build warning remains: JavaScript bundle **1,624.93 kB minified / 474.45 kB gzip**, above the 500 kB chunk warning threshold. Non-fatal Node.js `punycode` deprecation and GitHub Actions Node.js 20-to-24 migration warnings remain.
@@ -655,7 +657,8 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [x] Cache roof collision models by immutable building snapshot and fail closed on invalid roof geometry.
 - [x] Apply the geometric contact margin once and use a smaller scale-aware GJK tolerance in a local frame; regression-test exact contact, measurable penetration and large plan translation.
 - [x] Render roof solids translucently during walkthrough.
-- [ ] Extend collision to ceilings, gable/hip/multi-plane roofs, roof openings, stair treads/risers, landings, handrails and rounded capsule end-caps.
+- [x] Add horizontal parametric ceiling solids and continuous finite-height collision across all storeys, preserving holes and disconnected regions.
+- [ ] Extend collision to gable/hip/multi-plane roofs, roof openings, non-planar overhead assemblies and rounded capsule end-caps.
 - [ ] Complete browser/device acceptance and large-model profiling; validate against independent geometric reference fixtures.
 - No new dependency. Three.js ShapeUtils is part of the existing MIT-licensed dependency. No structural, drainage, wind/snow, waterproofing or building-code compliance is inferred.
 
@@ -670,7 +673,7 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [x] Add deterministic landing-perimeter guard rails/posts; clip end-landing openings through the floor-side footprints and intermediate openings only where flight corridors cross the perimeter.
 - [ ] Validate landing guard geometry against applicable jurisdictional requirements and close any remaining stairwell-edge voids.
 - [x] Derive exact polygonal stairwell cutouts from oriented flight corridors and lower/intermediate/upper landing footprints; retain openingBounds only as a validation envelope.
-- [ ] Add arbitrary user-authored polygonal opening editing, ceilings/overhead solids and rounded capsule end-caps.
+- [ ] Add arbitrary user-authored polygonal opening editing, ceiling/service penetrations and rounded capsule end-caps.
 - [ ] Complete browser/device walkthrough acceptance and independent geometric reference checks.
 - No new dependency. This is geometric collision only, not stair/guard, fire-egress, accessibility or building-code compliance.
 
@@ -683,5 +686,22 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [x] Validate footprint-envelope containment, destination-floor containment and non-overlap between separate stair openings.
 - [x] Add a diagonal-flight regression that verifies the actual opening remains clear while adjacent slab material inside the old bounds stays blocking.
 - [ ] Add user-authored polygonal void editing and corresponding command/history/persistence support.
-- [ ] Add ceiling/headroom solids, rounded capsule end-caps and browser/device acceptance.
+- [x] Add horizontal ceiling solids and finite-height controller clearance; this is not statutory headroom validation.
+- [ ] Add rounded capsule end-caps and browser/device acceptance.
 - No new dependency; existing polyclip-ts boolean operations are reused. This is geometric clearance only, not stair/headroom/egress/accessibility or code compliance.
+
+
+## Parametric horizontal ceilings and overhead clearance (2026-11-16)
+
+- [x] Add a canonical storey-relative ceiling entity with soffit elevation and upward thickness semantics.
+- [x] Preserve disconnected polygon regions, courtyard holes and nested islands.
+- [x] Add validated add/update/remove commands, immutable undo/redo, storey duplication with remapped IDs and storey deletion protection.
+- [x] Validate and persist optional ceiling collections without migrating legacy projects.
+- [x] Render ceilings from canonical geometry and expose name, soffit and thickness inspector controls.
+- [x] Build validated horizontal ceiling solids by reusing the existing roof triangulation/prism pipeline.
+- [x] Integrate continuous finite-height horizontal/vertical walkthrough collision against ceilings across all storeys; fail closed on invalid topology.
+- [x] Add regressions for contact, penetration, tunnelling, holes, disconnected regions, cache invalidation, persistence, duplication and undo/redo.
+- [ ] Add pointer editing for arbitrary ceiling regions/openings, service penetrations, suspended ceiling systems and finish assemblies.
+- [ ] Extend overhead collision to non-planar assemblies and rounded capsule end-caps.
+- [ ] Complete desktop/mobile browser acceptance, stair traversal/head-clearance review and large-model profiling.
+- Collision uses the fixed finite-height walkthrough body as a geometric envelope only. It does not certify statutory stair headroom, fire-egress, accessibility, acoustic/thermal performance or structural support.

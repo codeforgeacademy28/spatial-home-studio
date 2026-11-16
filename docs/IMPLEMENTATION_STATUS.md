@@ -54,7 +54,7 @@ Last updated: 2026-11-15
 - Full interactive multi-floor authoring remains incomplete: wall and hosted-opening editing, explicit floor/room authoring, multi-region/courtyard editing and basic straight-flight stair creation/edit/removal are implemented through validated commands. Persistent dimension annotations and multi-wall constraint solving, guided nested-room semantic assignment, multi-flight/landing stair authoring, parametric components and browser/device acceptance remain outstanding. Pointer-driven plan edits use 0.25 m grid snapping for wall geometry; explicit dimensions and opening offsets retain continuous metric precision.
 - Undo/redo is connected for in-session commands only; persistent project storage, cross-session history, collaboration and design-option comparison are not implemented.
 - Automatic semantic room assignment and nested-ring-to-room grouping remain incomplete. Storey coverage validation is integrated when an explicit `Level.floorRegions` target is supplied; floor regions still need to be authored by the user/editor and are not inferred from walls.
-- First-person controller now consumes the finite-height vertical-cylinder sweep against validated opening-aware wall-solid models for every storey. The active editable building snapshot is passed into walkthrough controls; room resolution and collision use the same snapshot. Collision geometry is cached by immutable building identity/storey, and a replacement snapshot rebuilds it. Horizontal storey floor slabs and single-plane sloped roof solids now have validated continuous finite-height collision; stairwell cuts use the boolean union of oriented flight corridors and exact landing footprints rather than their rectangular metadata envelope. Rounded capsule end-caps, ceilings and additional overhead solids remain unimplemented.
+- First-person controller now consumes the finite-height vertical-cylinder sweep against validated opening-aware wall-solid models for every storey. The active editable building snapshot is passed into walkthrough controls; room resolution and collision use the same snapshot. Collision geometry is cached by immutable building identity/storey, and a replacement snapshot rebuilds it. Horizontal storey floor slabs and single-plane sloped roof solids now have validated continuous finite-height collision; stairwell cuts use the boolean union of oriented flight corridors and exact landing footprints rather than their rectangular metadata envelope. Rounded capsule end-caps, multi-plane roofs and non-planar overhead assemblies remain unimplemented; horizontal parametric ceiling solids and continuous finite-height collision are now implemented in the dependent ceiling branch.
 - Quantity schedules, drawing sheets, IFC/CAD exchange and engineering analysis.
 - The 3D standard wall renderer now represents rectangular hosted opening voids, but arbitrary polygonal/curved openings and generalized wall-junction repair are unsupported.
 - Browser/device acceptance of the new 2D editor has not yet been performed; no persistence or autosave service exists.
@@ -164,7 +164,7 @@ The application remains a design/visualization prototype. No generated geometry 
 - Added deterministic validation for existing ascending storeys, positive finite dimensions, non-empty upper-floor opening bounds, per-flight run/riser/tread constraints, total riser count, storey-rise agreement and landing dimensions.
 - Added 2D straight-flight stair placement between storeys, with derived riser count/height, editable width/headroom, deletion and live 3D synchronization.
 - Added regression tests for add/update/remove, undo/redo, deep cloning and invalid level/rise/run/landing inputs.
-- Multi-flight/landing UI, exact rotated slab openings, stair collision/headroom verification, browser/touch acceptance and jurisdictional compliance remain outstanding. See `docs/STAIR_EDITING.md`.
+- Multi-flight/landing authoring UI, statutory stair-headroom verification, browser/touch acceptance and jurisdictional compliance remain outstanding; finite stair/rail collision and exact polygonal slab openings are implemented. See `docs/STAIR_EDITING.md`.
 
 
 ## Angular wall dimension editing (2026-11-10)
@@ -218,7 +218,7 @@ The application remains a design/visualization prototype. No generated geometry 
 
 - Canonical stair add/update validation checks each flight's width-expanded footprint and each intermediate landing rectangle against the declared upper-storey opening bounds.
 - Clipped/missing slab openings are rejected before committing an edit; regression coverage added.
-- Exact polygonal slab subtraction, structural slab design, overhead/headroom checks and professional code review remain unimplemented.
+- Exact polygonal slab subtraction and horizontal ceiling collision are implemented; structural slab design, statutory overhead/headroom checks and professional code review remain unimplemented.
 - Widening a stair through canonical edit commands expands the conservative opening envelope to retain containment; manually shrinking an opening remains subject to strict validation.
 
 - Added deterministic preliminary per-wall quantity takeoff: centreline-prism gross volume, hosted door/window void deductions, stable wall rows and aggregate cubic-metre totals. It explicitly reports as an estimating aid; junction overlap, finishes, waste, lintels, reinforcement and certified BOQ rules are not covered.
@@ -455,7 +455,7 @@ The application remains a design/visualization prototype. No generated geometry 
 
 A seven-workstream implementation contract was added in `docs/COMPLETE_PLATFORM_WORKSTREAMS.md`. It defines the model, verification and acceptance gates for explicit 3D member-end releases/local axes; an independently verified frame solver; MEP/roof/ceiling/finishes/quantities; IFC/CAD; manufacturer-backed catalogues/shared versioning; storey duplication/reassignment/elevation propagation; and real browser/device acceptance.
 
-**This is a plan and gap audit, not an implementation claim.** The current structural frame DTO still blocks pinned joints because per-axis release semantics are absent, and no solver is integrated. Current quantities are limited to existing room/opening/structural primitive schedules. MEP, roofs, ceilings, finishes, IFC/CAD exchange, manufacturer catalogue provenance/versioning, storey duplication/bulk reassignment/coordinated elevation propagation, and actual device acceptance remain incomplete. The existing CI run on PR #89 is automated typecheck/unit/build evidence only, not browser or device acceptance.
+**This is a plan and gap audit, not an implementation claim.** The current structural frame DTO still blocks pinned joints because per-axis release semantics are absent, and no solver is integrated. Current quantities are limited to existing room/opening/structural primitive schedules. MEP, multi-plane roofs, ceiling finish/service assemblies, IFC/CAD exchange, manufacturer catalogue provenance/versioning, storey duplication/bulk reassignment/coordinated elevation propagation, and actual device acceptance remain incomplete. The existing CI run on PR #89 is automated typecheck/unit/build evidence only, not browser or device acceptance.
 
 The safe order and release gates are specified in the workstream document. Do not enable structural analysis or claim construction readiness until its independent benchmarks, stability/mechanism checks, equilibrium checks and qualified engineering review pass.
 
@@ -502,7 +502,7 @@ The safe order and release gates are specified in the workstream document. Do no
 
 ## Storey duplication milestone (2026-11-10)
 
-Implemented in the active stack: atomic architectural storey duplication copies floor regions, walls, rooms, hosted openings and wall constraints with collision-checked IDs, project-explorer action, undo/redo and regression tests. Duplication is blocked when structural members/nodes exist on the source storey. Stairs, MEP, roof/ceiling/finish assemblies, furniture and quantities are not copied. Structural topology duplication and bulk reassignment UI remain open.
+Implemented in the active stack: atomic architectural storey duplication copies floor regions, walls, rooms, hosted openings and wall constraints with collision-checked IDs, project-explorer action, undo/redo and regression tests. Duplication is blocked when structural members/nodes exist on the source storey. Stairs, MEP, roof/finish assemblies, furniture and quantities are not copied; parametric ceilings are copied with remapped IDs. Structural topology duplication and bulk reassignment UI remain open.
 
 
 ## CAD exchange milestone (2026-11-10)
@@ -680,7 +680,7 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Added a validated collision snapshot built from the opening-aware wall-volume layers. It checks region/solid count and metadata, face-count consistency, ordered contiguous vertical bands, volume totals and the stitched external boundary shell before publishing a reusable copied/frozen snapshot.
 - Added `queryWallSolidCylinderCollision` for a finite-height vertical circular cylinder translated linearly through the actual joined wall regions. The body path is clipped to each layer's exact vertical-overlap parameter interval before continuous swept-disc testing.
 - Added regression coverage for joined-cross tunnelling, elevated wall filtering, vertical movement, hosted-door clearance, jamb clearance, window sill blocking, courtyard-hole clearance, malformed solid metadata, layer ordering, invalid body inputs and input-order determinism.
-- The walkthrough controller now integrates the finite-height cylinder query continuously per movement substep and checks every storey whose wall bands can overlap the body. The controller receives the active project snapshot and uses it for both room resolution and collision. Rounded capsule end-caps, slabs/ceilings, stairs, rails and overhead-solid collision remain outstanding.
+- The walkthrough controller now integrates the finite-height cylinder query continuously per movement substep and checks every storey whose wall bands can overlap the body. The controller receives the active project snapshot and uses it for both room resolution and collision. Rounded capsule end-caps and non-planar overhead-solid collision remain outstanding; horizontal slabs/ceilings, stair solids and rails have since received separate finite-solid collision adapters.
 - No new runtime or development dependency was added. Browser/device acceptance remains outstanding.
 - GitHub Actions run [43361139461](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43361139461) passed on code-bearing commit `1833713cc894b07be3424fa686bde89ccc9a7017`: dependency installation, npm audit (**0 vulnerabilities**), high/critical vulnerability gate, TypeScript typecheck, Vitest (**47 test files / 370 tests passed**) and production build (**2,181 modules**, 5.93 s).
 - Existing non-blocking build warning remains: JavaScript bundle **1,624.93 kB minified / 474.45 kB gzip**, above the 500 kB chunk warning threshold. Non-fatal Node.js `punycode` deprecation and GitHub Actions Node.js 20-to-24 migration warnings remain.
@@ -694,7 +694,7 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Pass the active editable `BuildingModel` into `WalkthroughControls`; derive room spaces, spawn and collision from the same snapshot rather than a module-level demo constant. Normalize a stale starting camera Y to the selected floor/stair datum before movement sweeps.
 - Keep the precomputed closed-shell preview demo-only; restored/edited projects render their own active wall elements rather than stale demo shell faces.
 - Cache validated collision models by immutable building object identity and storey; add regression tests for raised door sills, vertical tunnelling, adjacent-storey walls and snapshot-replacement cache invalidation.
-- No new dependency. Rounded capsule ends, slab/ceiling, stair-edge, handrail and overhead-solid collision plus browser/device acceptance remain open.
+- No new dependency. Rounded capsule ends, non-planar overhead-solid collision and browser/device acceptance remain open; horizontal slab/ceiling and stair/handrail collision have since been added.
 
 - The controller's start pose is normalized to its active floor/stair elevation before collision sweeps; an arbitrary stale camera Y is not treated as a physical vertical teleport.
 - Walkthrough rendering no longer reuses the starter demo's precomputed closed-shell faces for restored or edited project snapshots.
@@ -726,7 +726,7 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Added immutable roof add/update/remove commands, deep-cloned history, project persistence validation, cross-element ID checks, storey deletion guards and roof-aware storey duplication/undo.
 - Added project-explorer roof authoring and dimensional inspector controls. Footprints copy explicit floor regions or use a documented wall-envelope fallback.
 - Regression coverage includes plane gradients, normal thickness, flat roofs, malformed parameters/rings, positive-area overlapping-region rejection, persistence, legacy projects, command undo/redo and storey duplication.
-- No dependency added. This is single-plane architectural display geometry only; pointer-based footprint editing, gable/hip/multi-plane roofs, openings, ceiling/drainage/finish assemblies, roof collision, structural framing/load transfer, wind/snow/waterproofing design and qualified code review remain open. Browser/device acceptance has not run.
+- No dependency added. This is single-plane architectural display geometry only; pointer-based footprint editing, gable/hip/multi-plane roofs, openings, ceiling/drainage/finish assemblies, multi-plane roof collision, structural framing/load transfer, wind/snow/waterproofing design and qualified code review remain open. Browser/device acceptance has not run.
 - Code-bearing verification: GitHub Actions run [#43366660330](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43366660330) on commit `ce7c767860496fbb8e7104f65f2596415da831a1` passed dependency audit (0 vulnerabilities), TypeScript typecheck, 48 test files / 389 tests and production build. Build output: 1,641.14 kB minified JavaScript (478.36 kB gzip); the existing >500 kB chunk warning remains. No browser/device acceptance was run.
 
 
@@ -740,7 +740,7 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Integrated slab checks across every storey and added immutable-snapshot cache invalidation. Invalid floor/stair-opening topology fails closed.
 - Updated the 3D floor renderer to consume the same validated boolean-subtracted regions as collision, and to display a visible invalid-slab diagnostic instead of rendering a permissive fallback.
 - Added regression coverage for courtyard holes, multiple/disjoint regions, shared-edge union, positive-area overlap rejection, opening containment/overlap, top/underside contact, vertical tunnelling, stairwell passage, degenerate single/collinear wall fallback and cache invalidation.
-- No new dependency. Sloped roof/ceiling, stair tread/landing, rail, overhead and rounded capsule collision plus browser/device acceptance remain outstanding. This is not a structural slab design or code-compliance check.
+- No new dependency. Multi-plane roof/ceiling assemblies, non-planar overhead and rounded capsule collision plus browser/device acceptance remain outstanding. This is not a structural slab design or code-compliance check.
 
 
 ## Sloped roof solid collision (2026-11-15)
@@ -751,7 +751,7 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Made walkthrough roof meshes translucent so overhead collision solids remain visible.
 - Added regressions for courtyard holes, disjoint regions, overlap rejection, horizontal/vertical tunnelling, sloped normal-thickness geometry, exact contact, measurable penetration and cache invalidation. The GJK contact margin is applied once; its smaller scale-aware numerical tolerance operates in a prism-centred local frame.
 - Reuses existing Three.js r179 MIT-licensed ShapeUtils/Earcut; no dependency or copied source added.
-- Ceilings, multi-plane roofs, roof openings, stair/rail solids, rounded capsule end-caps and browser/device acceptance remain outstanding. No structural, waterproofing or code compliance is claimed.
+- Horizontal ceiling solids, single-plane roof collision and stair/rail solids are implemented; multi-plane roofs, roof openings, rounded capsule end-caps and browser/device acceptance remain outstanding. No structural, waterproofing or code compliance is claimed.
 
 
 ## Stair tread, landing and flight-guard collision (2026-11-15)
@@ -764,7 +764,7 @@ The initial PR-head CI run exposed that flight-side rails and endpoint posts con
 - Shared the complete clipped flight-guard segment descriptors (rail endpoints, post endpoints, radii and stable IDs) between the 3D renderer and collision builder; corrected diagonal riser placement to offset in both X and Z.
 - Added deterministic perimeter guard rails and posts around lower, intermediate and upper landing footprints; lower/upper landing edge segments are clipped against the convex floor-side corridor of their connected end flight, extended through the end-landing footprint; intermediate landing edge segments are clipped only at actual flight-corridor intersections. Renderer and collision consume the same guard-segment descriptors.
 - Added regression tests for exact box contact/penetration, continuous sweeps, analytic cylinder guards, large-coordinate translation, stair solid counts, active-path support, flight and landing rail/post collision, a guarded landing-edge sweep, a clear switchback-landing transfer gap and walkthrough flight/escape behavior.
-- No new dependencies. Exact polygonal stairwell openings, ceiling/overhead solids, rounded capsule end-caps and browser/device acceptance remain outstanding. Landing guard geometry is not a code-compliance check. This is not a stair, guard, egress, accessibility or code-compliance certification.
+- No new dependencies. Exact polygonal stairwell openings and horizontal ceiling/overhead solids are implemented; rounded capsule end-caps and browser/device acceptance remain outstanding. Landing guard geometry is not a code-compliance check. This is not a stair, guard, egress, accessibility or code-compliance certification.
 - Final code-bearing PR-head CI run #43679891215 on `2e2b8aed33ef8c6650cd414d2bddada9fc2cc1ff`: dependency install, npm audit (0 vulnerabilities), high/critical gate, TypeScript typecheck, 425 tests across 52 files and production build all passed. Build transformed 2,187 modules in 8.78 s; JS output was 1,666.09 kB minified / 485.87 kB gzip. Non-blocking warnings: >500 kB chunk advisory, Node.js `punycode` deprecation and GitHub Actions Node.js 20 wrapper migration notice.
 - Final PR-head CI run #43679343290 on `38b4dde9a67a31d15aed999b56e969fd5e1d899a`: dependency install, npm audit (0 vulnerabilities), high/critical gate, TypeScript typecheck, 424 tests across 52 files and production build all passed. Build transformed 2,187 modules in 8.12 s; JS output was 1,663.21 kB minified / 484.78 kB gzip. Non-blocking warnings: >500 kB chunk advisory, Node.js `punycode` deprecation and GitHub Actions Node.js 20 wrapper migration notice.
 
@@ -775,6 +775,27 @@ The initial PR-head CI run exposed that flight-side rails and endpoint posts con
 - Kept legacy openingBounds as a validation envelope, preserving existing project data without a schema migration.
 - Validate generated footprints against the envelope and destination floor domain; reject positive-area overlap between separate stair openings.
 - Added a diagonal-flight regression proving unused corners inside the old bounding rectangle remain solid and block the finite-height walkthrough body.
-- No new dependency; existing polyclip-ts is reused. Arbitrary user-authored polygonal voids, ceilings, rounded capsule end-caps and browser/device acceptance remain open.
+- No new dependency; existing polyclip-ts is reused. Arbitrary user-authored polygonal voids, ceiling/service penetrations, rounded capsule end-caps and browser/device acceptance remain open.
 
 - Final code-bearing PR-head GitHub Actions run [#43681514779](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43681514779) on `df3770816e605bf7ec6c3bb2644a68ff74c5770e` passed dependency installation, npm audit (**0 vulnerabilities**), the high/critical vulnerability gate, TypeScript typecheck, **52 test files / 426 tests**, and production build (**2,187 modules**, 6.28 s). Bundle: **1,666.95 kB minified / 486.27 kB gzip**. Non-blocking warnings: >500 kB chunk advisory, Node.js `punycode` deprecation and GitHub Actions Node.js 20-to-24 action-wrapper migration notice. No local browser/device acceptance was run.
+
+
+## Parametric horizontal ceilings (2026-11-16)
+
+Implemented in the dependent ceiling branch:
+- Canonical `CeilingSurface` with storey ownership, soffit elevation offset, positive upward thickness and polygon region sets with holes.
+- Add/update/remove commands with deep immutable region snapshots, atomic topology/dimension validation, undo/redo and stable IDs.
+- Storey duplication remaps ceiling IDs; storey deletion is blocked while ceilings reference the storey.
+- Local project storage validates and round-trips optional ceiling collections; legacy projects without ceilings remain valid.
+- Three-dimensional ceiling mesh derives from the canonical footprint and soffit/thickness parameters.
+- Continuous finite-height walkthrough collision is evaluated against horizontal ceiling solids across every storey, including vertical and horizontal sweeps and stair traversal. Invalid ceiling geometry fails closed.
+- Existing Three.js r179 ShapeUtils/Earcut triangulation and the roof-solid convex GJK implementation are reused; no new dependency or third-party source was added.
+
+Outstanding: arbitrary user-authored ceiling opening/region editing, suspended ceiling grids and service penetrations, multi-plane/non-planar overhead assemblies, rounded capsule end-caps, browser/device acceptance, large-model profiling and independent geometric reference checks. The collision body is a 1.6 m controller envelope; this is not a statutory stair-headroom or accessibility check.
+
+
+### Verification blocker — parametric ceiling branch (2026-11-16)
+
+- Draft PR #127 head `f3b6649babe8f89e2ffb3f0b01baca177e6a7ec6` triggered GitHub Actions CI run [#43801353012](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43801353012).
+- The single `verify` job completed with `failure` but reported `steps: null`; a failed-job retry produced the same pre-step failure. The workflow-job log endpoint returned HTTP 404 `BlobNotFound`, so no runner-level reason was available.
+- Therefore dependency installation, npm audit, TypeScript typecheck, unit tests and production build did **not** execute. No check is reported as passed. The workflow must be rerun once GitHub provides a job that reaches its first step.

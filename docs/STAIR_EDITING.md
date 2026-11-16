@@ -61,3 +61,10 @@ The domain command checks stable IDs, distinct existing storeys, ascending eleva
 - Flight corridors are oriented polygons expanded to the rail-centreline envelope. Lower, intermediate and upper landings use their actual axis-aligned box footprints.
 - The footprint union must remain inside the legacy bounds envelope and be fully contained in the destination floor domain. Separate stair openings may touch but may not overlap in positive area.
 - Legacy single-flight projects are supported without a schema migration. User-authored arbitrary polygonal opening editing is not yet implemented.
+
+
+## Ceiling interaction and geometric head clearance
+
+Horizontal `CeilingSurface` elements are owned by a storey. Their soffit elevation is measured above the storey datum and positive thickness extends upward. The walkthrough tests the finite-height controller body continuously against these solids on every storey, so a stair movement sweep that penetrates a low ceiling is blocked. Courtyard/service holes and disconnected ceiling regions are preserved.
+
+This is a controller-clearance envelope, not a measured or certified stair-headroom value. The current stair `headroom` field remains authored metadata; no jurisdictional headroom, fire-egress, accessibility or building-code compliance is inferred.
