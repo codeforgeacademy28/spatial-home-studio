@@ -129,7 +129,6 @@ export interface PyNiteFEA321ModelPlan {
   };
 }
 
-const DOF_RELEASE_INDEX = { rx: 3, ry: 4, rz: 5 } as const;
 const FORCE_DIRECTIONS = ["FX", "FY", "FZ"] as const;
 const MOMENT_DIRECTIONS = ["MX", "MY", "MZ"] as const;
 
@@ -278,7 +277,6 @@ function memberLength(
 }
 
 function appendLoadOperations(
-  input: StructuralFrameAdapterInput,
   load: StructuralFrameAdapterLoad,
   lengths: ReadonlyMap<string, number>,
   output: PyNiteLoadOperation[],
@@ -440,7 +438,7 @@ export function createPyNiteFEA321ModelPlan(
   const loads: PyNiteLoadOperation[] = [];
   [...input.loads]
     .sort((a, b) => compareIds(a.sourceLoadId, b.sourceLoadId) || compareIds(a.sourceLoadCaseId, b.sourceLoadCaseId))
-    .forEach(load => appendLoadOperations(input, load, memberLengths, loads));
+    .forEach(load => appendLoadOperations(load, memberLengths, loads));
 
   const factors = Object.fromEntries(
     [...input.analysis.loadFactors]
