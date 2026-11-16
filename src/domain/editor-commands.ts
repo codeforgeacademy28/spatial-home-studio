@@ -180,7 +180,7 @@ function cloneCommand(command: BuildingEditCommand): BuildingEditCommand {
     case "level.duplicate":
       return { ...command, duplicateLevel: cloneLevel(command.duplicateLevel) };
     case "level.duplicate.remove":
-      return { ...command, wallIds: [...command.wallIds], roomIds: [...command.roomIds], openingIds: [...command.openingIds], constraintIds: [...command.constraintIds], roofIds: [...command.roofIds] };
+      return { ...command, wallIds: [...command.wallIds], roomIds: [...command.roomIds], openingIds: [...command.openingIds], constraintIds: [...command.constraintIds], roofIds: [...command.roofIds], ceilingIds: [...command.ceilingIds] };
     case "roof.add":
       return { ...command, roof: cloneRoof(command.roof) };
     case "roof.update":
