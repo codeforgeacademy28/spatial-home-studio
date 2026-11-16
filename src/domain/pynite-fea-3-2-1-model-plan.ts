@@ -1,4 +1,7 @@
 import {
+  STRUCTURAL_FRAME_ADAPTER_UNITS,
+  STRUCTURAL_FRAME_DOF_ORDER,
+  STRUCTURAL_FRAME_LOCAL_AXIS_CONVENTION,
   StructuralFrameAdapterError,
   type StructuralFrameAdapterInput,
   type StructuralFrameAdapterLoad,
@@ -368,9 +371,17 @@ function appendLoadOperations(
 export function createPyNiteFEA321ModelPlan(
   input: StructuralFrameAdapterInput,
 ): PyNiteFEA321ModelPlan {
-  if (input.contractVersion !== 1 || input.units.force !== "N" ||
-      input.units.moment !== "N*m" || input.units.distributedForce !== "N/m") {
-    throw new StructuralFrameAdapterError("PYNITE_INPUT_CONTRACT_UNSUPPORTED", "PyNite plan requires structural adapter contract v1 with canonical SI force, moment and line-load units");
+  const unitsMatch = Object.entries(STRUCTURAL_FRAME_ADAPTER_UNITS).every(
+    ([key, value]) => input.units[key as keyof typeof STRUCTURAL_FRAME_ADAPTER_UNITS] === value,
+  );
+  const convention = input.coordinateConvention;
+  const coordinatesMatch = convention.globalX === "plan-x" &&
+    convention.globalY === "elevation" &&
+    convention.globalZ === "plan-z" &&
+    convention.localAxes === STRUCTURAL_FRAME_LOCAL_AXIS_CONVENTION &&
+    convention.nodeDofOrder.every((dof, index) => dof === STRUCTURAL_FRAME_DOF_ORDER[index]);
+  if (input.contractVersion !== 1 || !unitsMatch || !coordinatesMatch) {
+    throw new StructuralFrameAdapterError("PYNITE_INPUT_CONTRACT_UNSUPPORTED", "PyNite plan requires the complete canonical contract v1 SI unit and coordinate/DOF conventions");
   }
   if (input.nodes.length === 0 || input.members.length === 0) {
     throw new StructuralFrameAdapterError("PYNITE_EMPTY_FRAME", "PyNite plan requires at least one node and one frame member");
@@ -410,7 +421,28 @@ export function createPyNiteFEA321ModelPlan(
     };
   });
 
-  const materialsById = new Map(input.members.map(member => [member.material.id, member.material]));
+  const sortedMembers = [...input.members].sort((a, b) => compareIds(a.id, b.id));
+  const materialsById = new Map<string, StructuralFrameAdapterInput["members"][number]["material"]>();
+  const sectionsById = new Map<string, StructuralFrameAdapterInput["members"][number]["section"]>();
+  for (const member of sortedMembers) {
+    const existingMaterial = materialsById.get(member.material.id);
+    const materialSignature = (value: typeof member.material) => JSON.stringify([
+      value.elasticModulusPa, value.poissonRatio, value.densityKgPerM3, value.source,
+      value.compressiveStrengthPa, value.tensileStrengthPa, value.yieldStrengthPa,
+    ]);
+    if (existingMaterial && materialSignature(existingMaterial) !== materialSignature(member.material)) {
+      throw new StructuralFrameAdapterError("PYNITE_CONFLICTING_MATERIAL_DEFINITION", "Members reference conflicting properties for the same material ID", { materialId: member.material.id });
+    }
+    materialsById.set(member.material.id, member.material);
+    const existingSection = sectionsById.get(member.section.id);
+    const sectionSignature = (value: typeof member.section) => JSON.stringify([
+      value.areaM2, value.inertiaYM4, value.inertiaZM4, value.torsionalConstantM4, value.source,
+    ]);
+    if (existingSection && sectionSignature(existingSection) !== sectionSignature(member.section)) {
+      throw new StructuralFrameAdapterError("PYNITE_CONFLICTING_SECTION_DEFINITION", "Members reference conflicting properties for the same section ID", { sectionId: member.section.id });
+    }
+    sectionsById.set(member.section.id, member.section);
+  }
   const materials = [...materialsById.values()].sort((a, b) => compareIds(a.id, b.id)).map(material => {
     const shearModulusPa = material.elasticModulusPa / (2 * (1 + material.poissonRatio));
     if (![material.elasticModulusPa, material.poissonRatio, material.densityKgPerM3, shearModulusPa].every(Number.isFinite) ||
@@ -431,7 +463,6 @@ export function createPyNiteFEA321ModelPlan(
     return definition;
   });
 
-  const sectionsById = new Map(input.members.map(member => [member.section.id, member.section]));
   const sections = [...sectionsById.values()].sort((a, b) => compareIds(a.id, b.id)).map(section => ({
     name: section.id,
     areaM2: section.areaM2,
@@ -460,11 +491,16 @@ export function createPyNiteFEA321ModelPlan(
     .sort((a, b) => compareIds(a.sourceLoadId, b.sourceLoadId) || compareIds(a.sourceLoadCaseId, b.sourceLoadCaseId))
     .forEach(load => appendLoadOperations(load, memberLengths, loads));
 
-  const factors = Object.fromEntries(
-    [...input.analysis.loadFactors]
-      .sort((a, b) => compareIds(a.loadCaseId, b.loadCaseId))
-      .map(item => [item.loadCaseId, item.factor]),
-  );
+  const sortedFactors = [...input.analysis.loadFactors].sort((a, b) => compareIds(a.loadCaseId, b.loadCaseId));
+  const factorIds = new Set<string>();
+  if (sortedFactors.length === 0 || sortedFactors.some(item => {
+    if (!item.loadCaseId.trim() || !Number.isFinite(item.factor) || item.factor === 0 || factorIds.has(item.loadCaseId)) return true;
+    factorIds.add(item.loadCaseId);
+    return false;
+  })) {
+    throw new StructuralFrameAdapterError("PYNITE_INVALID_LOAD_COMBINATION", "PyNite plan requires unique load-case IDs and finite non-zero authored factors");
+  }
+  const factors = Object.fromEntries(sortedFactors.map(item => [item.loadCaseId, item.factor]));
 
   return {
     solver: {
