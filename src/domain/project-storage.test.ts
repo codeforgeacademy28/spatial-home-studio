@@ -214,7 +214,7 @@ describe("persisted parametric ceilings", () => {
     const duplicate = JSON.stringify({
       schemaVersion: 1,
       savedAt: "2026-11-16T00:00:00.000Z",
-      building: { ...demoBuilding, roofs: [{ id: ceiling.id }], ceilings: [ceiling] },
+      building: { ...demoBuilding, ceilings: [{ ...ceiling, id: "g-room-east" }] },
     });
     expect(() => decodeBuildingProject(duplicate)).toThrow(/duplicate building element IDs/i);
   });
