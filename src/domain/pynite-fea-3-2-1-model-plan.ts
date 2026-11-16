@@ -181,20 +181,37 @@ function pyNiteUnrotatedLocalY(
   }
   const x = normalize(delta, memberId, "local x-axis");
   let y: StructuralFrameVec3;
+  let z: StructuralFrameVec3;
 
   // These branches intentionally mirror Member3D.T() at the pinned source revision.
   if (pyNiteIsClose(start[0], end[0]) && pyNiteIsClose(start[2], end[2])) {
     y = end[1] > start[1] ? [-1, 0, 0] : [1, 0, 0];
+    // PyNite explicitly fixes vertical-member local z to global +Z.
+    z = [0, 0, 1];
   } else if (pyNiteIsClose(start[1], end[1])) {
     y = [0, 1, 0];
+    z = normalize(cross(x, y), memberId, "PyNite local z-axis");
   } else {
     const projection: StructuralFrameVec3 = [delta[0], 0, delta[2]];
-    const z = end[1] > start[1]
+    z = end[1] > start[1]
       ? normalize(cross(projection, x), memberId, "PyNite local z-axis")
       : normalize(cross(x, projection), memberId, "PyNite local z-axis");
     y = normalize(cross(z, x), memberId, "PyNite local y-axis");
   }
-  return { x, y, z: normalize(cross(x, y), memberId, "PyNite local z-axis") };
+  // PyNite's isclose-based vertical branch can leave tiny non-orthogonality.
+  // Refuse a basis that cannot be reconciled by a rotation about local +X.
+  const basisError = Math.max(
+    Math.abs(dot(x, y)), Math.abs(dot(x, z)), Math.abs(dot(y, z)),
+    Math.abs(Math.hypot(...y) - 1), Math.abs(Math.hypot(...z) - 1),
+  );
+  if (basisError > 1e-8) {
+    throw new StructuralFrameAdapterError(
+      "PYNITE_LOCAL_AXIS_BASIS_UNSUPPORTED",
+      "Pinned PyNite local-axis branch is not orthonormal within the adapter tolerance",
+      { memberId, basisError },
+    );
+  }
+  return { x, y, z };
 }
 
 function canonicalUnrolledLocalY(
@@ -228,6 +245,9 @@ export function getPyNiteFEA321MemberRotationDegrees(
     throw new StructuralFrameAdapterError("PYNITE_INVALID_MEMBER_ROLL", "Member roll must be finite radians", { memberId });
   }
   const delta: StructuralFrameVec3 = [end[0] - start[0], end[1] - start[1], end[2] - start[2]];
+  if (!Number.isFinite(Math.hypot(...delta)) || Math.hypot(...delta) <= 1e-9) {
+    throw new StructuralFrameAdapterError("PYNITE_ZERO_LENGTH_MEMBER", "PyNite cannot create a zero-length member", { memberId });
+  }
   const x = normalize(delta, memberId, "canonical local x-axis");
   const canonicalY0 = canonicalUnrolledLocalY(x, memberId);
   const canonicalZ0 = cross(x, canonicalY0);
@@ -240,7 +260,7 @@ export function getPyNiteFEA321MemberRotationDegrees(
   ], memberId, "rolled canonical local y-axis");
 
   const pyNiteBase = pyNiteUnrotatedLocalY(start, end, memberId);
-  const signedSine = dot(cross(pyNiteBase.x, pyNiteBase.y), targetY);
+  const signedSine = dot(pyNiteBase.z, targetY);
   const signedCosine = dot(pyNiteBase.y, targetY);
   let angle = Math.atan2(signedSine, signedCosine);
   // Normalize to [-pi, pi) and remove IEEE negative zero for stable JSON.
