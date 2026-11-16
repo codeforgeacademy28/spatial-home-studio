@@ -82,7 +82,7 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [x] Automated test: window sill/head bands remain blocking for a full-height body.
 - [x] Automated test: courtyard holes preserve interior clearance.
 - [x] Integrate the finite-height wall-solid query into the walkthrough controller and test cache invalidation when an immutable building snapshot is replaced.
-- [ ] Add rounded capsule end-caps, slab/ceiling, stair-edge, handrail and overhead collision acceptance.
+- [ ] Add rounded capsule end-caps, non-planar overhead assemblies and user-authored ceiling/service-opening collision acceptance.
 - [ ] Repeat the desktop/mobile browser checks above against the integrated controller. Unit tests do not replace browser/device acceptance.
 
 
