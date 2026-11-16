@@ -93,6 +93,20 @@ export interface RoofSurface {
   thickness: number;
 }
 
+/**
+ * Horizontal storey-relative ceiling solid. elevationOffset is the visible
+ * soffit elevation above the owning storey datum; thickness extends upward.
+ * Regions use plan X/Z coordinates and preserve disconnected regions/voids.
+ */
+export interface CeilingSurface {
+  id: string;
+  levelId: LevelId;
+  name: string;
+  regions: readonly RoomBoundaryRegion[];
+  elevationOffset: number;
+  thickness: number;
+}
+
 export interface RoomSpace {
   id: string;
   levelId: LevelId;
@@ -116,6 +130,8 @@ export interface BuildingModel {
   stairs: readonly StairConnection[];
   /** Optional parametric roof planes; absent in legacy projects. */
   roofs?: readonly RoofSurface[];
+  /** Optional horizontal ceiling solids; absent in legacy projects. */
+  ceilings?: readonly CeilingSurface[];
   /** Optional structural geometry; absent in legacy projects. */
   structural?: StructuralModel;
   rooms: readonly RoomSpace[];
