@@ -13,6 +13,12 @@ import {
   PYNITE_FEA_SOURCE_REVISION,
 } from "./pynite-fea-3-2-1-model-plan";
 
+function expectErrorCode(action: () => unknown, code: string): void {
+  let caught: unknown;
+  try { action(); } catch (error) { caught = error; }
+  expect(caught).toMatchObject({ code });
+}
+
 function makeInput(overrides: Partial<StructuralFrameAdapterInput> = {}): StructuralFrameAdapterInput {
   const member: StructuralFrameAdapterInput["members"][number] = {
     id: "beam-1",
@@ -331,17 +337,13 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
         { id: "n1", positionM: [1, 2, 3] },
       ],
     });
-    expect(() => createPyNiteFEA321ModelPlan(input)).toThrow(
-      expect.objectContaining({ code: "PYNITE_ZERO_LENGTH_MEMBER" }),
-    );
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(input), "PYNITE_ZERO_LENGTH_MEMBER");
   });
 
   it("rejects a non-SI contract rather than guessing conversion factors", () => {
     const input = makeInput({
       units: { ...STRUCTURAL_FRAME_ADAPTER_UNITS, force: "kN" } as typeof STRUCTURAL_FRAME_ADAPTER_UNITS,
     });
-    expect(() => createPyNiteFEA321ModelPlan(input)).toThrow(
-      expect.objectContaining({ code: "PYNITE_INPUT_CONTRACT_UNSUPPORTED" }),
-    );
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(input), "PYNITE_INPUT_CONTRACT_UNSUPPORTED");
   });
 });
