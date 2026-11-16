@@ -758,3 +758,17 @@ The first run exposed a test-only assertion mismatch for CSV boolean quoting (35
 
 
 - Adapter contract verification: GitHub Actions run [43722204057](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43722204057) passed on commit `8560f47c3a983afc8ee6969e5c805153c91fe2dc`: npm audit 0 vulnerabilities; high/critical gate passed; typecheck passed; 47 test files / 377 tests passed; production build passed (2,181 modules, 8.95 s). The preceding attempt had one negative-zero equality assertion failure; canonicalizing scaled `-0` to `0` resolved it. This remains test-double/contract verification, not an external engine run.
+
+
+### PyNiteFEA 3.2.1 input mapping (2026-11-16)
+
+- [x] Add a deterministic engine-specific PyNite 3.2.1 model-plan serializer pinned to immutable source commit `cfd2cd75f4c8d7141f5cdff250d1362e67668393` and MIT licence metadata.
+- [x] Map canonical SI material/section properties, isotropic shear modulus, six support DOFs, all rotational end releases, global nodal/member loads, physical load positions and one-time load-combination factors.
+- [x] Reconcile PyNite's geometry-dependent default local axes—including near-vertical members—with the canonical axes and user roll by deriving the exact member rotation in degrees.
+- [x] Add focused regression tests for horizontal/diagonal/vertical/near-vertical axes, load mapping, release/support order, units, material conversion and deterministic sorting.
+- [ ] Build and execute a separate Python worker from the immutable PyNite source commit with a complete hash-pinned toolchain and dependency environment.
+- [ ] Verify PyNite result signs, node reactions/displacements, local member end actions and canonical axes; independently recompute global/member residuals.
+- [ ] Cross-validate closed-form beam/bar and portal/multi-storey frame cases; establish a defensible conditioning method.
+- [ ] Browser/WASM integration, worker/device acceptance and qualified engineering review remain outstanding.
+
+The TypeScript serializer is an input mapping only. It does not invoke PyNite, produce solver results or certify stability/adequacy.
