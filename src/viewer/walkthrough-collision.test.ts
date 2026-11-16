@@ -515,7 +515,10 @@ describe("finite-height ceiling walkthrough collision", () => {
   it("allows exact soffit contact but blocks finite-body penetration", () => {
     const building = { ...base, ceilings: [ceiling] };
     expect(isWalkPositionClear(2, 2, building, "ground", WALK_RADIUS, 1.6)).toBe(true);
-    expect(isWalkPositionClear(2, 2, building, "ground", WALK_RADIUS, 3.8)).toBe(true);
+    // Eye at the 2.2 m soffit is exact non-penetrating contact from below.
+    expect(isWalkPositionClear(2, 2, building, "ground", WALK_RADIUS, 2.2)).toBe(true);
+    // A body fully above the 2.35 m top face is also clear.
+    expect(isWalkPositionClear(2, 2, building, "ground", WALK_RADIUS, 4.0)).toBe(true);
     // Eye 2.4 m gives the 1.6 m body a 0.8 m foot datum, penetrating the 2.2 m soffit.
     expect(isWalkPositionClear(2, 2, building, "ground", WALK_RADIUS, 2.4)).toBe(false);
   });
