@@ -829,3 +829,11 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 
 
 - Adapter contract CI: GitHub Actions run [43722204057](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43722204057) passed (0 npm audit vulnerabilities, typecheck passed, 47 test files / 377 tests passed, production build passed; 2,181 modules, 8.95 s). A prior negative-zero assertion failure was corrected by canonicalizing scaled `-0` to `0`.
+
+
+## Unreleased — PyNiteFEA input mapping
+
+- Added a deterministic PyNiteFEA 3.2.1 model-plan serializer pinned to immutable MIT-licensed source revision `cfd2cd75f4c8d7141f5cdff250d1362e67668393`.
+- Mapped canonical SI nodes, isotropic material shear modulus, section properties, six support DOFs, both-end rotational releases, global nodal/member loads, physical member-load distances and authored load-combination factors.
+- Added geometry-specific PyNite member rotation mapping to reconcile its vertical/near-vertical local-axis fallback with the canonical rolled axes.
+- Added focused tests for axis reconstruction, support/release ordering, load conversion, unit boundaries and deterministic output. The plan explicitly records that PyNite has not been executed; independent Python runner, artifact environment, result mapping and cross-solver verification remain outstanding.
