@@ -350,8 +350,35 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
 
   it("rejects a non-SI contract rather than guessing conversion factors", () => {
     const input = makeInput({
-      units: { ...STRUCTURAL_FRAME_ADAPTER_UNITS, force: "kN" } as typeof STRUCTURAL_FRAME_ADAPTER_UNITS,
+      units: { ...STRUCTURAL_FRAME_ADAPTER_UNITS, force: "kN" } as unknown as typeof STRUCTURAL_FRAME_ADAPTER_UNITS,
     });
     expectErrorCode(() => createPyNiteFEA321ModelPlan(input), "PYNITE_INPUT_CONTRACT_UNSUPPORTED");
+  });
+
+  it("rejects a changed coordinate/DOF convention instead of silently reinterpreting axes", () => {
+    const input = makeInput({
+      coordinateConvention: {
+        globalX: "plan-x",
+        globalY: "elevation",
+        globalZ: "plan-z",
+        localAxes: "different-convention" as typeof STRUCTURAL_FRAME_LOCAL_AXIS_CONVENTION,
+        nodeDofOrder: STRUCTURAL_FRAME_DOF_ORDER,
+      },
+    });
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(input), "PYNITE_INPUT_CONTRACT_UNSUPPORTED");
+  });
+
+  it("rejects duplicate load-case factors rather than overwriting an object key", () => {
+    const input = makeInput({
+      analysis: {
+        kind: "load-combination",
+        id: "ULS",
+        loadFactors: [
+          { loadCaseId: "LC-A", factor: 1 },
+          { loadCaseId: "LC-A", factor: 2 },
+        ],
+      },
+    });
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(input), "PYNITE_INVALID_LOAD_COMBINATION");
   });
 });
