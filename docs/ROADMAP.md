@@ -655,7 +655,8 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [x] Cache roof collision models by immutable building snapshot and fail closed on invalid roof geometry.
 - [x] Apply the geometric contact margin once and use a smaller scale-aware GJK tolerance in a local frame; regression-test exact contact, measurable penetration and large plan translation.
 - [x] Render roof solids translucently during walkthrough.
-- [ ] Extend collision to ceilings, gable/hip/multi-plane roofs, roof openings, stair treads/risers, landings, handrails and rounded capsule end-caps.
+- [x] Add horizontal parametric ceiling solids and continuous finite-height collision across all storeys, preserving holes and disconnected regions.
+- [ ] Extend collision to gable/hip/multi-plane roofs, roof openings, non-planar overhead assemblies and rounded capsule end-caps.
 - [ ] Complete browser/device acceptance and large-model profiling; validate against independent geometric reference fixtures.
 - No new dependency. Three.js ShapeUtils is part of the existing MIT-licensed dependency. No structural, drainage, wind/snow, waterproofing or building-code compliance is inferred.
 
@@ -670,7 +671,7 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [x] Add deterministic landing-perimeter guard rails/posts; clip end-landing openings through the floor-side footprints and intermediate openings only where flight corridors cross the perimeter.
 - [ ] Validate landing guard geometry against applicable jurisdictional requirements and close any remaining stairwell-edge voids.
 - [x] Derive exact polygonal stairwell cutouts from oriented flight corridors and lower/intermediate/upper landing footprints; retain openingBounds only as a validation envelope.
-- [ ] Add arbitrary user-authored polygonal opening editing, ceilings/overhead solids and rounded capsule end-caps.
+- [ ] Add arbitrary user-authored polygonal opening editing, ceiling/service penetrations and rounded capsule end-caps.
 - [ ] Complete browser/device walkthrough acceptance and independent geometric reference checks.
 - No new dependency. This is geometric collision only, not stair/guard, fire-egress, accessibility or building-code compliance.
 
@@ -685,3 +686,19 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [ ] Add user-authored polygonal void editing and corresponding command/history/persistence support.
 - [ ] Add ceiling/headroom solids, rounded capsule end-caps and browser/device acceptance.
 - No new dependency; existing polyclip-ts boolean operations are reused. This is geometric clearance only, not stair/headroom/egress/accessibility or code compliance.
+
+
+## Parametric horizontal ceilings and overhead clearance (2026-11-16)
+
+- [x] Add a canonical storey-relative ceiling entity with soffit elevation and upward thickness semantics.
+- [x] Preserve disconnected polygon regions, courtyard holes and nested islands.
+- [x] Add validated add/update/remove commands, immutable undo/redo, storey duplication with remapped IDs and storey deletion protection.
+- [x] Validate and persist optional ceiling collections without migrating legacy projects.
+- [x] Render ceilings from canonical geometry and expose name, soffit and thickness inspector controls.
+- [x] Build validated horizontal ceiling solids by reusing the existing roof triangulation/prism pipeline.
+- [x] Integrate continuous finite-height horizontal/vertical walkthrough collision against ceilings across all storeys; fail closed on invalid topology.
+- [x] Add regressions for contact, penetration, tunnelling, holes, disconnected regions, cache invalidation, persistence, duplication and undo/redo.
+- [ ] Add pointer editing for arbitrary ceiling regions/openings, service penetrations, suspended ceiling systems and finish assemblies.
+- [ ] Extend overhead collision to non-planar assemblies and rounded capsule end-caps.
+- [ ] Complete desktop/mobile browser acceptance, stair traversal/head-clearance review and large-model profiling.
+- Collision uses the fixed finite-height walkthrough body as a geometric envelope only. It does not certify statutory stair headroom, fire-egress, accessibility, acoustic/thermal performance or structural support.
