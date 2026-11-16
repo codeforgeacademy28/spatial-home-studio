@@ -39,3 +39,8 @@ The body is currently a fixed 1.6 m vertical cylinder. A stair climb under a low
 - Browser/device acceptance and large-model profiling remain outstanding.
 
 No new dependency was added. The implementation reuses the existing Three.js r179 ShapeUtils/Earcut triangulation and the validated roof-solid GJK support-mapping query.
+
+
+## Verification status
+
+Regression tests are authored for geometry, contact/penetration, continuous sweeps, holes, disconnected regions, invalid topology, cache invalidation, persistence, undo/redo and storey duplication. On 2026-11-16, GitHub Actions PR run #1771 failed before the first job step (`steps: null`); its log endpoint returned 404 `BlobNotFound`. Dependency installation, audit, typecheck, unit tests and production build have therefore not been verified on this branch. See `docs/IMPLEMENTATION_STATUS.md` for the exact blocker.
