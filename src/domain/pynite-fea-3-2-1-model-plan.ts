@@ -203,9 +203,11 @@ function pyNiteUnrotatedLocalY(
   }
   // PyNite's isclose-based vertical branch can leave tiny non-orthogonality.
   // Refuse a basis that cannot be reconciled by a rotation about local +X.
+  const crossXY = cross(x, y);
   const basisError = Math.max(
     Math.abs(dot(x, y)), Math.abs(dot(x, z)), Math.abs(dot(y, z)),
     Math.abs(Math.hypot(...y) - 1), Math.abs(Math.hypot(...z) - 1),
+    Math.hypot(crossXY[0] - z[0], crossXY[1] - z[1], crossXY[2] - z[2]),
   );
   if (basisError > 1e-8) {
     throw new StructuralFrameAdapterError(
