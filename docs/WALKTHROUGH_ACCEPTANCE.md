@@ -184,3 +184,19 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [ ] In a browser, traverse diagonal and multi-flight stairs from both storeys and confirm the visible slab void matches the stair flight/landing geometry.
 - [ ] Verify slab openings remain correct after stair edits, storey elevation changes, undo/redo, project save and restore.
 - [ ] Record browser/device, commit SHA and test date before promoting the stacked changes.
+
+
+## Parametric ceiling and overhead clearance
+
+- [x] Automated regression: the canonical soffit is the lower face and thickness extends upward.
+- [x] Automated regression: exact body/soffit contact is non-penetrating; measurable penetration is blocked.
+- [x] Automated regression: continuous vertical and horizontal sweeps cannot tunnel through ceiling solids.
+- [x] Automated regression: courtyard/service holes and disconnected ceiling regions remain open/solid as authored.
+- [x] Automated regression: invalid ceiling topology fails closed and immutable snapshot replacement rebuilds collision geometry.
+- [ ] In a browser, compare visible ceiling meshes with walkthrough collision at the same storey and elevation.
+- [ ] Traverse each stair beneath ceilings and confirm the controller blocks before its finite-height body intersects the ceiling; test both directions and landings.
+- [ ] Verify ceiling geometry after soffit/thickness edits, undo/redo, storey duplication, local save and restore.
+- [ ] Check mobile/touch and desktop performance with multiple ceiling regions and holes.
+- [ ] Record browser/device, commit SHA and test date before promoting the stack.
+
+The controller uses a fixed 1.6 m vertical body envelope. These tests are geometric movement-clearance checks, not statutory headroom, stair design, fire-egress, accessibility or building-code validation.
