@@ -43,7 +43,7 @@ Use this once the stacked walkthrough PRs have been integrated and the applicati
 - [ ] GitHub Actions dependency audit, TypeScript typecheck, unit tests and production build all pass on the final integrated commit.
 - [ ] Review browser console for runtime errors and WebGL warnings.
 - [ ] Test at least one desktop browser and one mobile browser/device.
-- [ ] Review the documented limitations: walkthrough collision uses a finite-height vertical cylinder against validated wall solids and horizontal floor slabs on every storey, with continuous plan/elevation sweeps, hosted door openings and boolean-subtracted stairwell/courtyard holes. Rounded capsule end-caps, sloped roofs/ceilings, stair treads/landings, handrails and overhead solids remain outstanding. The prototype is not an egress/accessibility/code-compliance or construction-safety validator.
+- [ ] Review the documented limitations: walkthrough collision uses a finite-height vertical cylinder against validated wall solids and horizontal floor slabs on every storey, with continuous plan/elevation sweeps, hosted door openings and boolean-subtracted stairwell/courtyard holes. Rounded capsule end-caps, non-planar overhead assemblies and user-authored ceiling/service openings remain outstanding; single-plane roofs, horizontal ceilings, stair solids and handrails now have geometric collision adapters. The prototype is not an egress/accessibility/code-compliance or construction-safety validator.
 
 Record browser/device, commit SHA, test date and any failed step in the PR discussion before promoting the stacked changes out of draft.
 
