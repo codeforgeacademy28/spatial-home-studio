@@ -154,3 +154,12 @@ GitHub Actions run [43722204057](https://github.com/codeforgeacademy28/spatial-h
 - production build: passed, 2,181 modules transformed in 8.95 s.
 
 The initial run on the preceding commit exposed one strict equality assertion for IEEE negative zero in a scaled load vector (376/377 passed). The mapper now canonicalizes `-0` to `0` at the SI load boundary; the subsequent run above passed. This is adapter-contract test coverage only. It does not run a production external solver, establish cross-solver parity, or certify structural safety. Browser/device acceptance remains outstanding.
+
+
+## PyNiteFEA 3.2.1 input-plan implementation (2026-11-16)
+
+A separate engine-specific serializer now maps contract v1 to a deterministic PyNiteFEA 3.2.1 model-construction plan. See [PYNITE_FEA_3_2_1_INPUT_MAPPING.md](./PYNITE_FEA_3_2_1_INPUT_MAPPING.md). The plan records the immutable source revision `cfd2cd75f4c8d7141f5cdff250d1362e67668393`, MIT licence and explicit `execution: not-executed` status. It is not a solver implementation and has no artifact SHA because no executable artifact has been built or invoked.
+
+The mapping covers SI material/section values, isotropic (G=E/[2(1+\nu)]), six global support DOFs, all six rotational end-release flags, global nodal/member load directions, physical member-load distances and one-time load-combination factor application. It also calculates a geometry-specific PyNite member rotation to reconcile the pinned source's default local-axis basis—including its vertical/near-vertical fallback—with the canonical local-axis/roll convention.
+
+Focused tests reconstruct the pinned PyNite basis after the generated rotation and check horizontal, diagonal, upward/downward vertical and near-vertical members. Tests cover force/moment loads, partial varying distributed loads, release/support order, units and deterministic sorting. They do not execute PyNite or validate its numerical output. The independent Python worker, complete hash-pinned environment, result recovery, independent residual calculations and cross-solver benchmarks remain outstanding.
