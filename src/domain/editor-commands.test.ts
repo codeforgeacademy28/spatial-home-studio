@@ -705,3 +705,73 @@ describe("parametric roof authoring commands", () => {
     expect(history.snapshot.roofs?.[0].id).toBe("attic-roof");
   });
 });
+
+
+
+describe("parametric ceiling authoring commands", () => {
+  const ceiling = {
+    id: "ceiling-main",
+    levelId: "ground",
+    name: "Main ceiling",
+    regions: [
+      { outer: [[0, 0], [8, 0], [8, 6], [0, 6]] as const, holes: [[[2, 2], [2, 4], [4, 4], [4, 2]] as const] },
+      { outer: [[2.5, 2.5], [3.5, 2.5], [3.5, 3.5], [2.5, 3.5]] as const, holes: [] },
+    ],
+    elevationOffset: 2.7,
+    thickness: 0.15,
+  };
+
+  it("adds, edits, removes and restores a ceiling through immutable undo/redo history", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    history.execute({ type: "ceiling.add", ceiling });
+    expect(history.snapshot.ceilings?.[0]).toEqual(ceiling);
+    expect(history.snapshot.ceilings?.[0]).not.toBe(ceiling);
+
+    history.execute({ type: "ceiling.update", ceilingId: ceiling.id, patch: { elevationOffset: 2.8, thickness: 0.18 } });
+    expect(history.snapshot.ceilings?.[0]).toMatchObject({ elevationOffset: 2.8, thickness: 0.18 });
+    expect(history.undo().ceilings?.[0]).toEqual(ceiling);
+    expect(history.redo().ceilings?.[0]).toMatchObject({ elevationOffset: 2.8, thickness: 0.18 });
+
+    history.execute({ type: "ceiling.remove", ceilingId: ceiling.id });
+    expect(history.snapshot.ceilings).toEqual([]);
+    expect(history.undo().ceilings?.[0]).toEqual(ceiling);
+  });
+
+  it("rejects invalid ceiling dimensions, regions, references and cross-element IDs atomically", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    for (const invalid of [
+      { ...ceiling, thickness: 0 },
+      { ...ceiling, elevationOffset: Number.NaN },
+      { ...ceiling, levelId: "missing-level" },
+      { ...ceiling, id: "g-ext-1" },
+      { ...ceiling, regions: [{ outer: [[0, 0], [2, 2], [0, 2], [2, 0]] as const, holes: [] }] },
+      { ...ceiling, regions: [
+        { outer: [[0, 0], [5, 0], [5, 5], [0, 5]] as const, holes: [] },
+        { outer: [[4, 4], [8, 4], [8, 8], [4, 8]] as const, holes: [] },
+      ] },
+    ]) {
+      expect(() => history.execute({ type: "ceiling.add", ceiling: invalid })).toThrow();
+    }
+    expect(history.snapshot).toBe(demoBuilding);
+    expect(history.canUndo).toBe(false);
+  });
+
+  it("duplicates ceiling regions with remapped IDs and protects storey deletion", () => {
+    const history = new BuildingEditHistory({ ...demoBuilding, ceilings: [ceiling] });
+    history.execute({
+      type: "level.duplicate",
+      sourceLevelId: "ground",
+      duplicateLevel: { id: "ground-copy", name: "Ground copy", elevation: 6.2, floorToFloor: 3.2 },
+      idPrefix: "copy-",
+    });
+    expect(history.snapshot.ceilings).toHaveLength(2);
+    expect(history.snapshot.ceilings?.[1]).toMatchObject({
+      id: "copy-ceiling-main",
+      levelId: "ground-copy",
+      regions: ceiling.regions,
+    });
+    expect(history.undo().ceilings).toEqual([ceiling]);
+    expect(history.redo().ceilings).toHaveLength(2);
+    expect(() => history.execute({ type: "level.remove", levelId: "ground-copy" })).toThrow(/building elements reference it/);
+  });
+});
