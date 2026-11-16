@@ -169,3 +169,53 @@ describe("persisted parametric roof planes", () => {
     }
   });
 });
+
+
+
+describe("persisted parametric ceilings", () => {
+  const ceiling = {
+    id: "ceiling-main",
+    levelId: "ground",
+    name: "Main ceiling",
+    regions: [
+      { outer: [[0, 0], [8, 0], [8, 6], [0, 6]], holes: [[[2, 2], [2, 4], [4, 4], [4, 2]]] },
+      { outer: [[2.5, 2.5], [3.5, 2.5], [3.5, 3.5], [2.5, 3.5]], holes: [] },
+    ],
+    elevationOffset: 2.7,
+    thickness: 0.15,
+  } as const;
+
+  it("round-trips ceiling regions and preserves legacy projects without ceilings", () => {
+    const building = { ...demoBuilding, ceilings: [ceiling] };
+    expect(decodeBuildingProject(encodeBuildingProject(building)).ceilings).toEqual([ceiling]);
+    expect(decodeBuildingProject(encodeBuildingProject(demoBuilding)).ceilings).toBeUndefined();
+  });
+
+  it("rejects invalid ceiling parameters, topology, storey references and duplicate IDs", () => {
+    const invalidCeilings = [
+      { ...ceiling, thickness: 0 },
+      { ...ceiling, elevationOffset: Number.POSITIVE_INFINITY },
+      { ...ceiling, levelId: "missing" },
+      { ...ceiling, regions: [{ outer: [[0, 0], [2, 2], [0, 2], [2, 0]], holes: [] }] },
+      { ...ceiling, regions: [
+        { outer: [[0, 0], [5, 0], [5, 5], [0, 5]], holes: [] },
+        { outer: [[4, 4], [8, 4], [8, 8], [4, 8]], holes: [] },
+      ] },
+      { ...ceiling, id: "g-ext-1" },
+    ];
+    for (const invalidCeiling of invalidCeilings) {
+      const raw = JSON.stringify({
+        schemaVersion: 1,
+        savedAt: "2026-11-16T00:00:00.000Z",
+        building: { ...demoBuilding, ceilings: [invalidCeiling] },
+      });
+      expect(() => decodeBuildingProject(raw)).toThrow();
+    }
+    const duplicate = JSON.stringify({
+      schemaVersion: 1,
+      savedAt: "2026-11-16T00:00:00.000Z",
+      building: { ...demoBuilding, roofs: [{ id: ceiling.id }], ceilings: [ceiling] },
+    });
+    expect(() => decodeBuildingProject(duplicate)).toThrow(/duplicate building element IDs/i);
+  });
+});
