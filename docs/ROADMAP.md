@@ -626,3 +626,13 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [ ] Build only from that immutable source commit in CI; pin Python, build tooling, NumPy, SciPy, Matplotlib, PrettyTable and all transitive dependencies. Do not use the PyPI 3.2.1 artifact as an oracle while it has no provenance attestation.
 - [ ] Add a separate Python reference harness and map SI units, all six supports, rx/ry/rz releases, local roll, nodal/member loads and result signs.
 - [ ] Validate PyNite's different vertical-member local-axis fallback and member-end sign conventions against canonical closed-form fixtures before comparing multi-member frames.
+
+
+## Independent solver adapter follow-up (2026-11-16)
+
+- [x] Implement a deterministic PyNiteFEA 3.2.1 model-plan serializer against immutable source revision `cfd2cd75f4c8d7141f5cdff250d1362e67668393`.
+- [x] Map SI materials/sections, support DOFs, exact rotational releases, global load components, member load distances, combination factors and geometry-corrected local-axis roll.
+- [ ] Build a separately pinned Python environment and execute the model plan in CI from the immutable upstream source.
+- [ ] Recover results and independently check reaction, member-action and global equilibrium without trusting solver pass flags.
+- [ ] Establish condition-estimate semantics and compare axial, beam, rotated-member, release, portal and multi-storey fixtures.
+- [ ] Keep PyNite CI-only; evaluate a separate reproducible browser/WASM engine only after full input/result contract parity is demonstrated.
