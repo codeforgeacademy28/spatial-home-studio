@@ -1,0 +1,103 @@
+# PyNiteFEA 3.2.1 input mapping
+
+**Status (2026-11-16):** deterministic TypeScript model-plan serializer implemented and unit-tested. It does not invoke PyNite, return analysis results, or approve PyNite as a production solver.
+
+## Pinned upstream source and licence
+
+- Project: [JWock82/Pynite](https://github.com/JWock82/Pynite)
+- Version: `3.2.1`
+- Immutable source revision: `cfd2cd75f4c8d7141f5cdff250d1362e67668393`
+- SPDX licence expression: `MIT`
+- Licence file: [LICENSE at the pinned revision](https://github.com/JWock82/Pynite/blob/cfd2cd75f4c8d7141f5cdff250d1362e67668393/LICENSE)
+- API source: [FEModel3D.py](https://github.com/JWock82/Pynite/blob/cfd2cd75f4c8d7141f5cdff250d1362e67668393/Pynite/FEModel3D.py)
+- Element axes and response source: [Member3D.py](https://github.com/JWock82/Pynite/blob/cfd2cd75f4c8d7141f5cdff250d1362e67668393/Pynite/Member3D.py)
+- Node supports, displacements and reactions: [Node3D.py](https://github.com/JWock82/Pynite/blob/cfd2cd75f4c8d7141f5cdff250d1362e67668393/Pynite/Node3D.py)
+- Runtime/dependency manifest: [pyproject.toml](https://github.com/JWock82/Pynite/blob/cfd2cd75f4c8d7141f5cdff250d1362e67668393/pyproject.toml)
+
+The pinned manifest declares Python `>=3.11`, MIT, NumPy `>=2.4.0`, SciPy, Matplotlib and PrettyTable. PyPI 3.2.1's published artifacts have no provenance attestation. A SHA-256 digest pins bytes but does not prove a source-to-build relationship. The future reference runner must build from the immutable Git commit in an isolated CI environment and pin Python, build tooling and all resolved runtime dependencies. This repository change adds no Python or npm dependency.
+
+## Implemented model-plan serializer
+
+`src/domain/pynite-fea-3-2-1-model-plan.ts` creates a deterministic, JSON-serializable plan from structural adapter contract v1.
+
+### Units and material properties
+
+The plan uses one consistent SI unit system: coordinates/lengths m, translations m, rotations rad in the canonical contract, forces N, moments N·m, distributed intensities N/m, elastic/shear modulus Pa, density kg/m³, area m² and second moments/torsional constant m⁴. PyNite does not enforce units; consistency is the caller's responsibility.
+
+PyNite's material API accepts (E,G,\nu,\rho). The canonical model stores (E,\nu,\rho), so the plan derives the isotropic shear modulus:
+
+\[
+G=\frac{E}{2(1+\nu)}
+\]
+
+This assumes homogeneous isotropic linear elasticity. It does not infer anisotropic timber, masonry or composite behaviour. Yield strength is passed only when supplied. Compression/tension strengths are retained in the engine-neutral input but are not mapped to PyNite's material constructor.
+
+Sections map (A,I_y,I_z,J) directly to `add_section` in SI units.
+
+### Nodes, supports, releases and local axes
+
+- Nodes are added with global `X,Y,Z) coordinates in metres, preserving the canonical plan-X/elevation/plan-Z mapping.
+- PyNite's `def_support` order is `DX,DY,DZ,RX,RY,RZ`; the six canonical support-mask booleans are passed in that exact order.
+- PyNite's `def_releases` order is `Dxi,Dyi,Dzi,Rxi,Ryi,Rzi,Dxj,Dyj,Dzj,Rxj,Ryj,Rzj`. The serializer leaves all six translational releases false and maps the six explicit canonical rotational release flags exactly. It does not infer a full pin release from the generic connection label.
+- PyNite's `add_member` rotation argument is degrees, while the canonical user roll is radians. A simple radian-to-degree conversion is insufficient for some orientations because PyNite's unrotated local-axis fallback differs from the canonical convention for vertical and near-vertical members.
+- `getPyNiteFEA321MemberRotationDegrees` mirrors the pinned `Member3D.T()` unrotated basis branches, including Python `math.isclose`'s default relative tolerance, constructs the canonical rolled target axis, and computes the signed basis offset about local +X. The resulting angle is normalized to ([-180^\circ,180^\circ)). Tests reconstruct the PyNite basis after Rodrigues rotation and compare it with the canonical target for horizontal, upward/downward vertical, diagonal and near-vertical cases.
+
+The vertical/near-vertical conversion is specific to the pinned source implementation. It must be rechecked if the PyNite source revision changes.
+
+### Loads and combinations
+
+Canonical load components are global XYZ. The serializer uses PyNite's uppercase global directions to avoid an unverified local-load sign transformation:
+
+- Nodal forces: `FX/FY/FZ`.
+- Nodal moments: `MX/MY/MZ`.
+- Member point forces: `FX/FY/FZ`, with normalized member position converted to physical distance (x=rL) in metres.
+- Member distributed forces: `FX/FY/FZ), with normalized partial interval converted to physical `x1/x2) distances and independent start/end intensities in N/m.
+
+The plan preserves unscaled source load values under their original load-case IDs. Authored factors are sent once through a single PyNite `add_load_combo` definition. The serializer deliberately does not send factor-scaled values and then apply factors again. Zero vector components are omitted as individual API calls; non-zero and linearly varying components are preserved.
+
+The analysis plan requests `FEModel3D.analyze_linear(log=False, check_stability=True, check_statics=True, sparse=True)`. PyNite's stability and statics checks are additional engine diagnostics, not a substitute for independent residual calculations.
+
+## Source/API compatibility findings
+
+The exact pinned source provides:
+
+- `add_node`, `add_material`, `add_section`, `add_member`;
+- six global support restraints;
+- twelve member-end release flags, including torsion;
+- member rotation in degrees;
+- global nodal forces and moments;
+- global or local member point loads and partial linearly varying distributed loads;
+- load combinations and first-order `analyze_linear`;
+- nodal global displacements/reactions and member local end-force vector access.
+
+The upstream member documentation states that transverse shear deformation is not currently considered. PyNite members are beam-column elements; this serializer does not create a dedicated truss element. A pin-ended member with selected rotational releases is not automatically a tension-only/compression-only truss.
+
+## Verification actually performed
+
+The focused Vitest suite tests:
+
+1. Pinned version, source revision, MIT metadata and explicit `execution: not-executed` state.
+2. Stable node/member ordering and SI section/material mapping, including (G) derivation.
+3. Exact six-DOF support order and both-end rx/ry/rz release mapping.
+4. Global nodal force/moment mapping and no double application of combination factors.
+5. Member point-load position conversion to metres.
+6. Partial, linearly varying distributed-load conversion and global directions.
+7. Radians-to-degrees member roll conversion.
+8. Upward/downward vertical fallback correction.
+9. Reconstruction of canonical local axes for horizontal, vertical, diagonal and near-vertical members.
+10. Fail-closed handling of zero-length geometry and non-SI input.
+
+These tests validate deterministic model mapping only. They do not import or execute PyNite and do not establish numerical response equivalence.
+
+## Explicit blockers and next steps
+
+- Implement a separate Python reference worker that consumes this plan and constructs the pinned PyNite model.
+- Build PyNite from the immutable Git commit and commit a complete, hash-pinned Python environment (including build tooling and transitive dependencies).
+- Capture node displacements/reactions and member local end actions with verified signs and canonical local axes.
+- Independently calculate global and per-member equilibrium residuals from the original canonical loads; do not reuse PyNite's pass flags as the sole verification.
+- Cross-compare axial bar, cantilever, simply supported, partial distributed load, rotated member, release, portal-frame and multi-storey fixtures against the closed-form oracles and existing TypeScript solver.
+- Establish condition-estimate semantics. PyNite's stability check is not a condition-number estimate; report condition estimates as unavailable until a defensible method is independently implemented.
+- Keep the runner CI-only until its artifact provenance and numerical parity are established. This is not a browser solver.
+- Preserve the qualified structural-engineer review gate.
+
+A passing mapping test, PyNite factorization, equilibrium tolerance or closed-form fixture does not establish complete-building structural adequacy, construction safety, certification or local code compliance.
