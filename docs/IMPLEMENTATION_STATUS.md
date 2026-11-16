@@ -776,7 +776,7 @@ The TypeScript serializer is an input mapping only. It does not invoke PyNite, p
 
 ### PyNite input-mapping verification blocker (2026-11-16)
 
-- GitHub Actions run [43888437035](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43888437035) for earlier PR #128 commit `257156d3f37f9aff881f23fdefa8f399da261846` completed with `failure`; rerunning the failed job also failed.
-- GitHub returned no job step summaries, and the job-log download returned `BlobNotFound`, so the failing stage and cause could not be established.
-- Later PR #128 head commits have no associated PR-triggered run or commit status in the inspected response. Local repository execution was unavailable because the container could not resolve `github.com`.
+- GitHub Actions run [43889242037](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43889242037) for PR #128 code commit `9af7f5d01c7953535a25ad8fcdcb2398baf45db2` completed with `failure`; attempt 1 and the failed-job rerun (attempt 2) both failed before runner assignment (`runner_id=0`, empty runner name, `steps=[]`).
+- The job-log download returned `BlobNotFound`; no checkout, dependency installation, typecheck, test or build step ran, so no code-level failure cause can be inferred. Earlier run [43888437035](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43888437035) on commit `257156d3f37f9aff881f23fdefa8f399da261846` also failed at job startup.
+- Local repository execution was unavailable because the container could not resolve `github.com`.
 - Typecheck, unit tests and production build are **not verified for the latest PR head**. The authored tests must not be reported as passing until an actual run completes.
