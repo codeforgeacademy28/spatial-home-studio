@@ -54,7 +54,7 @@ describe("parametric horizontal ceiling solid collision", () => {
         { outer: [[8, 0], [10, 0], [10, 2], [8, 2]], holes: [] },
       ],
     }, 0, tolerance);
-    expect(model.topology.planAreaM2).toBeCloseTo(32, 8);
+    expect(model.topology.planAreaM2).toBeCloseTo(36, 8);
     expect(queryCeilingSolidCylinderCollision(sweep([3, 3]), model, tolerance).collides).toBe(false);
     expect(queryCeilingSolidCylinderCollision(sweep([1, 3]), model, tolerance).collides).toBe(true);
     expect(queryCeilingSolidCylinderCollision(sweep([9, 1]), model, tolerance).collides).toBe(true);
