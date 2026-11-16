@@ -1,3 +1,15 @@
+## Unreleased — parametric ceiling solids and walkthrough head-clearance collision (2026-11-16)
+
+- Added a canonical storey-relative `CeilingSurface`: the authored elevation is the visible soffit above its owning storey datum and positive thickness extends upward.
+- Added immutable add/update/remove ceiling commands, nested-region cloning, atomic validation, undo/redo, storey duplication with remapped ceiling IDs, and storey-deletion protection.
+- Added local-project round-trip validation for ceiling dimensions, region topology, overlapping regions, storey references and cross-element IDs while preserving legacy projects without a ceiling collection.
+- Added deterministic horizontal ceiling-solid generation by adapting the existing validated polygon-with-holes triangular-prism builder; disconnected regions and courtyard/service voids are preserved.
+- Integrated continuous finite-height walkthrough collision against ceilings on every storey, with immutable-snapshot caching and fail-closed invalid geometry.
+- Added 3D ceiling rendering and inspector controls for name, soffit height and thickness.
+- Added regression coverage for exact soffit contact, penetration, vertical/horizontal tunnelling, courtyard voids, disconnected regions, invalid geometry, cache invalidation, persistence and undo/redo.
+- Reused existing Three.js r179 ShapeUtils/Earcut and roof-solid GJK implementation; no new dependency or copied third-party source. No structural, fire, acoustic, thermal, stair-code or statutory headroom compliance is claimed.
+- Browser/device acceptance and large-model profiling remain outstanding; multi-plane roofs, arbitrary ceiling openings editing, rounded capsule end-caps and non-planar overhead assemblies remain future work.
+
 ## Unreleased — exact polygonal stairwell slab openings (2026-11-15)
 
 - Replaced rectangular stairwell slab cuts with the boolean union of each oriented flight corridor and the exact lower/intermediate/upper landing footprints used by the stair solids.
