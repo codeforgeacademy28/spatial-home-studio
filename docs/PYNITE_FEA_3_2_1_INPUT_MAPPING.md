@@ -1,6 +1,6 @@
 # PyNiteFEA 3.2.1 input mapping
 
-**Status (2026-11-16):** deterministic TypeScript model-plan serializer implemented and unit-tested. It does not invoke PyNite, return analysis results, or approve PyNite as a production solver.
+**Status (2026-11-16):** deterministic TypeScript model-plan serializer implemented with focused Vitest cases authored. The latest PR head does not yet have a completed CI run; local execution was blocked by unavailable GitHub DNS. This module does not invoke PyNite, return analysis results, or approve PyNite as a production solver.
 
 ## Pinned upstream source and licence
 
@@ -74,7 +74,7 @@ The upstream member documentation states that transverse shear deformation is no
 
 ## Verification actually performed
 
-The focused Vitest suite tests:
+The authored focused Vitest cases cover:
 
 1. Pinned version, source revision, MIT metadata and explicit `execution: not-executed` state.
 2. Stable node/member ordering and SI section/material mapping, including (G) derivation.
@@ -87,7 +87,7 @@ The focused Vitest suite tests:
 9. Reconstruction of canonical local axes for horizontal, vertical, diagonal and near-vertical members.
 10. Fail-closed handling of zero-length geometry and non-SI input.
 
-These tests validate deterministic model mapping only. They do not import or execute PyNite and do not establish numerical response equivalence.
+These tests are intended to validate deterministic model mapping only. They do not import or execute PyNite and do not establish numerical response equivalence. They have not yet been confirmed passing by CI or a local test run for the latest PR head.
 
 ## Explicit blockers and next steps
 
@@ -106,3 +106,12 @@ A passing mapping test, PyNite factorization, equilibrium tolerance or closed-fo
 ## Additional fail-closed validation
 
 The serializer compares every canonical unit label and the complete global-coordinate/local-axis/DOF convention before building a plan. It rejects duplicate load-case factors instead of allowing an object-key overwrite, and rejects conflicting material or section properties when two members reference the same ID. The plan therefore cannot silently reinterpret a non-SI coordinate frame, lose a duplicate factor or select one of two inconsistent definitions based on input ordering.
+
+
+## CI and execution status (2026-11-16)
+
+- PR #128 head at the latest documentation review: `0283ec07045b8e04ce85baf3e74bb4e12c6d2f61`.
+- GitHub Actions run `43888437035` for earlier commit `257156d3f37f9aff881f23fdefa8f399da261846` completed with conclusion `failure`. A rerun of its failed job also concluded `failure`.
+- GitHub's job response exposed no step summaries, and the workflow-job log download returned `BlobNotFound`; the failure stage/cause therefore cannot be established from available logs.
+- The later PR head has no associated PR-triggered workflow run or commit status in the inspected response. A local clone/test attempt was blocked because the container could not resolve `github.com`.
+- Typecheck, unit-test, production-build and browser acceptance are therefore **not verified for this increment**. Do not infer success from the authored tests or from the preceding PR #126 CI run.
