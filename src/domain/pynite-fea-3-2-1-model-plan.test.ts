@@ -361,7 +361,7 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
         globalX: "plan-x",
         globalY: "elevation",
         globalZ: "plan-z",
-        localAxes: "different-convention" as typeof STRUCTURAL_FRAME_LOCAL_AXIS_CONVENTION,
+        localAxes: "different-convention" as unknown as typeof STRUCTURAL_FRAME_LOCAL_AXIS_CONVENTION,
         nodeDofOrder: STRUCTURAL_FRAME_DOF_ORDER,
       },
     });
