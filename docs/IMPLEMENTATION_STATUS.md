@@ -772,3 +772,11 @@ The first run exposed a test-only assertion mismatch for CSV boolean quoting (35
 - [ ] Browser/WASM integration, worker/device acceptance and qualified engineering review remain outstanding.
 
 The TypeScript serializer is an input mapping only. It does not invoke PyNite, produce solver results or certify stability/adequacy.
+
+
+### PyNite input-mapping verification blocker (2026-11-16)
+
+- GitHub Actions run [43888437035](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43888437035) for earlier PR #128 commit `257156d3f37f9aff881f23fdefa8f399da261846` completed with `failure`; rerunning the failed job also failed.
+- GitHub returned no job step summaries, and the job-log download returned `BlobNotFound`, so the failing stage and cause could not be established.
+- Later PR #128 head commits have no associated PR-triggered run or commit status in the inspected response. Local repository execution was unavailable because the container could not resolve `github.com`.
+- Typecheck, unit tests and production build are **not verified for the latest PR head**. The authored tests must not be reported as passing until an actual run completes.
