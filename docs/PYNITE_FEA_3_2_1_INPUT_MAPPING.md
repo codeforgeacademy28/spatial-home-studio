@@ -36,7 +36,7 @@ Sections map (A,I_y,I_z,J) directly to `add_section` in SI units.
 
 ### Nodes, supports, releases and local axes
 
-- Nodes are added with global `X,Y,Z) coordinates in metres, preserving the canonical plan-X/elevation/plan-Z mapping.
+- Nodes are added with global `X, Y, Z` coordinates in metres, preserving the canonical plan-X/elevation/plan-Z mapping.
 - PyNite's `def_support` order is `DX,DY,DZ,RX,RY,RZ`; the six canonical support-mask booleans are passed in that exact order.
 - PyNite's `def_releases` order is `Dxi,Dyi,Dzi,Rxi,Ryi,Rzi,Dxj,Dyj,Dzj,Rxj,Ryj,Rzj`. The serializer leaves all six translational releases false and maps the six explicit canonical rotational release flags exactly. It does not infer a full pin release from the generic connection label.
 - PyNite's `add_member` rotation argument is degrees, while the canonical user roll is radians. A simple radian-to-degree conversion is insufficient for some orientations because PyNite's unrotated local-axis fallback differs from the canonical convention for vertical and near-vertical members.
@@ -51,7 +51,7 @@ Canonical load components are global XYZ. The serializer uses PyNite's uppercase
 - Nodal forces: `FX/FY/FZ`.
 - Nodal moments: `MX/MY/MZ`.
 - Member point forces: `FX/FY/FZ`, with normalized member position converted to physical distance (x=rL) in metres.
-- Member distributed forces: `FX/FY/FZ), with normalized partial interval converted to physical `x1/x2) distances and independent start/end intensities in N/m.
+- Member distributed forces: `FX/FY/FZ`, with normalized partial interval converted to physical `x1/x2` distances and independent start/end intensities in N/m.
 
 The plan preserves unscaled source load values under their original load-case IDs. Authored factors are sent once through a single PyNite `add_load_combo` definition. The serializer deliberately does not send factor-scaled values and then apply factors again. Zero vector components are omitted as individual API calls; non-zero and linearly varying components are preserved.
 
@@ -101,3 +101,8 @@ These tests validate deterministic model mapping only. They do not import or exe
 - Preserve the qualified structural-engineer review gate.
 
 A passing mapping test, PyNite factorization, equilibrium tolerance or closed-form fixture does not establish complete-building structural adequacy, construction safety, certification or local code compliance.
+
+
+## Additional fail-closed validation
+
+The serializer compares every canonical unit label and the complete global-coordinate/local-axis/DOF convention before building a plan. It rejects duplicate load-case factors instead of allowing an object-key overwrite, and rejects conflicting material or section properties when two members reference the same ID. The plan therefore cannot silently reinterpret a non-SI coordinate frame, lose a duplicate factor or select one of two inconsistent definitions based on input ordering.
