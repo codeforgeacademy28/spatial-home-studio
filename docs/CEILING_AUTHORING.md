@@ -53,3 +53,8 @@ A ceiling may carry an optional `openings` collection. Each opening has a stable
 `buildCeilingPlanRegions` validates the source footprint and every rectangular opening, rejects openings outside ceiling material and positive-area overlap between openings, then subtracts the union with the existing `polyclip-ts` boolean engine. Edge-adjacent openings are allowed. The 3D renderer and finite-height collision adapter consume the same normalized result, so an opening is traversable only where its complete plan footprint clears the cutout. Invalid opening geometry fails closed.
 
 The initial UI action searches a deterministic 5×5 set of candidate positions for a 0.3 m square service opening. Users can then edit its centre, width, depth and rotation. Arbitrary polygonal penetrations, pointer-based opening drawing, duct/pipe routing, sleeves, fire-stopping and coordination with actual MEP components remain outstanding. A geometric void is not a services or fire-compliance approval.
+
+
+## PR #129 verification result — 2026-11-17
+
+Final head `5c244a1886fad2cf7ec60eb88c4d81742f109b6d` triggered Actions run [#44016623846](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44016623846). The `verify` job failed before executing any step (`steps: []`); fetching its job log returned 404 `BlobNotFound`. A failed-job rerun was accepted but again had no steps. Dependency installation, audit, typecheck, tests and production build were not executed. No browser/device acceptance or local test run is claimed.
