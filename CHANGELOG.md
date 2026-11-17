@@ -1,3 +1,11 @@
+## Unreleased — parametric ceiling service openings (2026-11-17)
+
+- Added stable-ID rectangular ceiling service penetrations with editable plan centre, width, depth and rotation.
+- Added one deterministic boolean material builder shared by ceiling rendering and finite-height walkthrough collision; openings outside ceiling material or overlapping another opening are rejected.
+- Added immutable command/history integration, local persistence validation and nested opening-ID remapping during storey duplication.
+- Added regression fixtures for rotated opening area/collision, invalid containment/overlap, command history, duplication and project round-trip.
+- Reused the existing polyclip-ts and Three.js geometry pipeline; no new dependency. MEP routing, sleeves/fire-stopping and code compliance are not implemented.
+
 ## Unreleased — parametric ceiling solids and walkthrough head-clearance collision (2026-11-16)
 
 - Added a canonical storey-relative `CeilingSurface`: the authored elevation is the visible soffit above its owning storey datum and positive thickness extends upward.

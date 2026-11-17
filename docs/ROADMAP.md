@@ -705,3 +705,8 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [ ] Extend overhead collision to non-planar assemblies and rounded capsule end-caps.
 - [ ] Complete desktop/mobile browser acceptance, stair traversal/head-clearance review and large-model profiling.
 - Collision uses the fixed finite-height walkthrough body as a geometric envelope only. It does not certify statutory stair headroom, fire-egress, accessibility, acoustic/thermal performance or structural support.
+
+
+## Parametric ceiling service openings — implementation increment 2026-11-17
+
+Draft PR #129 adds rectangular service-penetration geometry to the existing ceiling model, shared post-boolean plan regions for rendering/collision, inspector editing, persistence, undo/redo and storey-duplication ID remapping. It remains unmerged and unverified until GitHub Actions executes the final-head dependency audit, typecheck, tests and production build. Next: arbitrary polygonal/pointer-drawn openings, sleeves and MEP coordination, then non-planar ceiling assemblies. No fire-stopping or services compliance is inferred.

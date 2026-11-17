@@ -491,3 +491,17 @@ The walkthrough adapter maps the horizontal ceiling to the existing validated pl
 The 3D ceiling mesh is derived from the same canonical region rings, soffit datum and thickness. Commands deep-clone region rings, validate region simplicity and positive-area disjointness, preserve undo/redo, persist optional ceiling collections, remap ceiling IDs during storey duplication and prevent deletion of a storey that still owns a ceiling.
 
 The controller's fixed finite-height vertical body is used as a geometric clearance envelope. This blocks movement that penetrates a ceiling during horizontal or vertical sweeps, including a stair climb beneath a low ceiling. It is not a statutory stair-headroom measurement, a rigid-body physics engine, or a fire/accessibility/code-compliance check. Ceiling finishes, suspended grids, service penetrations, arbitrary editable openings, acoustic/thermal performance and structural support design remain separate systems.
+
+
+## Parametric ceiling service openings (2026-11-17)
+
+`CeilingSurface.openings` stores stable-ID rectangular plan penetrations (centre, width, depth, rotation in radians). `buildCeilingPlanRegions` is the shared deterministic material-domain builder: it validates outer/hole rings, rejects positive-area footprint overlap, verifies each opening is fully contained in material, rejects positive-area opening overlap, and subtracts the opening union using the existing `polyclip-ts` boolean operations. It returns normalized, stably ordered plan regions.
+
+Both `CeilingMesh` and `buildCeilingSolidCollisionModel` consume that exact normalized plan result. The renderer therefore does not independently approximate a cutout, and walkthrough collision cannot disagree with the visible opening. Domain edits are immutable `ceiling.update` snapshots; nested opening IDs are validated globally and remapped during storey duplication. Local project decoding validates the same boolean result before accepting persisted geometry. No dependency was added.
+
+This increment models only rectangular geometric penetrations. It does not route services, specify sleeves/fire-stopping, validate fire/acoustic/structural performance, or establish code compliance. Arbitrary polygonal openings and pointer-driven drawing remain future work. CI and browser acceptance status are recorded in the implementation status and PR.
+
+
+### Boolean-kernel dependency review
+
+`polyclip-ts@0.16.8` is an existing exact-version direct dependency, upstreamed at `github.com/luizbarboza/polyclip-ts`, with an MIT license declaration. It is suitable for the current planar polygon-set operations, but external package-health data flags low/inactive maintenance. The application therefore isolates it behind the deterministic `buildCeilingPlanRegions` boundary and maintains project-owned topology/area/collision regressions; no source is vendored. Treat the maintenance status as a tracked dependency risk and review a maintained alternative before adding arbitrary free-form service penetrations or more complex CAD topology. [npm metadata](https://www.npmjs.com/package/polyclip-ts) · [Snyk package assessment](https://security.snyk.io/package/npm/polyclip-ts).

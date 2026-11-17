@@ -1,6 +1,7 @@
-import type { BuildingModel } from "./building";
+import type { BuildingModel, CeilingOpening, CeilingSurface } from "./building";
 import { validateStructuralModel } from "./structural-model";
 import { validateRoomBoundaryCoverage } from "../geometry/room-coverage";
+import { buildCeilingPlanRegions } from "../geometry/ceiling-plan-regions";
 
 export const PROJECT_STORAGE_KEY = "spatial-home-studio:project";
 export const PROJECT_SCHEMA_VERSION = 1;
@@ -36,6 +37,15 @@ function finiteRing(value: unknown): value is readonly (readonly [number, number
 
 function isRoofRegion(value: unknown): value is { outer: readonly (readonly [number, number])[]; holes: readonly (readonly (readonly [number, number])[])[] } {
   return isRecord(value) && finiteRing(value.outer) && Array.isArray(value.holes) && value.holes.every(finiteRing);
+}
+
+function isCeilingOpening(value: unknown): value is CeilingOpening {
+  return isRecord(value) &&
+    typeof value.id === "string" && value.id.trim().length > 0 &&
+    typeof value.name === "string" && value.name.trim().length > 0 &&
+    finitePair(value.center) &&
+    [value.width, value.depth, value.rotationRad].every(item => typeof item === "number" && Number.isFinite(item)) &&
+    (value.width as number) > 0 && (value.depth as number) > 0;
 }
 
 /** Validate the persisted envelope and minimum canonical-model invariants before trusting parsed JSON. */
@@ -150,6 +160,7 @@ export function decodeBuildingProject(raw: string): BuildingModel {
     }
   }
   const ceilingIds = new Set<string>();
+  const ceilingOpeningIds = new Set<string>();
   if (value.ceilings !== undefined) {
     if (!Array.isArray(value.ceilings)) throw new Error("Saved project contains invalid ceiling collection data.");
     for (const ceiling of value.ceilings) {
@@ -158,7 +169,8 @@ export function decodeBuildingProject(raw: string): BuildingModel {
           typeof ceiling.name !== "string" || !ceiling.name.trim() ||
           ![ceiling.elevationOffset, ceiling.thickness].every(item => typeof item === "number" && Number.isFinite(item)) ||
           (ceiling.elevationOffset as number) <= 0 || (ceiling.thickness as number) <= 0 ||
-          !Array.isArray(ceiling.regions) || ceiling.regions.length === 0 || !ceiling.regions.every(isRoofRegion)) {
+          !Array.isArray(ceiling.regions) || ceiling.regions.length === 0 || !ceiling.regions.every(isRoofRegion) ||
+          (ceiling.openings !== undefined && (!Array.isArray(ceiling.openings) || !ceiling.openings.every(isCeilingOpening)))) {
         throw new Error("Saved project contains an invalid parametric ceiling.");
       }
       const regions = ceiling.regions as { outer: readonly (readonly [number, number])[]; holes: readonly (readonly (readonly [number, number])[])[] }[];
@@ -175,8 +187,15 @@ export function decodeBuildingProject(raw: string): BuildingModel {
           }],
         })), { linear: 1e-7, area: 1e-9 });
         if (coverage.overlapArea > coverage.areaTolerance) throw new Error("Saved ceiling footprint regions overlap.");
+        buildCeilingPlanRegions(ceiling as unknown as CeilingSurface, { linear: 1e-7, area: 1e-9 });
       } catch {
-        throw new Error("Saved project contains invalid ceiling footprint topology.");
+        throw new Error("Saved project contains invalid ceiling footprint or service-opening topology.");
+      }
+      for (const opening of (ceiling.openings ?? []) as CeilingOpening[]) {
+        if (ceilingOpeningIds.has(opening.id) || opening.id === ceiling.id) {
+          throw new Error("Saved project contains duplicate ceiling service-opening IDs.");
+        }
+        ceilingOpeningIds.add(opening.id);
       }
       ceilingIds.add(ceiling.id);
     }
@@ -188,6 +207,10 @@ export function decodeBuildingProject(raw: string): BuildingModel {
     ...value.stairs.filter(isRecord).map(item => String(item.id)),
     ...(Array.isArray(value.wallConstraints) ? value.wallConstraints.filter(isRecord).map(item => String(item.id)) : []),
   ]);
+  for (const id of ceilingOpeningIds) {
+    if (occupiedElementIds.has(id)) throw new Error("Saved project contains duplicate building element IDs.");
+    occupiedElementIds.add(id);
+  }
   for (const id of [...roofIds, ...ceilingIds]) {
     if (occupiedElementIds.has(id)) throw new Error("Saved project contains duplicate building element IDs.");
     occupiedElementIds.add(id);
@@ -217,6 +240,7 @@ export function decodeBuildingProject(raw: string): BuildingModel {
       ...value.rooms.filter(isRecord).map(item => String(item.id)),
       ...roofIds,
       ...ceilingIds,
+      ...ceilingOpeningIds,
     ]);
     const allIds = new Set([...wallIds, ...otherIds]);
     for (const id of structuralIds) {

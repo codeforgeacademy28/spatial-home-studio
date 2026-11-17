@@ -61,6 +61,40 @@ describe("parametric horizontal ceiling solid collision", () => {
     expect(queryCeilingSolidCylinderCollision(sweep([7, 1]), model, tolerance).collides).toBe(false);
   });
 
+  it("subtracts rotated rectangular service openings from both collision and material area", () => {
+    const opening = {
+      id: "ceiling-opening-1",
+      name: "Duct penetration",
+      center: [2, 2] as const,
+      width: 0.8,
+      depth: 0.8,
+      rotationRad: Math.PI / 4,
+    };
+    const model = buildCeilingSolidCollisionModel({ ...ceiling, openings: [opening] }, 0, tolerance);
+    expect(model.topology.planAreaM2).toBeCloseTo(16 - 0.64, 7);
+    expect(queryCeilingSolidCylinderCollision(sweep([2, 2], [2, 2], 1.0), model, tolerance).collides).toBe(false);
+    expect(queryCeilingSolidCylinderCollision(sweep([1, 1], [1, 1], 1.0), model, tolerance).collides).toBe(true);
+  });
+
+  it("rejects openings outside material, overlapping openings and invalid dimensions", () => {
+    const opening = {
+      id: "opening-a", name: "A", center: [1, 1] as const,
+      width: 0.6, depth: 0.6, rotationRad: 0,
+    };
+    expect(() => buildCeilingSolidCollisionModel({
+      ...ceiling,
+      openings: [{ ...opening, center: [5, 5] }],
+    }, 0, tolerance)).toThrow(/contained/i);
+    expect(() => buildCeilingSolidCollisionModel({
+      ...ceiling,
+      openings: [opening, { ...opening, id: "opening-b", center: [1.1, 1.1] }],
+    }, 0, tolerance)).toThrow(/overlap/i);
+    expect(() => buildCeilingSolidCollisionModel({
+      ...ceiling,
+      openings: [{ ...opening, width: 0 }],
+    }, 0, tolerance)).toThrow(/invalid/i);
+  });
+
   it("blocks continuous vertical movement through a ceiling even when the lower pose is clear", () => {
     const model = buildCeilingSolidCollisionModel(ceiling, 0, tolerance);
     const result = queryCeilingSolidCylinderCollision(

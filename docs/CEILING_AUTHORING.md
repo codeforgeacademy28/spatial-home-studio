@@ -44,3 +44,22 @@ No new dependency was added. The implementation reuses the existing Three.js r17
 ## Verification status
 
 Regression tests are authored for geometry, contact/penetration, continuous sweeps, holes, disconnected regions, invalid topology, cache invalidation, persistence, undo/redo and storey duplication. On 2026-11-16, GitHub Actions PR run #1771 failed before the first job step (`steps: null`); its log endpoint returned 404 `BlobNotFound`. Dependency installation, audit, typecheck, unit tests and production build have therefore not been verified on this branch. See `docs/IMPLEMENTATION_STATUS.md` for the exact blocker.
+
+
+## Parametric rectangular service openings
+
+A ceiling may carry an optional `openings` collection. Each opening has a stable ID/name, plan centre (X/Z metres), positive width/depth and a counter-clockwise plan rotation in radians. The inspector exposes centre, dimensions and rotation in degrees; edits participate in the existing immutable command history and local project persistence. Storey duplication prefixes both ceiling and nested opening IDs.
+
+`buildCeilingPlanRegions` validates the source footprint and every rectangular opening, rejects openings outside ceiling material and positive-area overlap between openings, then subtracts the union with the existing `polyclip-ts` boolean engine. Edge-adjacent openings are allowed. The 3D renderer and finite-height collision adapter consume the same normalized result, so an opening is traversable only where its complete plan footprint clears the cutout. Invalid opening geometry fails closed.
+
+The initial UI action searches a deterministic 5×5 set of candidate positions for a 0.3 m square service opening. Users can then edit its centre, width, depth and rotation. Arbitrary polygonal penetrations, pointer-based opening drawing, duct/pipe routing, sleeves, fire-stopping and coordination with actual MEP components remain outstanding. A geometric void is not a services or fire-compliance approval.
+
+
+## PR #129 verification result — 2026-11-17
+
+Final head `5c244a1886fad2cf7ec60eb88c4d81742f109b6d` triggered Actions run [#44016623846](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44016623846). The `verify` job failed before executing any step (`steps: []`); fetching its job log returned 404 `BlobNotFound`. A failed-job rerun was accepted but again had no steps. Dependency installation, audit, typecheck, tests and production build were not executed. No browser/device acceptance or local test run is claimed.
+
+
+## Dependency provenance and suitability review — 2026-11-17
+
+This increment adds no package and copies no third-party source. It reuses the repository's existing direct dependency `polyclip-ts@0.16.8` for planar union/intersection/difference. The npm package identifies upstream `github.com/luizbarboza/polyclip-ts` and declares MIT; Snyk also reports MIT and no direct known vulnerability, but flags upstream maintenance as inactive. That maintenance signal is a long-term suitability risk, not a reason to bypass geometric tests: the dependency remains behind `buildCeilingPlanRegions`, with regression coverage for area, containment, overlap and collision parity. Re-evaluate a maintained alternative or independently verified kernel before expanding into complex arbitrary openings. [Package metadata](https://www.npmjs.com/package/polyclip-ts) · [Maintenance/security signal](https://security.snyk.io/package/npm/polyclip-ts).

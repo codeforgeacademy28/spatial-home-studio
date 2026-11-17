@@ -1,8 +1,9 @@
 import type { HostedOpening } from "./schema";
-import type { BuildingModel, CeilingSurface, Level, RoomSpace, RoofSurface, StairConnection, Wall, WallConstraint } from "./building";
+import type { BuildingModel, CeilingOpening, CeilingSurface, Level, RoomSpace, RoofSurface, StairConnection, Wall, WallConstraint } from "./building";
 import { validateStructuralModel, type StructuralModel } from "./structural-model";
 import { solveWallConstraints } from "./wall-constraints";
 import { validateRoomBoundaryCoverage } from "../geometry/room-coverage";
+import { buildCeilingPlanRegions } from "../geometry/ceiling-plan-regions";
 
 export type BuildingEditCommand =
   | { type: "wall.add"; wall: Wall; index?: number }
@@ -70,6 +71,10 @@ function cloneRoofPatch(patch: Partial<Omit<RoofSurface, "id">>): Partial<Omit<R
   };
 }
 
+function cloneCeilingOpening(opening: CeilingOpening): CeilingOpening {
+  return { ...opening, center: [...opening.center] as [number, number] };
+}
+
 function cloneCeiling(ceiling: CeilingSurface): CeilingSurface {
   return {
     ...ceiling,
@@ -77,6 +82,7 @@ function cloneCeiling(ceiling: CeilingSurface): CeilingSurface {
       outer: region.outer.map(point => [point[0], point[1]] as const),
       holes: region.holes.map(hole => hole.map(point => [point[0], point[1]] as const)),
     })),
+    ...(ceiling.openings ? { openings: ceiling.openings.map(cloneCeilingOpening) } : {}),
   };
 }
 
@@ -87,6 +93,7 @@ function cloneCeilingPatch(patch: Partial<Omit<CeilingSurface, "id">>): Partial<
       outer: region.outer.map(point => [point[0], point[1]] as const),
       holes: region.holes.map(hole => hole.map(point => [point[0], point[1]] as const)),
     })) } : {}),
+    ...(patch.openings ? { openings: patch.openings.map(cloneCeilingOpening) } : {}),
   };
 }
 
@@ -290,7 +297,9 @@ function assertRoofIdAvailable(building: BuildingModel, id: string, exceptRoofId
     ...building.rooms.map(item => item.id), ...building.openings.map(item => item.id),
     ...building.stairs.map(item => item.id), ...(building.wallConstraints ?? []).map(item => item.id),
     ...(building.roofs ?? []).filter(item => item.id !== exceptRoofId).map(item => item.id),
-    ...(building.ceilings ?? []).filter(item => item.id !== exceptCeilingId).map(item => item.id),
+    ...(building.ceilings ?? []).filter(item => item.id !== exceptCeilingId).flatMap(item => [
+      item.id, ...(item.openings ?? []).map(opening => opening.id),
+    ]),
     ...(building.structural ? [...building.structural.columns, ...building.structural.beams, ...building.structural.foundations,
       ...(building.structural.nodes ?? []), ...(building.structural.connections ?? []), ...(building.structural.supports ?? []),
       ...(building.structural.materials ?? []), ...(building.structural.sections ?? []), ...(building.structural.loadCases ?? []),
@@ -326,6 +335,17 @@ function validateCeiling(ceiling: CeilingSurface, building: BuildingModel): void
   if (coverage.overlapArea > coverage.areaTolerance) {
     throw new Error("Ceiling " + ceiling.id + " footprint regions must not overlap; represent voids as holes and nested islands as separate regions");
   }
+  const openingIds = new Set<string>();
+  for (const opening of ceiling.openings ?? []) {
+    if (!opening.id.trim() || !opening.name.trim() || opening.id === ceiling.id || openingIds.has(opening.id) ||
+        ![...opening.center, opening.width, opening.depth, opening.rotationRad].every(Number.isFinite) ||
+        opening.width <= 0 || opening.depth <= 0) {
+      throw new Error("Ceiling " + ceiling.id + " contains an invalid or duplicate service-opening definition");
+    }
+    assertRoofIdAvailable(building, opening.id, undefined, ceiling.id);
+    openingIds.add(opening.id);
+  }
+  buildCeilingPlanRegions(ceiling, { linear: 1e-7, area: 1e-9 });
 }
 
 function validateRoom(room: RoomSpace, building: BuildingModel): void {
@@ -673,13 +693,25 @@ export function applyBuildingEdit(
       const openings = sourceOpenings.map(item => cloneOpening({ ...item, id: command.idPrefix + item.id, hostWallId: wallIdMap.get(item.hostWallId)! }));
       const constraints = sourceConstraints.map(item => ({ ...item, id: command.idPrefix + item.id, wallId: wallIdMap.get(item.wallId)! }));
       const roofs = sourceRoofs.map(item => cloneRoof({ ...item, id: command.idPrefix + item.id, levelId: duplicateLevel.id }));
-      const ceilings = sourceCeilings.map(item => cloneCeiling({ ...item, id: command.idPrefix + item.id, levelId: duplicateLevel.id }));
-      const allIds = [...walls.map(item => item.id), ...rooms.map(item => item.id), ...openings.map(item => item.id), ...constraints.map(item => item.id), ...roofs.map(item => item.id), ...ceilings.map(item => item.id)];
+      const ceilings = sourceCeilings.map(item => cloneCeiling({
+        ...item,
+        id: command.idPrefix + item.id,
+        levelId: duplicateLevel.id,
+        ...(item.openings ? { openings: item.openings.map(opening => ({
+          ...opening, id: command.idPrefix + opening.id, center: [...opening.center] as [number, number],
+        })) } : {}),
+      }));
+      const allIds = [
+        ...walls.map(item => item.id), ...rooms.map(item => item.id), ...openings.map(item => item.id),
+        ...constraints.map(item => item.id), ...roofs.map(item => item.id), ...ceilings.map(item => item.id),
+        ...ceilings.flatMap(item => (item.openings ?? []).map(opening => opening.id)),
+      ];
       if (new Set(allIds).size !== allIds.length) throw new Error("Storey duplication generated colliding element IDs");
       const existingIds = new Set([
         ...building.levels.map(item => item.id), ...building.walls.map(item => item.id), ...building.rooms.map(item => item.id),
         ...building.openings.map(item => item.id), ...building.stairs.map(item => item.id),
-        ...(building.wallConstraints ?? []).map(item => item.id), ...(building.roofs ?? []).map(item => item.id), ...(building.ceilings ?? []).map(item => item.id),
+        ...(building.wallConstraints ?? []).map(item => item.id), ...(building.roofs ?? []).map(item => item.id),
+        ...(building.ceilings ?? []).flatMap(item => [item.id, ...(item.openings ?? []).map(opening => opening.id)]),
         ...(building.structural ? [...building.structural.columns, ...building.structural.beams, ...building.structural.foundations,
           ...(building.structural.nodes ?? []), ...(building.structural.connections ?? []), ...(building.structural.supports ?? []),
           ...(building.structural.materials ?? []), ...(building.structural.sections ?? []), ...(building.structural.loadCases ?? []),

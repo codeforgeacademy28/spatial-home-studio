@@ -98,6 +98,20 @@ describe("persisted structural model", () => {
     expect(() => decodeBuildingProject(encodeBuildingProject(duplicate))).toThrow(/DUPLICATE_ID/);
     const missingLevel = { ...demoBuilding, structural: { ...structural, foundations: [{ ...structural.foundations[0], levelId: "missing" }] } };
     expect(() => decodeBuildingProject(encodeBuildingProject(missingLevel))).toThrow(/UNKNOWN_LEVEL/);
+    const openingIdCollision = {
+      ...demoBuilding,
+      structural,
+      ceilings: [{
+        id: "ceiling-with-service-opening",
+        levelId: "ground",
+        name: "Ceiling",
+        regions: [{ outer: [[0, 0], [8, 0], [8, 6], [0, 6]], holes: [] }],
+        openings: [{ id: "column-1", name: "Duct", center: [6, 3], width: 0.4, depth: 0.4, rotationRad: 0 }],
+        elevationOffset: 2.7,
+        thickness: 0.15,
+      }],
+    };
+    expect(() => decodeBuildingProject(encodeBuildingProject(openingIdCollision))).toThrow(/duplicate building\/structural element IDs/i);
   });
 });
 
@@ -181,11 +195,19 @@ describe("persisted parametric ceilings", () => {
       { outer: [[0, 0], [8, 0], [8, 6], [0, 6]], holes: [[[2, 2], [2, 4], [4, 4], [4, 2]]] },
       { outer: [[2.5, 2.5], [3.5, 2.5], [3.5, 3.5], [2.5, 3.5]], holes: [] },
     ],
+    openings: [{
+      id: "ceiling-opening-main",
+      name: "Duct penetration",
+      center: [6, 3],
+      width: 0.6,
+      depth: 0.4,
+      rotationRad: Math.PI / 4,
+    }],
     elevationOffset: 2.7,
     thickness: 0.15,
   } as const;
 
-  it("round-trips ceiling regions and preserves legacy projects without ceilings", () => {
+  it("round-trips ceiling regions and rectangular service openings and preserves legacy projects without ceilings", () => {
     const building = { ...demoBuilding, ceilings: [ceiling] };
     expect(decodeBuildingProject(encodeBuildingProject(building)).ceilings).toEqual([ceiling]);
     expect(decodeBuildingProject(encodeBuildingProject(demoBuilding)).ceilings).toBeUndefined();
@@ -202,6 +224,12 @@ describe("persisted parametric ceilings", () => {
         { outer: [[4, 4], [8, 4], [8, 8], [4, 8]], holes: [] },
       ] },
       { ...ceiling, id: "g-ext-1" },
+      { ...ceiling, openings: [{ id: "opening-invalid", name: "Invalid", center: [2, 2], width: 0, depth: 0.5, rotationRad: 0 }] },
+      { ...ceiling, openings: [{ id: "opening-outside", name: "Outside", center: [9, 3], width: 0.5, depth: 0.5, rotationRad: 0 }] },
+      { ...ceiling, openings: [
+        { id: "opening-a", name: "A", center: [6, 3], width: 0.6, depth: 0.6, rotationRad: 0 },
+        { id: "opening-b", name: "B", center: [6.1, 3.1], width: 0.6, depth: 0.6, rotationRad: 0 },
+      ] },
     ];
     for (const invalidCeiling of invalidCeilings) {
       const raw = JSON.stringify({

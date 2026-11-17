@@ -799,3 +799,15 @@ Outstanding: arbitrary user-authored ceiling opening/region editing, suspended c
 - Draft PR #127 head `f3b6649babe8f89e2ffb3f0b01baca177e6a7ec6` triggered GitHub Actions CI run [#43801353012](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43801353012).
 - The single `verify` job completed with `failure` but reported `steps: null`; a failed-job retry produced the same pre-step failure. The workflow-job log endpoint returned HTTP 404 `BlobNotFound`, so no runner-level reason was available.
 - Therefore dependency installation, npm audit, TypeScript typecheck, unit tests and production build did **not** execute. No check is reported as passed. The workflow must be rerun once GitHub provides a job that reaches its first step.
+
+
+## Parametric ceiling service openings — 2026-11-17
+
+- Added stable-ID rectangular ceiling openings with centre, width, depth and plan rotation; optional collection preserves legacy projects.
+- Added one canonical `buildCeilingPlanRegions` boolean-material pipeline. It validates source topology, full containment and opening non-overlap, then subtracts opening union.
+- Updated both ceiling rendering and finite-height collision to consume the same normalized post-cutout regions.
+- Added inspector controls, immutable update/undo/redo integration, local persistence validation and nested opening-ID remapping on storey duplication.
+- Regression tests are authored for rotated opening area/collision, outside and overlapping openings, command history, duplication and persistence.
+- No new dependency; existing `polyclip-ts` and Three.js geometry are reused.
+- **Final-head CI blocker:** PR #129 head `5c244a1886fad2cf7ec60eb88c4d81742f109b6d` triggered Actions run [#44016623846](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44016623846). Its `verify` job completed as failure with an empty `steps` array; the job-log endpoint returned 404 `BlobNotFound`. A failed-job rerun was accepted and produced the same pre-step failure. No runner-level reason was exposed. Dependency installation, audit, typecheck, tests and production build did **not** execute and are not claimed as passed. No local execution is available in this environment.
+- Arbitrary polygonal/pointer-drawn openings, service routing, sleeves/fire-stopping, non-planar ceiling assemblies, browser/device acceptance and professional code review remain outstanding.
