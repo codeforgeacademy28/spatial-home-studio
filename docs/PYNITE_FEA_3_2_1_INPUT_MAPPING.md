@@ -115,3 +115,24 @@ The serializer compares every canonical unit label and the complete global-coord
 - GitHub's job response exposed no step summaries, and the workflow-job log download returned `BlobNotFound`; the failure stage/cause therefore cannot be established from available logs.
 - The later PR head has no associated PR-triggered workflow run or commit status in the inspected response. A local clone/test attempt was blocked because the container could not resolve `github.com`.
 - Typecheck, unit-test, production-build and browser acceptance are therefore **not verified for this increment**. Do not infer success from the authored tests or from the preceding PR #126 CI run.
+
+
+## Strict model-plan preflight (2026-11-17)
+
+The serializer now validates its public input boundary even when a caller constructs StructuralFrameAdapterInput directly rather than obtaining it from createStructuralFrameAdapterInput. This prevents malformed contracts from bypassing the structural-model validator before a future Python worker receives the plan.
+
+Preflight now rejects:
+- Empty or duplicate node/member/support/load IDs, non-finite node coordinates and isolated nodes.
+- Missing member endpoints, material/section IDs, non-finite or non-positive section properties, invalid isotropic material properties and invalid optional strengths.
+- Missing support nodes, duplicate support definitions at one node, invalid restraint masks, unsupported support kinds and disagreement between the six-entry mask and canonical restrained-DOF list.
+- Missing nodal/member load targets, load cases not included in the selected combination, duplicate load IDs, stale load-factor provenance and applied/source component disagreement.
+- Non-finite load components, member point-load positions outside [0,1] and distributed intervals not satisfying 0 <= start < end <= 1.
+
+Applied component vectors are checked against source components multiplied by the selected factor using a documented 1e-12 relative-to-unit-scale tolerance. The serializer still exports source components and applies factors once through the PyNite combination; this check only proves the redundant audit fields are internally consistent.
+
+### Verification status
+
+- Added 11 focused negative-path tests for malformed coordinates/identities, section/material properties, support references/DOF mapping, load references/factors, load interval bounds and orphan nodes.
+- Existing 13 mapping and local-axis tests remain in the suite.
+- The new tests are authored but **not yet executed successfully**. The preceding PR #128 workflow failed before runner assignment (no steps ran, and job logs were unavailable); the local environment could not resolve GitHub for a clone. A fresh CI run on this PR must pass before these checks are considered verified.
+- No Python worker, PyNite execution, external numerical parity, browser acceptance or structural safety determination is added by this increment.
