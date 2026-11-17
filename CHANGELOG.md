@@ -837,3 +837,9 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Mapped canonical SI nodes, isotropic material shear modulus, section properties, six support DOFs, both-end rotational releases, global nodal/member loads, physical member-load distances and authored load-combination factors.
 - Added geometry-specific PyNite member rotation mapping to reconcile its vertical/near-vertical local-axis fallback with the canonical rolled axes.
 - Added focused tests for axis reconstruction, support/release ordering, load conversion, unit boundaries and deterministic output. The plan explicitly records that PyNite has not been executed; independent Python runner, artifact environment, result mapping and cross-solver verification remain outstanding.
+
+
+## Unreleased — PyNite model-plan preflight
+
+- Hardened the PyNiteFEA 3.2.1 serializer's public boundary against duplicate identities, missing/isolated nodes, malformed supports, non-finite SI material/section properties, unselected load cases, stale factor provenance and invalid member-load intervals.
+- Added 11 focused negative-path tests. Execution remains pending a successful CI runner; no external solver was installed or executed.
