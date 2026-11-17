@@ -842,4 +842,4 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 ## Unreleased — PyNite model-plan preflight
 
 - Hardened the PyNiteFEA 3.2.1 serializer's public boundary against duplicate identities, missing/isolated nodes, malformed supports, non-finite SI material/section properties, unselected load cases, stale factor provenance and invalid member-load intervals.
-- Added 11 focused negative-path tests. Execution remains pending a successful CI runner; no external solver was installed or executed.
+- Added 12 focused negative-path tests. Execution remains pending a successful CI runner; no external solver was installed or executed.
