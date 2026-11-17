@@ -645,3 +645,5 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [ ] Restore a functioning CI runner and execute the serializer tests, typecheck and production build.
 - [ ] Implement an isolated PyNite worker built from the immutable source commit with a hash-pinned Python environment.
 - [ ] Compare actual node displacements, support reactions and member-end actions against independent analytical references and the existing TypeScript solver.
+
+- [x] Resolve PyNite rho unit semantics from pinned FEModel3D/Member3D source and convert canonical mass density to SI weight density explicitly.
