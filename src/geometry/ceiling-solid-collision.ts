@@ -1,5 +1,6 @@
 import type { CeilingSurface, RoofSurface } from "../domain/building";
 import type { GeometryTolerance } from "./primitives";
+import { buildCeilingPlanRegions } from "./ceiling-plan-regions";
 import {
   buildRoofSolidCollisionModel,
   queryRoofSolidCylinderCollision,
@@ -18,8 +19,8 @@ export interface CeilingSolidCollisionModel extends RoofSolidCollisionModel {
 /**
  * Build a horizontal, finite-thickness ceiling whose visible soffit is
  * elevationOffset above the storey datum and whose thickness extends upward.
- * Polygon holes and disconnected regions are handled by the same validated
- * triangulation/prism builder used for sloped roofs.
+ * Parametric service openings are subtracted by the shared canonical plan
+ * builder before triangulation, rendering or collision.
  */
 export function buildCeilingSolidCollisionModel(
   ceiling: CeilingSurface,
@@ -31,11 +32,15 @@ export function buildCeilingSolidCollisionModel(
       ceiling.elevationOffset <= 0 || ceiling.thickness <= tolerance.linear) {
     throw new Error("Ceiling " + (ceiling.id || "<unknown>") + " has invalid soffit or thickness parameters");
   }
+  const regions = buildCeilingPlanRegions(ceiling, tolerance);
   const roofAdapter: RoofSurface = {
     id: ceiling.id,
     levelId: ceiling.levelId,
     name: ceiling.name,
-    regions: ceiling.regions,
+    regions: regions.map(region => ({
+      outer: region.outer.map(point => [point.x, point.y] as const),
+      holes: region.holes.map(hole => hole.map(point => [point.x, point.y] as const)),
+    })),
     origin: [0, 0],
     elevationOffset: ceiling.elevationOffset + ceiling.thickness,
     slopeX: 0,
