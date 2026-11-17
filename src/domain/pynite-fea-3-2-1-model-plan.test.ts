@@ -492,4 +492,16 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
     })), "PYNITE_ISOLATED_NODE");
   });
 
+
+  it("requires a load-case selection to contain exactly its own case at factor one", () => {
+    const input = makeInput({
+      analysis: {
+        kind: "load-case",
+        id: "LC-A",
+        loadFactors: [{ loadCaseId: "LC-B", factor: 1.5 }],
+      },
+    });
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(input), "PYNITE_INVALID_LOAD_CASE_SELECTION");
+  });
+
 });
