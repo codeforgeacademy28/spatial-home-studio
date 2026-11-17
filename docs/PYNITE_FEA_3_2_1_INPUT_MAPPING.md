@@ -126,13 +126,18 @@ Preflight now rejects:
 - Missing member endpoints, material/section IDs, non-finite or non-positive section properties, invalid isotropic material properties and invalid optional strengths.
 - Missing support nodes, duplicate support definitions at one node, invalid restraint masks, unsupported support kinds and disagreement between the six-entry mask and canonical restrained-DOF list.
 - Missing nodal/member load targets, load cases not included in the selected combination, duplicate load IDs, stale load-factor provenance and applied/source component disagreement.
-- Non-finite load components, member point-load positions outside [0,1] and distributed intervals not satisfying 0 <= start < end <= 1.
+- Non-finite load components, member point-load positions outside [0,1], distributed intervals not satisfying 0 <= start < end <= 1, and load-case selections that do not contain exactly their own case at factor 1.
 
 Applied component vectors are checked against source components multiplied by the selected factor using a documented 1e-12 relative-to-unit-scale tolerance. The serializer still exports source components and applies factors once through the PyNite combination; this check only proves the redundant audit fields are internally consistent.
 
 ### Verification status
 
-- Added 11 focused negative-path tests for malformed coordinates/identities, section/material properties, support references/DOF mapping, load references/factors, load interval bounds and orphan nodes.
+- Added 12 focused negative-path tests for malformed coordinates/identities, section/material properties, support references/DOF mapping, load references/factors, load interval bounds and orphan nodes.
 - Existing 13 mapping and local-axis tests remain in the suite.
 - The new tests are authored but **not yet executed successfully**. The preceding PR #128 workflow failed before runner assignment (no steps ran, and job logs were unavailable); the local environment could not resolve GitHub for a clone. A fresh CI run on this PR must pass before these checks are considered verified.
 - No Python worker, PyNite execution, external numerical parity, browser acceptance or structural safety determination is added by this increment.
+
+
+### Latest preflight increment (2026-11-17)
+
+The focused serializer suite now contains 25 cases, including 12 new negative-path cases. The latest PR #128 run `43889808428` completed with failure; its single job exposed no steps or downloadable logs. This PR's own checks must complete successfully before the preflight is treated as verified. No local test execution was possible in the current environment because the repository clone could not resolve GitHub.
