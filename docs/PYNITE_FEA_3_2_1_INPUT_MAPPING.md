@@ -154,3 +154,8 @@ The focused serializer suite now contains 26 cases: 12 new negative-path cases, 
 ### SI density mapping verification note (2026-11-17)
 
 A primary-source re-review found that PyNite's rho is used as weight density in its self-weight and consistent-mass routines. The model plan now emits both canonical mass density (kg/m^3) and PyNite rho (N/m^3), converted with 9.80665 m/s^2. The new focused test checks this conversion. This is a mapping test only; no PyNite numerical run has yet been performed.
+
+
+### Final PR #130 CI attempt (2026-11-17)
+
+The final inspected head is 4344b916be860c2420a443ddb8c78f6929e89429. GitHub Actions run 44104097520 completed with failure, but the verify job exposed no steps and the log download returned BlobNotFound. A previous run 44103252639 and a failed-job rerun also failed without exposing any steps or logs. The CI result is therefore unverified at source level: no checkout, install, typecheck, tests or build was observed. Do not mark the 26 serializer tests as passing. The next run needs a functioning GitHub-hosted runner or another reproducible execution environment.
