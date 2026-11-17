@@ -474,6 +474,9 @@ function validatePyNitePlanInput(input: StructuralFrameAdapterInput): void {
     if (!nodeById.has(support.nodeId)) {
       throw new StructuralFrameAdapterError("PYNITE_SUPPORT_NODE_MISSING", "Support references a node that is not in the model plan", { supportId: support.id, nodeId: support.nodeId });
     }
+    if (!["fixed", "pinned", "roller", "custom"].includes(support.kind)) {
+      throw new StructuralFrameAdapterError("PYNITE_INVALID_SUPPORT", "Support kind must be fixed, pinned, roller or custom", { supportId: support.id });
+    }
     if (supportedNodeIds.has(support.nodeId)) {
       throw new StructuralFrameAdapterError("PYNITE_DUPLICATE_SUPPORT_NODE", "A node may have only one support definition; combine its restraints before serialization", { nodeId: support.nodeId });
     }
