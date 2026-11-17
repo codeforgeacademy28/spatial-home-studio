@@ -240,6 +240,7 @@ export function decodeBuildingProject(raw: string): BuildingModel {
       ...value.rooms.filter(isRecord).map(item => String(item.id)),
       ...roofIds,
       ...ceilingIds,
+      ...ceilingOpeningIds,
     ]);
     const allIds = new Set([...wallIds, ...otherIds]);
     for (const id of structuralIds) {
