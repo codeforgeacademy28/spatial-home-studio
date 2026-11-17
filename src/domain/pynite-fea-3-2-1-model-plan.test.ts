@@ -11,6 +11,7 @@ import {
   getPyNiteFEA321MemberRotationDegrees,
   PYNITE_FEA_ANALYSIS_COMBINATION,
   PYNITE_FEA_SOURCE_REVISION,
+  PYNITE_SI_STANDARD_GRAVITY_M_PER_S2,
 } from "./pynite-fea-3-2-1-model-plan";
 
 function expectErrorCode(action: () => unknown, code: string): void {
@@ -225,6 +226,7 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
       shearModulusPa: 200e9 / 2.6,
       poissonRatio: 0.3,
       densityKgPerM3: 7850,
+      rhoNPerM3: 7850 * PYNITE_SI_STANDARD_GRAVITY_M_PER_S2,
       yieldStrengthPa: 250e6,
     }]);
     expect(plan.sections[0]).toEqual({
@@ -502,6 +504,14 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
       },
     });
     expectErrorCode(() => createPyNiteFEA321ModelPlan(input), "PYNITE_INVALID_LOAD_CASE_SELECTION");
+  });
+
+
+  it("converts canonical mass density to PyNite's SI weight-density rho", () => {
+    const material = createPyNiteFEA321ModelPlan(makeInput()).materials[0];
+    expect(material.densityKgPerM3).toBe(7850);
+    expect(material.rhoNPerM3).toBeCloseTo(7850 * 9.80665, 10);
+    expect(PYNITE_SI_STANDARD_GRAVITY_M_PER_S2).toBe(9.80665);
   });
 
 });
