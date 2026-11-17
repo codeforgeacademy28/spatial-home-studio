@@ -789,3 +789,5 @@ The TypeScript serializer is an input mapping only. It does not invoke PyNite, p
 - [x] Add 11 focused negative-path regression cases.
 - [ ] Obtain a successful GitHub Actions run for the new PR. The preceding PR #128 workflow failed before runner assignment with no executed steps/logs; no local clone was possible because GitHub DNS was unavailable.
 - [ ] Implement and execute the pinned-source PyNite worker; compare actual results and independent residuals against the closed-form fixtures.
+
+- [x] Correct the PyNite material density unit boundary: retain canonical kg/m^3 and derive the engine rho argument as N/m^3 using standard gravity 9.80665; add a focused conversion regression.
