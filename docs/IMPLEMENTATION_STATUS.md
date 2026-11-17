@@ -791,3 +791,10 @@ The TypeScript serializer is an input mapping only. It does not invoke PyNite, p
 - [ ] Implement and execute the pinned-source PyNite worker; compare actual results and independent residuals against the closed-form fixtures.
 
 - [x] Correct the PyNite material density unit boundary: retain canonical kg/m^3 and derive the engine rho argument as N/m^3 using standard gravity 9.80665; add a focused conversion regression.
+
+
+### Latest verification attempt (2026-11-17)
+
+- PR #130 final inspected head: 4344b916be860c2420a443ddb8c78f6929e89429.
+- GitHub Actions run 44104097520 completed with conclusion failure. Its verify job 134111641963 exposed no steps, no runner metadata and no log URL; the job-log endpoint returned BlobNotFound. Earlier run 44103252639 and its failed-job rerun had the same no-step/no-log failure. This is an infrastructure/runner-startup blocker, not a diagnosed source failure.
+- No successful typecheck, unit-test or production-build run exists for this PR head. The 26 serializer cases remain authored, not verified.
