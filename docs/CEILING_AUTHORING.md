@@ -44,3 +44,12 @@ No new dependency was added. The implementation reuses the existing Three.js r17
 ## Verification status
 
 Regression tests are authored for geometry, contact/penetration, continuous sweeps, holes, disconnected regions, invalid topology, cache invalidation, persistence, undo/redo and storey duplication. On 2026-11-16, GitHub Actions PR run #1771 failed before the first job step (`steps: null`); its log endpoint returned 404 `BlobNotFound`. Dependency installation, audit, typecheck, unit tests and production build have therefore not been verified on this branch. See `docs/IMPLEMENTATION_STATUS.md` for the exact blocker.
+
+
+## Parametric rectangular service openings
+
+A ceiling may carry an optional `openings` collection. Each opening has a stable ID/name, plan centre (X/Z metres), positive width/depth and a counter-clockwise plan rotation in radians. The inspector exposes centre, dimensions and rotation in degrees; edits participate in the existing immutable command history and local project persistence. Storey duplication prefixes both ceiling and nested opening IDs.
+
+`buildCeilingPlanRegions` validates the source footprint and every rectangular opening, rejects openings outside ceiling material and positive-area overlap between openings, then subtracts the union with the existing `polyclip-ts` boolean engine. Edge-adjacent openings are allowed. The 3D renderer and finite-height collision adapter consume the same normalized result, so an opening is traversable only where its complete plan footprint clears the cutout. Invalid opening geometry fails closed.
+
+The initial UI action searches a deterministic 5×5 set of candidate positions for a 0.3 m square service opening. Users can then edit its centre, width, depth and rotation. Arbitrary polygonal penetrations, pointer-based opening drawing, duct/pipe routing, sleeves, fire-stopping and coordination with actual MEP components remain outstanding. A geometric void is not a services or fire-compliance approval.
