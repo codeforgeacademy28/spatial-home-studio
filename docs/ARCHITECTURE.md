@@ -500,3 +500,8 @@ The controller's fixed finite-height vertical body is used as a geometric cleara
 Both `CeilingMesh` and `buildCeilingSolidCollisionModel` consume that exact normalized plan result. The renderer therefore does not independently approximate a cutout, and walkthrough collision cannot disagree with the visible opening. Domain edits are immutable `ceiling.update` snapshots; nested opening IDs are validated globally and remapped during storey duplication. Local project decoding validates the same boolean result before accepting persisted geometry. No dependency was added.
 
 This increment models only rectangular geometric penetrations. It does not route services, specify sleeves/fire-stopping, validate fire/acoustic/structural performance, or establish code compliance. Arbitrary polygonal openings and pointer-driven drawing remain future work. CI and browser acceptance status are recorded in the implementation status and PR.
+
+
+### Boolean-kernel dependency review
+
+`polyclip-ts@0.16.8` is an existing exact-version direct dependency, upstreamed at `github.com/luizbarboza/polyclip-ts`, with an MIT license declaration. It is suitable for the current planar polygon-set operations, but external package-health data flags low/inactive maintenance. The application therefore isolates it behind the deterministic `buildCeilingPlanRegions` boundary and maintains project-owned topology/area/collision regressions; no source is vendored. Treat the maintenance status as a tracked dependency risk and review a maintained alternative before adding arbitrary free-form service penetrations or more complex CAD topology. [npm metadata](https://www.npmjs.com/package/polyclip-ts) · [Snyk package assessment](https://security.snyk.io/package/npm/polyclip-ts).
