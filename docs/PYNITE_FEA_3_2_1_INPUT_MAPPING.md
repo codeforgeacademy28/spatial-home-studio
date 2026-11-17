@@ -32,7 +32,7 @@ Primary source evidence: [FEModel3D.add_member_self_weight at the pinned revisio
 
 The plan uses one consistent SI unit system: coordinates/lengths m, translations m, rotations rad in the canonical contract, forces N, moments N·m, distributed intensities N/m, elastic/shear modulus Pa, density kg/m³, area m² and second moments/torsional constant m⁴. PyNite does not enforce units; consistency is the caller's responsibility.
 
-PyNite's material API accepts (E,G,\nu,\rho). The canonical model stores (E,\nu,\rho), so the plan derives the isotropic shear modulus:
+PyNite's material API accepts (E,G,\nu,\rho). The canonical model stores (E,\nu,\rho_{mass}), so the plan derives isotropic shear modulus and a separate PyNite weight-density value:
 
 \[
 G=\frac{E}{2(1+\nu)}
