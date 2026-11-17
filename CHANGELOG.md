@@ -842,6 +842,6 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 ## Unreleased — PyNite model-plan preflight
 
 - Hardened the PyNiteFEA 3.2.1 serializer's public boundary against duplicate identities, missing/isolated nodes, malformed supports, non-finite SI material/section properties, unselected load cases, stale factor provenance and invalid member-load intervals.
-- Added 13 focused negative-path tests. Execution remains pending a successful CI runner; no external solver was installed or executed.
+- Added 12 focused negative-path tests and one positive SI weight-density conversion test. Execution remains pending a successful CI runner; no external solver was installed or executed.
 
 - Corrected PyNite material density mapping: canonical kg/m^3 is retained and a separate N/m^3 rho value is derived using 9.80665 m/s^2, matching pinned self-weight and consistent-mass source semantics.
