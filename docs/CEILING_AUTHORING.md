@@ -58,3 +58,8 @@ The initial UI action searches a deterministic 5×5 set of candidate positions f
 ## PR #129 verification result — 2026-11-17
 
 Final head `5c244a1886fad2cf7ec60eb88c4d81742f109b6d` triggered Actions run [#44016623846](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44016623846). The `verify` job failed before executing any step (`steps: []`); fetching its job log returned 404 `BlobNotFound`. A failed-job rerun was accepted but again had no steps. Dependency installation, audit, typecheck, tests and production build were not executed. No browser/device acceptance or local test run is claimed.
+
+
+## Dependency provenance and suitability review — 2026-11-17
+
+This increment adds no package and copies no third-party source. It reuses the repository's existing direct dependency `polyclip-ts@0.16.8` for planar union/intersection/difference. The npm package identifies upstream `github.com/luizbarboza/polyclip-ts` and declares MIT; Snyk also reports MIT and no direct known vulnerability, but flags upstream maintenance as inactive. That maintenance signal is a long-term suitability risk, not a reason to bypass geometric tests: the dependency remains behind `buildCeilingPlanRegions`, with regression coverage for area, containment, overlap and collision parity. Re-evaluate a maintained alternative or independently verified kernel before expanding into complex arbitrary openings. [Package metadata](https://www.npmjs.com/package/polyclip-ts) · [Maintenance/security signal](https://security.snyk.io/package/npm/polyclip-ts).
