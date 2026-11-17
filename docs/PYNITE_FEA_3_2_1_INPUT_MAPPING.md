@@ -16,6 +16,14 @@
 
 The pinned manifest declares Python `>=3.11`, MIT, NumPy `>=2.4.0`, SciPy, Matplotlib and PrettyTable. PyPI 3.2.1's published artifacts have no provenance attestation. A SHA-256 digest pins bytes but does not prove a source-to-build relationship. The future reference runner must build from the immutable Git commit in an isolated CI environment and pin Python, build tooling and all resolved runtime dependencies. This repository change adds no Python or npm dependency.
 
+### PyNite rho unit correction from implementation source
+
+The canonical application stores mass density in kg/m^3. The pinned PyNite source's FEModel3D.add_member_self_weight computes line load as rho * section.A, and Member3D.consistent_m computes mass using rho * L * A / gravity. Therefore, when using coherent SI units, PyNite's Material.rho field must be supplied as weight density in N/m^3, not copied directly from kg/m^3.
+
+The model plan now retains the canonical densityKgPerM3 and separately derives rhoNPerM3 = densityKgPerM3 * 9.80665, using the exact standard gravity constant exported as PYNITE_SI_STANDARD_GRAVITY_M_PER_S2. A future worker must pass rhoNPerM3 to add_material(..., rho=...). If modal mass is later enabled, its gravity argument must be 9.80665 m/s^2 to recover kg consistently. This current linear-static plan does not automatically call add_member_self_weight and does not add any implicit self-weight load, so explicit authored self-weight must not be duplicated.
+
+Primary source evidence: [FEModel3D.add_member_self_weight at the pinned revision](https://github.com/JWock82/Pynite/blob/cfd2cd75f4c8d7141f5cdff250d1362e67668393/Pynite/FEModel3D.py) and [Member3D.consistent_m at the pinned revision](https://github.com/JWock82/Pynite/blob/cfd2cd75f4c8d7141f5cdff250d1362e67668393/Pynite/Member3D.py).
+
 ## Implemented model-plan serializer
 
 `src/domain/pynite-fea-3-2-1-model-plan.ts` creates a deterministic, JSON-serializable plan from structural adapter contract v1.
@@ -30,7 +38,7 @@ PyNite's material API accepts (E,G,\nu,\rho). The canonical model stores (E,\nu,
 G=\frac{E}{2(1+\nu)}
 \]
 
-This assumes homogeneous isotropic linear elasticity. It does not infer anisotropic timber, masonry or composite behaviour. Yield strength is passed only when supplied. Compression/tension strengths are retained in the engine-neutral input but are not mapped to PyNite's material constructor.
+The model plan retains canonical mass density in kg/m^3 and emits rhoNPerM3 = densityKgPerM3 * 9.80665 for PyNite's rho argument. The pinned self-weight implementation uses rho*A as force per length, and its consistent-mass routine divides rho*L*A by gravity; this establishes rho as weight density (N/m^3) in an SI model. This assumes homogeneous isotropic linear elasticity. It does not infer anisotropic timber, masonry or composite behaviour. Yield strength is passed only when supplied. Compression/tension strengths are retained in the engine-neutral input but are not mapped to PyNite's material constructor.
 
 Sections map (A,I_y,I_z,J) directly to `add_section` in SI units.
 
@@ -132,7 +140,7 @@ Applied component vectors are checked against source components multiplied by th
 
 ### Verification status
 
-- Added 12 focused negative-path tests for malformed coordinates/identities, section/material properties, support references/DOF mapping, load references/factors, load interval bounds and orphan nodes.
+- Added 13 focused negative-path tests for malformed coordinates/identities, section/material properties, support references/DOF mapping, load references/factors, load interval bounds and orphan nodes.
 - Existing 13 mapping and local-axis tests remain in the suite.
 - The new tests are authored but **not yet executed successfully**. The preceding PR #128 workflow failed before runner assignment (no steps ran, and job logs were unavailable); the local environment could not resolve GitHub for a clone. A fresh CI run on this PR must pass before these checks are considered verified.
 - No Python worker, PyNite execution, external numerical parity, browser acceptance or structural safety determination is added by this increment.
@@ -140,4 +148,9 @@ Applied component vectors are checked against source components multiplied by th
 
 ### Latest preflight increment (2026-11-17)
 
-The focused serializer suite now contains 25 cases, including 12 new negative-path cases. The latest PR #128 run `43889808428` completed with failure; its single job exposed no steps or downloadable logs. This PR's own checks must complete successfully before the preflight is treated as verified. No local test execution was possible in the current environment because the repository clone could not resolve GitHub.
+The focused serializer suite now contains 26 cases, including 13 new negative-path cases and an SI weight-density conversion regression. The latest PR #128 run `43889808428` completed with failure; its single job exposed no steps or downloadable logs. This PR's own checks must complete successfully before the preflight is treated as verified. No local test execution was possible in the current environment because the repository clone could not resolve GitHub.
+
+
+### SI density mapping verification note (2026-11-17)
+
+A primary-source re-review found that PyNite's rho is used as weight density in its self-weight and consistent-mass routines. The model plan now emits both canonical mass density (kg/m^3) and PyNite rho (N/m^3), converted with 9.80665 m/s^2. The new focused test checks this conversion. This is a mapping test only; no PyNite numerical run has yet been performed.
