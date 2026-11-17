@@ -381,4 +381,115 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
     });
     expectErrorCode(() => createPyNiteFEA321ModelPlan(input), "PYNITE_INVALID_LOAD_COMBINATION");
   });
+
+  it("rejects non-finite node coordinates before producing a worker plan", () => {
+    const base = makeInput();
+    const input = makeInput({
+      nodes: base.nodes.map(node => node.id === "n1" ? { ...node, positionM: [Number.POSITIVE_INFINITY, 0, 0] as const } : node),
+    });
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(input), "PYNITE_INVALID_NODE_COORDINATE");
+  });
+
+  it("rejects duplicate node and member identities instead of allowing map overwrites", () => {
+    const base = makeInput();
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
+      nodes: [...base.nodes, { ...base.nodes[0] }],
+    })), "PYNITE_DUPLICATE_NODE_ID");
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
+      members: [base.members[0], { ...base.members[0] }],
+    })), "PYNITE_DUPLICATE_MEMBER_ID");
+  });
+
+  it("rejects non-finite or non-positive section properties at the public serializer boundary", () => {
+    const member = makeInput().members[0];
+    const input = makeInput({
+      members: [{ ...member, section: { ...member.section, inertiaYM4: Number.NaN } }],
+    });
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(input), "PYNITE_INVALID_SECTION");
+  });
+
+  it("rejects non-finite optional material strengths instead of serializing invalid values", () => {
+    const member = makeInput().members[0];
+    const input = makeInput({
+      members: [{ ...member, material: { ...member.material, yieldStrengthPa: Number.POSITIVE_INFINITY } }],
+    });
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(input), "PYNITE_INVALID_MATERIAL");
+  });
+
+  it("rejects supports that reference absent nodes or disagree with their canonical DOF list", () => {
+    const support = makeInput().supports[0];
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
+      supports: [{ ...support, nodeId: "missing-node" }],
+    })), "PYNITE_SUPPORT_NODE_MISSING");
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
+      supports: [{ ...support, restrainedDofs: ["ux"] }],
+    })), "PYNITE_SUPPORT_DOF_MISMATCH");
+  });
+
+  it("rejects a second support definition on the same node before PyNite can overwrite it", () => {
+    const support = makeInput().supports[0];
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
+      supports: [support, { ...support, id: "support-2" }],
+    })), "PYNITE_DUPLICATE_SUPPORT_NODE");
+  });
+
+  it("rejects nodal loads whose target node is absent from the model plan", () => {
+    const input = makeInput({
+      loads: makeInput().loads.map(load => load.kind === "node-force"
+        ? { ...load, targetNodeId: "missing-node" }
+        : load),
+    });
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(input), "PYNITE_LOAD_TARGET_MISSING");
+  });
+
+  it("rejects loads outside the selected combination and stale factor provenance", () => {
+    const base = makeInput();
+    const outsideSelection = makeInput({
+      loads: base.loads.map(load => load.sourceLoadId === "load-node-force"
+        ? { ...load, sourceLoadCaseId: "LC-NOT-SELECTED" }
+        : load),
+    });
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(outsideSelection), "PYNITE_LOAD_CASE_NOT_SELECTED");
+
+    const staleFactor = makeInput({
+      loads: base.loads.map(load => load.kind === "node-force"
+        ? { ...load, factorApplied: 2 }
+        : load),
+    });
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(staleFactor), "PYNITE_LOAD_FACTOR_MISMATCH");
+  });
+
+  it("rejects inconsistent applied nodal components rather than exporting source loads with a different factor", () => {
+    const input = makeInput({
+      loads: makeInput().loads.map(load => load.kind === "node-force"
+        ? { ...load, appliedForceN: [999, -30, 0] as const }
+        : load),
+    });
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(input), "PYNITE_LOAD_FACTOR_MISMATCH");
+  });
+
+  it("rejects member point-load positions and distributed intervals outside the supported physical span", () => {
+    const base = makeInput();
+    const pointOutside = makeInput({
+      loads: base.loads.map(load => load.kind === "member-point-force"
+        ? { ...load, positionRatio: 1.01 }
+        : load),
+    });
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(pointOutside), "PYNITE_INVALID_MEMBER_LOAD_POSITION");
+
+    const invalidInterval = makeInput({
+      loads: base.loads.map(load => load.kind === "member-distributed-force"
+        ? { ...load, startRatio: 0.75, endRatio: 0.75 }
+        : load),
+    });
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(invalidInterval), "PYNITE_INVALID_MEMBER_LOAD_INTERVAL");
+  });
+
+  it("rejects orphan nodes instead of emitting an unconnected external degree of freedom", () => {
+    const base = makeInput();
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
+      nodes: [...base.nodes, { id: "orphan", positionM: [10, 0, 0] }],
+    })), "PYNITE_ISOLATED_NODE");
+  });
+
 });
