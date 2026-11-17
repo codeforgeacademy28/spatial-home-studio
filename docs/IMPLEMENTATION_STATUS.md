@@ -780,3 +780,12 @@ The TypeScript serializer is an input mapping only. It does not invoke PyNite, p
 - The code-bearing commit `9af7f5d01c7953535a25ad8fcdcb2398baf45db2` run [43889242037](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43889242037) and its failed-job rerun also failed before runner assignment. Job-log downloads returned `BlobNotFound`; no checkout, dependency installation, typecheck, test or build step ran, so no code-level failure cause can be inferred. Earlier run [43888437035](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43888437035) on commit `257156d3f37f9aff881f23fdefa8f399da261846` also failed at job startup.
 - Local repository execution was unavailable because the container could not resolve `github.com`.
 - Typecheck, unit tests and production build are **not verified for the latest PR head**. The authored tests must not be reported as passing until an actual run completes.
+
+
+### PyNite model-plan preflight hardening (2026-11-17)
+
+- [x] Add strict runtime validation at the public PyNite model-plan boundary for unique identities, node/member/support/load references, finite SI properties, support DOF consistency, selected load cases, factor provenance and member-load interval bounds.
+- [x] Reject isolated nodes, duplicate support definitions at a node, malformed source/applied load vectors and invalid optional material strengths before any external worker is invoked.
+- [x] Add 11 focused negative-path regression cases.
+- [ ] Obtain a successful GitHub Actions run for the new PR. The preceding PR #128 workflow failed before runner assignment with no executed steps/logs; no local clone was possible because GitHub DNS was unavailable.
+- [ ] Implement and execute the pinned-source PyNite worker; compare actual results and independent residuals against the closed-form fixtures.
