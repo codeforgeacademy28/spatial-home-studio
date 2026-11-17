@@ -18,6 +18,8 @@ export const PYNITE_FEA_LICENSE = "MIT" as const;
 export const PYNITE_FEA_SOURCE_URL =
   "https://github.com/JWock82/Pynite/tree/cfd2cd75f4c8d7141f5cdff250d1362e67668393" as const;
 export const PYNITE_FEA_ANALYSIS_COMBINATION = "__SHS_SELECTED_ANALYSIS__" as const;
+/** Exact SI standard gravity used to convert canonical mass density into PyNite rho (weight density). */
+export const PYNITE_SI_STANDARD_GRAVITY_M_PER_S2 = 9.80665 as const;
 
 export interface PyNiteNodeDefinition {
   name: string;
@@ -31,7 +33,10 @@ export interface PyNiteMaterialDefinition {
   elasticModulusPa: number;
   shearModulusPa: number;
   poissonRatio: number;
+  /** Canonical source mass density retained for provenance (kg/m^3). */
   densityKgPerM3: number;
+  /** PyNite Material.rho in this SI plan: weight density (N/m^3), not mass density. */
+  rhoNPerM3: number;
   yieldStrengthPa?: number;
 }
 
@@ -442,7 +447,8 @@ function validatePyNitePlanInput(input: StructuralFrameAdapterInput): void {
     }
     const material = member.material;
     const shearModulusPa = material.elasticModulusPa / (2 * (1 + material.poissonRatio));
-    if (![material.elasticModulusPa, material.poissonRatio, material.densityKgPerM3, shearModulusPa].every(Number.isFinite) ||
+    const rhoNPerM3 = material.densityKgPerM3 * PYNITE_SI_STANDARD_GRAVITY_M_PER_S2;
+    if (![material.elasticModulusPa, material.poissonRatio, material.densityKgPerM3, shearModulusPa, rhoNPerM3].every(Number.isFinite) ||
         material.elasticModulusPa <= 0 || material.poissonRatio <= -1 || material.poissonRatio >= 0.5 ||
         material.densityKgPerM3 <= 0 || shearModulusPa <= 0 ||
         [material.compressiveStrengthPa, material.tensileStrengthPa, material.yieldStrengthPa].some(value =>
@@ -654,6 +660,7 @@ export function createPyNiteFEA321ModelPlan(
       shearModulusPa,
       poissonRatio: material.poissonRatio,
       densityKgPerM3: material.densityKgPerM3,
+      rhoNPerM3,
     };
     if (material.yieldStrengthPa !== null) {
       definition.yieldStrengthPa = material.yieldStrengthPa;
