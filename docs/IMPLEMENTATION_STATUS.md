@@ -786,7 +786,7 @@ The TypeScript serializer is an input mapping only. It does not invoke PyNite, p
 
 - [x] Add strict runtime validation at the public PyNite model-plan boundary for unique identities, node/member/support/load references, finite SI properties, support DOF consistency, selected load cases, factor provenance and member-load interval bounds.
 - [x] Reject isolated nodes, duplicate support definitions at a node, malformed source/applied load vectors and invalid optional material strengths before any external worker is invoked.
-- [x] Add 11 focused negative-path regression cases.
+- [x] Add 12 focused negative-path regression cases and one SI weight-density conversion regression.
 - [ ] Obtain a successful GitHub Actions run for the new PR. The preceding PR #128 workflow failed before runner assignment with no executed steps/logs; no local clone was possible because GitHub DNS was unavailable.
 - [ ] Implement and execute the pinned-source PyNite worker; compare actual results and independent residuals against the closed-form fixtures.
 
