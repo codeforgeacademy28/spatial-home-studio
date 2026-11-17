@@ -140,7 +140,7 @@ Applied component vectors are checked against source components multiplied by th
 
 ### Verification status
 
-- Added 13 focused negative-path tests for malformed coordinates/identities, section/material properties, support references/DOF mapping, load references/factors, load interval bounds and orphan nodes.
+- Added 12 focused negative-path tests for malformed coordinates/identities, section/material properties, support references/DOF mapping, load references/factors, load interval bounds and orphan nodes, plus one positive SI weight-density conversion test.
 - Existing 13 mapping and local-axis tests remain in the suite.
 - The new tests are authored but **not yet executed successfully**. The preceding PR #128 workflow failed before runner assignment (no steps ran, and job logs were unavailable); the local environment could not resolve GitHub for a clone. A fresh CI run on this PR must pass before these checks are considered verified.
 - No Python worker, PyNite execution, external numerical parity, browser acceptance or structural safety determination is added by this increment.
@@ -148,7 +148,7 @@ Applied component vectors are checked against source components multiplied by th
 
 ### Latest preflight increment (2026-11-17)
 
-The focused serializer suite now contains 26 cases, including 13 new negative-path cases and an SI weight-density conversion regression. The latest PR #128 run `43889808428` completed with failure; its single job exposed no steps or downloadable logs. This PR's own checks must complete successfully before the preflight is treated as verified. No local test execution was possible in the current environment because the repository clone could not resolve GitHub.
+The focused serializer suite now contains 26 cases: 12 new negative-path cases, one SI weight-density conversion case, and 13 earlier mapping/local-axis cases. The latest PR #128 run `43889808428` completed with failure; its single job exposed no steps or downloadable logs. This PR's own checks must complete successfully before the preflight is treated as verified. No local test execution was possible in the current environment because the repository clone could not resolve GitHub.
 
 
 ### SI density mapping verification note (2026-11-17)
