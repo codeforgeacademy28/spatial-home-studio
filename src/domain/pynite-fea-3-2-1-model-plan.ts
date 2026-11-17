@@ -507,6 +507,10 @@ function validatePyNitePlanInput(input: StructuralFrameAdapterInput): void {
     }
     factors.set(item.loadCaseId, item.factor);
   }
+  if (input.analysis.kind === "load-case" &&
+      (input.analysis.loadFactors.length !== 1 || input.analysis.loadFactors[0].loadCaseId !== input.analysis.id || input.analysis.loadFactors[0].factor !== 1)) {
+    throw new StructuralFrameAdapterError("PYNITE_INVALID_LOAD_CASE_SELECTION", "A selected load case must contain exactly its own case with factor 1");
+  }
 
   const loadIds = new Set<string>();
   for (const load of input.loads) {
