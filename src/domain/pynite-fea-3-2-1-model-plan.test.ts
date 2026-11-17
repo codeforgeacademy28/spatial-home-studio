@@ -424,7 +424,7 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
       supports: [{ ...support, nodeId: "missing-node" }],
     })), "PYNITE_SUPPORT_NODE_MISSING");
     expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
-      supports: [{ ...support, restrainedDofs: ["ux"] }],
+      supports: [{ ...support, restrainedDofs: ["ux"] as const }],
     })), "PYNITE_SUPPORT_DOF_MISMATCH");
   });
 
@@ -490,7 +490,7 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
   it("rejects orphan nodes instead of emitting an unconnected external degree of freedom", () => {
     const base = makeInput();
     expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
-      nodes: [...base.nodes, { id: "orphan", positionM: [10, 0, 0] }],
+      nodes: [...base.nodes, { id: "orphan", positionM: [10, 0, 0] as const }],
     })), "PYNITE_ISOLATED_NODE");
   });
 
