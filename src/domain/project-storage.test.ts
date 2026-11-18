@@ -296,3 +296,46 @@ describe("persisted parametric door leaves", () => {
     expect(() => decodeBuildingProject(encodeBuildingProject(windowBuilding as unknown as BuildingModel))).toThrow(/door leaf/i);
   });
 });
+
+describe("persisted parametric window assemblies", () => {
+  const windowAssembly = { frameWidth: 0.05, frameDepth: 0.06, glazingThickness: 0.006 };
+
+  it("round-trips fixed frame/glazing metadata and preserves legacy windows", () => {
+    const building = {
+      ...demoBuilding,
+      openings: demoBuilding.openings.map(opening =>
+        opening.id === "g-window-north" ? { ...opening, windowAssembly } : opening,
+      ),
+    };
+    const restored = decodeBuildingProject(encodeBuildingProject(building));
+    expect(restored.openings.find(opening => opening.id === "g-window-north")?.windowAssembly).toEqual(windowAssembly);
+    expect(decodeBuildingProject(encodeBuildingProject(demoBuilding)).openings.find(opening => opening.id === "g-window-north")?.windowAssembly).toBeUndefined();
+  });
+
+  it("rejects impossible frames, glazing thicker than the frame and mixed door metadata", () => {
+    const invalidSpecs = [
+      { ...windowAssembly, frameWidth: 0.7 },
+      { ...windowAssembly, frameDepth: 0.5 },
+      { ...windowAssembly, glazingThickness: 0.07 },
+    ];
+    for (const spec of invalidSpecs) {
+      const building = {
+        ...demoBuilding,
+        openings: demoBuilding.openings.map(opening =>
+          opening.id === "g-window-north" ? { ...opening, windowAssembly: spec } : opening,
+        ),
+      };
+      expect(() => decodeBuildingProject(encodeBuildingProject(building as unknown as BuildingModel))).toThrow(/window frame\/glazing/i);
+    }
+    const mixed = {
+      ...demoBuilding,
+      openings: demoBuilding.openings.map(opening =>
+        opening.id === "g-window-north" ? {
+          ...opening, windowAssembly,
+          doorLeaf: { hingeSide: "start" as const, swingDirection: "positive" as const, openAngleDegrees: 0, thickness: 0.04 },
+        } : opening,
+      ),
+    };
+    expect(() => decodeBuildingProject(encodeBuildingProject(mixed as unknown as BuildingModel))).toThrow(/window frame\/glazing/i);
+  });
+});

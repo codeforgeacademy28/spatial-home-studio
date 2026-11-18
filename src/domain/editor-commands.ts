@@ -4,6 +4,7 @@ import { validateStructuralModel, type StructuralModel } from "./structural-mode
 import { solveWallConstraints } from "./wall-constraints";
 import { validateRoomBoundaryCoverage } from "../geometry/room-coverage";
 import { buildCeilingPlanRegions } from "../geometry/ceiling-plan-regions";
+import { isValidWindowAssemblySpec } from "./window-assembly";
 
 export type BuildingEditCommand =
   | { type: "wall.add"; wall: Wall; index?: number }
@@ -154,11 +155,19 @@ function validateStructural(model: StructuralModel, building: BuildingModel): vo
 }
 
 function cloneOpening(opening: HostedOpening): HostedOpening {
-  return { ...opening, ...(opening.doorLeaf ? { doorLeaf: { ...opening.doorLeaf } } : {}) };
+  return {
+    ...opening,
+    ...(opening.doorLeaf ? { doorLeaf: { ...opening.doorLeaf } } : {}),
+    ...(opening.windowAssembly ? { windowAssembly: { ...opening.windowAssembly } } : {}),
+  };
 }
 
 function cloneOpeningPatch(patch: Partial<Omit<HostedOpening, "id">>): Partial<Omit<HostedOpening, "id">> {
-  return { ...patch, ...(patch.doorLeaf ? { doorLeaf: { ...patch.doorLeaf } } : {}) };
+  return {
+    ...patch,
+    ...(patch.doorLeaf ? { doorLeaf: { ...patch.doorLeaf } } : {}),
+    ...(patch.windowAssembly ? { windowAssembly: { ...patch.windowAssembly } } : {}),
+  };
 }
 
 function insertAt<T>(items: readonly T[], item: T, index?: number): T[] {
@@ -489,6 +498,11 @@ function validateOpening(opening: HostedOpening, building: BuildingModel): void 
         leaf.thickness <= 0 || leaf.thickness > host.thickness + 1e-9) {
       throw new Error(`Door leaf on opening ${opening.id} has invalid hinge, swing, angle or thickness parameters`);
     }
+  }
+  if (opening.windowAssembly !== undefined &&
+      (opening.doorLeaf !== undefined ||
+       !isValidWindowAssemblySpec(opening.windowAssembly, opening, host.thickness))) {
+    throw new Error(`Window frame/glazing assembly on opening ${opening.id} has invalid dimensions or conflicts with door-leaf metadata`);
   }
   for (const sibling of building.openings) {
     if (sibling.id === opening.id || sibling.hostWallId !== opening.hostWallId) continue;
@@ -1030,6 +1044,8 @@ export function applyBuildingEdit(
             width: current.width,
             sillHeight: current.sillHeight,
             height: current.height,
+            doorLeaf: current.doorLeaf ? { ...current.doorLeaf } : undefined,
+            windowAssembly: current.windowAssembly ? { ...current.windowAssembly } : undefined,
           },
         },
       };

@@ -67,3 +67,45 @@ describe("canonical building document validation", () => {
     expect(validateBuildingDocument(model).some(issue => issue.code === "STAIR_HEADROOM_LIMIT")).toBe(true);
   });
 });
+
+describe("canonical window assembly validation", () => {
+  const windowAssembly = { frameWidth: 0.05, frameDepth: 0.06, glazingThickness: 0.006 };
+
+  it("accepts a fixed frame and glazing assembly within the hosted opening", () => {
+    const model: BuildingDocument = {
+      ...valid,
+      openings: [{
+        id: "window1", kind: "window", hostWallId: "w1",
+        offset: 1, width: 1.2, sillHeight: 0.9, height: 1.1, windowAssembly,
+      }],
+    };
+    expect(validateBuildingDocument(model)).toEqual([]);
+  });
+
+  it("rejects invalid clear opening, frame depth, glazing thickness and mixed door/window metadata", () => {
+    const invalidSpecs = [
+      { ...windowAssembly, frameWidth: 0.6 },
+      { ...windowAssembly, frameDepth: 0.3 },
+      { ...windowAssembly, glazingThickness: 0.07 },
+    ];
+    for (const spec of invalidSpecs) {
+      const model = {
+        ...valid,
+        openings: [{
+          id: "window1", kind: "window" as const, hostWallId: "w1",
+          offset: 1, width: 1.2, sillHeight: 0.9, height: 1.1, windowAssembly: spec,
+        }],
+      };
+      expect(validateBuildingDocument(model).some(issue => issue.code === "INVALID_WINDOW_ASSEMBLY")).toBe(true);
+    }
+    const mixed = {
+      ...valid,
+      openings: [{
+        id: "window1", kind: "window" as const, hostWallId: "w1",
+        offset: 1, width: 1.2, sillHeight: 0.9, height: 1.1,
+        windowAssembly, doorLeaf: { hingeSide: "start" as const, swingDirection: "positive" as const, openAngleDegrees: 0, thickness: 0.04 },
+      }],
+    };
+    expect(validateBuildingDocument(mixed).some(issue => issue.code === "INVALID_WINDOW_ASSEMBLY")).toBe(true);
+  });
+});

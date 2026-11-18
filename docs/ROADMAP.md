@@ -722,3 +722,16 @@ Draft PR #129 adds rectangular service-penetration geometry to the existing ceil
 - [ ] Window frames, glazing, mullions, opening operation and collision policy.
 - [ ] Door/window schedules, quantity integration and manufacturer-backed component catalogues.
 - [ ] Fire/smoke/acoustic ratings and jurisdiction-specific egress/door compliance require sourced standards and qualified review; no compliance is claimed by the geometric leaf model.
+
+## Parametric fixed window assembly — implementation increment 2026-11-18
+
+- [x] Add optional fixed-frame/glazing dimensions to hosted windows while preserving legacy projects.
+- [x] Derive four frame members, central glazing panel and oriented plan footprint from one deterministic domain helper.
+- [x] Render the same assembly in 2D plan and 3D wall coordinates; expose frame width, frame depth and glazing thickness in the opening inspector.
+- [x] Create a conservative default assembly for newly authored plan-editor windows.
+- [x] Validate clear aperture, host-wall depth, glazing thickness and mutual exclusion with door-leaf metadata.
+- [x] Preserve nested window/door metadata through immutable edit history, inverse commands and local persistence.
+- [ ] Add operable sash states, mullions/transoms, multiple panels, hardware and collision semantics for open windows.
+- [ ] Add manufacturer-backed profiles, glazing build-ups, thermal/acoustic/impact properties and verified product provenance.
+- [ ] Extend schedules and quantities with frame/glazing specifications.
+- Walkthrough continues to treat the entire window opening as opaque wall material. This is intentionally conservative until operable-window and glazing collision semantics are explicit; no safety, thermal, acoustic, impact or code compliance is inferred.
