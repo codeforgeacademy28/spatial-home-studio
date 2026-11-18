@@ -20,6 +20,16 @@ export interface WallElement {
   /** Absolute world elevation in metres; defaults to the associated storey's elevation. */
   baseElevation?: number;
 }
+export interface DoorLeafSpec {
+  /** Hinge position along the host-wall baseline. */
+  hingeSide: "start" | "end";
+  /** Rotation sign around the host wall's local vertical axis. */
+  swingDirection: "positive" | "negative";
+  /** 0 is closed; 180 is fully reversed. */
+  openAngleDegrees: number;
+  /** Physical leaf thickness in metres. */
+  thickness: number;
+}
 export interface HostedOpening {
   id: ElementId;
   kind: "door" | "window";
@@ -29,6 +39,8 @@ export interface HostedOpening {
   width: number;
   sillHeight: number;
   height: number;
+  /** Optional physical door leaf. Legacy door openings without a leaf remain voids. */
+  doorLeaf?: DoorLeafSpec;
 }
 export interface StairConnection {
   id: ElementId;
@@ -144,6 +156,16 @@ export function validateBuildingDocument(
     if (opening.offset + opening.width > wallLength + options.linearTolerance ||
         opening.sillHeight + opening.height > host.height + options.linearTolerance) {
       issues.push({ code: "OPENING_OUTSIDE_HOST", elementId: opening.id, message: "Opening exceeds the host wall length or height" });
+    }
+    if (opening.doorLeaf !== undefined) {
+      const leaf = opening.doorLeaf;
+      if (opening.kind !== "door" ||
+          !["start", "end"].includes(leaf.hingeSide) ||
+          !["positive", "negative"].includes(leaf.swingDirection) ||
+          !finite(leaf.openAngleDegrees) || leaf.openAngleDegrees < 0 || leaf.openAngleDegrees > 180 ||
+          !finite(leaf.thickness) || leaf.thickness <= 0 || leaf.thickness > host.thickness + options.linearTolerance) {
+        issues.push({ code: "INVALID_DOOR_LEAF", elementId: opening.id, message: "Door leaf requires a door opening, valid hinge/swing settings, an angle from 0 to 180 degrees and positive thickness no greater than the host wall thickness" });
+      }
     }
   }
 
