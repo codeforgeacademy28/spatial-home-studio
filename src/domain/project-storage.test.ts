@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { demoBuilding } from "./building";
+import { demoBuilding, type BuildingModel } from "./building";
 import { decodeBuildingProject, encodeBuildingProject, loadBuildingProject, PROJECT_STORAGE_KEY, saveBuildingProject, type ProjectStorage } from "./project-storage";
 
 class MemoryStorage implements ProjectStorage {
@@ -285,7 +285,7 @@ describe("persisted parametric door leaves", () => {
           opening.id === "g-door-main" ? { ...opening, doorLeaf } : opening,
         ),
       };
-      expect(() => decodeBuildingProject(encodeBuildingProject(building as typeof demoBuilding))).toThrow(/door leaf/i);
+      expect(() => decodeBuildingProject(encodeBuildingProject(building as unknown as BuildingModel))).toThrow(/door leaf/i);
     }
     const windowBuilding = {
       ...demoBuilding,
@@ -293,6 +293,6 @@ describe("persisted parametric door leaves", () => {
         opening.id === "g-window-north" ? { ...opening, doorLeaf: leaf } : opening,
       ),
     };
-    expect(() => decodeBuildingProject(encodeBuildingProject(windowBuilding as typeof demoBuilding))).toThrow(/door leaf/i);
+    expect(() => decodeBuildingProject(encodeBuildingProject(windowBuilding as unknown as BuildingModel))).toThrow(/door leaf/i);
   });
 });
