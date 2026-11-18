@@ -837,3 +837,27 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Mapped canonical SI nodes, isotropic material shear modulus, section properties, six support DOFs, both-end rotational releases, global nodal/member loads, physical member-load distances and authored load-combination factors.
 - Added geometry-specific PyNite member rotation mapping to reconcile its vertical/near-vertical local-axis fallback with the canonical rolled axes.
 - Added focused tests for axis reconstruction, support/release ordering, load conversion, unit boundaries and deterministic output. The plan explicitly records that PyNite has not been executed; independent Python runner, artifact environment, result mapping and cross-solver verification remain outstanding.
+
+
+## Unreleased — PyNite model-plan preflight
+
+- Hardened the PyNiteFEA 3.2.1 serializer's public boundary against duplicate identities, missing/isolated nodes, malformed supports, non-finite SI material/section properties, unselected load cases, stale factor provenance and invalid member-load intervals.
+- Added 12 focused negative-path tests and one positive SI weight-density conversion test. Execution remains pending a successful CI runner; no external solver was installed or executed.
+
+- Corrected PyNite material density mapping: canonical kg/m^3 is retained and a separate N/m^3 rho value is derived using 9.80665 m/s^2, matching pinned self-weight and consistent-mass source semantics.
+
+
+## Unreleased — PyNite serializer runtime-boundary correction (2026-11-18)
+
+- Corrected the PyNite material output mapper to calculate and validate SI weight density in its own scope; the previous preflight-local value was not available to the output mapper and would prevent compilation.
+- Added runtime guards for malformed top-level containers, incomplete member-end release definitions, missing material/section objects, malformed support arrays and invalid load records.
+- Added focused negative-path regressions. CI execution remains pending; no test, typecheck, build or external PyNite run is claimed.
+
+
+- Tightened the PyNite serializer's runtime boundary to require the exact canonical unit-key set and six-entry DOF order, and reject malformed node entries; added focused regressions.
+
+
+- Corrected the PyNite serializer to translate a 3D pinned connection into rx/ry/rz member-end releases while preserving explicit partial releases on rigid ends; reject semi-rigid and unknown connection types.
+
+
+- Finalized pinned-end mapping (pinned => all rx/ry/rz releases; rigid => explicit releases), runtime type validation, and reconciled the serializer regression suite to 32 authored cases. CI run 44320753146 failed before any steps/logs were available; tests are not claimed passing.

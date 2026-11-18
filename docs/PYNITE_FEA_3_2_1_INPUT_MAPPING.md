@@ -16,6 +16,14 @@
 
 The pinned manifest declares Python `>=3.11`, MIT, NumPy `>=2.4.0`, SciPy, Matplotlib and PrettyTable. PyPI 3.2.1's published artifacts have no provenance attestation. A SHA-256 digest pins bytes but does not prove a source-to-build relationship. The future reference runner must build from the immutable Git commit in an isolated CI environment and pin Python, build tooling and all resolved runtime dependencies. This repository change adds no Python or npm dependency.
 
+### PyNite rho unit correction from implementation source
+
+The canonical application stores mass density in kg/m^3. The pinned PyNite source's FEModel3D.add_member_self_weight computes line load as rho * section.A, and Member3D.consistent_m computes mass using rho * L * A / gravity. Therefore, when using coherent SI units, PyNite's Material.rho field must be supplied as weight density in N/m^3, not copied directly from kg/m^3.
+
+The model plan now retains the canonical densityKgPerM3 and separately derives rhoNPerM3 = densityKgPerM3 * 9.80665, using the exact standard gravity constant exported as PYNITE_SI_STANDARD_GRAVITY_M_PER_S2. A future worker must pass rhoNPerM3 to add_material(..., rho=...). If modal mass is later enabled, its gravity argument must be 9.80665 m/s^2 to recover kg consistently. This current linear-static plan does not automatically call add_member_self_weight and does not add any implicit self-weight load, so explicit authored self-weight must not be duplicated.
+
+Primary source evidence: [FEModel3D.add_member_self_weight at the pinned revision](https://github.com/JWock82/Pynite/blob/cfd2cd75f4c8d7141f5cdff250d1362e67668393/Pynite/FEModel3D.py) and [Member3D.consistent_m at the pinned revision](https://github.com/JWock82/Pynite/blob/cfd2cd75f4c8d7141f5cdff250d1362e67668393/Pynite/Member3D.py).
+
 ## Implemented model-plan serializer
 
 `src/domain/pynite-fea-3-2-1-model-plan.ts` creates a deterministic, JSON-serializable plan from structural adapter contract v1.
@@ -24,13 +32,13 @@ The pinned manifest declares Python `>=3.11`, MIT, NumPy `>=2.4.0`, SciPy, Matpl
 
 The plan uses one consistent SI unit system: coordinates/lengths m, translations m, rotations rad in the canonical contract, forces N, moments N·m, distributed intensities N/m, elastic/shear modulus Pa, density kg/m³, area m² and second moments/torsional constant m⁴. PyNite does not enforce units; consistency is the caller's responsibility.
 
-PyNite's material API accepts (E,G,\nu,\rho). The canonical model stores (E,\nu,\rho), so the plan derives the isotropic shear modulus:
+PyNite's material API accepts (E,G,\nu,\rho). The canonical model stores (E,\nu,\rho_{mass}), so the plan derives isotropic shear modulus and a separate PyNite weight-density value:
 
 \[
 G=\frac{E}{2(1+\nu)}
 \]
 
-This assumes homogeneous isotropic linear elasticity. It does not infer anisotropic timber, masonry or composite behaviour. Yield strength is passed only when supplied. Compression/tension strengths are retained in the engine-neutral input but are not mapped to PyNite's material constructor.
+The model plan retains canonical mass density in kg/m^3 and emits rhoNPerM3 = densityKgPerM3 * 9.80665 for PyNite's rho argument. The pinned self-weight implementation uses rho*A as force per length, and its consistent-mass routine divides rho*L*A by gravity; this establishes rho as weight density (N/m^3) in an SI model. This assumes homogeneous isotropic linear elasticity. It does not infer anisotropic timber, masonry or composite behaviour. Yield strength is passed only when supplied. Compression/tension strengths are retained in the engine-neutral input but are not mapped to PyNite's material constructor.
 
 Sections map (A,I_y,I_z,J) directly to `add_section` in SI units.
 
@@ -115,3 +123,71 @@ The serializer compares every canonical unit label and the complete global-coord
 - GitHub's job response exposed no step summaries, and the workflow-job log download returned `BlobNotFound`; the failure stage/cause therefore cannot be established from available logs.
 - The later PR head has no associated PR-triggered workflow run or commit status in the inspected response. A local clone/test attempt was blocked because the container could not resolve `github.com`.
 - Typecheck, unit-test, production-build and browser acceptance are therefore **not verified for this increment**. Do not infer success from the authored tests or from the preceding PR #126 CI run.
+
+
+## Strict model-plan preflight (2026-11-17)
+
+The serializer now validates its public input boundary even when a caller constructs StructuralFrameAdapterInput directly rather than obtaining it from createStructuralFrameAdapterInput. This prevents malformed contracts from bypassing the structural-model validator before a future Python worker receives the plan.
+
+Preflight now rejects:
+- Empty or duplicate node/member/support/load IDs, non-finite node coordinates and isolated nodes.
+- Missing member endpoints, material/section IDs, non-finite or non-positive section properties, invalid isotropic material properties and invalid optional strengths.
+- Missing support nodes, duplicate support definitions at one node, invalid restraint masks, unsupported support kinds and disagreement between the six-entry mask and canonical restrained-DOF list.
+- Missing nodal/member load targets, load cases not included in the selected combination, duplicate load IDs, stale load-factor provenance and applied/source component disagreement.
+- Non-finite load components, member point-load positions outside [0,1], distributed intervals not satisfying 0 <= start < end <= 1, and load-case selections that do not contain exactly their own case at factor 1.
+
+Applied component vectors are checked against source components multiplied by the selected factor using a documented 1e-12 relative-to-unit-scale tolerance. The serializer still exports source components and applies factors once through the PyNite combination; this check only proves the redundant audit fields are internally consistent.
+
+### Verification status
+
+- Added 12 focused negative-path tests for malformed coordinates/identities, section/material properties, support references/DOF mapping, load references/factors, load interval bounds and orphan nodes, plus one positive SI weight-density conversion test.
+- Existing 13 mapping and local-axis tests remain in the suite.
+- The new tests are authored but **not yet executed successfully**. The preceding PR #128 workflow failed before runner assignment (no steps ran, and job logs were unavailable); the local environment could not resolve GitHub for a clone. A fresh CI run on this PR must pass before these checks are considered verified.
+- No Python worker, PyNite execution, external numerical parity, browser acceptance or structural safety determination is added by this increment.
+
+
+### Latest preflight increment (2026-11-17)
+
+The focused serializer suite now contains 26 cases: 12 new negative-path cases, one SI weight-density conversion case, and 13 earlier mapping/local-axis cases. The latest PR #128 run `43889808428` completed with failure; its single job exposed no steps or downloadable logs. This PR's own checks must complete successfully before the preflight is treated as verified. No local test execution was possible in the current environment because the repository clone could not resolve GitHub.
+
+
+### SI density mapping verification note (2026-11-17)
+
+A primary-source re-review found that PyNite's rho is used as weight density in its self-weight and consistent-mass routines. The model plan now emits both canonical mass density (kg/m^3) and PyNite rho (N/m^3), converted with 9.80665 m/s^2. The new focused test checks this conversion. This is a mapping test only; no PyNite numerical run has yet been performed.
+
+
+### Final PR #130 CI attempt (2026-11-17)
+
+The final inspected head is 4344b916be860c2420a443ddb8c78f6929e89429. GitHub Actions run 44104097520 completed with failure, but the verify job exposed no steps and the log download returned BlobNotFound. A previous run 44103252639 and a failed-job rerun also failed without exposing any steps or logs. The CI result is therefore unverified at source level: no checkout, install, typecheck, tests or build was observed. Do not mark the 26 serializer tests as passing. The next run needs a functioning GitHub-hosted runner or another reproducible execution environment.
+
+
+## Runtime-shape and material-output correction (2026-11-18)
+
+A line-by-line review of the committed serializer found that the SI weight-density value was calculated during preflight but was not recalculated in the separate output-material mapping scope. The material mapper now computes `rhoNPerM3 = densityKgPerM3 × 9.80665` locally and includes it in finite/positive validation before serializing. The existing density regression exercises this output field; this correction also removes the undefined identifier that would otherwise fail TypeScript compilation.
+
+The public serializer now rejects malformed root containers, missing material/section objects, incomplete rotational-release records, malformed support arrays and unsupported/non-object load records with stable `StructuralFrameAdapterError` codes. These guards are specifically for runtime callers that deserialize or construct input outside TypeScript's static guarantees.
+
+Verification status: four additional runtime-shape test cases (nine assertions) have been authored. The previous PR #130 workflow run failed before exposing any executed step; therefore the existing 26 cases and these new assertions remain **unverified** until a runner completes typecheck, tests and build. No PyNite execution or numerical parity is claimed.
+
+
+### Exact runtime container and DOF-order correction (2026-11-18)
+
+The follow-up guard now also rejects non-object node entries, requires the units object to contain exactly the canonical unit keys, and requires the DOF-order array to contain exactly all six canonical entries. This closes a vacuous-`every()` case where an empty DOF array would otherwise pass an element-by-element equality check.
+
+Two further regression assertions cover a null node entry and an empty DOF order. The focused serializer suite now contains 31 test cases. All remain unverified pending a GitHub Actions run with actual executed steps.
+
+
+### Pinned-connection to member-release semantics (2026-11-18)
+
+A review of the engine-neutral contract exposed that the serializer carried `startConnectionType`/`endConnectionType` but previously emitted only the separate explicit release booleans. A member end marked `pinned` with no explicit release flags could therefore have been serialized as rigid. The serializer now maps a 3D pinned end to all three local rotational releases (rx, ry, rz); explicit partial releases on rigid ends remain supported. This contract defines a pin as releasing torsion and both flexural rotations. Semi-rigid and unknown connection types are rejected, and stable connection IDs are required.
+
+Regression coverage now verifies a pinned end with all explicit release flags false still produces three rotational releases, preserves partial releases on a rigid end, and rejects semi-rigid input. This is an input-mapping test only; actual PyNite numerical behaviour remains unexecuted and unverified.
+
+
+### Final connection-mapping and test-count reconciliation (2026-11-18)
+
+The pinned-end mapping correction is included in the serializer: `pinned` means all three local rotational DOFs (rx/ry/rz) are released; explicit partial releases remain available on rigid ends. The preflight rejects semi-rigid/unknown connection types and requires non-empty connection IDs. This avoids a silent rigid-member serialization when a connection was authored as pinned.
+
+The current `pynite-fea-3-2-1-model-plan.test.ts` contains **32 Vitest test cases** (counted from the committed `it(...)` declarations). Earlier interim counts of 26 and 31 in this document are superseded by this total.
+
+Final code-bearing commit `eed450e113741a43caf59bbe30ed34816f2f4125` was checked by GitHub Actions run [44320753146](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44320753146), which concluded failure before exposing any workflow steps. The first job attempt and its rerun both returned empty step lists; log downloads returned `BlobNotFound`. No typecheck, test, audit or build command ran. These 32 tests are authored but **not verified as passing**. The local container also could not resolve `github.com`, so a local clone-based run was unavailable.

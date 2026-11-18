@@ -780,3 +780,55 @@ The TypeScript serializer is an input mapping only. It does not invoke PyNite, p
 - The code-bearing commit `9af7f5d01c7953535a25ad8fcdcb2398baf45db2` run [43889242037](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43889242037) and its failed-job rerun also failed before runner assignment. Job-log downloads returned `BlobNotFound`; no checkout, dependency installation, typecheck, test or build step ran, so no code-level failure cause can be inferred. Earlier run [43888437035](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43888437035) on commit `257156d3f37f9aff881f23fdefa8f399da261846` also failed at job startup.
 - Local repository execution was unavailable because the container could not resolve `github.com`.
 - Typecheck, unit tests and production build are **not verified for the latest PR head**. The authored tests must not be reported as passing until an actual run completes.
+
+
+### PyNite model-plan preflight hardening (2026-11-17)
+
+- [x] Add strict runtime validation at the public PyNite model-plan boundary for unique identities, node/member/support/load references, finite SI properties, support DOF consistency, selected load cases, factor provenance and member-load interval bounds.
+- [x] Reject isolated nodes, duplicate support definitions at a node, malformed source/applied load vectors and invalid optional material strengths before any external worker is invoked.
+- [x] Add 12 focused negative-path regression cases and one SI weight-density conversion regression.
+- [ ] Obtain a successful GitHub Actions run for the new PR. The preceding PR #128 workflow failed before runner assignment with no executed steps/logs; no local clone was possible because GitHub DNS was unavailable.
+- [ ] Implement and execute the pinned-source PyNite worker; compare actual results and independent residuals against the closed-form fixtures.
+
+- [x] Correct the PyNite material density unit boundary: retain canonical kg/m^3 and derive the engine rho argument as N/m^3 using standard gravity 9.80665; add a focused conversion regression.
+
+
+### Latest verification attempt (2026-11-17)
+
+- PR #130 final inspected head: 4344b916be860c2420a443ddb8c78f6929e89429.
+- GitHub Actions run 44104097520 completed with conclusion failure. Its verify job 134111641963 exposed no steps, no runner metadata and no log URL; the job-log endpoint returned BlobNotFound. Earlier run 44103252639 and its failed-job rerun had the same no-step/no-log failure. This is an infrastructure/runner-startup blocker, not a diagnosed source failure.
+- No successful typecheck, unit-test or production-build run exists for this PR head. The 26 serializer cases remain authored, not verified.
+
+
+### PyNite serializer compile and runtime-shape correction (2026-11-18)
+
+- [x] Recompute PyNite weight density in the output-material mapping scope and validate it before emitting `rhoNPerM3`; the prior value was only local to preflight and would not be available in the output mapper.
+- [x] Add stable runtime shape guards for missing root containers, missing material/section objects, incomplete end-release flags, malformed support arrays and invalid load records.
+- [x] Add four focused runtime-shape test cases (nine assertions) for malformed runtime objects and output density mapping.
+- [ ] Obtain a successful CI run for typecheck, unit tests and production build. The prior run 44104411017 failed with no executed steps exposed; no code-level failure was diagnosed from its job metadata.
+- [ ] Build and execute the pinned PyNite source worker; independently compare analytical benchmarks, reactions, member-end actions and equilibrium residuals.
+
+
+### Exact unit and DOF container correction (2026-11-18)
+
+- [x] Require exactly the canonical unit-key set and exactly six DOF-order entries; reject an empty DOF array rather than allowing an empty `every()` check to pass.
+- [x] Reject non-object node entries with a stable adapter error.
+- [x] Add regression assertions for null node entries and an empty DOF-order array.
+- [ ] Execute typecheck, the full unit suite and production build on a functioning runner; latest runs still fail before exposing steps.
+
+
+### Pinned-end release mapping correction (2026-11-18)
+
+- [x] Map a 3D `pinned` connection to all three local rotational releases (rx/ry/rz); preserve explicit partial releases on `rigid` ends.
+- [x] Reject semi-rigid/unknown connection types and missing connection IDs at the PyNite serializer boundary.
+- [x] Add a regression for pinned-end expansion, rigid partial releases and semi-rigid rejection.
+- [ ] Verify actual PyNite release response against an independent beam/portal benchmark after a functioning worker CI environment is available.
+
+
+### Final pinned-end mapping and verification record (2026-11-18)
+
+- [x] Translate 3D pinned member-end connections into rx/ry/rz releases; preserve explicitly authored partial releases on rigid ends.
+- [x] Reject semi-rigid/unknown connection types and missing connection IDs at the engine-specific serializer boundary.
+- [x] Current focused serializer test file contains 32 Vitest cases (counted from committed test declarations).
+- [ ] Successful typecheck, full test suite, audit and production build remain outstanding. Latest code-bearing head `eed450e113741a43caf59bbe30ed34816f2f4125` run [44320753146](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44320753146) failed before any step was exposed; its rerun also exposed no steps and log downloads returned `BlobNotFound`.
+- [ ] Implement and numerically validate the pinned-source PyNite worker after reproducible dependency provenance and runner availability are established.

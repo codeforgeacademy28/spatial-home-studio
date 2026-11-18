@@ -636,3 +636,14 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [ ] Recover results and independently check reaction, member-action and global equilibrium without trusting solver pass flags.
 - [ ] Establish condition-estimate semantics and compare axial, beam, rotated-member, release, portal and multi-storey fixtures.
 - [ ] Keep PyNite CI-only; evaluate a separate reproducible browser/WASM engine only after full input/result contract parity is demonstrated.
+
+
+## PyNite adapter preflight follow-up (2026-11-17)
+
+- [x] Harden the serializer against malformed direct contract callers: IDs/references, finite coordinates/properties, support masks, load-case/factor consistency and member-load ranges.
+- [x] Add negative-path regression coverage without adding an unverified external dependency.
+- [ ] Restore a functioning CI runner and execute the serializer tests, typecheck and production build.
+- [ ] Implement an isolated PyNite worker built from the immutable source commit with a hash-pinned Python environment.
+- [ ] Compare actual node displacements, support reactions and member-end actions against independent analytical references and the existing TypeScript solver.
+
+- [x] Resolve PyNite rho unit semantics from pinned FEModel3D/Member3D source and convert canonical mass density to SI weight density explicitly.

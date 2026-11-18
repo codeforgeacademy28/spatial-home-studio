@@ -163,3 +163,17 @@ A separate engine-specific serializer now maps contract v1 to a deterministic Py
 The mapping covers SI material/section values, isotropic (G=E/[2(1+\nu)]), six global support DOFs, all six rotational end-release flags, global nodal/member load directions, physical member-load distances and one-time load-combination factor application. It also calculates a geometry-specific PyNite member rotation to reconcile the pinned source's default local-axis basis—including its vertical/near-vertical fallback—with the canonical local-axis/roll convention.
 
 Focused tests reconstruct the pinned PyNite basis after the generated rotation and check horizontal, diagonal, upward/downward vertical and near-vertical members. Tests cover force/moment loads, partial varying distributed loads, release/support order, units and deterministic sorting. They do not execute PyNite or validate its numerical output. The independent Python worker, complete hash-pinned environment, result recovery, independent residual calculations and cross-solver benchmarks remain outstanding.
+
+
+## External-engine serializer preflight boundary (2026-11-17)
+
+The PyNite 3.2.1 model-plan serializer performs its own strict runtime validation, even when called with a directly constructed engine-neutral contract. It verifies unique stable identities, connected node/member references, finite coordinates and SI material/section properties, support-node/DOF consistency, selected load-case membership, load-factor provenance and member-load interval bounds. It rejects malformed references rather than allowing a Python worker/API call to fail later or silently overwrite an existing node/support/load definition.
+
+The serializer also verifies that each redundant applied load vector equals its source vector multiplied by the selected factor. The actual PyNite plan continues to carry unscaled source loads and applies the factors once through the load combination.
+
+These are input-integrity checks only. They do not execute PyNite, estimate conditioning, prove stability or establish response equivalence.
+
+
+## PyNite SI material density mapping (2026-11-17)
+
+The canonical model density is mass density in kg/m^3. The pinned PyNiteFEA source uses Material.rho as weight density in its self-weight path (rho*A -> force per member length) and divides rho*L*A by gravity in its consistent-mass path. The engine-specific model plan therefore retains densityKgPerM3 and emits rhoNPerM3 = densityKgPerM3 * 9.80665 for the PyNite rho argument. A future modal worker must use gravity=9.80665 m/s^2. The current linear-static plan does not generate self-weight loads automatically. This avoids a silent factor-of-g conversion and prevents implicit self-weight duplication.
