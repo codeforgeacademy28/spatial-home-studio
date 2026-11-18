@@ -154,7 +154,11 @@ function validateStructural(model: StructuralModel, building: BuildingModel): vo
 }
 
 function cloneOpening(opening: HostedOpening): HostedOpening {
-  return { ...opening };
+  return { ...opening, ...(opening.doorLeaf ? { doorLeaf: { ...opening.doorLeaf } } : {}) };
+}
+
+function cloneOpeningPatch(patch: Partial<Omit<HostedOpening, "id">>): Partial<Omit<HostedOpening, "id">> {
+  return { ...patch, ...(patch.doorLeaf ? { doorLeaf: { ...patch.doorLeaf } } : {}) };
 }
 
 function insertAt<T>(items: readonly T[], item: T, index?: number): T[] {
@@ -209,7 +213,7 @@ function cloneCommand(command: BuildingEditCommand): BuildingEditCommand {
     case "opening.add":
       return { ...command, opening: cloneOpening(command.opening) };
     case "opening.update":
-      return { ...command, patch: { ...command.patch } };
+      return { ...command, patch: cloneOpeningPatch(command.patch) };
     case "wallConstraint.add":
       return { ...command, constraint: { ...command.constraint } };
     case "wallConstraint.update":
@@ -474,6 +478,17 @@ function validateOpening(opening: HostedOpening, building: BuildingModel): void 
       opening.offset + opening.width > length + 1e-9 ||
       opening.sillHeight + opening.height > host.height + 1e-9) {
     throw new Error(`Opening ${opening.id} has invalid dimensions or exceeds its host wall`);
+  }
+  if (opening.doorLeaf !== undefined) {
+    const leaf = opening.doorLeaf;
+    if (opening.kind !== "door" ||
+        !leaf || !["start", "end"].includes(leaf.hingeSide) ||
+        !["positive", "negative"].includes(leaf.swingDirection) ||
+        ![leaf.openAngleDegrees, leaf.thickness].every(Number.isFinite) ||
+        leaf.openAngleDegrees < 0 || leaf.openAngleDegrees > 180 ||
+        leaf.thickness <= 0 || leaf.thickness > host.thickness + 1e-9) {
+      throw new Error(`Door leaf on opening ${opening.id} has invalid hinge, swing, angle or thickness parameters`);
+    }
   }
   for (const sibling of building.openings) {
     if (sibling.id === opening.id || sibling.hostWallId !== opening.hostWallId) continue;

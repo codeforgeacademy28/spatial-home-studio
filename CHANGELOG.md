@@ -904,3 +904,11 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Segmented flight-side rails and omitted posts within canonical landing footprints so intermediate/end landing transfers remain traversable; added a direct switchback-gap regression and updated its deterministic guard-solid fixture count.
 - Added deterministic landing-perimeter guard rails/posts; lower/upper floor-side openings extend through end-landing footprints, while intermediate openings are clipped only at actual flight-corridor intersections. Renderer and collision use the same segment descriptors.
 - Exact polygonal stairwell openings, ceiling/overhead solids, rounded capsule end-caps and browser/device acceptance remain outstanding; no stair/guard/egress/accessibility compliance is claimed.
+## Unreleased — parametric door leaves and swing collision (2026-11-18)
+
+- Added optional hosted door-leaf parameters for hinge side, signed swing direction, open angle and physical thickness.
+- Added deterministic world-space oriented leaf solids, 2D plan leaf display, 3D panel rendering and continuous walkthrough collision against the existing GJK convex-solid kernel.
+- Added immutable nested edit cloning, atomic validation and backward-compatible local persistence for legacy openings.
+- New plan-editor doors receive a closed physical leaf; legacy doors remain voids until a leaf is explicitly enabled.
+- Added regression tests for closed/open collision, hinge/swing orientation, persistence, undo/redo and invalid metadata.
+- No new dependency. Door frames, hardware, thresholds, fire/acoustic ratings and statutory egress compliance remain unimplemented.

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type MouseEvent, type PointerEvent } from "react";
 import type { BuildingModel, LevelId, RoomBoundaryRegion, RoomSpace, StairConnection, Wall, WallConstraint } from "../domain/building";
 import type { HostedOpening } from "../domain/schema";
+import { deriveDoorLeafPlanPose } from "../domain/door-leaf";
 import type { StructuralModel } from "../domain/structural-model";
 import { StructuralDataPanel } from "./StructuralDataPanel";
 import { clientPointToPlan, planWallLength, planWallAngleDegrees, projectPointToSegmentOffset, normalizePlanPolygon, resizePlanSegment, rotatePlanSegment, snapPlanPointToSegments, type PlanBounds, type PlanPoint } from "./plan-editor-geometry";
@@ -600,6 +601,11 @@ export function PlanEditor({
                 onSelectOpening(opening.id); onSelectWall(null);
                 setDraggingOpening({ openingId: opening.id, offset: opening.offset });
               }} onClick={event => { if (mode === "select") { event.stopPropagation(); onSelectOpening(opening.id); onSelectWall(null); } }} />
+              {opening.kind === "door" && opening.doorLeaf && (() => {
+                const leaf = opening.doorLeaf;
+                const pose = deriveDoorLeafPlanPose(host, opening);
+                return <line x1={pose.hinge[0]} y1={pose.hinge[1]} x2={pose.end[0]} y2={pose.end[1]} stroke="#8b684c" strokeWidth={Math.max(0.05, leaf.thickness)} pointerEvents="none" />;
+              })()}
             </g>;
           })}
           {building.stairs.filter(stair => stair.fromLevelId === activeLevelId || stair.toLevelId === activeLevelId).map(stair => {
@@ -736,6 +742,16 @@ export function PlanEditor({
             <label>Width (m)<input aria-label="Opening width in metres" type="number" min="0.1" step="0.05" defaultValue={selectedOpening.width} onBlur={event => onOpeningUpdate(selectedOpening.id, { width: Number(event.currentTarget.value) })} /></label>
             <label>Sill (m)<input aria-label="Opening sill height in metres" type="number" min="0" step="0.05" defaultValue={selectedOpening.sillHeight} onBlur={event => onOpeningUpdate(selectedOpening.id, { sillHeight: Number(event.currentTarget.value) })} /></label>
             <label>Height (m)<input aria-label="Opening height in metres" type="number" min="0.1" step="0.05" defaultValue={selectedOpening.height} onBlur={event => onOpeningUpdate(selectedOpening.id, { height: Number(event.currentTarget.value) })} /></label>
+            {selectedOpening.kind === "door" && (selectedOpening.doorLeaf ? <>
+              <label>Hinge side<select aria-label="Door hinge side" value={selectedOpening.doorLeaf.hingeSide} onChange={event => onOpeningUpdate(selectedOpening.id, { doorLeaf: { ...selectedOpening.doorLeaf!, hingeSide: event.currentTarget.value as "start" | "end" } })}>
+                <option value="start">Opening start</option><option value="end">Opening end</option>
+              </select></label>
+              <label>Swing direction<select aria-label="Door swing direction" value={selectedOpening.doorLeaf.swingDirection} onChange={event => onOpeningUpdate(selectedOpening.id, { doorLeaf: { ...selectedOpening.doorLeaf!, swingDirection: event.currentTarget.value as "positive" | "negative" } })}>
+                <option value="positive">Positive</option><option value="negative">Negative</option>
+              </select></label>
+              <label>Open angle (degrees)<input aria-label="Door leaf open angle in degrees" type="number" min="0" max="180" step="5" value={selectedOpening.doorLeaf.openAngleDegrees} onChange={event => onOpeningUpdate(selectedOpening.id, { doorLeaf: { ...selectedOpening.doorLeaf!, openAngleDegrees: Number(event.currentTarget.value) } })} /></label>
+              <label>Leaf thickness (m)<input aria-label="Door leaf thickness in metres" type="number" min="0.01" step="0.005" value={selectedOpening.doorLeaf.thickness} onChange={event => onOpeningUpdate(selectedOpening.id, { doorLeaf: { ...selectedOpening.doorLeaf!, thickness: Number(event.currentTarget.value) } })} /></label>
+            </> : <button onClick={() => onOpeningUpdate(selectedOpening.id, { doorLeaf: { hingeSide: "start", swingDirection: "positive", openAngleDegrees: 0, thickness: Math.min(0.04, (building.walls.find(wall => wall.id === selectedOpening.hostWallId)?.thickness ?? 0.2)) } })}>Add physical door leaf</button>)}
             <button className="plan-delete" onClick={() => { onOpeningRemove(selectedOpening.id); onSelectOpening(null); }}>Delete opening</button>
           </>
         ) : selectedWall ? (
@@ -759,7 +775,7 @@ export function PlanEditor({
               <label>End Z<input aria-label="Wall end Z in metres" type="number" step="0.25" defaultValue={selectedWall.end[1]} onBlur={event => handleWallUpdate({ end: [selectedWall.end[0], Number(event.currentTarget.value)] })} /></label>
             </div>
             <div className="plan-opening-actions">
-              <button onClick={() => { const length = planWallLength(selectedWall.start, selectedWall.end); const width = Math.min(0.9, length); onOpeningAdd({ id: `opening-${crypto.randomUUID()}`, kind: "door", hostWallId: selectedWall.id, offset: (length - width) / 2, width, sillHeight: 0, height: Math.min(2.1, selectedWall.height) }); }}>+ Door</button>
+              <button onClick={() => { const length = planWallLength(selectedWall.start, selectedWall.end); const width = Math.min(0.9, length); onOpeningAdd({ id: `opening-${crypto.randomUUID()}`, kind: "door", hostWallId: selectedWall.id, offset: (length - width) / 2, width, sillHeight: 0, height: Math.min(2.1, selectedWall.height), doorLeaf: { hingeSide: "start", swingDirection: "positive", openAngleDegrees: 0, thickness: Math.min(0.04, selectedWall.thickness) } }); }}>+ Door</button>
               <button onClick={() => { const length = planWallLength(selectedWall.start, selectedWall.end); const width = Math.min(1.2, length); const sillHeight = Math.min(0.9, selectedWall.height * 0.2); onOpeningAdd({ id: `opening-${crypto.randomUUID()}`, kind: "window", hostWallId: selectedWall.id, offset: (length - width) / 2, width, sillHeight, height: Math.max(0.1, Math.min(1.2, selectedWall.height - sillHeight)) }); }}>+ Window</button>
             </div>
             <button className="plan-delete" onClick={() => onWallRemove(selectedWall.id)}>Delete wall</button>

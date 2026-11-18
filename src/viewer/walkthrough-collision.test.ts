@@ -555,3 +555,59 @@ describe("finite-height ceiling walkthrough collision", () => {
     expect(isWalkPositionClear(2, 2, invalid, "ground", WALK_RADIUS, 1.6)).toBe(false);
   });
 });
+
+
+describe("parametric door-leaf walkthrough collision", () => {
+  const wall = {
+    id: "door-host",
+    levelId: "ground" as const,
+    start: [0, 0] as const,
+    end: [4, 0] as const,
+    thickness: 0.2,
+    height: 3,
+    role: "internal" as const,
+  };
+  const door = {
+    id: "swing-door",
+    kind: "door" as const,
+    hostWallId: wall.id,
+    offset: 1,
+    width: 1,
+    sillHeight: 0,
+    height: 2.1,
+    doorLeaf: {
+      hingeSide: "start" as const,
+      swingDirection: "positive" as const,
+      openAngleDegrees: 0,
+      thickness: 0.04,
+    },
+  };
+  const fixture = {
+    ...demoBuilding,
+    levels: [demoBuilding.levels[0]],
+    walls: [wall],
+    openings: [door],
+    stairs: [],
+    rooms: [],
+    roofs: [],
+    ceilings: [],
+  };
+
+  it("blocks passage through a closed physical door leaf", () => {
+    expect(isWalkPositionClear(1.5, 0, fixture, "ground")).toBe(false);
+  });
+
+  it("allows passage when the same door leaf is swung clear of the doorway", () => {
+    const opened = {
+      ...fixture,
+      openings: [{ ...door, doorLeaf: { ...door.doorLeaf, openAngleDegrees: 90 } }],
+    };
+    expect(isWalkPositionClear(1.5, 0, opened, "ground")).toBe(true);
+    expect(isWalkPositionClear(1, -0.5, opened, "ground")).toBe(false);
+  });
+
+  it("keeps legacy door openings without leaf metadata traversable", () => {
+    const legacy = { ...fixture, openings: [{ ...door, doorLeaf: undefined }] };
+    expect(isWalkPositionClear(1.5, 0, legacy, "ground")).toBe(true);
+  });
+});

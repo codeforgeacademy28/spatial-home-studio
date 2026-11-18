@@ -9,6 +9,7 @@ import { buildWallSolidCollisionModel, queryWallSolidCylinderCollision, type Wal
 import { buildFloorSlabCollisionModel, queryFloorSlabCylinderCollision, type FloorSlabCollisionModel } from "../geometry/floor-slab-collision";
 import { buildRoofSolidCollisionModel, queryRoofSolidCylinderCollision, type RoofSolidCollisionModel } from "../geometry/roof-solid-collision";
 import { buildStairSolidCollisionModels, queryStairSolidCylinderCollision, type StairSolidCollisionModel } from "../geometry/stair-solid-collision";
+import { buildDoorLeafCollisionModels, queryDoorLeafCylinderCollision, type DoorLeafCollisionModel } from "../geometry/door-leaf-collision";
 
 export const WALK_EYE_HEIGHT = 1.6;
 /** The controller uses a vertical cylinder from floor contact to eye height. */
@@ -194,6 +195,23 @@ export function stairProgressAt(
 }
 
 const WALK_GEOMETRY_TOLERANCE = { linear: 1e-8, area: 1e-10 };
+
+interface BuildingDoorLeafCollisionGeometry { valid: boolean; models: readonly DoorLeafCollisionModel[] }
+const doorLeafCollisionCache = new WeakMap<BuildingModel, BuildingDoorLeafCollisionGeometry>();
+
+function getBuildingDoorLeafCollisionGeometry(building: BuildingModel): BuildingDoorLeafCollisionGeometry {
+  const cached = doorLeafCollisionCache.get(building);
+  if (cached) return cached;
+  try {
+    const geometry = { valid: true, models: buildDoorLeafCollisionModels(building) };
+    doorLeafCollisionCache.set(building, geometry);
+    return geometry;
+  } catch {
+    const geometry = { valid: false, models: Object.freeze([]) };
+    doorLeafCollisionCache.set(building, geometry);
+    return geometry;
+  }
+}
 
 interface LevelWallCollisionGeometry {
   valid: boolean;
@@ -416,6 +434,22 @@ export function isWalkSweepClear(
       // A malformed cached model or query fails closed.
       return false;
     }
+  }
+
+  // Hosted door openings remove wall material; an authored leaf restores the
+  // actual swung panel as a separate convex solid for both closed and open poses.
+  const doorLeafGeometry = getBuildingDoorLeafCollisionGeometry(building);
+  if (!doorLeafGeometry.valid) return false;
+  try {
+    const doorSweep = {
+      start: { plan: { x: from.x, y: from.z }, footElevation: from.y - WALK_BODY_HEIGHT },
+      end: { plan: { x: to.x, y: to.z }, footElevation: to.y - WALK_BODY_HEIGHT },
+      radius,
+      height: WALK_BODY_HEIGHT,
+    };
+    if (queryDoorLeafCylinderCollision(doorSweep, doorLeafGeometry.models, WALK_GEOMETRY_TOLERANCE).collides) return false;
+  } catch {
+    return false;
   }
 
   // Horizontal slabs are checked on every storey, not just the active plan
