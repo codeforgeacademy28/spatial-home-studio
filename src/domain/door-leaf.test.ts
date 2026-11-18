@@ -51,8 +51,18 @@ describe("canonical door leaf plan pose", () => {
     expect(pose.end[1]).toBeCloseTo(-1, 10);
   });
 
+
+  it("uses the same wall-local swing convention for a rotated host baseline", () => {
+    const verticalWall = { ...wall, start: [10, 5] as const, end: [10, 9] as const };
+    const pose = deriveDoorLeafPlanPose(verticalWall, opening);
+    expect(pose.hinge[0]).toBeCloseTo(10, 10);
+    expect(pose.hinge[1]).toBeCloseTo(6, 10);
+    expect(pose.end[0]).toBeCloseTo(11, 10);
+    expect(pose.end[1]).toBeCloseTo(6, 10);
+  });
+
   it("rejects malformed host or leaf pose", () => {
-    expect(() => deriveDoorLeafPlanPose({ ...wall, end: [0, 0] }, opening)).toThrow(/invalid plan/i);
+    expect(() => deriveDoorLeafPlanPose({ ...wall, end: [0, 0] as const }, opening)).toThrow(/invalid plan/i);
     expect(() => deriveDoorLeafPlanPose(wall, { ...opening, doorLeaf: { ...opening.doorLeaf, openAngleDegrees: 181 } })).toThrow(/invalid plan/i);
   });
 });
