@@ -1,5 +1,6 @@
 import type { BuildingModel } from "../domain/building";
 import type { HostedOpening } from "../domain/schema";
+import { deriveDoorLeafPlanPose } from "../domain/door-leaf";
 import {
   createOrientedBoxSupportShape,
   querySweptVerticalCylinderAgainstConvexSolid,
@@ -49,26 +50,15 @@ export function buildDoorLeafCollisionModels(building: BuildingModel): readonly 
       throw new Error("Door opening " + opening.id + " has invalid host geometry or exceeds its wall");
     }
 
-    const ux = dx / length;
-    const uz = dz / length;
-    const hingeOffset = opening.doorLeaf.hingeSide === "start"
-      ? opening.offset
-      : opening.offset + opening.width;
-    const directionSign = opening.doorLeaf.hingeSide === "start" ? 1 : -1;
-    const pivotX = wall.start[0] + ux * hingeOffset;
-    const pivotZ = wall.start[1] + uz * hingeOffset;
-    const angle = (opening.doorLeaf.swingDirection === "positive" ? 1 : -1) *
-      opening.doorLeaf.openAngleDegrees * Math.PI / 180;
-    const cosine = Math.cos(angle);
-    const sine = Math.sin(angle);
-    const directionX = directionSign * (ux * cosine + uz * sine);
-    const directionZ = directionSign * (uz * cosine - ux * sine);
-    const normalX = ux * sine - uz * cosine;
-    const normalZ = uz * sine + ux * cosine;
+    const pose = deriveDoorLeafPlanPose(wall, opening);
+    const directionX = pose.direction[0];
+    const directionZ = pose.direction[1];
+    const normalX = pose.normal[0];
+    const normalZ = pose.normal[1];
     const center: readonly [number, number, number] = [
-      pivotX + directionX * opening.width / 2,
+      pose.hinge[0] + directionX * opening.width / 2,
       level.elevation + opening.sillHeight + opening.height / 2,
-      pivotZ + directionZ * opening.width / 2,
+      pose.hinge[1] + directionZ * opening.width / 2,
     ];
     const halfAxes: readonly [readonly [number, number, number], readonly [number, number, number], readonly [number, number, number]] = [
       [directionX * opening.width / 2, 0, directionZ * opening.width / 2],
