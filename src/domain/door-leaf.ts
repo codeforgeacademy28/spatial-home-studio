@@ -29,7 +29,7 @@ export function deriveDoorLeafPlanPose(wall: Wall, opening: HostedOpening): Door
   const ux = dx / length;
   const uz = dz / length;
   const hingeOffset = leaf.hingeSide === "start" ? opening.offset : opening.offset + opening.width;
-  const directionSign = leaf.hingeSide === "start" ? 1 : -1;
+  const directionSign: 1 | -1 = leaf.hingeSide === "start" ? 1 : -1;
   const angleRad = (leaf.swingDirection === "positive" ? 1 : -1) * leaf.openAngleDegrees * Math.PI / 180;
   const cosine = Math.cos(angleRad);
   const sine = Math.sin(angleRad);
