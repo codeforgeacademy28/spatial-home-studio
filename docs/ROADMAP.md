@@ -710,3 +710,15 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 ## Parametric ceiling service openings — implementation increment 2026-11-17
 
 Draft PR #129 adds rectangular service-penetration geometry to the existing ceiling model, shared post-boolean plan regions for rendering/collision, inspector editing, persistence, undo/redo and storey-duplication ID remapping. It remains unmerged and unverified until GitHub Actions executes the final-head dependency audit, typecheck, tests and production build. Next: arbitrary polygonal/pointer-drawn openings, sleeves and MEP coordination, then non-planar ceiling assemblies. No fire-stopping or services compliance is inferred.
+
+
+## Parametric door leaf — implementation increment 2026-11-18
+
+- [x] Optional hosted door-leaf pose: hinge side, signed swing direction, 0–180 degree angle and thickness.
+- [x] Deterministic oriented-box geometry shared by 2D plan display, 3D rendering and continuous walkthrough collision.
+- [x] Immutable edit-history cloning, validation and local persistence validation; legacy doors without leaf metadata remain compatible.
+- [ ] Door frames, jambs, stops, thresholds, hinges/hardware, latching and frame clearances.
+- [ ] Pointer-based hinge placement, handing previews and door-swing arcs in plan.
+- [ ] Window frames, glazing, mullions, opening operation and collision policy.
+- [ ] Door/window schedules, quantity integration and manufacturer-backed component catalogues.
+- [ ] Fire/smoke/acoustic ratings and jurisdiction-specific egress/door compliance require sourced standards and qualified review; no compliance is claimed by the geometric leaf model.
