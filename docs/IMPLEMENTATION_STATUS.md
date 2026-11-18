@@ -798,3 +798,12 @@ The TypeScript serializer is an input mapping only. It does not invoke PyNite, p
 - PR #130 final inspected head: 4344b916be860c2420a443ddb8c78f6929e89429.
 - GitHub Actions run 44104097520 completed with conclusion failure. Its verify job 134111641963 exposed no steps, no runner metadata and no log URL; the job-log endpoint returned BlobNotFound. Earlier run 44103252639 and its failed-job rerun had the same no-step/no-log failure. This is an infrastructure/runner-startup blocker, not a diagnosed source failure.
 - No successful typecheck, unit-test or production-build run exists for this PR head. The 26 serializer cases remain authored, not verified.
+
+
+### PyNite serializer compile and runtime-shape correction (2026-11-18)
+
+- [x] Recompute PyNite weight density in the output-material mapping scope and validate it before emitting `rhoNPerM3`; the prior value was only local to preflight and would not be available in the output mapper.
+- [x] Add stable runtime shape guards for missing root containers, missing material/section objects, incomplete end-release flags, malformed support arrays and invalid load records.
+- [x] Add four focused runtime-shape test cases (nine assertions) for malformed runtime objects and output density mapping.
+- [ ] Obtain a successful CI run for typecheck, unit tests and production build. The prior run 44104411017 failed with no executed steps exposed; no code-level failure was diagnosed from its job metadata.
+- [ ] Build and execute the pinned PyNite source worker; independently compare analytical benchmarks, reactions, member-end actions and equilibrium residuals.

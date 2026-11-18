@@ -514,4 +514,52 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
     expect(PYNITE_SI_STANDARD_GRAVITY_M_PER_S2).toBe(9.80665);
   });
 
+  it("rejects malformed root containers with a stable adapter error instead of leaking TypeError", () => {
+    const base = makeInput();
+    expectErrorCode(() => createPyNiteFEA321ModelPlan({
+      ...base, units: undefined,
+    } as unknown as StructuralFrameAdapterInput), "PYNITE_INPUT_SHAPE_INVALID");
+    expectErrorCode(() => createPyNiteFEA321ModelPlan({
+      ...base, coordinateConvention: undefined,
+    } as unknown as StructuralFrameAdapterInput), "PYNITE_INPUT_SHAPE_INVALID");
+    expectErrorCode(() => createPyNiteFEA321ModelPlan({
+      ...base, nodes: undefined,
+    } as unknown as StructuralFrameAdapterInput), "PYNITE_INPUT_SHAPE_INVALID");
+    expectErrorCode(() => createPyNiteFEA321ModelPlan({
+      ...base, analysis: undefined,
+    } as unknown as StructuralFrameAdapterInput), "PYNITE_INPUT_SHAPE_INVALID");
+  });
+
+  it("requires all three explicit rotational release flags at both member ends", () => {
+    const member = makeInput().members[0];
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
+      members: [{
+        ...member,
+        startReleases: { rx: true, ry: false } as unknown as typeof member.startReleases,
+      }],
+    })), "PYNITE_INVALID_MEMBER_RELEASE");
+  });
+
+  it("rejects missing material and section objects with stable adapter errors", () => {
+    const member = makeInput().members[0];
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
+      members: [{ ...member, material: null as unknown as typeof member.material }],
+    })), "PYNITE_INVALID_MATERIAL");
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
+      members: [{ ...member, section: null as unknown as typeof member.section }],
+    })), "PYNITE_INVALID_SECTION");
+  });
+
+  it("rejects malformed support and load records before property access", () => {
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
+      supports: [{
+        ...makeInput().supports[0],
+        restraintMask: null as unknown as StructuralFrameAdapterInput["supports"][number]["restraintMask"],
+      }],
+    })), "PYNITE_INVALID_SUPPORT_MASK");
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
+      loads: [null as unknown as StructuralFrameAdapterInput["loads"][number]],
+    })), "PYNITE_INVALID_LOAD");
+  });
+
 });

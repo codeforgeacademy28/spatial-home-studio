@@ -159,3 +159,12 @@ A primary-source re-review found that PyNite's rho is used as weight density in 
 ### Final PR #130 CI attempt (2026-11-17)
 
 The final inspected head is 4344b916be860c2420a443ddb8c78f6929e89429. GitHub Actions run 44104097520 completed with failure, but the verify job exposed no steps and the log download returned BlobNotFound. A previous run 44103252639 and a failed-job rerun also failed without exposing any steps or logs. The CI result is therefore unverified at source level: no checkout, install, typecheck, tests or build was observed. Do not mark the 26 serializer tests as passing. The next run needs a functioning GitHub-hosted runner or another reproducible execution environment.
+
+
+## Runtime-shape and material-output correction (2026-11-18)
+
+A line-by-line review of the committed serializer found that the SI weight-density value was calculated during preflight but was not recalculated in the separate output-material mapping scope. The material mapper now computes `rhoNPerM3 = densityKgPerM3 × 9.80665` locally and includes it in finite/positive validation before serializing. The existing density regression exercises this output field; this correction also removes the undefined identifier that would otherwise fail TypeScript compilation.
+
+The public serializer now rejects malformed root containers, missing material/section objects, incomplete rotational-release records, malformed support arrays and unsupported/non-object load records with stable `StructuralFrameAdapterError` codes. These guards are specifically for runtime callers that deserialize or construct input outside TypeScript's static guarantees.
+
+Verification status: four additional runtime-shape test cases (nine assertions) have been authored. The previous PR #130 workflow run failed before exposing any executed step; therefore the existing 26 cases and these new assertions remain **unverified** until a runner completes typecheck, tests and build. No PyNite execution or numerical parity is claimed.

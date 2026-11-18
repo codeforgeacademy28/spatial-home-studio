@@ -419,7 +419,7 @@ function validatePyNitePlanInput(input: StructuralFrameAdapterInput): void {
     if (nodeById.has(node.id)) {
       throw new StructuralFrameAdapterError("PYNITE_DUPLICATE_NODE_ID", "Node IDs must be unique in a PyNite model plan", { nodeId: node.id });
     }
-    if (node.positionM.length !== 3 || node.positionM.some(value => !Number.isFinite(value))) {
+    if (!Array.isArray(node.positionM) || node.positionM.length !== 3 || node.positionM.some(value => !Number.isFinite(value))) {
       throw new StructuralFrameAdapterError("PYNITE_INVALID_NODE_COORDINATE", "Node coordinates must be finite SI metres", { nodeId: node.id });
     }
     nodeById.set(node.id, node);
@@ -428,6 +428,9 @@ function validatePyNitePlanInput(input: StructuralFrameAdapterInput): void {
   const memberById = new Map<string, StructuralFrameAdapterInput["members"][number]>();
   const connectedNodeIds = new Set<string>();
   for (const member of input.members) {
+    if (!member || typeof member !== "object") {
+      throw new StructuralFrameAdapterError("PYNITE_INVALID_MEMBER", "Every PyNite member entry must be an object");
+    }
     assertNonEmptyId(member.id, "Member", "PYNITE_INVALID_MEMBER_ID");
     if (memberById.has(member.id)) {
       throw new StructuralFrameAdapterError("PYNITE_DUPLICATE_MEMBER_ID", "Member IDs must be unique in a PyNite model plan", { memberId: member.id });
@@ -435,14 +438,26 @@ function validatePyNitePlanInput(input: StructuralFrameAdapterInput): void {
     if (!nodeById.has(member.startNodeId) || !nodeById.has(member.endNodeId) || member.startNodeId === member.endNodeId) {
       throw new StructuralFrameAdapterError("PYNITE_MEMBER_NODE_MISSING", "Every member must reference two distinct existing nodes", { memberId: member.id });
     }
+    if (!member.material || typeof member.material !== "object") {
+      throw new StructuralFrameAdapterError("PYNITE_INVALID_MATERIAL", "Every member must reference a material definition", { memberId: member.id });
+    }
+    if (!member.section || typeof member.section !== "object") {
+      throw new StructuralFrameAdapterError("PYNITE_INVALID_SECTION", "Every member must reference a section definition", { memberId: member.id });
+    }
     assertNonEmptyId(member.material.id, "Material", "PYNITE_INVALID_MATERIAL");
     assertNonEmptyId(member.section.id, "Section", "PYNITE_INVALID_SECTION");
     if (!Number.isFinite(member.localAxisRollRad)) {
       throw new StructuralFrameAdapterError("PYNITE_INVALID_MEMBER_ROLL", "Member roll must be finite radians", { memberId: member.id });
     }
-    for (const [axis, value] of Object.entries({ ...member.startReleases, ...member.endReleases })) {
-      if (typeof value !== "boolean") {
-        throw new StructuralFrameAdapterError("PYNITE_INVALID_MEMBER_RELEASE", "Member rotational release flags must be boolean", { memberId: member.id, axis });
+    const releaseAxes = ["rx", "ry", "rz"] as const;
+    for (const [end, releases] of [["start", member.startReleases], ["end", member.endReleases]] as const) {
+      if (!releases || typeof releases !== "object" ||
+          releaseAxes.some(axis => typeof releases[axis] !== "boolean")) {
+        throw new StructuralFrameAdapterError(
+          "PYNITE_INVALID_MEMBER_RELEASE",
+          "Both member ends must define boolean rx, ry and rz release flags",
+          { memberId: member.id, end },
+        );
       }
     }
     const material = member.material;
@@ -472,6 +487,9 @@ function validatePyNitePlanInput(input: StructuralFrameAdapterInput): void {
   const supportIds = new Set<string>();
   const supportedNodeIds = new Set<string>();
   for (const support of input.supports) {
+    if (!support || typeof support !== "object") {
+      throw new StructuralFrameAdapterError("PYNITE_INVALID_SUPPORT", "Every support entry must be an object");
+    }
     assertNonEmptyId(support.id, "Support", "PYNITE_INVALID_SUPPORT");
     if (supportIds.has(support.id)) {
       throw new StructuralFrameAdapterError("PYNITE_DUPLICATE_SUPPORT_ID", "Support IDs must be unique", { supportId: support.id });
@@ -487,7 +505,8 @@ function validatePyNitePlanInput(input: StructuralFrameAdapterInput): void {
       throw new StructuralFrameAdapterError("PYNITE_DUPLICATE_SUPPORT_NODE", "A node may have only one support definition; combine its restraints before serialization", { nodeId: support.nodeId });
     }
     supportedNodeIds.add(support.nodeId);
-    if (support.restraintMask.length !== 6 || support.restraintMask.some(value => typeof value !== "boolean") ||
+    if (!Array.isArray(support.restraintMask) || !Array.isArray(support.restrainedDofs) ||
+        support.restraintMask.length !== 6 || support.restraintMask.some(value => typeof value !== "boolean") ||
         !support.restraintMask.some(Boolean)) {
       throw new StructuralFrameAdapterError("PYNITE_INVALID_SUPPORT_MASK", "Support must define six boolean global restraints and restrain at least one DOF", { supportId: support.id });
     }
@@ -507,6 +526,9 @@ function validatePyNitePlanInput(input: StructuralFrameAdapterInput): void {
   }
   const factors = new Map<string, number>();
   for (const item of input.analysis.loadFactors) {
+    if (!item || typeof item !== "object") {
+      throw new StructuralFrameAdapterError("PYNITE_INVALID_LOAD_COMBINATION", "Every load-case factor must be an object");
+    }
     assertNonEmptyId(item.loadCaseId, "Load case", "PYNITE_INVALID_LOAD_COMBINATION");
     if (!Number.isFinite(item.factor) || item.factor === 0 || factors.has(item.loadCaseId)) {
       throw new StructuralFrameAdapterError("PYNITE_INVALID_LOAD_COMBINATION", "Selected load-case factors must be unique, finite and non-zero", { loadCaseId: item.loadCaseId });
@@ -520,6 +542,10 @@ function validatePyNitePlanInput(input: StructuralFrameAdapterInput): void {
 
   const loadIds = new Set<string>();
   for (const load of input.loads) {
+    if (!load || typeof load !== "object" ||
+        !["node-force", "node-moment", "member-point-force", "member-distributed-force"].includes(load.kind)) {
+      throw new StructuralFrameAdapterError("PYNITE_INVALID_LOAD", "Every load entry must use a supported canonical load kind");
+    }
     assertNonEmptyId(load.sourceLoadId, "Load", "PYNITE_INVALID_LOAD_ID");
     assertNonEmptyId(load.sourceLoadCaseId, "Load case", "PYNITE_INVALID_LOAD_ID");
     if (loadIds.has(load.sourceLoadId)) {
@@ -573,6 +599,22 @@ function validatePyNitePlanInput(input: StructuralFrameAdapterInput): void {
 export function createPyNiteFEA321ModelPlan(
   input: StructuralFrameAdapterInput,
 ): PyNiteFEA321ModelPlan {
+  // Treat the public boundary as untrusted runtime data: JSON callers can
+  // bypass TypeScript and must receive a stable adapter error, not a TypeError.
+  if (!input || typeof input !== "object" ||
+      !input.units || typeof input.units !== "object" || Array.isArray(input.units) ||
+      !input.coordinateConvention || typeof input.coordinateConvention !== "object" ||
+      !Array.isArray(input.coordinateConvention.nodeDofOrder) ||
+      !Array.isArray(input.nodes) || !Array.isArray(input.members) ||
+      !Array.isArray(input.supports) || !Array.isArray(input.loads) ||
+      !input.analysis || typeof input.analysis !== "object" ||
+      !Array.isArray(input.analysis.loadFactors)) {
+    throw new StructuralFrameAdapterError(
+      "PYNITE_INPUT_SHAPE_INVALID",
+      "PyNite model-plan input must contain units, coordinate convention, node/member/support/load arrays and an analysis with load factors",
+    );
+  }
+
   const unitsMatch = Object.entries(STRUCTURAL_FRAME_ADAPTER_UNITS).every(
     ([key, value]) => input.units[key as keyof typeof STRUCTURAL_FRAME_ADAPTER_UNITS] === value,
   );
@@ -649,9 +691,12 @@ export function createPyNiteFEA321ModelPlan(
   }
   const materials = [...materialsById.values()].sort((a, b) => compareIds(a.id, b.id)).map(material => {
     const shearModulusPa = material.elasticModulusPa / (2 * (1 + material.poissonRatio));
-    if (![material.elasticModulusPa, material.poissonRatio, material.densityKgPerM3, shearModulusPa].every(Number.isFinite) ||
+    // PyNite Material.rho is weight density (N/m^3), while the canonical
+    // structural model stores mass density (kg/m^3).
+    const rhoNPerM3 = material.densityKgPerM3 * PYNITE_SI_STANDARD_GRAVITY_M_PER_S2;
+    if (![material.elasticModulusPa, material.poissonRatio, material.densityKgPerM3, shearModulusPa, rhoNPerM3].every(Number.isFinite) ||
         material.elasticModulusPa <= 0 || material.poissonRatio <= -1 || material.poissonRatio >= 0.5 ||
-        material.densityKgPerM3 <= 0 || shearModulusPa <= 0) {
+        material.densityKgPerM3 <= 0 || shearModulusPa <= 0 || rhoNPerM3 <= 0) {
       throw new StructuralFrameAdapterError("PYNITE_INVALID_MATERIAL", "PyNite isotropic material conversion requires finite E, density and Poisson ratio in the valid range", { materialId: material.id });
     }
     const definition: PyNiteMaterialDefinition = {
@@ -662,7 +707,7 @@ export function createPyNiteFEA321ModelPlan(
       densityKgPerM3: material.densityKgPerM3,
       rhoNPerM3,
     };
-    if (material.yieldStrengthPa !== null) {
+    if (material.yieldStrengthPa !== null && material.yieldStrengthPa !== undefined) {
       definition.yieldStrengthPa = material.yieldStrengthPa;
     }
     return definition;

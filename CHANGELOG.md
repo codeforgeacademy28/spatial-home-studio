@@ -845,3 +845,10 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Added 12 focused negative-path tests and one positive SI weight-density conversion test. Execution remains pending a successful CI runner; no external solver was installed or executed.
 
 - Corrected PyNite material density mapping: canonical kg/m^3 is retained and a separate N/m^3 rho value is derived using 9.80665 m/s^2, matching pinned self-weight and consistent-mass source semantics.
+
+
+## Unreleased — PyNite serializer runtime-boundary correction (2026-11-18)
+
+- Corrected the PyNite material output mapper to calculate and validate SI weight density in its own scope; the previous preflight-local value was not available to the output mapper and would prevent compilation.
+- Added runtime guards for malformed top-level containers, incomplete member-end release definitions, missing material/section objects, malformed support arrays and invalid load records.
+- Added focused negative-path regressions. CI execution remains pending; no test, typecheck, build or external PyNite run is claimed.
