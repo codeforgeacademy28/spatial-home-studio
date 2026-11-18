@@ -159,7 +159,7 @@ export function validateBuildingDocument(
     }
     if (opening.doorLeaf !== undefined) {
       const leaf = opening.doorLeaf;
-      if (opening.kind !== "door" ||
+      if (opening.kind !== "door" || !leaf ||
           !["start", "end"].includes(leaf.hingeSide) ||
           !["positive", "negative"].includes(leaf.swingDirection) ||
           !finite(leaf.openAngleDegrees) || leaf.openAngleDegrees < 0 || leaf.openAngleDegrees > 180 ||
