@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type MouseEvent, type PointerEvent } from "react";
 import type { BuildingModel, LevelId, RoomBoundaryRegion, RoomSpace, StairConnection, Wall, WallConstraint } from "../domain/building";
 import type { HostedOpening } from "../domain/schema";
+import { deriveDoorLeafPlanPose } from "../domain/door-leaf";
 import type { StructuralModel } from "../domain/structural-model";
 import { StructuralDataPanel } from "./StructuralDataPanel";
 import { clientPointToPlan, planWallLength, planWallAngleDegrees, projectPointToSegmentOffset, normalizePlanPolygon, resizePlanSegment, rotatePlanSegment, snapPlanPointToSegments, type PlanBounds, type PlanPoint } from "./plan-editor-geometry";
@@ -602,16 +603,8 @@ export function PlanEditor({
               }} onClick={event => { if (mode === "select") { event.stopPropagation(); onSelectOpening(opening.id); onSelectWall(null); } }} />
               {opening.kind === "door" && opening.doorLeaf && (() => {
                 const leaf = opening.doorLeaf;
-                const hinge = leaf.hingeSide === "start" ? start : end;
-                const sign = leaf.hingeSide === "start" ? 1 : -1;
-                const angle = (leaf.swingDirection === "positive" ? 1 : -1) * leaf.openAngleDegrees * Math.PI / 180;
-                const dx = (host.end[0] - host.start[0]) / length;
-                const dz = (host.end[1] - host.start[1]) / length;
-                const leafEnd: PlanPoint = [
-                  hinge[0] + sign * (dx * Math.cos(angle) + dz * Math.sin(angle)) * opening.width,
-                  hinge[1] + sign * (dz * Math.cos(angle) - dx * Math.sin(angle)) * opening.width,
-                ];
-                return <line x1={hinge[0]} y1={hinge[1]} x2={leafEnd[0]} y2={leafEnd[1]} stroke="#8b684c" strokeWidth={Math.max(0.05, leaf.thickness)} pointerEvents="none" />;
+                const pose = deriveDoorLeafPlanPose(host, opening);
+                return <line x1={pose.hinge[0]} y1={pose.hinge[1]} x2={pose.end[0]} y2={pose.end[1]} stroke="#8b684c" strokeWidth={Math.max(0.05, leaf.thickness)} pointerEvents="none" />;
               })()}
             </g>;
           })}
