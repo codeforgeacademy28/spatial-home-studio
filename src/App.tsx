@@ -4,6 +4,7 @@ import { Canvas } from "@react-three/fiber";
 import { Environment, Grid, OrbitControls, Text } from "@react-three/drei";
 import { ArrowDownToLine, Box, Check, ChevronDown, CircleHelp, Eye, FileText, Layers3, Lightbulb, Maximize2, MousePointer2, Plus, Ruler, Settings2, Share2, Sofa, Sparkles, Sun, Undo2, Redo2, PanelsTopLeft, ZoomIn } from "lucide-react";
 import { demoBuilding, wallPrism, type BuildingModel, type CeilingOpening, type CeilingSurface, type Level, type LevelId, type RoofSurface, type Wall } from "./domain/building";
+import { deriveDoorLeafPlanPose } from "./domain/door-leaf";
 import type { StructuralBeam, StructuralColumn, StructuralFoundation, StructuralModel } from "./domain/structural-model";
 import { calculateStructuralQuantitySchedule } from "./domain/structural-model";
 import { structuralQuantityScheduleToCsv } from "./domain/structural-quantities-csv";
@@ -73,12 +74,10 @@ function WallMesh({ wall, elevation, openings }: { wall: Wall; elevation: number
       </mesh>
       {openings.filter(opening => opening.kind === "door" && opening.doorLeaf).map(opening => {
         const leaf = opening.doorLeaf!;
-        const hingeOffset = leaf.hingeSide === "start" ? opening.offset : opening.offset + opening.width;
-        const directionSign = leaf.hingeSide === "start" ? 1 : -1;
-        const angle = (leaf.swingDirection === "positive" ? 1 : -1) * leaf.openAngleDegrees * Math.PI / 180;
-        return <group key={opening.id + ":leaf"} position={[hingeOffset, opening.sillHeight, 0]}>
-          <group rotation={[0, angle, 0]}>
-            <mesh position={[directionSign * opening.width / 2, opening.height / 2, 0]} castShadow receiveShadow>
+        const pose = deriveDoorLeafPlanPose(wall, opening);
+        return <group key={opening.id + ":leaf"} position={[pose.hingeOffset, opening.sillHeight, 0]}>
+          <group rotation={[0, pose.angleRad, 0]}>
+            <mesh position={[pose.directionSign * opening.width / 2, opening.height / 2, 0]} castShadow receiveShadow>
               <boxGeometry args={[opening.width, opening.height, leaf.thickness]} />
               <meshStandardMaterial color="#8b684c" roughness={0.72} />
             </mesh>
