@@ -59,6 +59,18 @@ describe("wall-aware walkthrough collision", () => {
     expect(isWalkPositionClear(2.5, 7.9, demoBuilding, "ground")).toBe(false);
   });
 
+  it("keeps an authored fixed window assembly opaque to walkthrough collision", () => {
+    const withAssembly = {
+      ...demoBuilding,
+      openings: demoBuilding.openings.map(opening =>
+        opening.id === "g-window-north"
+          ? { ...opening, windowAssembly: { frameWidth: 0.05, frameDepth: 0.06, glazingThickness: 0.006 } }
+          : opening,
+      ),
+    };
+    expect(isWalkPositionClear(2.5, 7.9, withAssembly, "ground")).toBe(false);
+  });
+
   it("prevents movement tunnelling through an internal wall", () => {
     const start = { x: 4.5, z: 2.5, y: 1.6 };
     const moved = moveWalkPosition(start, 1, 0, demoBuilding, "ground");

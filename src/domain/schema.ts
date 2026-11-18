@@ -30,6 +30,14 @@ export interface DoorLeafSpec {
   /** Physical leaf thickness in metres. */
   thickness: number;
 }
+export interface WindowAssemblySpec {
+  /** In-plane width of each frame member, in metres. */
+  frameWidth: number;
+  /** Total frame depth across the wall thickness, in metres. */
+  frameDepth: number;
+  /** Central fixed glazing panel thickness, in metres. */
+  glazingThickness: number;
+}
 export interface HostedOpening {
   id: ElementId;
   kind: "door" | "window";
@@ -41,6 +49,8 @@ export interface HostedOpening {
   height: number;
   /** Optional physical door leaf. Legacy door openings without a leaf remain voids. */
   doorLeaf?: DoorLeafSpec;
+  /** Optional fixed frame and glazing assembly; legacy windows remain unchanged. */
+  windowAssembly?: WindowAssemblySpec;
 }
 export interface StairConnection {
   id: ElementId;
@@ -165,6 +175,18 @@ export function validateBuildingDocument(
           !finite(leaf.openAngleDegrees) || leaf.openAngleDegrees < 0 || leaf.openAngleDegrees > 180 ||
           !finite(leaf.thickness) || leaf.thickness <= 0 || leaf.thickness > host.thickness + options.linearTolerance) {
         issues.push({ code: "INVALID_DOOR_LEAF", elementId: opening.id, message: "Door leaf requires a door opening, valid hinge/swing settings, an angle from 0 to 180 degrees and positive thickness no greater than the host wall thickness" });
+      }
+    }
+    if (opening.windowAssembly !== undefined) {
+      const frame = opening.windowAssembly;
+      if (opening.kind !== "window" || opening.doorLeaf !== undefined || !frame ||
+          ![frame.frameWidth, frame.frameDepth, frame.glazingThickness].every(finite) ||
+          frame.frameWidth <= 0 || frame.frameDepth <= 0 || frame.glazingThickness <= 0 ||
+          frame.frameWidth * 2 >= opening.width - options.linearTolerance ||
+          frame.frameWidth * 2 >= opening.height - options.linearTolerance ||
+          frame.frameDepth > host.thickness + options.linearTolerance ||
+          frame.glazingThickness > frame.frameDepth + options.linearTolerance) {
+        issues.push({ code: "INVALID_WINDOW_ASSEMBLY", elementId: opening.id, message: "Window assembly requires a window opening, positive frame/glazing dimensions, a clear inner opening, frame depth within host-wall thickness and glazing no thicker than the frame depth; door-leaf metadata is mutually exclusive" });
       }
     }
   }

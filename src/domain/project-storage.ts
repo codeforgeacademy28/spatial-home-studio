@@ -3,6 +3,7 @@ import type { DoorLeafSpec } from "./schema";
 import { validateStructuralModel } from "./structural-model";
 import { validateRoomBoundaryCoverage } from "../geometry/room-coverage";
 import { buildCeilingPlanRegions } from "../geometry/ceiling-plan-regions";
+import { isValidWindowAssemblySpec } from "./window-assembly";
 
 export const PROJECT_STORAGE_KEY = "spatial-home-studio:project";
 export const PROJECT_SCHEMA_VERSION = 1;
@@ -133,6 +134,18 @@ export function decodeBuildingProject(raw: string): BuildingModel {
       if (opening.kind !== "door" || !isDoorLeafSpec(opening.doorLeaf) || !isRecord(host) ||
           (opening.doorLeaf.thickness > (host.thickness as number) + 1e-9)) {
         throw new Error("Saved project contains an invalid parametric door leaf.");
+      }
+    }
+    if (opening.windowAssembly !== undefined) {
+      const host = value.walls.find(item => isRecord(item) && item.id === opening.hostWallId);
+      const openingShape = {
+        kind: opening.kind as "door" | "window",
+        width: opening.width as number,
+        height: opening.height as number,
+      };
+      if (opening.doorLeaf !== undefined || !isRecord(host) ||
+          !isValidWindowAssemblySpec(opening.windowAssembly, openingShape, host.thickness as number)) {
+        throw new Error("Saved project contains invalid parametric window frame/glazing metadata.");
       }
     }
   }

@@ -848,3 +848,31 @@ describe("parametric ceiling authoring commands", () => {
     expect(() => history.execute({ type: "level.remove", levelId: "ground-copy" })).toThrow(/building elements reference it/);
   });
 });
+
+describe("parametric window assembly edit history", () => {
+  const windowAssembly = { frameWidth: 0.05, frameDepth: 0.06, glazingThickness: 0.006 };
+
+  it("adds, undoes and redoes nested frame/glazing metadata without losing the prior state", () => {
+    const opening = demoBuilding.openings.find(item => item.id === "g-window-north")!;
+    const updated = applyBuildingEdit(demoBuilding, {
+      type: "opening.update", openingId: opening.id, patch: { windowAssembly },
+    });
+    expect(updated.building.openings.find(item => item.id === opening.id)?.windowAssembly).toEqual(windowAssembly);
+    const undone = applyBuildingEdit(updated.building, updated.inverse);
+    expect(undone.building.openings.find(item => item.id === opening.id)?.windowAssembly).toBeUndefined();
+    const redone = applyBuildingEdit(undone.building, undone.inverse);
+    expect(redone.building.openings.find(item => item.id === opening.id)?.windowAssembly).toEqual(windowAssembly);
+  });
+
+  it("rejects invalid or door-incompatible window assembly edits atomically", () => {
+    const opening = demoBuilding.openings.find(item => item.id === "g-window-north")!;
+    expect(() => applyBuildingEdit(demoBuilding, {
+      type: "opening.update", openingId: opening.id,
+      patch: { windowAssembly: { ...windowAssembly, frameDepth: 0.5 } },
+    })).toThrow(/window frame\/glazing assembly/i);
+    const door = demoBuilding.openings.find(item => item.kind === "door")!;
+    expect(() => applyBuildingEdit(demoBuilding, {
+      type: "opening.update", openingId: door.id, patch: { windowAssembly },
+    })).toThrow(/window frame\/glazing assembly/i);
+  });
+});
