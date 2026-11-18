@@ -32,7 +32,7 @@ function hasValidDoorLeaf(opening: HostedOpening): boolean {
 export function buildDoorLeafCollisionModels(building: BuildingModel): readonly DoorLeafCollisionModel[] {
   const models: DoorLeafCollisionModel[] = [];
   for (const opening of building.openings) {
-    if (!opening.doorLeaf) continue;
+    if (opening.doorLeaf === undefined) continue;
     if (!hasValidDoorLeaf(opening)) throw new Error("Door opening " + opening.id + " has invalid leaf parameters");
     const wall = building.walls.find(candidate => candidate.id === opening.hostWallId);
     if (!wall) throw new Error("Door opening " + opening.id + " references a missing host wall");
