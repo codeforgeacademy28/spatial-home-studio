@@ -32,7 +32,7 @@ function makeInput(overrides: Partial<StructuralFrameAdapterInput> = {}): Struct
     endConnectionType: "pinned",
     localAxisRollRad: 0.2,
     startReleases: { rx: true, ry: false, rz: true },
-    endReleases: { rx: false, ry: true, rz: false },
+    endReleases: { rx: false, ry: false, rz: false },
     material: {
       id: "steel",
       elasticModulusPa: 200e9,
@@ -238,7 +238,7 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
     });
   });
 
-  it("maps six global support restraints and all six rotational end-release flags exactly", () => {
+  it("maps rigid-end partial releases and expands a pinned end to all three rotational releases", () => {
     const plan = createPyNiteFEA321ModelPlan(makeInput());
     expect(plan.supports).toEqual([{
       nodeName: "n0",
@@ -246,7 +246,7 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
     }]);
     expect(plan.releases).toEqual([{
       memberName: "beam-1",
-      flags: [false, false, false, true, false, true, false, false, false, false, true, false],
+      flags: [false, false, false, true, false, true, false, false, false, true, true, true],
     }]);
   });
 
@@ -538,6 +538,16 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
         startReleases: { rx: true, ry: false } as unknown as typeof member.startReleases,
       }],
     })), "PYNITE_INVALID_MEMBER_RELEASE");
+  });
+
+  it("rejects semi-rigid or unknown connection types before serializing a pinned end", () => {
+    const member = makeInput().members[0];
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
+      members: [{
+        ...member,
+        startConnectionType: "semi-rigid" as unknown as typeof member.startConnectionType,
+      }],
+    })), "PYNITE_INVALID_CONNECTION_TYPE");
   });
 
   it("rejects missing material and section objects with stable adapter errors", () => {

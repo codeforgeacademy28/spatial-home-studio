@@ -441,6 +441,15 @@ function validatePyNitePlanInput(input: StructuralFrameAdapterInput): void {
     if (!nodeById.has(member.startNodeId) || !nodeById.has(member.endNodeId) || member.startNodeId === member.endNodeId) {
       throw new StructuralFrameAdapterError("PYNITE_MEMBER_NODE_MISSING", "Every member must reference two distinct existing nodes", { memberId: member.id });
     }
+    if (member.kind !== "beam" && member.kind !== "column") {
+      throw new StructuralFrameAdapterError("PYNITE_INVALID_MEMBER_KIND", "PyNite frame members must be beams or columns", { memberId: member.id });
+    }
+    assertNonEmptyId(member.startConnectionId, "Start connection", "PYNITE_INVALID_CONNECTION_ID");
+    assertNonEmptyId(member.endConnectionId, "End connection", "PYNITE_INVALID_CONNECTION_ID");
+    if (!["rigid", "pinned"].includes(member.startConnectionType) ||
+        !["rigid", "pinned"].includes(member.endConnectionType)) {
+      throw new StructuralFrameAdapterError("PYNITE_INVALID_CONNECTION_TYPE", "Only explicit rigid or pinned member-end connections are supported; semi-rigid joints require rotational spring stiffness", { memberId: member.id });
+    }
     if (!member.material || typeof member.material !== "object") {
       throw new StructuralFrameAdapterError("PYNITE_INVALID_MATERIAL", "Every member must reference a material definition", { memberId: member.id });
     }
@@ -733,11 +742,17 @@ export function createPyNiteFEA321ModelPlan(
 
   const releases = [...input.members].sort((a, b) => compareIds(a.id, b.id)).map(member => ({
     memberName: member.id,
+    // A 3D pinned connection releases all three local rotational DOFs.
+    // Explicit releases on rigid connections remain independently supported.
     flags: [
       false, false, false,
-      member.startReleases.rx, member.startReleases.ry, member.startReleases.rz,
+      member.startReleases.rx || member.startConnectionType === "pinned",
+      member.startReleases.ry || member.startConnectionType === "pinned",
+      member.startReleases.rz || member.startConnectionType === "pinned",
       false, false, false,
-      member.endReleases.rx, member.endReleases.ry, member.endReleases.rz,
+      member.endReleases.rx || member.endConnectionType === "pinned",
+      member.endReleases.ry || member.endConnectionType === "pinned",
+      member.endReleases.rz || member.endConnectionType === "pinned",
     ] as const,
   }));
 

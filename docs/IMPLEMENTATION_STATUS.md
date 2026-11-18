@@ -815,3 +815,11 @@ The TypeScript serializer is an input mapping only. It does not invoke PyNite, p
 - [x] Reject non-object node entries with a stable adapter error.
 - [x] Add regression assertions for null node entries and an empty DOF-order array.
 - [ ] Execute typecheck, the full unit suite and production build on a functioning runner; latest runs still fail before exposing steps.
+
+
+### Pinned-end release mapping correction (2026-11-18)
+
+- [x] Map a 3D `pinned` connection to all three local rotational releases (rx/ry/rz); preserve explicit partial releases on `rigid` ends.
+- [x] Reject semi-rigid/unknown connection types and missing connection IDs at the PyNite serializer boundary.
+- [x] Add a regression for pinned-end expansion, rigid partial releases and semi-rigid rejection.
+- [ ] Verify actual PyNite release response against an independent beam/portal benchmark after a functioning worker CI environment is available.

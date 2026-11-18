@@ -855,3 +855,6 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 
 
 - Tightened the PyNite serializer's runtime boundary to require the exact canonical unit-key set and six-entry DOF order, and reject malformed node entries; added focused regressions.
+
+
+- Corrected the PyNite serializer to translate a 3D pinned connection into rx/ry/rz member-end releases while preserving explicit partial releases on rigid ends; reject semi-rigid and unknown connection types.

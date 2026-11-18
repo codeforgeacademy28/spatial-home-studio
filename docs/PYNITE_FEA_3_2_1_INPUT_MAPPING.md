@@ -175,3 +175,10 @@ Verification status: four additional runtime-shape test cases (nine assertions) 
 The follow-up guard now also rejects non-object node entries, requires the units object to contain exactly the canonical unit keys, and requires the DOF-order array to contain exactly all six canonical entries. This closes a vacuous-`every()` case where an empty DOF array would otherwise pass an element-by-element equality check.
 
 Two further regression assertions cover a null node entry and an empty DOF order. The focused serializer suite now contains 31 test cases. All remain unverified pending a GitHub Actions run with actual executed steps.
+
+
+### Pinned-connection to member-release semantics (2026-11-18)
+
+A review of the engine-neutral contract exposed that the serializer carried `startConnectionType`/`endConnectionType` but previously emitted only the separate explicit release booleans. A member end marked `pinned` with no explicit release flags could therefore have been serialized as rigid. The serializer now maps a 3D pinned end to all three local rotational releases (rx, ry, rz); explicit partial releases on rigid ends remain supported. This contract defines a pin as releasing torsion and both flexural rotations. Semi-rigid and unknown connection types are rejected, and stable connection IDs are required.
+
+Regression coverage now verifies a pinned end with all explicit release flags false still produces three rotational releases, preserves partial releases on a rigid end, and rejects semi-rigid input. This is an input-mapping test only; actual PyNite numerical behaviour remains unexecuted and unverified.
