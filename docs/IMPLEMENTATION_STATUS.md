@@ -807,3 +807,11 @@ The TypeScript serializer is an input mapping only. It does not invoke PyNite, p
 - [x] Add four focused runtime-shape test cases (nine assertions) for malformed runtime objects and output density mapping.
 - [ ] Obtain a successful CI run for typecheck, unit tests and production build. The prior run 44104411017 failed with no executed steps exposed; no code-level failure was diagnosed from its job metadata.
 - [ ] Build and execute the pinned PyNite source worker; independently compare analytical benchmarks, reactions, member-end actions and equilibrium residuals.
+
+
+### Exact unit and DOF container correction (2026-11-18)
+
+- [x] Require exactly the canonical unit-key set and exactly six DOF-order entries; reject an empty DOF array rather than allowing an empty `every()` check to pass.
+- [x] Reject non-object node entries with a stable adapter error.
+- [x] Add regression assertions for null node entries and an empty DOF-order array.
+- [ ] Execute typecheck, the full unit suite and production build on a functioning runner; latest runs still fail before exposing steps.

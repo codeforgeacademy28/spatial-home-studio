@@ -852,3 +852,6 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Corrected the PyNite material output mapper to calculate and validate SI weight density in its own scope; the previous preflight-local value was not available to the output mapper and would prevent compilation.
 - Added runtime guards for malformed top-level containers, incomplete member-end release definitions, missing material/section objects, malformed support arrays and invalid load records.
 - Added focused negative-path regressions. CI execution remains pending; no test, typecheck, build or external PyNite run is claimed.
+
+
+- Tightened the PyNite serializer's runtime boundary to require the exact canonical unit-key set and six-entry DOF order, and reject malformed node entries; added focused regressions.

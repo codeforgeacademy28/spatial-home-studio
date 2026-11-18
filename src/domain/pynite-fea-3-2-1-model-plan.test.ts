@@ -550,7 +550,7 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
     })), "PYNITE_INVALID_SECTION");
   });
 
-  it("rejects malformed support and load records before property access", () => {
+  it("rejects malformed support, load and node records before property access", () => {
     expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
       supports: [{
         ...makeInput().supports[0],
@@ -560,6 +560,20 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
     expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
       loads: [null as unknown as StructuralFrameAdapterInput["loads"][number]],
     })), "PYNITE_INVALID_LOAD");
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
+      nodes: [null as unknown as StructuralFrameAdapterInput["nodes"][number]],
+    })), "PYNITE_INVALID_NODE");
+  });
+
+  it("requires the exact six-entry canonical DOF order and rejects an empty array", () => {
+    const base = makeInput();
+    expectErrorCode(() => createPyNiteFEA321ModelPlan({
+      ...base,
+      coordinateConvention: {
+        ...base.coordinateConvention,
+        nodeDofOrder: [] as unknown as typeof base.coordinateConvention.nodeDofOrder,
+      },
+    }), "PYNITE_INPUT_CONTRACT_UNSUPPORTED");
   });
 
 });

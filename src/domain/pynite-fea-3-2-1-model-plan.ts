@@ -415,6 +415,9 @@ function assertScaledVector(
 function validatePyNitePlanInput(input: StructuralFrameAdapterInput): void {
   const nodeById = new Map<string, StructuralFrameAdapterInput["nodes"][number]>();
   for (const node of input.nodes) {
+    if (!node || typeof node !== "object") {
+      throw new StructuralFrameAdapterError("PYNITE_INVALID_NODE", "Every node entry must be an object");
+    }
     assertNonEmptyId(node.id, "Node", "PYNITE_INVALID_NODE_ID");
     if (nodeById.has(node.id)) {
       throw new StructuralFrameAdapterError("PYNITE_DUPLICATE_NODE_ID", "Node IDs must be unique in a PyNite model plan", { nodeId: node.id });
@@ -615,14 +618,16 @@ export function createPyNiteFEA321ModelPlan(
     );
   }
 
-  const unitsMatch = Object.entries(STRUCTURAL_FRAME_ADAPTER_UNITS).every(
-    ([key, value]) => input.units[key as keyof typeof STRUCTURAL_FRAME_ADAPTER_UNITS] === value,
-  );
+  const unitsMatch = Object.keys(input.units).length === Object.keys(STRUCTURAL_FRAME_ADAPTER_UNITS).length &&
+    Object.entries(STRUCTURAL_FRAME_ADAPTER_UNITS).every(
+      ([key, value]) => input.units[key as keyof typeof STRUCTURAL_FRAME_ADAPTER_UNITS] === value,
+    );
   const convention = input.coordinateConvention;
   const coordinatesMatch = convention.globalX === "plan-x" &&
     convention.globalY === "elevation" &&
     convention.globalZ === "plan-z" &&
     convention.localAxes === STRUCTURAL_FRAME_LOCAL_AXIS_CONVENTION &&
+    convention.nodeDofOrder.length === STRUCTURAL_FRAME_DOF_ORDER.length &&
     convention.nodeDofOrder.every((dof, index) => dof === STRUCTURAL_FRAME_DOF_ORDER[index]);
   if (input.contractVersion !== 1 || !unitsMatch || !coordinatesMatch) {
     throw new StructuralFrameAdapterError("PYNITE_INPUT_CONTRACT_UNSUPPORTED", "PyNite plan requires the complete canonical contract v1 SI unit and coordinate/DOF conventions");

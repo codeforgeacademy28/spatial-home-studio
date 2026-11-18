@@ -168,3 +168,10 @@ A line-by-line review of the committed serializer found that the SI weight-densi
 The public serializer now rejects malformed root containers, missing material/section objects, incomplete rotational-release records, malformed support arrays and unsupported/non-object load records with stable `StructuralFrameAdapterError` codes. These guards are specifically for runtime callers that deserialize or construct input outside TypeScript's static guarantees.
 
 Verification status: four additional runtime-shape test cases (nine assertions) have been authored. The previous PR #130 workflow run failed before exposing any executed step; therefore the existing 26 cases and these new assertions remain **unverified** until a runner completes typecheck, tests and build. No PyNite execution or numerical parity is claimed.
+
+
+### Exact runtime container and DOF-order correction (2026-11-18)
+
+The follow-up guard now also rejects non-object node entries, requires the units object to contain exactly the canonical unit keys, and requires the DOF-order array to contain exactly all six canonical entries. This closes a vacuous-`every()` case where an empty DOF array would otherwise pass an element-by-element equality check.
+
+Two further regression assertions cover a null node entry and an empty DOF order. The focused serializer suite now contains 31 test cases. All remain unverified pending a GitHub Actions run with actual executed steps.
