@@ -1,4 +1,5 @@
 import type { BuildingModel, CeilingOpening, CeilingSurface } from "./building";
+import type { DoorLeafSpec } from "./schema";
 import { validateStructuralModel } from "./structural-model";
 import { validateRoomBoundaryCoverage } from "../geometry/room-coverage";
 import { buildCeilingPlanRegions } from "../geometry/ceiling-plan-regions";
@@ -46,6 +47,15 @@ function isCeilingOpening(value: unknown): value is CeilingOpening {
     finitePair(value.center) &&
     [value.width, value.depth, value.rotationRad].every(item => typeof item === "number" && Number.isFinite(item)) &&
     (value.width as number) > 0 && (value.depth as number) > 0;
+}
+
+function isDoorLeafSpec(value: unknown): value is DoorLeafSpec {
+  return isRecord(value) &&
+    (value.hingeSide === "start" || value.hingeSide === "end") &&
+    (value.swingDirection === "positive" || value.swingDirection === "negative") &&
+    typeof value.openAngleDegrees === "number" && Number.isFinite(value.openAngleDegrees) &&
+    value.openAngleDegrees >= 0 && value.openAngleDegrees <= 180 &&
+    typeof value.thickness === "number" && Number.isFinite(value.thickness) && value.thickness > 0;
 }
 
 /** Validate the persisted envelope and minimum canonical-model invariants before trusting parsed JSON. */
@@ -112,10 +122,18 @@ export function decodeBuildingProject(raw: string): BuildingModel {
   }
   for (const opening of value.openings) {
     if (!isRecord(opening) || typeof opening.id !== "string" || !opening.id.trim() ||
+        (opening.kind !== "door" && opening.kind !== "window") ||
         typeof opening.hostWallId !== "string" || !wallIds.has(opening.hostWallId) ||
         ![opening.offset, opening.width, opening.sillHeight, opening.height].every(item => typeof item === "number" && Number.isFinite(item)) ||
         (opening.offset as number) < 0 || (opening.width as number) <= 0 || (opening.sillHeight as number) < 0 || (opening.height as number) <= 0) {
       throw new Error("Saved project contains an invalid hosted opening.");
+    }
+    if (opening.doorLeaf !== undefined) {
+      const host = value.walls.find(item => isRecord(item) && item.id === opening.hostWallId);
+      if (opening.kind !== "door" || !isDoorLeafSpec(opening.doorLeaf) || !isRecord(host) ||
+          (opening.doorLeaf.thickness > (host.thickness as number) + 1e-9)) {
+        throw new Error("Saved project contains an invalid parametric door leaf.");
+      }
     }
   }
   for (const stair of value.stairs) {
