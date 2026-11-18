@@ -823,3 +823,12 @@ The TypeScript serializer is an input mapping only. It does not invoke PyNite, p
 - [x] Reject semi-rigid/unknown connection types and missing connection IDs at the PyNite serializer boundary.
 - [x] Add a regression for pinned-end expansion, rigid partial releases and semi-rigid rejection.
 - [ ] Verify actual PyNite release response against an independent beam/portal benchmark after a functioning worker CI environment is available.
+
+
+### Final pinned-end mapping and verification record (2026-11-18)
+
+- [x] Translate 3D pinned member-end connections into rx/ry/rz releases; preserve explicitly authored partial releases on rigid ends.
+- [x] Reject semi-rigid/unknown connection types and missing connection IDs at the engine-specific serializer boundary.
+- [x] Current focused serializer test file contains 32 Vitest cases (counted from committed test declarations).
+- [ ] Successful typecheck, full test suite, audit and production build remain outstanding. Latest code-bearing head `eed450e113741a43caf59bbe30ed34816f2f4125` run [44320753146](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44320753146) failed before any step was exposed; its rerun also exposed no steps and log downloads returned `BlobNotFound`.
+- [ ] Implement and numerically validate the pinned-source PyNite worker after reproducible dependency provenance and runner availability are established.

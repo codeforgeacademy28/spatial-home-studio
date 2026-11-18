@@ -182,3 +182,12 @@ Two further regression assertions cover a null node entry and an empty DOF order
 A review of the engine-neutral contract exposed that the serializer carried `startConnectionType`/`endConnectionType` but previously emitted only the separate explicit release booleans. A member end marked `pinned` with no explicit release flags could therefore have been serialized as rigid. The serializer now maps a 3D pinned end to all three local rotational releases (rx, ry, rz); explicit partial releases on rigid ends remain supported. This contract defines a pin as releasing torsion and both flexural rotations. Semi-rigid and unknown connection types are rejected, and stable connection IDs are required.
 
 Regression coverage now verifies a pinned end with all explicit release flags false still produces three rotational releases, preserves partial releases on a rigid end, and rejects semi-rigid input. This is an input-mapping test only; actual PyNite numerical behaviour remains unexecuted and unverified.
+
+
+### Final connection-mapping and test-count reconciliation (2026-11-18)
+
+The pinned-end mapping correction is included in the serializer: `pinned` means all three local rotational DOFs (rx/ry/rz) are released; explicit partial releases remain available on rigid ends. The preflight rejects semi-rigid/unknown connection types and requires non-empty connection IDs. This avoids a silent rigid-member serialization when a connection was authored as pinned.
+
+The current `pynite-fea-3-2-1-model-plan.test.ts` contains **32 Vitest test cases** (counted from the committed `it(...)` declarations). Earlier interim counts of 26 and 31 in this document are superseded by this total.
+
+Final code-bearing commit `eed450e113741a43caf59bbe30ed34816f2f4125` was checked by GitHub Actions run [44320753146](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44320753146), which concluded failure before exposing any workflow steps. The first job attempt and its rerun both returned empty step lists; log downloads returned `BlobNotFound`. No typecheck, test, audit or build command ran. These 32 tests are authored but **not verified as passing**. The local container also could not resolve `github.com`, so a local clone-based run was unavailable.

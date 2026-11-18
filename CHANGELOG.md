@@ -858,3 +858,6 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 
 
 - Corrected the PyNite serializer to translate a 3D pinned connection into rx/ry/rz member-end releases while preserving explicit partial releases on rigid ends; reject semi-rigid and unknown connection types.
+
+
+- Finalized pinned-end mapping (pinned => all rx/ry/rz releases; rigid => explicit releases), runtime type validation, and reconciled the serializer regression suite to 32 authored cases. CI run 44320753146 failed before any steps/logs were available; tests are not claimed passing.
