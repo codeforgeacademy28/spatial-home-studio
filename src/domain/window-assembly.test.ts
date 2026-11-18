@@ -55,6 +55,9 @@ describe("parametric window assembly geometry", () => {
     expect(isValidWindowAssemblySpec(opening.windowAssembly, { ...opening, kind: "door" }, wall.thickness)).toBe(false);
     expect(() => deriveWindowAssemblyParts({
       ...opening, windowAssembly: { ...opening.windowAssembly!, frameWidth: 0.6 },
-    }, wall.thickness)).toThrow(/invalid frame or glazing/i);
+    }, wall.thickness)).toThrow(/invalid frame/i);
+    expect(() => deriveWindowAssemblyParts({ ...opening, offset: Number.NaN }, wall.thickness)).toThrow(/hosted position/i);
+    expect(() => deriveWindowAssemblyPlanOutline(wall, { ...opening, sillHeight: Number.NaN })).toThrow(/hosted position/i);
+    expect(() => deriveWindowAssemblyPlanOutline(wall, { ...opening, offset: 3.5 })).toThrow(/exceeds its baseline/i);
   });
 });

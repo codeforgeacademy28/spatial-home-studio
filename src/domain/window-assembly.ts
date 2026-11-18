@@ -60,8 +60,10 @@ export function deriveWindowAssemblyParts(
   hostWallThickness: number,
 ): readonly WindowAssemblyPart[] {
   const spec = opening.windowAssembly;
-  if (!spec || !isValidWindowAssemblySpec(spec, opening, hostWallThickness)) {
-    throw new Error("Window opening " + opening.id + " has invalid frame or glazing parameters");
+  if (!spec || !isValidWindowAssemblySpec(spec, opening, hostWallThickness) ||
+      ![opening.offset, opening.sillHeight].every(Number.isFinite) ||
+      opening.offset < 0 || opening.sillHeight < 0) {
+    throw new Error("Window opening " + opening.id + " has invalid frame, glazing or hosted position parameters");
   }
   const innerWidth = opening.width - 2 * spec.frameWidth;
   const innerHeight = opening.height - 2 * spec.frameWidth;
@@ -89,14 +91,17 @@ export function deriveWindowAssemblyPlanOutline(
   opening: HostedOpening,
 ): readonly WindowPlanPoint[] {
   const spec = opening.windowAssembly;
-  if (!spec || !isValidWindowAssemblySpec(spec, opening, wall.thickness)) {
-    throw new Error("Window opening " + opening.id + " has invalid frame or glazing parameters");
+  if (!spec || !isValidWindowAssemblySpec(spec, opening, wall.thickness) ||
+      ![opening.offset, opening.sillHeight].every(Number.isFinite) ||
+      opening.offset < 0 || opening.sillHeight < 0) {
+    throw new Error("Window opening " + opening.id + " has invalid frame, glazing or hosted position parameters");
   }
   const dx = wall.end[0] - wall.start[0];
   const dz = wall.end[1] - wall.start[1];
   const length = Math.hypot(dx, dz);
-  if (![...wall.start, ...wall.end, wall.thickness].every(Number.isFinite) || length <= 1e-9) {
-    throw new Error("Window host wall " + wall.id + " has invalid plan geometry");
+  if (![...wall.start, ...wall.end, wall.thickness].every(Number.isFinite) || length <= 1e-9 ||
+      opening.offset + opening.width > length + 1e-9) {
+    throw new Error("Window host wall " + wall.id + " has invalid plan geometry or the opening exceeds its baseline");
   }
   const ux = dx / length, uz = dz / length;
   const nx = -uz, nz = ux;

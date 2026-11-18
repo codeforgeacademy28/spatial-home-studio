@@ -336,6 +336,6 @@ describe("persisted parametric window assemblies", () => {
         } : opening,
       ),
     };
-    expect(() => decodeBuildingProject(encodeBuildingProject(mixed as unknown as BuildingModel))).toThrow(/window frame\/glazing/i);
+    expect(() => decodeBuildingProject(encodeBuildingProject(mixed as unknown as BuildingModel))).toThrow(/door leaf/i);
   });
 });
