@@ -67,12 +67,27 @@ function WallMesh({ wall, elevation, openings }: { wall: Wall; elevation: number
   useEffect(() => () => geometry.dispose(), [geometry]);
   const external = wall.role === "external";
   return (
-    <mesh geometry={geometry} position={[wall.start[0], elevation, wall.start[1]]} rotation={[0, p.angleY, 0]} castShadow receiveShadow>
-      <meshStandardMaterial color={external ? "#e5e0d4" : "#b8c2b6"} roughness={0.82} />
-    </mesh>
+    <group position={[wall.start[0], elevation, wall.start[1]]} rotation={[0, p.angleY, 0]}>
+      <mesh geometry={geometry} castShadow receiveShadow>
+        <meshStandardMaterial color={external ? "#e5e0d4" : "#b8c2b6"} roughness={0.82} />
+      </mesh>
+      {openings.filter(opening => opening.kind === "door" && opening.doorLeaf).map(opening => {
+        const leaf = opening.doorLeaf!;
+        const hingeOffset = leaf.hingeSide === "start" ? opening.offset : opening.offset + opening.width;
+        const directionSign = leaf.hingeSide === "start" ? 1 : -1;
+        const angle = (leaf.swingDirection === "positive" ? 1 : -1) * leaf.openAngleDegrees * Math.PI / 180;
+        return <group key={opening.id + ":leaf"} position={[hingeOffset, opening.sillHeight, 0]}>
+          <group rotation={[0, angle, 0]}>
+            <mesh position={[directionSign * opening.width / 2, opening.height / 2, 0]} castShadow receiveShadow>
+              <boxGeometry args={[opening.width, opening.height, leaf.thickness]} />
+              <meshStandardMaterial color="#8b684c" roughness={0.72} />
+            </mesh>
+          </group>
+        </group>;
+      })}
+    </group>
   );
 }
-
 function FloorSlab({ building, levelId, elevation }: { building: BuildingModel; levelId: LevelId; elevation: number }) {
   const slab = useMemo(() => {
     try {
