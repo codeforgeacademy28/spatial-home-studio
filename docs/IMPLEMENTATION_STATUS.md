@@ -867,3 +867,9 @@ The TypeScript serializer is an input mapping only. It does not invoke PyNite, p
 - [ ] The code-bearing head `1ca1dc11a2affca1f389de8d3f19d6f1720513c4` run [44537588649](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44537588649) completed with failure before any step: `verify.steps = null`, no runner log URL, empty step list and log download HTTP 404 `BlobNotFound`.
 - [ ] The failed-job rerun also completed with failure and no steps/logs. No dependency install, audit, typecheck, unit test or production build ran.
 - [ ] The 35 focused serializer cases remain authored but unverified. A local Git clone is blocked by unavailable github.com DNS in this runtime.
+
+
+### Refreshed-source final-head CI (2026-11-19)
+
+- [ ] Code-bearing head `69ffa07d0440f838d1179f08f90cc1a51c3c1341` run [44537984648](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44537984648) completed with failure before any step; `verify.steps = null`, logs URL absent and log download returned HTTP 404 `BlobNotFound`.
+- [ ] Failed-job rerun also completed with failure and no steps/logs. No dependency install, audit, typecheck, tests or production build ran; the 35 focused cases remain unverified.
