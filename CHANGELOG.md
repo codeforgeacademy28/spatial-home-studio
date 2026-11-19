@@ -1,3 +1,7 @@
+## Unreleased — record PR #134 runner startup blocker
+
+- Record actual final code-bearing PR #134 Actions run 44537588649 and its failed-job rerun: both failed before exposing any job steps; the log endpoint returned BlobNotFound. No typecheck, test, audit or production build ran, so the 35 authored serializer cases remain unverified.
+
 ## Unreleased — refresh PyNite source pin and lock provenance
 
 - Refresh the PyNiteFEA 3.2.1 source pin to upstream commit 88787712a4b0ff2269d266dbef75612e7f8802a9 after reviewing the nine commits since the earlier pin; the FEModel3D, Member3D and Node3D API/formulation files used by the adapter are unchanged.
