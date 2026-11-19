@@ -832,3 +832,14 @@ The TypeScript serializer is an input mapping only. It does not invoke PyNite, p
 - [x] Current focused serializer test file contains 32 Vitest cases (counted from committed test declarations).
 - [ ] Successful typecheck, full test suite, audit and production build remain outstanding. Latest code-bearing head `eed450e113741a43caf59bbe30ed34816f2f4125` run [44320753146](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44320753146) failed before any step was exposed; its rerun also exposed no steps and log downloads returned `BlobNotFound`.
 - [ ] Implement and numerically validate the pinned-source PyNite worker after reproducible dependency provenance and runner availability are established.
+
+
+### PyNite source-provenance envelope (2026-11-19)
+
+- [x] Preserve the original selected analysis kind and ID separately from PyNite's internal combination name.
+- [x] Preserve source beam/column kind, authored roll radians, both member-end connection IDs/types and explicit source release flags alongside the effective PyNite release array.
+- [x] Preserve material and section source/provenance strings in the worker/audit plan without treating free text as certification evidence.
+- [x] Reject duplicate source connection IDs across member ends so result/provenance joins remain unambiguous.
+- [x] Add three focused regressions; the serializer test file now contains 35 authored cases.
+- [ ] Execute the focused and full test suites, typecheck, audit and production build. The preceding PR #130 run [44321382245](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44321382245) failed before exposing a runner or steps; no code checks ran.
+- [ ] Implement the isolated source-built PyNite worker and verify numerical response, reactions and member-end action signs against independent analytical fixtures.
