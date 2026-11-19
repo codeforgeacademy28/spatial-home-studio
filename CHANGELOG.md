@@ -1,3 +1,31 @@
+## Unreleased — record refreshed-source CI blocker
+
+- Record final code-bearing PR #134 head 69ffa07d0440f838d1179f08f90cc1a51c3c1341 run 44537984648 and its rerun: both failed before exposing job steps, and log downloads returned BlobNotFound. No repository checks executed; the 35 serializer cases remain unverified.
+
+## Unreleased — record PR #134 runner startup blocker
+
+- Record actual final code-bearing PR #134 Actions run 44537588649 and its failed-job rerun: both failed before exposing any job steps; the log endpoint returned BlobNotFound. No typecheck, test, audit or production build ran, so the 35 authored serializer cases remain unverified.
+
+## Unreleased — refresh PyNite source pin and lock provenance
+
+- Refresh the PyNiteFEA 3.2.1 source pin to upstream commit 88787712a4b0ff2269d266dbef75612e7f8802a9 after reviewing the nine commits since the earlier pin; the FEModel3D, Member3D and Node3D API/formulation files used by the adapter are unchanged.
+- Record the vectorized Analysis._unpartition change and upstream equivalence tests, the P-Delta member-result fix, and the refreshed 3.2.1 uv.lock/identical pyproject pairing.
+- No PyNite execution or numerical parity is claimed; worker dependency installation and CI execution remain outstanding.
+
+## Unreleased — PyNite dependency-lock provenance recheck
+
+- Inspect the pinned PyNite 3.2.1 source and discover its bundled uv.lock is stale (project lock entry 3.2.0 versus pyproject 3.2.1).
+- Verify refreshed upstream uv.lock at commit 88787712a4b0ff2269d266dbef75612e7f8802a9 records 3.2.1 and the pyproject blob is identical to the selected source commit; document a separate-lock/source-checkout strategy for a Python 3.11 worker.
+- Recheck Awatif current source: wildcard component dependencies, Node 22/Vite 8, developer-local Eigen build path and four-DOF bending-only release map remain integration blockers.
+
+## Unreleased — PyNite source-provenance envelope
+
+- Preserve the original load-case/load-combination selection identity in the deterministic PyNite model plan instead of retaining only the synthetic execution-combination name.
+- Preserve source beam/column kind, authored local-axis roll, start/end connection IDs/types and explicit source release flags separately from the effective PyNite release mapping.
+- Preserve material and section provenance strings for audit/result traceability; free-text provenance is not treated as certification evidence.
+- Reject duplicate source connection IDs across member ends.
+- Add three focused serializer regressions; 35 cases are authored but remain unverified because the preceding Actions run failed before exposing any runner steps.
+
 ## Unreleased — structural analysis inspector integration
 
 - Connected authored load-case and load-combination selection to the experimental deterministic 3D linear-static frame solver.

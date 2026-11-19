@@ -342,3 +342,43 @@ New implementation details:
 The focused TypeScript tests validate the serialized plan and reconstruct the local-axis basis. They do not invoke the Python package or establish numerical parity. PyPI's published 3.2.1 artifacts still have no provenance attestation. The next safe step is a CI-only worker built from the immutable source commit with a complete hash-pinned Python environment, followed by independent result/reaction/member-action recovery and benchmark comparison. PyNite's documented first-order beam-column formulation does not include transverse shear deformation; the serializer does not model dedicated truss, spring, foundation, semi-rigid or nonlinear behaviour.
 
 No external solver is approved for product/browser execution. Awatif remains the browser-oriented candidate; PyNite remains an isolated CI reference candidate. The in-repository solver and all mapped external results remain experimental and non-certifying.
+
+
+## Candidate provenance and dependency-lock recheck (2026-11-19)
+
+### PyNiteFEA source and lockfile
+
+The selected PyNite source revision remains `cfd2cd75f4c8d7141f5cdff250d1362e67668393` (MIT, Python >=3.11, project version 3.2.1). Its immutable `pyproject.toml` blob is `a0bb6ebbff15365a7fdfe0345b18694d2f2c0a14`; it declares broad runtime dependencies (Matplotlib, NumPy >=2.4.0, PrettyTable and SciPy) and a setuptools >=77 build backend.
+
+A primary-source inspection found that the `uv.lock` at that same pinned source commit is stale: blob `839295b6d0627a4fb6148fb138875e100c258426` records the local project as `pynitefea 3.2.0`, while the unchanged pyproject declares 3.2.1. Do not run `uv sync --locked` against that stale lock.
+
+The current upstream commit `88787712a4b0ff2269d266dbef75612e7f8802a9` updates `uv.lock` (blob `1ea8d7cd9269efecb50b9b7d0c0527e2350efe43`) and records the project as 3.2.1. The pyproject blob SHA is identical at both commits, proving the dependency manifest did not change between the selected source revision and the lock-refresh commit. The refreshed lock records exact package versions, registry URLs and SHA-256 hashes; for its Python 3.11 marker set it resolves NumPy 2.4.6, SciPy 1.17.1, Matplotlib 3.11.1 and PrettyTable 3.18.0.
+
+This permits a reproducible worker experiment to use the immutable PyNite source checkout at `cfd2cd7...` while consuming the separately pinned refreshed lock from `8878771...`, because both commits have the same pyproject blob. The worker should use Python 3.11, pin the uv executable/version, install locked project dependencies without building/installing the editable PyNite project, and import the pinned source checkout directly. This avoids an unpinned setuptools build-backend install. The upstream lock is broad (about 745 KB and includes optional/dev dependency groups), so a minimal worker lock should be derived and validated before product integration.
+
+This resolves the earlier observation that no usable lock was visible at the pinned source revision, but does not yet provide a worker, a locally executed install, or numerical verification. The current Actions runner has repeatedly failed before job steps, and this environment cannot resolve github.com for a local checkout.
+
+### Awatif browser candidate
+
+At current upstream commit `c962730396ba9cc61b09c588130251f24d9383c6`, Awatif's manifest remains version 3.4.0, MIT, Node >=22, Vite ^8.0.8, and wildcard `@awatif/ui`/`@awatif/components` dependencies. Its WASM build script references an absolute developer-local Eigen path. The reviewed local stiffness release map condenses flexural rotational DOFs `[4, 5, 10, 11]`; it does not directly map the canonical torsional `rx` releases. These are reproducibility and model-parity blockers, so Awatif remains an evaluation candidate only, not an integrated engine.
+
+Primary sources:
+- [PyNite pinned source](https://github.com/JWock82/Pynite/tree/cfd2cd75f4c8d7141f5cdff250d1362e67668393)
+- [PyNite refreshed lock commit](https://github.com/JWock82/Pynite/commit/88787712a4b0ff2269d266dbef75612e7f8802a9)
+- [Awatif current source](https://github.com/madil4/awatif/tree/c962730396ba9cc61b09c588130251f24d9383c6)
+
+
+## PyNite source revision refresh (2026-11-19)
+
+The engine-specific model-plan source pin is refreshed from commit `cfd2cd75f4c8d7141f5cdff250d1362e67668393` to current upstream commit `88787712a4b0ff2269d266dbef75612e7f8802a9`, while retaining PyNiteFEA version 3.2.1 and MIT licensing.
+
+Primary-source comparison shows nine commits between the revisions. The adapter's API/formulation files `FEModel3D.py`, `Member3D.py` and `Node3D.py` are unchanged. `Analysis._unpartition` was changed from repeated list-index lookup to vectorized NumPy placement by global DOF index, with a new upstream `Testing/test_unpartition.py` equivalence/edge-case suite. `BeamSegY.max_moment` now forwards the P-Delta flag; this is outside the adapter's first-order `analyze_linear` scope but is relevant maintenance evidence.
+
+The refreshed source commit carries `uv.lock` blob `1ea8d7cd9269efecb50b9b7d0c0527e2350efe43`, with a 3.2.1 project entry. Its `pyproject.toml` blob is byte-identical to the earlier selected source commit. For the future CI-only worker, this gives a source/lock pair that can be pinned independently. The lock is broad and includes optional/development packages; derive a minimal worker lock and pin the uv executable before execution.
+
+No numerical PyNite run is added by changing the metadata pin. The serializer tests remain authored but CI execution is blocked by the repository's runner startup failure. No browser runtime, numerical parity, stability or structural adequacy is claimed.
+
+Primary sources:
+- [Pinned PyNite 3.2.1 source at 8878771](https://github.com/JWock82/Pynite/tree/88787712a4b0ff2269d266dbef75612e7f8802a9)
+- [Nine-commit source comparison](https://github.com/JWock82/Pynite/compare/cfd2cd75f4c8d7141f5cdff250d1362e67668393...88787712a4b0ff2269d266dbef75612e7f8802a9)
+- [Upstream vectorized unpartition regression](https://github.com/JWock82/Pynite/blob/88787712a4b0ff2269d266dbef75612e7f8802a9/Testing/test_unpartition.py)

@@ -647,3 +647,26 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [ ] Compare actual node displacements, support reactions and member-end actions against independent analytical references and the existing TypeScript solver.
 
 - [x] Resolve PyNite rho unit semantics from pinned FEModel3D/Member3D source and convert canonical mass density to SI weight density explicitly.
+
+
+### PyNite adapter provenance envelope (2026-11-19)
+
+- [x] Retain source analysis selection kind/ID, member kind, authored local roll, both source connection IDs/types/release flags, and material/section provenance in the deterministic worker plan.
+- [x] Reject duplicate source connection IDs at the public serializer boundary.
+- [ ] Execute the 35 focused serializer tests and full repository checks when GitHub Actions assigns a runner.
+- [ ] Build and numerically validate the separate PyNite worker; this TypeScript plan still does not execute the external engine.
+
+
+### PyNite worker dependency-lock preparation (2026-11-19)
+
+- [x] Identify and reject the stale uv.lock bundled with pinned PyNite source commit cfd2cd7 (its project entry says 3.2.0 while pyproject says 3.2.1).
+- [x] Identify refreshed uv.lock at upstream commit 88787712a4b0ff2269d266dbef75612e7f8802a9; verify its pyproject blob is identical to the pinned source commit and its lock records PyNiteFEA 3.2.1.
+- [ ] Derive a minimal Python 3.11 worker lock from the refreshed source lock, pin uv, and verify a clean install.
+- [ ] Execute the PyNite worker and analytical/reference comparisons only after the dependency environment is reproducible.
+
+
+### PyNite source pin refresh (2026-11-19)
+
+- [x] Review nine upstream commits and refresh the model-plan source revision to 88787712a4b0ff2269d266dbef75612e7f8802a9; the API/formulation files used by the adapter are unchanged.
+- [x] Use the refreshed uv.lock/pyproject source pair as the candidate for a separately pinned Python 3.11 worker environment.
+- [ ] Derive a minimal lock, pin uv, execute the worker and validate analytical/reference parity.

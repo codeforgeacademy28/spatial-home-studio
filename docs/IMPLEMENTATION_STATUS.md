@@ -832,3 +832,44 @@ The TypeScript serializer is an input mapping only. It does not invoke PyNite, p
 - [x] Current focused serializer test file contains 32 Vitest cases (counted from committed test declarations).
 - [ ] Successful typecheck, full test suite, audit and production build remain outstanding. Latest code-bearing head `eed450e113741a43caf59bbe30ed34816f2f4125` run [44320753146](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44320753146) failed before any step was exposed; its rerun also exposed no steps and log downloads returned `BlobNotFound`.
 - [ ] Implement and numerically validate the pinned-source PyNite worker after reproducible dependency provenance and runner availability are established.
+
+
+### PyNite source-provenance envelope (2026-11-19)
+
+- [x] Preserve the original selected analysis kind and ID separately from PyNite's internal combination name.
+- [x] Preserve source beam/column kind, authored roll radians, both member-end connection IDs/types and explicit source release flags alongside the effective PyNite release array.
+- [x] Preserve material and section source/provenance strings in the worker/audit plan without treating free text as certification evidence.
+- [x] Reject duplicate source connection IDs across member ends so result/provenance joins remain unambiguous.
+- [x] Add three focused regressions; the serializer test file now contains 35 authored cases.
+- [ ] Execute the focused and full test suites, typecheck, audit and production build. The preceding PR #130 run [44321382245](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44321382245) failed before exposing a runner or steps; no code checks ran.
+- [ ] Implement the isolated source-built PyNite worker and verify numerical response, reactions and member-end action signs against independent analytical fixtures.
+
+
+### PyNite dependency-lock provenance recheck (2026-11-19)
+
+- [x] Inspect the immutable PyNite 3.2.1 pyproject and lockfile at the selected source commit; identify that its uv.lock project entry is stale at 3.2.0 despite pyproject 3.2.1.
+- [x] Verify a refreshed upstream lock at commit 88787712a4b0ff2269d266dbef75612e7f8802a9 records project 3.2.1 and the pyproject blob is byte-identical to the selected source commit.
+- [x] Record exact Python 3.11 runtime resolutions for NumPy 2.4.6, SciPy 1.17.1, Matplotlib 3.11.1 and PrettyTable 3.18.0, with registry hashes in the upstream lock.
+- [ ] Derive a minimal worker-only lock, pin the uv executable and verify a clean install in a functioning CI runner.
+- [ ] Build the worker against the pinned PyNite source tree and run analytical parity fixtures.
+
+
+### PyNite source revision refresh (2026-11-19)
+
+- [x] Advance the model-plan provenance pin to current PyNiteFEA 3.2.1 source commit 88787712a4b0ff2269d266dbef75612e7f8802a9 after comparing the nine intervening commits.
+- [x] Verify FEModel3D.py, Member3D.py and Node3D.py are unchanged from the prior pin; record Analysis._unpartition vectorization and the new upstream equivalence tests.
+- [x] Align the candidate source pin with the refreshed uv.lock at the same commit and verify pyproject.toml is byte-identical to the earlier pin.
+- [ ] Derive/pin a minimal worker environment and execute the Python reference harness; no numerical solve has run.
+
+
+### PR #134 CI verification blocker (2026-11-19)
+
+- [ ] The code-bearing head `1ca1dc11a2affca1f389de8d3f19d6f1720513c4` run [44537588649](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44537588649) completed with failure before any step: `verify.steps = null`, no runner log URL, empty step list and log download HTTP 404 `BlobNotFound`.
+- [ ] The failed-job rerun also completed with failure and no steps/logs. No dependency install, audit, typecheck, unit test or production build ran.
+- [ ] The 35 focused serializer cases remain authored but unverified. A local Git clone is blocked by unavailable github.com DNS in this runtime.
+
+
+### Refreshed-source final-head CI (2026-11-19)
+
+- [ ] Code-bearing head `69ffa07d0440f838d1179f08f90cc1a51c3c1341` run [44537984648](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44537984648) completed with failure before any step; `verify.steps = null`, logs URL absent and log download returned HTTP 404 `BlobNotFound`.
+- [ ] Failed-job rerun also completed with failure and no steps/logs. No dependency install, audit, typecheck, tests or production build ran; the 35 focused cases remain unverified.
