@@ -852,3 +852,11 @@ The TypeScript serializer is an input mapping only. It does not invoke PyNite, p
 - [x] Record exact Python 3.11 runtime resolutions for NumPy 2.4.6, SciPy 1.17.1, Matplotlib 3.11.1 and PrettyTable 3.18.0, with registry hashes in the upstream lock.
 - [ ] Derive a minimal worker-only lock, pin the uv executable and verify a clean install in a functioning CI runner.
 - [ ] Build the worker against the pinned PyNite source tree and run analytical parity fixtures.
+
+
+### PyNite source revision refresh (2026-11-19)
+
+- [x] Advance the model-plan provenance pin to current PyNiteFEA 3.2.1 source commit 88787712a4b0ff2269d266dbef75612e7f8802a9 after comparing the nine intervening commits.
+- [x] Verify FEModel3D.py, Member3D.py and Node3D.py are unchanged from the prior pin; record Analysis._unpartition vectorization and the new upstream equivalence tests.
+- [x] Align the candidate source pin with the refreshed uv.lock at the same commit and verify pyproject.toml is byte-identical to the earlier pin.
+- [ ] Derive/pin a minimal worker environment and execute the Python reference harness; no numerical solve has run.
