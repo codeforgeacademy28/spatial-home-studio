@@ -207,6 +207,7 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
       execution: "not-executed",
     });
     expect(plan.units).toBe("SI");
+    expect(plan.sourceAnalysisSelection).toEqual({ kind: "load-combination", id: "ULS" });
     expect(plan.analysis).toEqual({
       method: "FEModel3D.analyze_linear",
       log: false,
@@ -214,6 +215,16 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
       checkStatics: true,
       sparse: true,
     });
+  });
+
+  it("preserves the exact source load-case selection identity in the worker plan", () => {
+    const base = makeInput();
+    const plan = createPyNiteFEA321ModelPlan(makeInput({
+      analysis: { kind: "load-case", id: "LC-A", loadFactors: [{ loadCaseId: "LC-A", factor: 1 }] },
+      loads: base.loads.filter(load => load.sourceLoadCaseId === "LC-A"),
+    }));
+    expect(plan.sourceAnalysisSelection).toEqual({ kind: "load-case", id: "LC-A" });
+    expect(plan.loadCombination.factors).toEqual({ "LC-A": 1 });
   });
 
   it("sorts nodes and members deterministically and maps material shear modulus for isotropic elasticity", () => {
@@ -227,6 +238,7 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
       poissonRatio: 0.3,
       densityKgPerM3: 7850,
       rhoNPerM3: 7850 * PYNITE_SI_STANDARD_GRAVITY_M_PER_S2,
+      source: "test fixture",
       yieldStrengthPa: 250e6,
     }]);
     expect(plan.sections[0]).toEqual({
@@ -235,6 +247,21 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
       inertiaYM4: 8e-6,
       inertiaZM4: 1.2e-5,
       torsionalConstantM4: 2e-5,
+      source: "test fixture",
+    });
+    expect(plan.members[0]).toMatchObject({
+      sourceKind: "beam",
+      sourceLocalAxisRollRad: 0.2,
+      startConnection: {
+        id: "c0",
+        type: "rigid",
+        explicitReleases: { rx: true, ry: false, rz: true },
+      },
+      endConnection: {
+        id: "c1",
+        type: "pinned",
+        explicitReleases: { rx: false, ry: false, rz: false },
+      },
     });
   });
 
@@ -400,6 +427,13 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
     expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
       members: [base.members[0], { ...base.members[0] }],
     })), "PYNITE_DUPLICATE_MEMBER_ID");
+  });
+
+  it("rejects reused source connection IDs across member ends", () => {
+    const member = makeInput().members[0];
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
+      members: [{ ...member, endConnectionId: member.startConnectionId }],
+    })), "PYNITE_DUPLICATE_CONNECTION_ID");
   });
 
   it("rejects non-finite or non-positive section properties at the public serializer boundary", () => {
