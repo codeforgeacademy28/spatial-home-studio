@@ -1,6 +1,8 @@
+import { union, type Geom } from "polyclip-ts";
 import {
   classifySegmentIntersection,
   pointInRing,
+  signedRingArea,
   validateSimpleRing,
   type GeometryTolerance,
   type Point2,
@@ -43,7 +45,7 @@ function segmentDistance(first: Segment2, second: Segment2, tolerance: GeometryT
   );
 }
 
-function validateRegion(region: WallPlanRegion, tolerance: GeometryTolerance): void {
+function validateRegion(region: WallPlanRegion, tolerance: GeometryTolerance): number {
   if (!region.id.trim()) throw new Error("Wall region requires a stable ID");
   const outer = validateSimpleRing(region.outer, tolerance);
   if (!outer.valid || outer.signedArea <= 0) {
@@ -95,6 +97,65 @@ function validateRegion(region: WallPlanRegion, tolerance: GeometryTolerance): v
   }
   if (Math.abs(expectedArea - region.area) > Math.max(tolerance.area, Math.abs(region.area) * 1e-9)) {
     throw new Error(`Wall region ${region.id} area does not match its outer ring and holes`);
+  }
+  return expectedArea;
+}
+
+type Polygon = [number, number][][];
+type MultiPolygon = Polygon[];
+
+function polygonGeometry(regions: readonly WallPlanRegion[]): Geom {
+  return regions.map(region => [
+    region.outer.map(point => [point.x, point.y] as [number, number]),
+    ...region.holes.map(hole => hole.map(point => [point.x, point.y] as [number, number])),
+  ]) as MultiPolygon;
+}
+
+function geometryArea(geometry: Geom): number {
+  return (geometry as MultiPolygon).reduce((sum, polygon) => {
+    if (polygon.length === 0) return sum;
+    const outer = Math.abs(signedRingArea(polygon[0].map(([x, y]) => ({ x, y }))));
+    const holes = polygon.slice(1).reduce(
+      (holeSum, ring) => holeSum + Math.abs(signedRingArea(ring.map(([x, y]) => ({ x, y })))),
+      0,
+    );
+    return sum + outer - holes;
+  }, 0);
+}
+
+/**
+ * Validates a joined wall-region collection once when a collision snapshot is
+ * built. Shared edges and an island inside a parent hole are valid; any
+ * positive-area overlap between material regions is rejected.
+ *
+ * Repeated movement queries should consume the resulting immutable snapshot
+ * rather than rerunning this polygon boolean operation every frame.
+ */
+export function validateWallRegionCollection(
+  regions: readonly WallPlanRegion[],
+  tolerance: GeometryTolerance,
+): void {
+  if (![tolerance.linear, tolerance.area].every(Number.isFinite) ||
+      tolerance.linear < 0 || tolerance.area < 0) {
+    throw new Error("Geometry tolerances must be finite and non-negative");
+  }
+  const ids = new Set<string>();
+  const regionAreas = regions.map(region => {
+    if (!region.id.trim() || ids.has(region.id)) {
+      throw new Error(`Missing or duplicate wall region ID: ${region.id}`);
+    }
+    ids.add(region.id);
+    return validateRegion(region, tolerance);
+  });
+  if (regions.length < 2) return;
+
+  const geometries = polygonGeometry(regions);
+  const merged = union(geometries[0], ...geometries.slice(1)) as Geom;
+  const summedArea = regionAreas.reduce((sum, area) => sum + area, 0);
+  const overlapArea = Math.max(0, summedArea - geometryArea(merged));
+  const overlapTolerance = Math.max(tolerance.area, summedArea * 1e-9);
+  if (overlapArea > overlapTolerance) {
+    throw new Error("Wall region collection contains positive-area overlap");
   }
 }
 
