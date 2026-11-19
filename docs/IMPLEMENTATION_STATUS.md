@@ -860,3 +860,10 @@ The TypeScript serializer is an input mapping only. It does not invoke PyNite, p
 - [x] Verify FEModel3D.py, Member3D.py and Node3D.py are unchanged from the prior pin; record Analysis._unpartition vectorization and the new upstream equivalence tests.
 - [x] Align the candidate source pin with the refreshed uv.lock at the same commit and verify pyproject.toml is byte-identical to the earlier pin.
 - [ ] Derive/pin a minimal worker environment and execute the Python reference harness; no numerical solve has run.
+
+
+### PR #134 CI verification blocker (2026-11-19)
+
+- [ ] The code-bearing head `1ca1dc11a2affca1f389de8d3f19d6f1720513c4` run [44537588649](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44537588649) completed with failure before any step: `verify.steps = null`, no runner log URL, empty step list and log download HTTP 404 `BlobNotFound`.
+- [ ] The failed-job rerun also completed with failure and no steps/logs. No dependency install, audit, typecheck, unit test or production build ran.
+- [ ] The 35 focused serializer cases remain authored but unverified. A local Git clone is blocked by unavailable github.com DNS in this runtime.
