@@ -1,3 +1,11 @@
+## Unreleased — PyNite source-provenance envelope
+
+- Preserve the original load-case/load-combination selection identity in the deterministic PyNite model plan instead of retaining only the synthetic execution-combination name.
+- Preserve source beam/column kind, authored local-axis roll, start/end connection IDs/types and explicit source release flags separately from the effective PyNite release mapping.
+- Preserve material and section provenance strings for audit/result traceability; free-text provenance is not treated as certification evidence.
+- Reject duplicate source connection IDs across member ends.
+- Add three focused serializer regressions; 35 cases are authored but remain unverified because the preceding Actions run failed before exposing any runner steps.
+
 ## Unreleased — structural analysis inspector integration
 
 - Connected authored load-case and load-combination selection to the experimental deterministic 3D linear-static frame solver.
