@@ -522,3 +522,12 @@ This is a geometric leaf panel only. Frames, hinges/hardware, thresholds, latchi
 Hosted windows may optionally carry a fixed `WindowAssemblySpec` (frame width, frame depth and glazing thickness). `src/domain/window-assembly.ts` is the renderer-independent source for the four frame members, central glazing panel and oriented plan footprint. The plan editor and Three.js wall renderer consume these same derived dimensions. Assembly depth is constrained to the host wall thickness, and the remaining clear glazing aperture must stay positive. Door-leaf and window-assembly metadata are mutually exclusive.
 
 The current walkthrough policy remains conservative: windows are not subtracted from the wall-solid collision volume, so the entire hosted window region remains opaque to navigation. The rendered glazing is not yet an operable/openable sash or a separately modelled impact-rated glass solid. This avoids a visual cut-out becoming a traversable hole until explicit window-operation and glazing-collision semantics are implemented.
+
+
+## Joined-wall collision region-set validation (2026-11-19)
+
+`validateWallRegionCollection` validates the complete polygon-region set once at the wall-collision snapshot boundary. It checks stable unique region IDs, each outer/hole ring and the stored region area, then compares the sum of individual material areas with the area of their polygon-set union. A positive-area overlap larger than `max(tolerance.area, summedMaterialArea × 1e-9)` is rejected before any collision snapshot is published.
+
+Edge-adjacent regions remain valid because a shared boundary contributes no area. A disconnected island located inside a parent region's explicit hole also remains valid because it occupies void rather than parent material. This distinction preserves courtyard/nested-region semantics while preventing independently valid but overlapping regions from being treated as a valid joined wall set.
+
+The boolean union runs only when `buildWallSolidCollisionModel` creates a new immutable snapshot. Per-frame movement queries continue using the validated frozen regions and do not repeat the collection union. The existing `polyclip-ts` dependency is reused; no dependency or copied third-party code was added.
