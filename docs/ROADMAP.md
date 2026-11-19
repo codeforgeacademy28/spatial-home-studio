@@ -647,3 +647,11 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [ ] Compare actual node displacements, support reactions and member-end actions against independent analytical references and the existing TypeScript solver.
 
 - [x] Resolve PyNite rho unit semantics from pinned FEModel3D/Member3D source and convert canonical mass density to SI weight density explicitly.
+
+
+### PyNite adapter provenance envelope (2026-11-19)
+
+- [x] Retain source analysis selection kind/ID, member kind, authored local roll, both source connection IDs/types/release flags, and material/section provenance in the deterministic worker plan.
+- [x] Reject duplicate source connection IDs at the public serializer boundary.
+- [ ] Execute the 35 focused serializer tests and full repository checks when GitHub Actions assigns a runner.
+- [ ] Build and numerically validate the separate PyNite worker; this TypeScript plan still does not execute the external engine.
