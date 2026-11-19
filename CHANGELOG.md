@@ -1,3 +1,9 @@
+## Unreleased — refresh PyNite source pin and lock provenance
+
+- Refresh the PyNiteFEA 3.2.1 source pin to upstream commit 88787712a4b0ff2269d266dbef75612e7f8802a9 after reviewing the nine commits since the earlier pin; the FEModel3D, Member3D and Node3D API/formulation files used by the adapter are unchanged.
+- Record the vectorized Analysis._unpartition change and upstream equivalence tests, the P-Delta member-result fix, and the refreshed 3.2.1 uv.lock/identical pyproject pairing.
+- No PyNite execution or numerical parity is claimed; worker dependency installation and CI execution remain outstanding.
+
 ## Unreleased — PyNite dependency-lock provenance recheck
 
 - Inspect the pinned PyNite 3.2.1 source and discover its bundled uv.lock is stale (project lock entry 3.2.0 versus pyproject 3.2.1).
