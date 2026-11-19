@@ -655,3 +655,11 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [x] Reject duplicate source connection IDs at the public serializer boundary.
 - [ ] Execute the 35 focused serializer tests and full repository checks when GitHub Actions assigns a runner.
 - [ ] Build and numerically validate the separate PyNite worker; this TypeScript plan still does not execute the external engine.
+
+
+### PyNite worker dependency-lock preparation (2026-11-19)
+
+- [x] Identify and reject the stale uv.lock bundled with pinned PyNite source commit cfd2cd7 (its project entry says 3.2.0 while pyproject says 3.2.1).
+- [x] Identify refreshed uv.lock at upstream commit 88787712a4b0ff2269d266dbef75612e7f8802a9; verify its pyproject blob is identical to the pinned source commit and its lock records PyNiteFEA 3.2.1.
+- [ ] Derive a minimal Python 3.11 worker lock from the refreshed source lock, pin uv, and verify a clean install.
+- [ ] Execute the PyNite worker and analytical/reference comparisons only after the dependency environment is reproducible.
