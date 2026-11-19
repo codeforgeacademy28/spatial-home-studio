@@ -191,3 +191,18 @@ The pinned-end mapping correction is included in the serializer: `pinned` means 
 The current `pynite-fea-3-2-1-model-plan.test.ts` contains **32 Vitest test cases** (counted from the committed `it(...)` declarations). Earlier interim counts of 26 and 31 in this document are superseded by this total.
 
 Final code-bearing commit `eed450e113741a43caf59bbe30ed34816f2f4125` was checked by GitHub Actions run [44320753146](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44320753146), which concluded failure before exposing any workflow steps. The first job attempt and its rerun both returned empty step lists; log downloads returned `BlobNotFound`. No typecheck, test, audit or build command ran. These 32 tests are authored but **not verified as passing**. The local container also could not resolve `github.com`, so a local clone-based run was unavailable.
+
+
+### Source provenance envelope (2026-11-19)
+
+The engine-specific plan now retains the canonical analysis selection identity (kind and ID) separately from PyNite's fixed internal load-combination name. This prevents the worker boundary from losing whether the user selected a load case or a named load combination.
+
+Each mapped member retains its source kind, authored local-axis roll in radians, both source connection IDs/types and the explicit per-end rx/ry/rz flags. The separate releases array remains the effective PyNite release mapping: a 3D pinned end expands to all three local rotational releases, while the source envelope preserves the exact authored flags that led to that expansion. This distinction is required for auditable result mapping and future model round-trips.
+
+Material and section definitions now retain their authored source strings alongside numeric properties. These metadata fields are not passed to PyNite's numerical API; they remain in the request/audit envelope so results can be traced to the supplied engineering-property source. The worker must not treat a free-text source string as proof of manufacturer or standard compliance.
+
+The public serializer also rejects duplicate connection IDs across all member ends. The canonical model uses globally unique structural identities; allowing two member ends to reuse one ID would make downstream result/provenance joins ambiguous.
+
+Regression coverage added: preserve load-combination and load-case kind/ID; preserve material/section source text, beam/column kind, authored roll and both source connection records; reject duplicate source connection IDs across member ends.
+
+The focused serializer suite now contains **35 authored Vitest cases**. These cases remain unverified until a GitHub Actions run executes checkout, dependency installation, typecheck, tests and build. The preceding PR #130 run [44321382245](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44321382245) completed with failure but exposed steps as null, no runner log URL and no executed commands. No typecheck/test/build success is inferred from that metadata. This increment adds no dependency and still does not execute PyNite or establish numerical parity.
