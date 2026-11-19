@@ -179,6 +179,9 @@ function boundaryRings(region: WallPlanRegion): readonly (readonly Point2[])[] {
  * Tests a continuously swept circular plan footprint against the boolean-unioned
  * wall material. Unlike independent wall capsules, this operates on the joined
  * offset-region boundary, including concave mitres, T/cross junctions and holes.
+ * The region collection must already have passed validateWallRegionCollection;
+ * this hot-path query validates individual rings but does not repeat a polygon
+ * union for every movement.
  *
  * This is a 2D plan collision primitive: callers must separately filter wall
  * regions by vertical overlap and account for hosted openings at the relevant
