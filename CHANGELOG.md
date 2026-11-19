@@ -1,3 +1,9 @@
+## Unreleased — PyNite dependency-lock provenance recheck
+
+- Inspect the pinned PyNite 3.2.1 source and discover its bundled uv.lock is stale (project lock entry 3.2.0 versus pyproject 3.2.1).
+- Verify refreshed upstream uv.lock at commit 88787712a4b0ff2269d266dbef75612e7f8802a9 records 3.2.1 and the pyproject blob is identical to the selected source commit; document a separate-lock/source-checkout strategy for a Python 3.11 worker.
+- Recheck Awatif current source: wildcard component dependencies, Node 22/Vite 8, developer-local Eigen build path and four-DOF bending-only release map remain integration blockers.
+
 ## Unreleased — PyNite source-provenance envelope
 
 - Preserve the original load-case/load-combination selection identity in the deterministic PyNite model plan instead of retaining only the synthetic execution-combination name.
