@@ -843,3 +843,12 @@ The TypeScript serializer is an input mapping only. It does not invoke PyNite, p
 - [x] Add three focused regressions; the serializer test file now contains 35 authored cases.
 - [ ] Execute the focused and full test suites, typecheck, audit and production build. The preceding PR #130 run [44321382245](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44321382245) failed before exposing a runner or steps; no code checks ran.
 - [ ] Implement the isolated source-built PyNite worker and verify numerical response, reactions and member-end action signs against independent analytical fixtures.
+
+
+### PyNite dependency-lock provenance recheck (2026-11-19)
+
+- [x] Inspect the immutable PyNite 3.2.1 pyproject and lockfile at the selected source commit; identify that its uv.lock project entry is stale at 3.2.0 despite pyproject 3.2.1.
+- [x] Verify a refreshed upstream lock at commit 88787712a4b0ff2269d266dbef75612e7f8802a9 records project 3.2.1 and the pyproject blob is byte-identical to the selected source commit.
+- [x] Record exact Python 3.11 runtime resolutions for NumPy 2.4.6, SciPy 1.17.1, Matplotlib 3.11.1 and PrettyTable 3.18.0, with registry hashes in the upstream lock.
+- [ ] Derive a minimal worker-only lock, pin the uv executable and verify a clean install in a functioning CI runner.
+- [ ] Build the worker against the pinned PyNite source tree and run analytical parity fixtures.
