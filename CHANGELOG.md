@@ -1,3 +1,7 @@
+## Unreleased — record refreshed-source CI blocker
+
+- Record final code-bearing PR #134 head 69ffa07d0440f838d1179f08f90cc1a51c3c1341 run 44537984648 and its rerun: both failed before exposing job steps, and log downloads returned BlobNotFound. No repository checks executed; the 35 serializer cases remain unverified.
+
 ## Unreleased — record PR #134 runner startup blocker
 
 - Record actual final code-bearing PR #134 Actions run 44537588649 and its failed-job rerun: both failed before exposing any job steps; the log endpoint returned BlobNotFound. No typecheck, test, audit or production build ran, so the 35 authored serializer cases remain unverified.
