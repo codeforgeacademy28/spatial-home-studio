@@ -920,3 +920,13 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Added strict aperture/frame-depth/glazing validation, door/window metadata mutual exclusion, nested edit cloning and inverse-history restoration.
 - Added schema, geometry, edit-history, persistence and walkthrough-policy regression tests.
 - No new dependency. Operable sashes, mullions, hardware, manufacturer-backed assemblies and performance/code validation remain outstanding; windows remain conservatively opaque to walkthrough collision.
+
+
+## Unreleased — joined-wall collision region-set validation (2026-11-19)
+
+- Added one-time validation of the complete joined-wall region collection before an immutable walkthrough collision snapshot is published.
+- Reject positive-area overlap between distinct region solids while preserving edge-sharing adjacency and islands occupying explicit parent holes.
+- Reused the existing `polyclip-ts` boolean kernel; no dependency was added.
+- Added regression tests for overlapping, adjacent and nested-island region sets, duplicate IDs, area metadata mismatch and malformed collision-volume input.
+- Updated architecture, implementation status, roadmap and consolidated walkthrough acceptance documentation.
+- GitHub Actions verification remains blocked before job steps; typecheck, tests, audit and production build have not executed for this increment.

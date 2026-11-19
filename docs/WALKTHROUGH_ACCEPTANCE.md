@@ -238,3 +238,15 @@ The controller uses a fixed 1.6 m vertical body envelope. These tests are geomet
 - [ ] Confirm undo/redo restores the exact nested assembly values; save/restore preserves them; legacy windows without assembly metadata remain unchanged.
 - [ ] Confirm windows remain non-traversable in walkthrough while the conservative opaque-window policy is active; do not interpret rendered glazing as an operable or certified window.
 - [ ] Record browser/device, commit SHA and test date. Air/water tightness, fall protection, impact, fire, thermal, acoustic, accessibility and jurisdictional compliance require separate sourced validation and qualified review.
+
+
+## Joined-wall collision region collection validation
+
+- [ ] Confirm a collision snapshot rejects two individually valid wall regions with positive-area overlap, even when each region's own ring and stored area are valid.
+- [ ] Confirm two wall regions sharing one complete edge are accepted and do not create a positive-area overlap diagnostic.
+- [ ] Confirm a disconnected region wholly inside a parent region's explicit courtyard hole is accepted as material occupying the void.
+- [ ] Confirm duplicate region IDs, invalid ring winding and region-area metadata mismatches fail closed before a collision snapshot is published.
+- [ ] Confirm malformed overlapping region metadata cannot be passed to `buildWallSolidCollisionModel` to create a walkthrough collision snapshot.
+- [ ] Confirm the polygon-set union is performed during snapshot creation and is not repeated for each movement query.
+- [ ] Re-run fast cross/L/T-junction sweeps, courtyard/hole clearance and opening-jamb collision cases against the final stacked head.
+- [ ] Record browser/device, final commit SHA and test date. This is planar wall-material validation only; rounded capsule collision and code/safety compliance remain separate work.

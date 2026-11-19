@@ -828,3 +828,15 @@ Added optional fixed window-frame/glazing metadata, deterministic frame-member a
 Regression tests were added for rotated host walls, narrow-window defaults, geometry dimensions, schema validation, atomic command undo/redo, persistence and conservative walkthrough blocking. No dependency was added. Window operation, multi-panel/mullion layouts, hardware, thermal/acoustic/impact performance and manufacturer data remain outstanding.
 
 **Verification status:** PR #131 run #44238517807 and the initial PR #132 final-head run #44239525803 both failed before the first job step, with an empty step list, no runner name and no downloadable job log. The code checks (dependency installation, audit, typecheck, unit tests and production build) therefore have not executed for this increment. No local repository checkout is available in the current execution environment.
+
+
+## Joined-wall collision region-set hardening — 2026-11-19
+
+Added `validateWallRegionCollection` as a one-time validation at the immutable wall-collision snapshot boundary. In addition to validating each outer ring, hole, winding and area metadata, it compares summed region material area with the boolean union area and rejects positive-area overlap between distinct joined-wall regions. Shared-edge adjacency and an island placed inside a parent region's explicit hole remain valid.
+
+`buildWallSolidCollisionModel` now performs this collection check before matching region solids or publishing the frozen collision model. The boolean union is not repeated by per-frame movement queries. Regression coverage includes overlapping regions, edge-sharing regions, an island inside a courtyard hole, duplicate IDs, area-metadata mismatch and a malformed volume passed to the snapshot builder. No new dependency was introduced.
+
+**Verification status for this increment:** the current GitHub Actions environment has not executed the repository's verification steps. The latest PR #132 final-head run (#44239640892, attempt 3) reports a failed `verify` job with no steps and no job log URL; retrieving the job log returns HTTP 404 `BlobNotFound`. The latest repository runs on PR #130 (#44321382245, pull request; #44321367207, push) show the same pre-step failure with no runner logs. Dependency installation, npm audit, TypeScript typecheck, unit tests and production build are therefore **not executed**, not passed. A local checkout attempt also failed because this runtime could not resolve `github.com`; no local tests are claimed. The new dependent PR must remain draft until a runner reaches the first workflow step and all required checks are inspected.
+
+
+**Final PR verification follow-up:** PR #133's pull-request-triggered run [#44455133176](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44455133176) failed before steps on attempt 1 (job `135328223289`) and again after rerunning failed jobs on attempt 2 (job `135328548246`). Both job records expose `steps: null` and no log URL. The attempt-1 job-log download returned HTTP 404 `BlobNotFound`. The PR remains draft; no repository code check has executed for this increment.
