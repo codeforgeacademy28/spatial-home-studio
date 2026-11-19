@@ -366,3 +366,19 @@ Primary sources:
 - [PyNite pinned source](https://github.com/JWock82/Pynite/tree/cfd2cd75f4c8d7141f5cdff250d1362e67668393)
 - [PyNite refreshed lock commit](https://github.com/JWock82/Pynite/commit/88787712a4b0ff2269d266dbef75612e7f8802a9)
 - [Awatif current source](https://github.com/madil4/awatif/tree/c962730396ba9cc61b09c588130251f24d9383c6)
+
+
+## PyNite source revision refresh (2026-11-19)
+
+The engine-specific model-plan source pin is refreshed from commit `cfd2cd75f4c8d7141f5cdff250d1362e67668393` to current upstream commit `88787712a4b0ff2269d266dbef75612e7f8802a9`, while retaining PyNiteFEA version 3.2.1 and MIT licensing.
+
+Primary-source comparison shows nine commits between the revisions. The adapter's API/formulation files `FEModel3D.py`, `Member3D.py` and `Node3D.py` are unchanged. `Analysis._unpartition` was changed from repeated list-index lookup to vectorized NumPy placement by global DOF index, with a new upstream `Testing/test_unpartition.py` equivalence/edge-case suite. `BeamSegY.max_moment` now forwards the P-Delta flag; this is outside the adapter's first-order `analyze_linear` scope but is relevant maintenance evidence.
+
+The refreshed source commit carries `uv.lock` blob `1ea8d7cd9269efecb50b9b7d0c0527e2350efe43`, with a 3.2.1 project entry. Its `pyproject.toml` blob is byte-identical to the earlier selected source commit. For the future CI-only worker, this gives a source/lock pair that can be pinned independently. The lock is broad and includes optional/development packages; derive a minimal worker lock and pin the uv executable before execution.
+
+No numerical PyNite run is added by changing the metadata pin. The serializer tests remain authored but CI execution is blocked by the repository's runner startup failure. No browser runtime, numerical parity, stability or structural adequacy is claimed.
+
+Primary sources:
+- [Pinned PyNite 3.2.1 source at 8878771](https://github.com/JWock82/Pynite/tree/88787712a4b0ff2269d266dbef75612e7f8802a9)
+- [Nine-commit source comparison](https://github.com/JWock82/Pynite/compare/cfd2cd75f4c8d7141f5cdff250d1362e67668393...88787712a4b0ff2269d266dbef75612e7f8802a9)
+- [Upstream vectorized unpartition regression](https://github.com/JWock82/Pynite/blob/88787712a4b0ff2269d266dbef75612e7f8802a9/Testing/test_unpartition.py)
