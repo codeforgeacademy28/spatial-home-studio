@@ -6,13 +6,13 @@
 
 - Project: [JWock82/Pynite](https://github.com/JWock82/Pynite)
 - Version: `3.2.1`
-- Immutable source revision: `cfd2cd75f4c8d7141f5cdff250d1362e67668393`
+- Immutable source revision: `88787712a4b0ff2269d266dbef75612e7f8802a9`
 - SPDX licence expression: `MIT`
-- Licence file: [LICENSE at the pinned revision](https://github.com/JWock82/Pynite/blob/cfd2cd75f4c8d7141f5cdff250d1362e67668393/LICENSE)
-- API source: [FEModel3D.py](https://github.com/JWock82/Pynite/blob/cfd2cd75f4c8d7141f5cdff250d1362e67668393/Pynite/FEModel3D.py)
-- Element axes and response source: [Member3D.py](https://github.com/JWock82/Pynite/blob/cfd2cd75f4c8d7141f5cdff250d1362e67668393/Pynite/Member3D.py)
-- Node supports, displacements and reactions: [Node3D.py](https://github.com/JWock82/Pynite/blob/cfd2cd75f4c8d7141f5cdff250d1362e67668393/Pynite/Node3D.py)
-- Runtime/dependency manifest: [pyproject.toml](https://github.com/JWock82/Pynite/blob/cfd2cd75f4c8d7141f5cdff250d1362e67668393/pyproject.toml)
+- Licence file: [LICENSE at the pinned revision](https://github.com/JWock82/Pynite/blob/88787712a4b0ff2269d266dbef75612e7f8802a9/LICENSE)
+- API source: [FEModel3D.py](https://github.com/JWock82/Pynite/blob/88787712a4b0ff2269d266dbef75612e7f8802a9/Pynite/FEModel3D.py)
+- Element axes and response source: [Member3D.py](https://github.com/JWock82/Pynite/blob/88787712a4b0ff2269d266dbef75612e7f8802a9/Pynite/Member3D.py)
+- Node supports, displacements and reactions: [Node3D.py](https://github.com/JWock82/Pynite/blob/88787712a4b0ff2269d266dbef75612e7f8802a9/Pynite/Node3D.py)
+- Runtime/dependency manifest: [pyproject.toml](https://github.com/JWock82/Pynite/blob/88787712a4b0ff2269d266dbef75612e7f8802a9/pyproject.toml)
 
 The pinned manifest declares Python `>=3.11`, MIT, NumPy `>=2.4.0`, SciPy, Matplotlib and PrettyTable. PyPI 3.2.1's published artifacts have no provenance attestation. A SHA-256 digest pins bytes but does not prove a source-to-build relationship. The future reference runner must build from the immutable Git commit in an isolated CI environment and pin Python, build tooling and all resolved runtime dependencies. This repository change adds no Python or npm dependency.
 
