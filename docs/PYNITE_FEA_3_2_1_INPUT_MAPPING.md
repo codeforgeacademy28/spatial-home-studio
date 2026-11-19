@@ -220,3 +220,8 @@ The current pin also aligns with the refreshed upstream `uv.lock` at the same co
 ### PR #134 CI outcome for source-provenance increment (2026-11-19)
 
 Final code-bearing head `1ca1dc11a2affca1f389de8d3f19d6f1720513c4` triggered Actions run [44537588649](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44537588649), conclusion `failure`. Its `verify` job returned `steps: null`, no runner log URL and an empty step list. The job-log endpoint returned HTTP 404 `BlobNotFound`. A failed-job rerun also completed with failure and again returned no steps/logs. Therefore dependency installation, npm audit, typecheck, Vitest and production build did not execute. The 35 focused serializer tests are authored but **not verified as passing**. A local clone attempt is also unavailable because this runtime cannot resolve github.com.
+
+
+### Refreshed-source final-head CI outcome (2026-11-19)
+
+After the source pin was refreshed to `88787712a4b0ff2269d266dbef75612e7f8802a9`, code-bearing head `69ffa07d0440f838d1179f08f90cc1a51c3c1341` triggered Actions run [44537984648](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44537984648). The run completed with `failure`; the verify job had `steps: null`, an empty step list and no runner log URL. Its log download returned HTTP 404 `BlobNotFound`. A failed-job rerun also failed with no steps and the same missing-log response. No dependency installation, audit, typecheck, Vitest or production build executed. The 35 serializer tests remain authored but unverified.
