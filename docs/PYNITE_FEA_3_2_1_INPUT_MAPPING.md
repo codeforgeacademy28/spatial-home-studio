@@ -206,3 +206,12 @@ The public serializer also rejects duplicate connection IDs across all member en
 Regression coverage added: preserve load-combination and load-case kind/ID; preserve material/section source text, beam/column kind, authored roll and both source connection records; reject duplicate source connection IDs across member ends.
 
 The focused serializer suite now contains **35 authored Vitest cases**. These cases remain unverified until a GitHub Actions run executes checkout, dependency installation, typecheck, tests and build. The preceding PR #130 run [44321382245](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44321382245) completed with failure but exposed steps as null, no runner log URL and no executed commands. No typecheck/test/build success is inferred from that metadata. This increment adds no dependency and still does not execute PyNite or establish numerical parity.
+
+
+### Current source pin refresh (2026-11-19)
+
+The model-plan constant now pins PyNiteFEA 3.2.1 to upstream commit `88787712a4b0ff2269d266dbef75612e7f8802a9`, superseding the earlier candidate pin `cfd2cd75f4c8d7141f5cdff250d1362e67668393`.
+
+The upstream diff from the previous pin contains nine commits. The API/formulation files used by this adapter (`FEModel3D.py`, `Member3D.py`, and `Node3D.py`) are unchanged. The changed analysis code vectorizes `Analysis._unpartition` without changing its global-index placement semantics and adds a dedicated regression file `Testing/test_unpartition.py`; `BeamSegY.max_moment` now forwards the P-Delta flag to its moment evaluator. The current adapter calls first-order `FEModel3D.analyze_linear`, not the P-Delta workflow. The latter fix is recorded as upstream maintenance evidence, not a capability claimed by this integration.
+
+The current pin also aligns with the refreshed upstream `uv.lock` at the same commit (blob `1ea8d7cd9269efecb50b9b7d0c0527e2350efe43`), whose local project entry is 3.2.1. Its `pyproject.toml` blob is unchanged from the previous pin (`a0bb6ebbff15365a7fdfe0345b18694d2f2c0a14`). A worker should consume this lock with a pinned uv/Python 3.11 environment, install dependencies without building the editable project, and import the pinned source checkout directly. This is a reviewed source/lock pairing, not yet a tested worker environment.
