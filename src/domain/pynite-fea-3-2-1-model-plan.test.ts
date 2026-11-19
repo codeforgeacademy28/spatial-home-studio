@@ -429,6 +429,19 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
     })), "PYNITE_DUPLICATE_MEMBER_ID");
   });
 
+  it("preserves explicit null material and section provenance without inventing labels", () => {
+    const member = makeInput().members[0];
+    const plan = createPyNiteFEA321ModelPlan(makeInput({
+      members: [{
+        ...member,
+        material: { ...member.material, source: null },
+        section: { ...member.section, source: null },
+      }],
+    }));
+    expect(plan.materials[0].source).toBeNull();
+    expect(plan.sections[0].source).toBeNull();
+  });
+
   it("rejects reused source connection IDs across member ends", () => {
     const member = makeInput().members[0];
     expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
