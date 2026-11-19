@@ -13,10 +13,10 @@ import {
  * serializable model plan; it does not execute Python or claim solver results.
  */
 export const PYNITE_FEA_VERSION = "3.2.1" as const;
-export const PYNITE_FEA_SOURCE_REVISION = "cfd2cd75f4c8d7141f5cdff250d1362e67668393" as const;
+export const PYNITE_FEA_SOURCE_REVISION = "88787712a4b0ff2269d266dbef75612e7f8802a9" as const;
 export const PYNITE_FEA_LICENSE = "MIT" as const;
 export const PYNITE_FEA_SOURCE_URL =
-  "https://github.com/JWock82/Pynite/tree/cfd2cd75f4c8d7141f5cdff250d1362e67668393" as const;
+  "https://github.com/JWock82/Pynite/tree/88787712a4b0ff2269d266dbef75612e7f8802a9" as const;
 export const PYNITE_FEA_ANALYSIS_COMBINATION = "__SHS_SELECTED_ANALYSIS__" as const;
 /** Exact SI standard gravity used to convert canonical mass density into PyNite rho (weight density). */
 export const PYNITE_SI_STANDARD_GRAVITY_M_PER_S2 = 9.80665 as const;
