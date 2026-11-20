@@ -1048,3 +1048,12 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Added a non-root worker image definition and manually gated GHCR build, vulnerability scan, SBOM and build-provenance attestation workflow.
 - Live PostgreSQL integration, actual identity/project provider wiring, editor UI mounting, image publication/deployment, solver benchmark execution and qualified engineering review remain unverified.
 - MEP, roofs, ceilings, finishes, IFC/CAD exchange and complete authoritative BOQ remain future platform work.
+
+
+## 2026-11-21 — PostgreSQL migration and integration harness
+
+- Added an advisory-lock-protected PostgreSQL migration runner with transactional per-file application and SHA-256 drift detection.
+- Added an explicit migration CLI requiring `DATABASE_URL`; no database target is inferred.
+- Added an opt-in disposable-PostgreSQL integration suite covering concurrent worker claims, fencing-token rejection, queued/running cancellation, expired lease recovery and terminal retention.
+- Wired the integration suite into the worker workflow. It remains skipped until the repository configures `PYNITE_TEST_DATABASE_URL` to a dedicated disposable database.
+- No live database migration or integration test is claimed as executed.
