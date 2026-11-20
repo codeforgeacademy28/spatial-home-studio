@@ -66,3 +66,10 @@ The default executor launches one container per job with no network, read-only r
 This is an integration scaffold, not a production deployment: job state is in-memory and is lost on restart; there is no durable database/object-store retention, tenant identity/authorization model, rate limiter, frontend client, deployment manifest, container image build/reproducibility attestation, or operational monitoring yet. Bind behind a private reverse proxy or service mesh and complete those controls before exposing it to users. Do not mount a host Docker socket into an untrusted application container or expose this service directly to the public internet.
 
 The service tests are in `server/pynite-job-service.test.mjs` and use Node's built-in test runner. They have been authored but not executed in this quota period.
+
+
+## Authenticated application gateway
+
+The host application can expose `server/pynite-application-gateway.mjs` as its same-origin API adapter. It deliberately requires injected authentication, project authorization and trusted project-plan construction callbacks. The browser sends only a load-case/load-combination selection; the gateway does not trust a plan supplied by the client and keeps the PyNite service bearer token server-side.
+
+The gateway's job ownership map is currently process-memory only. Integrate the callbacks with the real identity provider and project store, persist job-to-user/project ownership, and register the handler in the deployed application server before enabling the UI. No frontend integration or production identity provider is present in this repository increment.
