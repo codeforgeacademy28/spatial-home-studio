@@ -61,7 +61,7 @@ export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult 
   let next = 1;
   const add = (type: string, args: string) => { const id = next++; records.push(`#${id}=${type}(${args});`); return id; };
   const projectId = add("IFCPROJECT", `${stepText(ifcGuid(building.id + ":project"))},$,${stepText(building.name)},'Spatial Home Studio IFC4 exchange',$,$,$,(#2),#3`);
-  add("IFCGEOMETRICREPRESENTATIONCONTEXT", "'Model','Model',3,1.E-5,#10,#9");
+  add("IFCGEOMETRICREPRESENTATIONCONTEXT", "'Model','Model',3,1.E-5,#10,#11");
   add("IFCUNITASSIGNMENT", "(#4,#5,#6)");
   add("IFCSIUNIT", "*,.LENGTHUNIT.,$,.METRE.");
   add("IFCSIUNIT", "*,.AREAUNIT.,$,.SQUARE_METRE.");
@@ -70,6 +70,7 @@ export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult 
   add("IFCDIRECTION", "(0.,0.,1.)");
   add("IFCDIRECTION", "(1.,0.,0.)");
   add("IFCAXIS2PLACEMENT3D", "#7,#8,#9");
+  add("IFCDIRECTION", "(0.,1.,0.)");
   // The project, representation context and SI unit assignment now reference valid IFC4 entities.
   const siteId = add("IFCSITE", `${stepText(ifcGuid(building.id + ":site"))},$,'Site',$,$,$,$,$,.ELEMENT.`);
   const buildingId = add("IFCBUILDING", `${stepText(ifcGuid(building.id + ":building"))},$,${stepText(building.name)},$,$,$,$,$,.ELEMENT.`);
