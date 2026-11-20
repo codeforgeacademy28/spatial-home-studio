@@ -799,3 +799,12 @@ Outstanding: arbitrary user-authored ceiling opening/region editing, suspended c
 - Draft PR #127 head `f3b6649babe8f89e2ffb3f0b01baca177e6a7ec6` triggered GitHub Actions CI run [#43801353012](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43801353012).
 - The single `verify` job completed with `failure` but reported `steps: null`; a failed-job retry produced the same pre-step failure. The workflow-job log endpoint returned HTTP 404 `BlobNotFound`, so no runner-level reason was available.
 - Therefore dependency installation, npm audit, TypeScript typecheck, unit tests and production build did **not** execute. No check is reported as passed. The workflow must be rerun once GitHub provides a job that reaches its first step.
+
+
+## Rounded vertical capsule collision primitive (2026-11-20)
+
+- [x] Add a support-mapped vertical capsule sweep against convex solids, represented as a swept path segment plus a vertical capsule core and spherical radius.
+- [x] Preserve the existing flat-ended cylinder API and contact-tolerance behavior; reject capsule dimensions where total height is smaller than its diameter.
+- [x] Add focused regressions for upper/lower rounded-end clearance, central-body collision, continuous sweep tunnelling and invalid dimensions.
+- [ ] Integrate capsule semantics consistently into the walkthrough controller, wall-region collision, stair/roof/floor/ceiling queries and spawn validation. The current controller remains a finite-height cylinder; this primitive is not yet active in navigation.
+- [ ] Execute focused/full tests, typecheck, dependency audit and production build. The inherited Actions runner-start blocker remains unresolved; no passing result is claimed.
