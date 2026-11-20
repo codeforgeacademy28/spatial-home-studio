@@ -132,8 +132,6 @@ describe("validateRoomBoundaryCoverage", () => {
       { id: "empty", regions: [] },
     ], tolerance)).toThrow(/at least one polygon region/);
   });
-});
-
 
   it("preserves exact room coverage in a large translated coordinate frame", () => {
     const offset = 1_000_000_000;
@@ -161,6 +159,7 @@ describe("validateRoomBoundaryCoverage", () => {
     expect(result.overlapArea).toBeCloseTo(2, 5);
     expect(result.issues.map(issue => issue.code)).toEqual(["ROOM_OVERLAP"]);
   });
+});
 
 describe("validateWallNetworkRoomCoverage", () => {
   const wall = (id: string, ax: number, ay: number, bx: number, by: number): WallBaseline => ({

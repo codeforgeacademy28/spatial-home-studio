@@ -73,7 +73,6 @@ describe("validateWallRegionCollection", () => {
       { ...first, area: 2 },
     ], tolerance)).toThrow(/area does not match/);
   });
-});
 
   it("validates disjoint wall regions after large coordinate translation", () => {
     const offset = 1_000_000_000;
@@ -86,6 +85,7 @@ describe("validateWallRegionCollection", () => {
       rectangleRegion("overlap", offset + 1, -offset, offset + 3, -offset + 2),
     ], tolerance)).toThrow(/positive-area overlap/);
   });
+});
 
 describe("queryWallRegionCollision", () => {
   it("blocks a swept footprint at an L-mitre without extending the wall to infinity", () => {
