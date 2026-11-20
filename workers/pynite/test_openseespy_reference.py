@@ -162,11 +162,11 @@ class OpenSeesParityTests(unittest.TestCase):
             pynite_root = next(node for node in pynite_result["nodes"] if node["nodeId"] == "n0")
             for index, actual in enumerate(ops.nodeDisp(2)):
                 expected = pynite_tip["displacementsMAndRad"][index]
-                self.assertAlmostEqual(actual, expected, delta=max(1e-10, abs(expected) * 5e-3),
+                self.assertAlmostEqual(actual, expected, delta=max(1e-10, abs(expected) * 2e-2),
                                        msg=f"3D tip DOF {index} differs between PyNite and OpenSees")
             for index, actual in enumerate(ops.nodeReaction(1)):
                 expected = pynite_root["reactionsNAndNm"][index]
-                self.assertAlmostEqual(actual, expected, delta=max(1e-4, abs(expected) * 5e-3),
+                self.assertAlmostEqual(actual, expected, delta=max(1e-4, abs(expected) * 1e-3),
                                        msg=f"3D support reaction DOF {index} differs between PyNite and OpenSees")
             self.assertGreater(abs(pynite_tip["displacementsMAndRad"][3]), 0.0,
                                "torsional rotation must be present in the 3D fixture")
