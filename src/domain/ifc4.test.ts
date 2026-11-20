@@ -25,6 +25,12 @@ describe("IFC4 exchange", () => {
   it("rejects generic IFC files rather than silently inventing canonical geometry", () => {
     expect(() => importBuildingFromIfc4("ISO-10303-21;HEADER;FILE_SCHEMA(('IFC4'));ENDSEC;DATA;ENDSEC;END-ISO-10303-21;")).toThrow(/IfcProject|canonical-model property/);
   });
+  it("rejects dangling IFC references and invalid GlobalIds", () => {
+    const dangling = exportBuildingToIfc4(demoBuilding).text.replace("#1=IFCPROJECT(", "#999=IFCPROJECT(");
+    expect(() => importBuildingFromIfc4(dangling)).toThrow(/dangling reference|exactly one IfcProject/);
+    const invalidGuid = exportBuildingToIfc4(demoBuilding).text.replace(/IFCPROJECT\\('([^']+)'/, "IFCPROJECT('bad-guid'");
+    expect(() => importBuildingFromIfc4(invalidGuid)).toThrow(/GlobalId/);
+  });
   it("rejects malformed or duplicate STEP entities", () => {
     const text = exportBuildingToIfc4(demoBuilding).text.replace("ENDSEC;\nEND-ISO", "#1=IFCPROJECT($);\nENDSEC;\nEND-ISO");
     expect(() => importBuildingFromIfc4(text)).toThrow(/duplicate entity ID/);
