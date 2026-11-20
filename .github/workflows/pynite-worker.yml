@@ -40,8 +40,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Install locked application dependencies
-        run: npm ci
+      - name: Install application dependencies
+        run: npm install
+      - name: Block high and critical dependency vulnerabilities
+        run: npm audit --audit-level=high
       - name: Typecheck application and worker protocol
         run: npm run typecheck
       - name: Run application test suite
