@@ -293,6 +293,9 @@ export function calculateBuildingQuantities(building: BuildingModel, systems: Bu
     const netArea = Math.max(0, grossArea - Math.min(grossArea, openingsByWall.get(wall.id) ?? 0));
     rows.push({ id: `wall-area:${wall.id}`, discipline: "architecture", item: wall.role === "external" ? "External wall area" : "Internal wall area", unit: "m2", quantity: netArea, basis: "wall centreline length × height minus hosted opening areas; no junction deduction", sourceElementIds: [wall.id, ...building.openings.filter(o => o.hostWallId === wall.id).map(o => o.id)] });
     rows.push({ id: `wall-volume:${wall.id}`, discipline: "architecture", item: "Wall gross prism volume", unit: "m3", quantity: length * wall.height * wall.thickness, basis: "wall centreline length × height × thickness; openings not deducted", sourceElementIds: [wall.id] });
+    rows.push({ id: `wall-length:${wall.id}`, discipline: "architecture", item: wall.role === "external" ? "External wall centreline length" : "Internal wall centreline length", unit: "m", quantity: length, basis: "plan centreline Euclidean length; no junction adjustment", sourceElementIds: [wall.id] });
+    const openingArea = building.openings.filter(opening => opening.hostWallId === wall.id).reduce((sum, opening) => sum + opening.width * opening.height, 0);
+    rows.push({ id: `wall-net-volume:${wall.id}`, discipline: "architecture", item: "Wall net prism volume after hosted openings", unit: "m3", quantity: Math.max(0, length * wall.height - Math.min(length * wall.height, openingArea)) * wall.thickness, basis: "gross wall prism less rectangular hosted opening area × wall thickness; no junction or reveal deductions", sourceElementIds: [wall.id, ...building.openings.filter(opening => opening.hostWallId === wall.id).map(opening => opening.id)] });
   }
   for (const room of building.rooms) {
     const area = roomFloorArea(building, room.id);
@@ -302,6 +305,7 @@ export function calculateBuildingQuantities(building: BuildingModel, systems: Bu
   for (const opening of building.openings) {
     rows.push({ id: `opening-count:${opening.id}`, discipline: "architecture", item: `${opening.kind} opening count`, unit: "each", quantity: 1, basis: "one validated hosted opening instance", sourceElementIds: [opening.id, opening.hostWallId] });
     rows.push({ id: `opening-area:${opening.id}`, discipline: "architecture", item: `${opening.kind} opening area`, unit: "m2", quantity: opening.width * opening.height, basis: "hosted opening width × height; no reveal or frame allowance", sourceElementIds: [opening.id, opening.hostWallId] });
+    rows.push({ id: `opening-perimeter:${opening.id}`, discipline: "architecture", item: `${opening.kind} opening perimeter`, unit: "m", quantity: 2 * (opening.width + opening.height), basis: "rectangular clear opening perimeter; excludes frame, jamb profile and installation allowance", sourceElementIds: [opening.id, opening.hostWallId] });
   }
   for (const stair of building.stairs) {
     const flightCount = stair.flights?.length ?? 1;
@@ -309,6 +313,8 @@ export function calculateBuildingQuantities(building: BuildingModel, systems: Bu
     const [minX, minZ, maxX, maxZ] = stair.openingBounds;
     rows.push({ id: `stair-count:${stair.id}`, discipline: "architecture", item: "Stair connection count", unit: "each", quantity: 1, basis: `${flightCount} flight(s), ${risers} authored risers; no structural design`, sourceElementIds: [stair.id] });
     rows.push({ id: `stair-opening:${stair.id}`, discipline: "architecture", item: "Stair floor opening area", unit: "m2", quantity: Math.max(0, maxX - minX) * Math.max(0, maxZ - minZ), basis: "axis-aligned stair opening bounds area", sourceElementIds: [stair.id] });
+    rows.push({ id: `stair-risers:${stair.id}`, discipline: "architecture", item: "Stair riser count", unit: "each", quantity: risers, basis: "sum of explicitly authored flight riser counts; not a code-compliance check", sourceElementIds: [stair.id] });
+    rows.push({ id: `stair-flights:${stair.id}`, discipline: "architecture", item: "Stair flight count", unit: "each", quantity: flightCount, basis: "explicit authored flight records; landing count excluded", sourceElementIds: [stair.id] });
   }
   if (building.structural) {
     const structural = calculateStructuralQuantitySchedule(building.structural, building.levels);
@@ -317,7 +323,14 @@ export function calculateBuildingQuantities(building: BuildingModel, systems: Bu
       if (row.massKg !== null) rows.push({ id: `structural-mass:${row.elementId}`, discipline: "structural", item: `Structural ${row.kind} density-derived mass`, unit: "kg", quantity: row.massKg, basis: "geometric volume × explicitly assigned material density", sourceElementIds: [row.elementId], ...(row.materialId ? { materialId: row.materialId } : {}) });
     }
   }
-  for (const roof of systems.roofs ?? []) rows.push({ id: `roof:${roof.id}`, discipline: "architecture", item: `Roof surface area (${roof.kind})`, unit: "m2", quantity: roofSurfaceArea(roof), basis: "parametric sloped surface with plan overhang; no laps, valleys, hips or waste", sourceElementIds: [roof.id], ...(roof.materialId ? { materialId: roof.materialId } : {}) });
+  for (const roof of systems.roofs ?? []) {
+    const [x0, z0, x1, z1] = roof.bounds;
+    const planWidth = x1 - x0 + 2 * roof.overhangM;
+    const planDepth = z1 - z0 + 2 * roof.overhangM;
+    rows.push({ id: `roof:${roof.id}`, discipline: "architecture", item: `Roof surface area (${roof.kind})`, unit: "m2", quantity: roofSurfaceArea(roof), basis: "parametric sloped surface with plan overhang; no laps, valleys, hips or waste", sourceElementIds: [roof.id], ...(roof.materialId ? { materialId: roof.materialId } : {}) });
+    rows.push({ id: `roof-plan:${roof.id}`, discipline: "architecture", item: "Roof projected plan area", unit: "m2", quantity: planWidth * planDepth, basis: "axis-aligned roof footprint including plan overhang; horizontal projection", sourceElementIds: [roof.id] });
+    rows.push({ id: `roof-perimeter:${roof.id}`, discipline: "architecture", item: "Roof plan perimeter", unit: "m", quantity: 2 * (planWidth + planDepth), basis: "rectangular plan footprint including overhang; not an eaves/ridge flashing takeoff", sourceElementIds: [roof.id] });
+  }
   for (const ceiling of systems.ceilings ?? []) rows.push({ id: `ceiling:${ceiling.id}`, discipline: "architecture", item: "Ceiling plan area", unit: "m2", quantity: ceiling.regions.reduce((sum, region) => sum + polygonRegionArea(region), 0), basis: "horizontal ceiling polygon area less holes", sourceElementIds: [ceiling.id], ...(ceiling.materialId ? { materialId: ceiling.materialId } : {}) });
   const materialById = new Map((systems.finishMaterials ?? []).map(material => [material.id, material]));
   for (const finish of systems.finishes ?? []) {
