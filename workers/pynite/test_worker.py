@@ -201,6 +201,47 @@ class WorkerTests(unittest.TestCase):
         self.assertAlmostEqual(math.hypot(root["reactionsNAndNm"][0], root["reactionsNAndNm"][1]),
                                1500.0, delta=1e-5)
 
+    def test_real_pynite_two_member_axial_chain_matches_closed_form_and_equilibrium(self):
+        try:
+            from Pynite import FEModel3D  # noqa: F401
+        except ImportError:
+            self.skipTest("Pinned PyNite source/runtime is not installed in this test environment")
+        data = plan_fixture()
+        data["nodes"] = [
+            {"name": "n0", "xM": 0.0, "yM": 0.0, "zM": 0.0},
+            {"name": "n1", "xM": 2.0, "yM": 0.0, "zM": 0.0},
+            {"name": "n2", "xM": 4.0, "yM": 0.0, "zM": 0.0},
+        ]
+        first = dict(data["members"][0])
+        first.update({"name": "bar-1", "jNode": "n1", "lengthM": 2.0})
+        second = dict(data["members"][0])
+        second.update({"name": "bar-2", "iNode": "n1", "jNode": "n2", "lengthM": 2.0,
+                       "startConnection": {"id": "c1", "type": "rigid",
+                                           "explicitReleases": {"rx": False, "ry": False, "rz": False}},
+                       "endConnection": {"id": "c2", "type": "rigid",
+                                         "explicitReleases": {"rx": False, "ry": False, "rz": False}}})
+        data["members"] = [first, second]
+        data["releases"] = [
+            {"memberName": "bar-1", "flags": [False] * 12},
+            {"memberName": "bar-2", "flags": [False] * 12},
+        ]
+        data["loads"] = [{
+            "kind": "node-load", "sourceLoadId": "chain-axial-load", "sourceLoadCaseId": "LC1",
+            "nodeName": "n2", "direction": "FX", "magnitude": 1000.0, "caseName": "LC1",
+        }]
+        result = execute_plan(data)
+        middle = next(node for node in result["nodes"] if node["nodeId"] == "n1")
+        tip = next(node for node in result["nodes"] if node["nodeId"] == "n2")
+        root = next(node for node in result["nodes"] if node["nodeId"] == "n0")
+        expected_middle = 1500.0 * 2.0 / (200e9 * 0.01)
+        expected_tip = 1500.0 * 4.0 / (200e9 * 0.01)
+        self.assertAlmostEqual(middle["displacementsMAndRad"][0], expected_middle,
+                               delta=expected_middle * 1e-6)
+        self.assertAlmostEqual(tip["displacementsMAndRad"][0], expected_tip,
+                               delta=expected_tip * 1e-6)
+        self.assertAlmostEqual(root["reactionsNAndNm"][0], -1500.0, delta=1e-5)
+        self.assertEqual({member["memberId"] for member in result["members"]}, {"bar-1", "bar-2"})
+
     def test_real_pynite_uniform_member_load_matches_closed_form_cantilever(self):
         try:
             from Pynite import FEModel3D  # noqa: F401
