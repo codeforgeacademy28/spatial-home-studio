@@ -687,7 +687,8 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [x] Add a diagonal-flight regression that verifies the actual opening remains clear while adjacent slab material inside the old bounds stays blocking.
 - [ ] Add user-authored polygonal void editing and corresponding command/history/persistence support.
 - [x] Add horizontal ceiling solids and finite-height controller clearance; this is not statutory headroom validation.
-- [ ] Add rounded capsule end-caps and browser/device acceptance.
+- [x] Add an isolated support-mapped vertical capsule GJK primitive with spherical end caps and focused regression fixtures.
+- [ ] Integrate rounded capsule end-caps consistently across controller, wall/stair/roof/floor/ceiling collision and browser/device acceptance.
 - No new dependency; existing polyclip-ts boolean operations are reused. This is geometric clearance only, not stair/headroom/egress/accessibility or code compliance.
 
 
@@ -705,3 +706,8 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [ ] Extend overhead collision to non-planar assemblies and rounded capsule end-caps.
 - [ ] Complete desktop/mobile browser acceptance, stair traversal/head-clearance review and large-model profiling.
 - Collision uses the fixed finite-height walkthrough body as a geometric envelope only. It does not certify statutory stair headroom, fire-egress, accessibility, acoustic/thermal performance or structural support.
+
+
+### Rounded capsule collision foundation (2026-11-20)
+
+The convex GJK kernel now exposes a separate vertical-capsule sweep query while preserving the current flat-ended cylinder API. Full walkthrough integration is intentionally still open: the controller and wall-region collision path continue using the prior cylinder envelope until all collision subsystems can share one consistent capsule contract.
