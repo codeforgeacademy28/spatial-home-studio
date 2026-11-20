@@ -1057,3 +1057,16 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Added an opt-in disposable-PostgreSQL integration suite covering concurrent worker claims, fencing-token rejection, queued/running cancellation, expired lease recovery and terminal retention.
 - Wired the integration suite into the worker workflow. It remains skipped until the repository configures `PYNITE_TEST_DATABASE_URL` to a dedicated disposable database.
 - No live database migration or integration test is claimed as executed.
+
+
+## 2026-11-21 — building systems, remote analysis and deployment scaffolding
+
+- Added deterministic building-systems domain types and validation for roofs, ceilings, finishes, and electrical/water/drainage/HVAC/fire component registers.
+- Added preliminary traceable quantities for wall surfaces/volumes, room floors, roofs, ceilings, finishes and MEP route lengths, plus sourced-rate-only INR BOQ assembly.
+- Added a mounted systems editor with roof/ceiling/finish/MEP authoring and quantity CSV export; rendered roof and ceiling surfaces in the 3D viewport.
+- Added persistence validation and round-trip tests for optional systems.
+- Mounted authenticated remote structural analysis submit/poll/cancel UI behind `VITE_PYNITE_REMOTE_ENABLED`.
+- Added API, worker and fail-closed gateway runtime entrypoints. Real identity/project modules and deployment configuration remain required.
+- Added a 3D OpenSeesPy cantilever comparison fixture for biaxial bending, torsion, displacements and support reactions. Authored, not executed.
+- Hardened worker image builds to require a digest-pinned Python base and install generated transitive hash-locked dependencies; added commit-SHA image tags.
+- No live DB, numerical test, image build, attestation, deployment or professional review is claimed.
