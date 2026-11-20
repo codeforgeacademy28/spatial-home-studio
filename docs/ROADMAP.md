@@ -751,6 +751,16 @@ Draft PR #129 adds rectangular service-penetration geometry to the existing ceil
 No new dependency was added. The current collision query remains exact for the explicitly documented vertically oriented constant-radius cylinder model; this increment validates the joined region collection supplied to that model and does not claim rounded-capsule or building-code compliance.
 
 
+## Narrow-gap collision regression follow-up (2026-11-20)
+
+- [x] Add 16 deterministic sub-millimetre gap fixtures with local and 1,000,000,000-unit translated coordinates.
+- [x] Assert collision attribution, boundary distance and region-order invariance.
+- [ ] Add acute-angle L/T/cross-junction stress fixtures and nearly coincident-edge cases.
+- [ ] Compare georeferenced CAD and boolean results with an independent robust geometry oracle.
+- [ ] Execute final-head CI and browser/device walkthrough acceptance.
+
+This increment adds regression coverage only; it does not change collision semantics or establish a rounded-capsule controller.
+
 ## Planar geometry numerical conditioning follow-up (2026-11-20)
 
 - [x] Make ring area translation-stable by subtracting a local origin before shoelace accumulation.
