@@ -169,7 +169,7 @@ export function validateBuildingSystems(building: BuildingModel, systems: Buildi
     if (![x0, z0, x1, z1, roof.riseM, roof.overhangM].every(Number.isFinite) || x1 <= x0 || z1 <= z0 || roof.riseM < 0 || roof.overhangM < 0) {
       issues.push({ code: "INVALID_ROOF_GEOMETRY", elementId: roof.id, message: "Roof bounds must be ordered and rise/overhang finite and non-negative." });
     }
-    if (roof.kind === "gable" && !roof.ridgeDirection) issues.push({ code: "MISSING_RIDGE_DIRECTION", elementId: roof.id, message: "Gable roof requires an explicit ridge direction." });
+    if (roof.kind === "gable" && !["x", "z"].includes(String(roof.ridgeDirection))) issues.push({ code: "MISSING_OR_INVALID_RIDGE_DIRECTION", elementId: roof.id, message: "Gable roof requires an explicit ridge direction of x or z." });
   }
   for (const ceiling of systems.ceilings ?? []) {
     register(ceiling.id);
