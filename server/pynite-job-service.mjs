@@ -86,6 +86,7 @@ export function createPyniteDockerExecutor(image, limits = DEFAULT_LIMITS) {
   if (typeof image !== "string" || !/@sha256:[a-f0-9]{64}$/i.test(image)) throw new Error("Solver image must be pinned by an immutable sha256 digest");
   if (!limits || !Number.isSafeInteger(limits.responseBytes) || limits.responseBytes < 1024) throw new Error("A valid solver response byte limit is required");
   return async (payload, { signal }) => {
+    if (signal?.aborted) throw Object.assign(new Error("Solver job cancelled"), { code: "CANCELLED" });
     const directory = await mkdtemp(join(tmpdir(), "shs-pynite-"));
     const cidFile = join(directory, "container.id");
     let child;
@@ -104,6 +105,7 @@ export function createPyniteDockerExecutor(image, limits = DEFAULT_LIMITS) {
         child = spawn("docker", args, { stdio: ["pipe", "pipe", "pipe"], shell: false });
         const abort = () => child.kill("SIGTERM");
         signal.addEventListener("abort", abort, { once: true });
+        if (signal.aborted) abort();
         child.stdout.setEncoding("utf8");
         child.stderr.setEncoding("utf8");
         child.stdout.on("data", chunk => {
