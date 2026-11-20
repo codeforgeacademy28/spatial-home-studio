@@ -200,3 +200,11 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [ ] Record browser/device, commit SHA and test date before promoting the stack.
 
 The controller uses a fixed 1.6 m vertical body envelope. These tests are geometric movement-clearance checks, not statutory headroom, stair design, fire-egress, accessibility or building-code validation.
+
+
+## Rounded capsule geometry primitive
+
+- [x] Automated regression: rounded upper/lower end caps do not collide with corner obstacles that only intersect the flat-ended cylinder envelope.
+- [x] Automated regression: the central full-radius body still collides and a continuous capsule sweep cannot tunnel through a convex obstacle.
+- [ ] Integrate the same capsule profile across wall, stair, roof, floor and ceiling collision before browser acceptance; do not mix controller profiles between subsystems.
+- [ ] Execute the focused suite and record a successful final-head CI run before promoting this geometry.
