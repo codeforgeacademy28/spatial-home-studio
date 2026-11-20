@@ -2,6 +2,7 @@ import type { CeilingSurface, RoofSurface } from "../domain/building";
 import type { GeometryTolerance } from "./primitives";
 import {
   buildRoofSolidCollisionModel,
+  queryRoofSolidCapsuleCollision,
   queryRoofSolidCylinderCollision,
   type RoofBodySweep,
   type RoofSolidCollisionModel,
@@ -53,4 +54,10 @@ export function queryCeilingSolidCylinderCollision(
   tolerance: GeometryTolerance,
 ): CeilingSolidCollisionResult {
   return queryRoofSolidCylinderCollision(sweep, model, tolerance);
+}
+
+
+/** Continuous rounded-capsule query against the validated ceiling solid. */
+export function queryCeilingSolidCapsuleCollision(sweep: CeilingBodySweep, model: CeilingSolidCollisionModel, tolerance: GeometryTolerance): CeilingSolidCollisionResult {
+  return queryRoofSolidCapsuleCollision(sweep, model, tolerance);
 }
