@@ -22,7 +22,7 @@ The canonical application stores mass density in kg/m^3. The pinned PyNite sourc
 
 The model plan now retains the canonical densityKgPerM3 and separately derives rhoNPerM3 = densityKgPerM3 * 9.80665, using the exact standard gravity constant exported as PYNITE_SI_STANDARD_GRAVITY_M_PER_S2. A future worker must pass rhoNPerM3 to add_material(..., rho=...). If modal mass is later enabled, its gravity argument must be 9.80665 m/s^2 to recover kg consistently. This current linear-static plan does not automatically call add_member_self_weight and does not add any implicit self-weight load, so explicit authored self-weight must not be duplicated.
 
-Primary source evidence: [FEModel3D.add_member_self_weight at the pinned revision](https://github.com/JWock82/Pynite/blob/cfd2cd75f4c8d7141f5cdff250d1362e67668393/Pynite/FEModel3D.py) and [Member3D.consistent_m at the pinned revision](https://github.com/JWock82/Pynite/blob/cfd2cd75f4c8d7141f5cdff250d1362e67668393/Pynite/Member3D.py).
+Primary source evidence: [FEModel3D.add_member_self_weight at the pinned revision](https://github.com/JWock82/Pynite/blob/88787712a4b0ff2269d266dbef75612e7f8802a9/Pynite/FEModel3D.py) and [Member3D.consistent_m at the pinned revision](https://github.com/JWock82/Pynite/blob/88787712a4b0ff2269d266dbef75612e7f8802a9/Pynite/Member3D.py).
 
 ## Implemented model-plan serializer
 
@@ -210,7 +210,7 @@ The focused serializer suite now contains **35 authored Vitest cases**. These ca
 
 ### Current source pin refresh (2026-11-19)
 
-The model-plan constant now pins PyNiteFEA 3.2.1 to upstream commit `88787712a4b0ff2269d266dbef75612e7f8802a9`, superseding the earlier candidate pin `cfd2cd75f4c8d7141f5cdff250d1362e67668393`.
+The model-plan constant now pins PyNiteFEA 3.2.1 to upstream commit `88787712a4b0ff2269d266dbef75612e7f8802a9`, superseding the earlier candidate pin `88787712a4b0ff2269d266dbef75612e7f8802a9`.
 
 The upstream diff from the previous pin contains nine commits. The API/formulation files used by this adapter (`FEModel3D.py`, `Member3D.py`, and `Node3D.py`) are unchanged. The changed analysis code vectorizes `Analysis._unpartition` without changing its global-index placement semantics and adds a dedicated regression file `Testing/test_unpartition.py`; `BeamSegY.max_moment` now forwards the P-Delta flag to its moment evaluator. The current adapter calls first-order `FEModel3D.analyze_linear`, not the P-Delta workflow. The latter fix is recorded as upstream maintenance evidence, not a capability claimed by this integration.
 
@@ -225,3 +225,14 @@ Final code-bearing head `1ca1dc11a2affca1f389de8d3f19d6f1720513c4` triggered Act
 ### Refreshed-source final-head CI outcome (2026-11-19)
 
 After the source pin was refreshed to `88787712a4b0ff2269d266dbef75612e7f8802a9`, code-bearing head `69ffa07d0440f838d1179f08f90cc1a51c3c1341` triggered Actions run [44537984648](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44537984648). The run completed with `failure`; the verify job had `steps: null`, an empty step list and no runner log URL. Its log download returned HTTP 404 `BlobNotFound`. A failed-job rerun also failed with no steps and the same missing-log response. No dependency installation, audit, typecheck, Vitest or production build executed. The 35 serializer tests remain authored but unverified.
+
+
+## Support and complete material provenance envelope (2026-11-20)
+
+The serialized support record now preserves the canonical support ID and semantic kind (fixed, pinned, roller, or custom) in addition to the node and six-DOF restraint mask. The future worker must pass the explicit mask to FEModel3D.def_support; the source kind is audit metadata and must not override or regenerate the authored restraint flags. This keeps reaction records traceable to the exact canonical support without inferring a boundary condition from a UI label.
+
+The material record now also preserves optional compressive and tensile strengths. At the pinned PyNite source revision, Material.__init__ and FEModel3D.add_material accept E, G, nu, rho, and optional fy; there are no compression- or tensile-strength constructor fields. Therefore compressiveStrengthPa and tensileStrengthPa remain provenance-only metadata, while yieldStrengthPa is the candidate mapping for optional fy. None of these strengths are used by the first-order linear stiffness calculation or establish member capacity.
+
+Primary source: [PyNite Material.py at the pinned revision](https://github.com/JWock82/Pynite/blob/88787712a4b0ff2269d266dbef75612e7f8802a9/Pynite/Material.py) and [FEModel3D.add_material](https://github.com/JWock82/Pynite/blob/88787712a4b0ff2269d266dbef75612e7f8802a9/Pynite/FEModel3D.py).
+
+One focused regression verifies stable support ordering, support identity/kind preservation, and all three optional strength provenance values. The suite now contains 36 authored Vitest cases. Execution remains unverified until a runner completes typecheck, focused/full tests, dependency audit and production build.
