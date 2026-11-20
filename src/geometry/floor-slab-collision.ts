@@ -377,3 +377,9 @@ export function queryFloorSlabCylinderCollision(
     minimumBoundaryDistance: result.minimumBoundaryDistance,
   };
 }
+
+
+/** Conservative capsule adapter: uses the enclosing cylinder footprint until varying-radius slab sweeps exist. */
+export function queryFloorSlabCapsuleCollision(sweep: FloorSlabBodySweep, model: FloorSlabCollisionModel, tolerance: GeometryTolerance): FloorSlabCollisionResult {
+  return queryFloorSlabCylinderCollision(sweep, model, tolerance);
+}
