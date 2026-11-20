@@ -782,10 +782,14 @@ This status is intentionally granular: a workstream is not complete merely becau
 
 ### Production solver integration — backend service increment (2026-11-20)
 
+- [x] Expose deterministic member local-axis calculation and display the computed right-handed X/Y/Z triad in the structural inspector when both endpoint nodes are connected.
+- [x] Add geometry tests for horizontal, inclined and near-vertical local axes, orthogonality and zero-length rejection.
+
 - [x] Add an authenticated, bounded Node.js job-service API scaffold for server-to-server submission, job status and cancellation.
 - [x] Require an immutable OCI worker image digest; invoke Docker without a shell and apply network isolation, read-only root, non-root identity, dropped capabilities, no-new-privileges, memory/CPU/PID limits and execution timeout.
 - [x] Record request SHA-256 and pinned solver/source revision in completed result provenance; reject worker responses that overstate benchmark or design-code verification.
 - [x] Add Node built-in unit tests for authentication, provenance, unpinned solver rejection, fail-closed result flags and cancellation.
+- [x] Add service unit-test cases for oversized bodies, malformed JSON, execution timeout and queue backpressure (authored; not executed).
 - [ ] Execute service tests and validate timeout/cancellation/resource controls against the actual container runtime.
 - [ ] Build and attest the immutable worker OCI image, add durable job/result storage, tenant authorization, rate limiting, audit/monitoring and recovery.
 - [ ] Connect the application structural-analysis workflow through a trusted backend client and validate results with the existing TypeScript protocol parser.
@@ -804,6 +808,7 @@ This section uses the user's exact B–E definitions. It supersedes any ambiguit
 - [x] Multi-member bending-frame reference fixtures, one-bay portal and two-storey frame comparisons, partial rotational-release checks, member-end force/moment equilibrium checks, and unstable-frame fail-closed fixture are authored.
 - [x] A separate 2D Euler-Bernoulli stiffness oracle and CI-only OpenSeesPy one-bay/two-storey comparisons are present.
 - [ ] Execute all real-engine benchmarks and record outputs against the exact pinned runtime; GitHub Actions quota deferral remains in effect.
+- [x] Add a portal-frame sway-mechanism fixture (pinned bases with both beam-end flexural releases) that must fail closed.
 - [ ] Add matched OpenSeesPy member point/distributed load and release parity, broader near-mechanism/ill-conditioning coverage, and full 3D bending/torsion parity.
 - [ ] Obtain qualified structural-engineer review and documented sign-off.
 
