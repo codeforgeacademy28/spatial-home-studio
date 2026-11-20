@@ -999,3 +999,12 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Added a pinned-base, double-released portal-frame sway mechanism regression to require fail-closed solver behavior.
 - Expanded backend job-service tests for oversized payloads, malformed JSON, timeout and queue backpressure.
 - All added tests remain authored/unexecuted pending available CI capacity.
+
+
+## Unreleased — project-authorized solver gateway and stale-result suppression (2026-11-20)
+
+- Added an authenticated application gateway that delegates identity and project access to host-provided adapters, builds solver plans from trusted project state, and keeps the solver service credential server-side.
+- Added per-subject/project job access control and regression coverage for cross-user read denial.
+- On status polling, the gateway now recomputes the authorized model-plan SHA-256; changed or unavailable model inputs cause queued/running work to be cancelled and all old result payloads to be suppressed as stale.
+- Added deterministic structural-model snapshot comparison tests across geometry, releases, supports, material/section properties, loads and combinations.
+- Frontend polling and durable multi-instance job ownership are still outstanding; tests remain authored and unexecuted pending CI capacity.
