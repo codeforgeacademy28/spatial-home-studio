@@ -1089,3 +1089,5 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 
 
 - Hardened MEP metadata validation by discipline and physical-value semantics; explicit quantities now require units. Added regression coverage. No MEP sizing or compliance claim.
+
+- Reject invalid persisted roof kinds, finish-material units and MEP quantity units at runtime, with regression coverage.
