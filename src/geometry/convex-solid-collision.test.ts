@@ -25,3 +25,30 @@ describe("generic convex swept-cylinder collision",()=>{
   expect(querySweptVerticalCylinderAgainstConvexSolid(translated,box,tolerance)).toBe(false);
  });
 });
+
+describe("generic convex swept-capsule collision",()=>{
+ const capsule=(x:number,z:number,foot:number)=>({
+  start:{plan:{x,y:z},footElevation:foot},
+  end:{plan:{x,y:z},footElevation:foot},
+  radius:.22,height:1.6,
+ });
+ it("uses spherical lower and upper end caps instead of a flat-ended cylinder",()=>{
+  const upper=createOrientedBoxSupportShape("upper-edge",[.22,1.75,0],[[.01,0,0],[0,.01,0],[0,0,.1]]);
+  const lower=createOrientedBoxSupportShape("lower-edge",[.22,.25,0],[[.01,0,0],[0,.01,0],[0,0,.1]]);
+  expect(querySweptVerticalCapsuleAgainstConvexSolid(capsule(0,0,.2),upper,tolerance)).toBe(false);
+  expect(querySweptVerticalCapsuleAgainstConvexSolid(capsule(0,0,.2),lower,tolerance)).toBe(false);
+  // The flat-ended cylinder reaches these same corner regions and is deliberately more conservative.
+  expect(querySweptVerticalCylinderAgainstConvexSolid(capsule(0,0,.2),upper,tolerance)).toBe(true);
+  expect(querySweptVerticalCylinderAgainstConvexSolid(capsule(0,0,.2),lower,tolerance)).toBe(true);
+ });
+ it("retains the full-radius central body and detects continuous tunnelling",()=>{
+  const body=createOrientedBoxSupportShape("body",[.2,1,0],[[.02,0,0],[0,.2,0],[0,0,.2]]);
+  expect(querySweptVerticalCapsuleAgainstConvexSolid(capsule(0,0,.2),body,tolerance)).toBe(true);
+  const wall=createOrientedBoxSupportShape("swept-wall",[0,1,0],[[.1,0,0],[0,1,0],[0,0,1]]);
+  const moving={...capsule(-2,0,.2),end:{plan:{x:2,y:0},footElevation:.2}};
+  expect(querySweptVerticalCapsuleAgainstConvexSolid(moving,wall,tolerance)).toBe(true);
+ });
+ it("rejects a capsule whose total height is smaller than its diameter",()=>{
+  expect(()=>querySweptVerticalCapsuleAgainstConvexSolid({...capsule(0,0,0),height:.4},createOrientedBoxSupportShape("box",[0,0,0],[[1,0,0],[0,1,0],[0,0,1]]),tolerance)).toThrow(/capsule/);
+ });
+});
