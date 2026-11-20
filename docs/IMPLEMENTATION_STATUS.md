@@ -1208,7 +1208,16 @@ MEP (electrical/plumbing/drainage/HVAC/fire), parametric roof/ceiling assemblies
 - Added an IFC4 STEP exporter for the current canonical building model. It writes an IFC project/site/building/storey hierarchy, storey decomposition, spatial containment, IfcWall, IfcOpeningElement, IfcDoor, IfcWindow, IfcSpace and IfcBuildingElementProxy instances for structural primitives, stairs, roofs, ceilings and MEP components.
 - Hosted doors/windows are related to their opening voids with IfcRelVoidsElement and IfcRelFillsElement. SI metre, square-metre and cubic-metre units and a 3D model representation context are declared.
 - Each supported product receives IFC property sets with source IDs and model attributes. A project-level Spatial Home Studio canonical-model property preserves the complete native model for loss-aware round-trip through this exporter/importer pair.
-- IFC import currently only restores this Spatial Home Studio canonical property. Generic third-party IFC parsing, IFC geometry/BRep/swept-solid emission, native material/layer/quantity sets, and independent IFC schema/BIM-tool validation remain outstanding. Export explicitly warns that Product Body geometry is not yet emitted and that several disciplines are represented as proxies.
+- IFC import currently only restores this Spatial Home Studio canonical property; generic third-party IFC import remains outstanding. Walls, hosted opening voids and door/window fills now emit simple IFC swept-solid Body representations with metric placement transforms. Structural, stair, roof, ceiling, room and MEP product geometry, native material/layer/quantity sets, and independent IFC schema/BIM-tool validation remain outstanding. IFC and auditable BOQ exports are exposed in the Building Systems editor panel.
 - Expanded deterministic preliminary BOQ rows with wall centreline length, net wall volume after hosted openings, opening perimeter, stair riser/flight counts, roof projected area and roof plan perimeter.
 - Added a BOQ CSV report preserving measurement basis, source element IDs, materials, sourced rate details, priced/unpriced status, exclusions and explicit PRELIMINARY_NOT_FOR_CONSTRUCTION status. Spreadsheet formula-leading text is neutralized.
 - Added regression tests for IFC4 semantic entities/relationships, canonical payload round-trip, malformed references/GlobalIds, expanded takeoff and auditable CSV. Tests remain authored but unexecuted; no independent IFC validator or third-party BIM round-trip has been run.
+
+
+### IFC4 geometry increment (2026-11-21)
+
+- Added IFC4 IfcRectangleProfileDef / IfcExtrudedAreaSolid / IfcShapeRepresentation / IfcProductDefinitionShape geometry for wall prisms, hosted opening voids and door/window fills, with per-product local placements in metres.
+- Corrected IFC4 spatial storey attribute ordering and added robust nested STEP argument scanning, dangling-reference and GlobalId checks, and X2 Unicode decoding for native payload round-trips.
+- The exported model is still a partial IFC4 exchange: many products remain proxy-only or carry no Body representation; generic third-party IFC import and independent schema validation are not implemented.
+- Editor now exposes IFC4 semantic-preview export and the full auditable preliminary BOQ CSV.
+- Regression tests assert swept-solid entities, Unicode/delimiter round-trip, relationship integrity and BOQ export. Tests have not been executed.
