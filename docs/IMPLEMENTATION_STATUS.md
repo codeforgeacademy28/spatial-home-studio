@@ -818,3 +818,12 @@ Outstanding: arbitrary user-authored ceiling opening/region editing, suspended c
 - [x] Add explicit capsule query adapters for joined walls and floor slabs. These currently use the enclosing cylinder projection in the 2D polygon kernel, which is conservative and may over-block rounded end-cap clearance but cannot miss an intersection because of the shape substitution.
 - [ ] Replace the conservative wall/slab projection with an exact varying-radius capsule-to-region query, including hosted opening boundaries and vertical motion.
 - [ ] Run focused/full Vitest, typecheck, dependency audit and production build; no test execution is claimed until CI reaches its first step.
+
+
+## Varying-radius capsule polygon collision (2026-11-20)
+
+- [x] Replace the wall/slab enclosing-cylinder adapters with a capsule cross-section derived from the exact vertical distance between the capsule's central segment and each wall/slab elevation band.
+- [x] Use recursive segment-to-boundary distance bounds; unresolved contact is conservatively accepted only when the remaining plan-space interval is within the declared linear tolerance (or a defensive depth cap is reached).
+- [x] Preserve joined wall region holes and floor-slab courtyard/stairwell holes in the capsule path.
+- [x] Add upper-cap clearance, central-body collision, continuous sweep and courtyard-hole regression cases.
+- [ ] Execute focused/full test suites, typecheck and browser/device acceptance; these tests are authored but have not been run in this environment.
