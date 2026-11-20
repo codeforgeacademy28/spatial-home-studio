@@ -728,3 +728,6 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [ ] Run the full pinned worker suite and resolve every numerical discrepancy.
 - [ ] Compare identical canonical models with a second independently maintained solver and retain reproducible provenance/results.
 - [ ] Obtain qualified structural-engineer review and documented limited-scope sign-off before any real-project use.
+
+
+- [x] Strengthen the portal-frame member free-body oracle to verify all three local force sums and all three local moment balances, including the end-force lever arm, for nodal-load-only members. Execution remains blocked by runner allocation.
