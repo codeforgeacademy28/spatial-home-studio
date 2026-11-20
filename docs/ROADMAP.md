@@ -682,3 +682,12 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [ ] Add broader independent axial, distributed-load, release, local-axis and frame benchmark fixtures before solver selection is approved.
 - [ ] Integrate through a secured backend with job isolation, resource/time limits, artifact retention and auditable result provenance; do not run Python inside the browser.
 - [ ] Implement member design/capacity and local building-code checks as separate validated modules with professional review.
+
+
+## PyNite worker boundary hardening — 2026-11-20
+
+- [x] Prevent support-mask overwrite by requiring one combined support mask per node.
+- [x] Verify member rotational releases against explicit connection provenance and reject unsupported translational releases.
+- [x] Reject ambiguous JSON objects and non-standard numeric constants before model construction.
+- [ ] Run worker and application CI on a functioning runner, then review actual benchmark results.
+- [ ] Expand independent frame benchmarks to pinned/partial releases, rolled/local axes, torsion, inclined members, multi-member equilibrium and near-mechanism stability.
