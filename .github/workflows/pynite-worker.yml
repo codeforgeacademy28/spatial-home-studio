@@ -86,4 +86,4 @@ jobs:
       - name: Compare canonical portal frame across solvers
         env:
           PYTHONPATH: ${{ github.workspace }}/pynite-source
-        run: python -m unittest workers.pynite.test_openseespy_reference -v
+        run: cd workers/pynite && python -m unittest test_openseespy_reference -v
