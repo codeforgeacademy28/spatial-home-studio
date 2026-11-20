@@ -1,17 +1,17 @@
 import type { BuildingModel, LevelId } from "../domain/building";
-import { buildCeilingSolidCollisionModel, queryCeilingSolidCylinderCollision, type CeilingSolidCollisionModel } from "../geometry/ceiling-solid-collision";
+import { buildCeilingSolidCollisionModel, queryCeilingSolidCapsuleCollision, type CeilingSolidCollisionModel } from "../geometry/ceiling-solid-collision";
 import type { WallElement } from "../domain/schema";
 import { buildWallNetwork, type WallBaseline } from "../geometry/wall-network";
 import { buildWallOffsetPanels } from "../geometry/wall-offsets";
 import { unionWallOffsetPanels } from "../geometry/wall-regions";
 import { buildWallOpeningVolume } from "../geometry/wall-opening-volume";
-import { buildWallSolidCollisionModel, queryWallSolidCylinderCollision, type WallSolidCollisionModel } from "../geometry/wall-solid-collision";
-import { buildFloorSlabCollisionModel, queryFloorSlabCylinderCollision, type FloorSlabCollisionModel } from "../geometry/floor-slab-collision";
-import { buildRoofSolidCollisionModel, queryRoofSolidCylinderCollision, type RoofSolidCollisionModel } from "../geometry/roof-solid-collision";
-import { buildStairSolidCollisionModels, queryStairSolidCylinderCollision, type StairSolidCollisionModel } from "../geometry/stair-solid-collision";
+import { buildWallSolidCollisionModel, queryWallSolidCapsuleCollision, type WallSolidCollisionModel } from "../geometry/wall-solid-collision";
+import { buildFloorSlabCollisionModel, queryFloorSlabCapsuleCollision, type FloorSlabCollisionModel } from "../geometry/floor-slab-collision";
+import { buildRoofSolidCollisionModel, queryRoofSolidCapsuleCollision, type RoofSolidCollisionModel } from "../geometry/roof-solid-collision";
+import { buildStairSolidCollisionModels, queryStairSolidCapsuleCollision, type StairSolidCollisionModel } from "../geometry/stair-solid-collision";
 
 export const WALK_EYE_HEIGHT = 1.6;
-/** The controller uses a vertical cylinder from floor contact to eye height. */
+/** The controller uses a vertical capsule from floor contact to eye height. */
 export const WALK_BODY_HEIGHT = WALK_EYE_HEIGHT;
 export const WALK_EDGE_MARGIN = 0.35;
 export const WALK_RADIUS = 0.22;
@@ -369,7 +369,7 @@ function getBuildingStairCollisionGeometry(building: BuildingModel): BuildingSta
 }
 
 /**
- * Tests a complete finite-height body sweep against every storey's validated
+ * Tests a complete rounded-capsule body sweep against every storey's validated
  * wall-solid, horizontal floor-slab, sloped roof and horizontal ceiling solids.
  * This matters on stairs and beneath overhead geometry: the body may overlap
  * geometry owned by any storey. Slab/roof/ceiling contact within the declared
@@ -399,7 +399,7 @@ export function isWalkSweepClear(
     if (!geometry.model) continue;
 
     try {
-      const result = queryWallSolidCylinderCollision({
+      const result = queryWallSolidCapsuleCollision({
         start: {
           plan: { x: from.x, y: from.z },
           footElevation: from.y - WALK_BODY_HEIGHT,
@@ -426,7 +426,7 @@ export function isWalkSweepClear(
     if (!geometry.model) continue;
 
     try {
-      const result = queryFloorSlabCylinderCollision({
+      const result = queryFloorSlabCapsuleCollision({
         start: {
           plan: { x: from.x, y: from.z },
           footElevation: from.y - WALK_BODY_HEIGHT,
@@ -448,7 +448,7 @@ export function isWalkSweepClear(
   if (!roofGeometry.valid) return false;
   for (const model of roofGeometry.models) {
     try {
-      const result = queryRoofSolidCylinderCollision({
+      const result = queryRoofSolidCapsuleCollision({
         start: { plan: { x: from.x, y: from.z }, footElevation: from.y - WALK_BODY_HEIGHT },
         end: { plan: { x: to.x, y: to.z }, footElevation: to.y - WALK_BODY_HEIGHT },
         radius,
@@ -467,7 +467,7 @@ export function isWalkSweepClear(
   if (!ceilingGeometry.valid) return false;
   for (const model of ceilingGeometry.models) {
     try {
-      const result = queryCeilingSolidCylinderCollision({
+      const result = queryCeilingSolidCapsuleCollision({
         start: { plan: { x: from.x, y: from.z }, footElevation: from.y - WALK_BODY_HEIGHT },
         end: { plan: { x: to.x, y: to.z }, footElevation: to.y - WALK_BODY_HEIGHT },
         radius,
@@ -492,7 +492,7 @@ export function isWalkSweepClear(
   };
   for (const model of stairGeometry.models) {
     try {
-      const result = queryStairSolidCylinderCollision(stairSweep, model, WALK_GEOMETRY_TOLERANCE, {
+      const result = queryStairSolidCapsuleCollision(stairSweep, model, WALK_GEOMETRY_TOLERANCE, {
         ignoreWalkableSolids: activeStairIds.has(model.stairId),
       });
       if (result.collides) return false;
@@ -503,7 +503,7 @@ export function isWalkSweepClear(
   return true;
 }
 
-/** True when the complete finite-height controller body clears all storeys' wall, slab and roof solids. */
+/** True when the complete rounded-capsule controller body clears all storeys' wall, slab, roof, stair and ceiling solids. */
 export function isWalkPositionClear(
   x: number,
   z: number,
@@ -593,3 +593,4 @@ export function moveWalkPosition(
 
   return current;
 }
+
