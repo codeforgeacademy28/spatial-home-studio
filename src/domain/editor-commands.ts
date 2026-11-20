@@ -19,7 +19,7 @@ export type BuildingEditCommand =
   | { type: "level.add"; level: Level; index?: number }
   | { type: "level.update"; levelId: string; patch: Partial<Omit<Level, "id">>; /** Exact prior snapshot used by the inverse command. */ structuralSnapshot?: StructuralModel }
   | { type: "level.duplicate"; sourceLevelId: string; duplicateLevel: Level; idPrefix: string }
-  | { type: "level.duplicate.remove"; levelId: string; wallIds: readonly string[]; roomIds: readonly string[]; openingIds: readonly string[]; constraintIds: readonly string[] }
+  | { type: "level.duplicate.remove"; levelId: string; wallIds: readonly string[]; roomIds: readonly string[]; openingIds: readonly string[]; constraintIds: readonly string[]; systemIds?: readonly string[] }
   | { type: "level.reassign"; sourceLevelId: string; targetLevelId: string; wallIds: readonly string[]; roomIds: readonly string[]; structuralMemberIds: readonly string[]; structuralNodeIds: readonly string[] }
   | { type: "room.add"; room: RoomSpace; index?: number }
   | { type: "room.update"; roomId: string; patch: Partial<Omit<RoomSpace, "id">> }
@@ -159,7 +159,7 @@ function cloneCommand(command: BuildingEditCommand): BuildingEditCommand {
     case "level.duplicate":
       return { ...command, duplicateLevel: cloneLevel(command.duplicateLevel) };
     case "level.duplicate.remove":
-      return { ...command, wallIds: [...command.wallIds], roomIds: [...command.roomIds], openingIds: [...command.openingIds], constraintIds: [...command.constraintIds] };
+      return { ...command, wallIds: [...command.wallIds], roomIds: [...command.roomIds], openingIds: [...command.openingIds], constraintIds: [...command.constraintIds], ...(command.systemIds ? { systemIds: [...command.systemIds] } : {}) };
     case "level.reassign":
       return { ...command, wallIds: [...command.wallIds], roomIds: [...command.roomIds], structuralMemberIds: [...command.structuralMemberIds], structuralNodeIds: [...command.structuralNodeIds] };
     case "room.add":
@@ -589,7 +589,16 @@ export function applyBuildingEdit(
       const wallIdMap = new Map(sourceWalls.map(item => [item.id, command.idPrefix + item.id]));
       const openings = sourceOpenings.map(item => cloneOpening({ ...item, id: command.idPrefix + item.id, hostWallId: wallIdMap.get(item.hostWallId)! }));
       const constraints = sourceConstraints.map(item => ({ ...item, id: command.idPrefix + item.id, wallId: wallIdMap.get(item.wallId)! }));
-      const allIds = [...walls.map(item => item.id), ...rooms.map(item => item.id), ...openings.map(item => item.id), ...constraints.map(item => item.id)];
+      const sourceRoofs = (building.systems?.roofs ?? []).filter(item => item.levelId === source.id);
+      const sourceCeilings = (building.systems?.ceilings ?? []).filter(item => item.levelId === source.id);
+      const sourceFinishes = (building.systems?.finishes ?? []).filter(item => item.levelId === source.id);
+      const sourceMep = (building.systems?.mepComponents ?? []).filter(item => item.levelId === source.id);
+      const clonedRoofs = sourceRoofs.map(item => ({ ...cloneBuildingSystems({ roofs:[item] }).roofs![0], id:command.idPrefix + item.id, levelId:duplicateLevel.id }));
+      const clonedCeilings = sourceCeilings.map(item => ({ ...cloneBuildingSystems({ ceilings:[item] }).ceilings![0], id:command.idPrefix + item.id, levelId:duplicateLevel.id }));
+      const clonedFinishes = sourceFinishes.map(item => ({ ...item, id:command.idPrefix + item.id, levelId:duplicateLevel.id, ...(item.roomId ? { roomId:command.idPrefix + item.roomId } : {}) }));
+      const clonedMep = sourceMep.map(item => ({ ...cloneBuildingSystems({ mepComponents:[item] }).mepComponents![0], id:command.idPrefix + item.id, levelId:duplicateLevel.id }));
+      const systemIds = [...clonedRoofs, ...clonedCeilings, ...clonedFinishes, ...clonedMep].map(item => item.id);
+      const allIds = [...walls.map(item => item.id), ...rooms.map(item => item.id), ...openings.map(item => item.id), ...constraints.map(item => item.id), ...systemIds];
       if (new Set(allIds).size !== allIds.length) throw new Error("Storey duplication generated colliding element IDs");
       const existingIds = new Set([
         ...building.levels.map(item => item.id), ...building.walls.map(item => item.id), ...building.rooms.map(item => item.id),
@@ -610,6 +619,13 @@ export function applyBuildingEdit(
         rooms: [...building.rooms, ...rooms],
         openings: [...building.openings, ...openings],
         wallConstraints: [...(building.wallConstraints ?? []), ...constraints],
+        ...(building.systems ? { systems: {
+          ...building.systems,
+          roofs: [...(building.systems.roofs ?? []), ...clonedRoofs],
+          ceilings: [...(building.systems.ceilings ?? []), ...clonedCeilings],
+          finishes: [...(building.systems.finishes ?? []), ...clonedFinishes],
+          mepComponents: [...(building.systems.mepComponents ?? []), ...clonedMep],
+        } } : (systemIds.length ? { systems: { roofs:clonedRoofs, ceilings:clonedCeilings, finishes:clonedFinishes, mepComponents:clonedMep } } : {})),
       };
       for (const wall of walls) validateWall(wall, candidate);
       for (const room of rooms) validateRoom(room, candidate);
@@ -631,15 +647,17 @@ export function applyBuildingEdit(
     case "level.duplicate.remove": {
       const level = building.levels.find(item => item.id === command.levelId);
       if (!level) throw new Error(`Unknown duplicated storey ID: ${command.levelId}`);
-      const idSets = [command.wallIds, command.roomIds, command.openingIds, command.constraintIds];
+      const systemIds = command.systemIds ?? [];
+      const idSets = [command.wallIds, command.roomIds, command.openingIds, command.constraintIds, systemIds];
       if (idSets.some(ids => new Set(ids).size !== ids.length)) throw new Error("Duplicate removal contains repeated element IDs");
       if (command.wallIds.some(id => !building.walls.some(item => item.id === id && item.levelId === level.id)) ||
           command.roomIds.some(id => !building.rooms.some(item => item.id === id && item.levelId === level.id)) ||
           command.openingIds.some(id => !building.openings.some(item => item.id === id)) ||
-          command.constraintIds.some(id => !(building.wallConstraints ?? []).some(item => item.id === id))) {
+          command.constraintIds.some(id => !(building.wallConstraints ?? []).some(item => item.id === id)) ||
+          systemIds.some(id => ![...(building.systems?.roofs ?? []), ...(building.systems?.ceilings ?? []), ...(building.systems?.finishes ?? []), ...(building.systems?.mepComponents ?? [])].some(item => item.id === id && item.levelId === level.id))) {
         throw new Error("Duplicated storey contents changed before undo; refusing a partial removal");
       }
-      const wallIds = new Set(command.wallIds), roomIds = new Set(command.roomIds), openingIds = new Set(command.openingIds), constraintIds = new Set(command.constraintIds);
+      const wallIds = new Set(command.wallIds), roomIds = new Set(command.roomIds), openingIds = new Set(command.openingIds), constraintIds = new Set(command.constraintIds), systemIdSet = new Set(systemIds);
       const walls = building.walls.filter(item => !wallIds.has(item.id));
       if (building.openings.some(item => wallIds.has(item.hostWallId) && !openingIds.has(item.id))) throw new Error("Cannot undo storey duplication while additional openings reference duplicated walls");
       if ((building.wallConstraints ?? []).some(item => wallIds.has(item.wallId) && !constraintIds.has(item.id))) throw new Error("Cannot undo storey duplication while additional constraints reference duplicated walls");
@@ -661,6 +679,13 @@ export function applyBuildingEdit(
         rooms: building.rooms.filter(item => !roomIds.has(item.id)),
         openings: building.openings.filter(item => !openingIds.has(item.id)),
         wallConstraints: (building.wallConstraints ?? []).filter(item => !constraintIds.has(item.id)),
+        ...(building.systems ? { systems: {
+          ...building.systems,
+          roofs: (building.systems.roofs ?? []).filter(item => !systemIdSet.has(item.id)),
+          ceilings: (building.systems.ceilings ?? []).filter(item => !systemIdSet.has(item.id)),
+          finishes: (building.systems.finishes ?? []).filter(item => !systemIdSet.has(item.id)),
+          mepComponents: (building.systems.mepComponents ?? []).filter(item => !systemIdSet.has(item.id)),
+        } } : {}),
       };
       return { building: next, inverse: command };
     }
