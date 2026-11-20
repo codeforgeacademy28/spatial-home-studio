@@ -1,3 +1,8 @@
+## Unreleased — translated acute-junction geometry regressions (2026-11-20)
+
+- Added deterministic angle-sweep fixtures for 2°, 5°, 10°, 30°, 150°, 175° and 178° wall junctions, checking bounded miter fallback, finite coordinates, translation invariance at a 1,000,000,000-unit origin, and input-order determinism.
+- Test source and documentation updated; execution remains unverified while GitHub Actions fails before workflow steps start.
+
 ## Unreleased — local-origin conditioning for room and joined-wall geometry (2026-11-20)
 
 - Reworked signed ring area to accumulate cross products relative to the first vertex, preventing catastrophic cancellation for small polygons at large absolute coordinates.
