@@ -53,12 +53,17 @@ This command is documented but has not been executed in the current quota period
 - The host application injects its identity resolver, project-level authorization policy and canonical model-plan builder.
 - The browser submits only an explicit load-case/load-combination selection and project route; a client-supplied plan is ignored.
 - The gateway loads/builds the plan from trusted project state, then forwards it with the server-held service credential.
-- Job receipts are associated with the authenticated subject and project. Read/cancel operations require ownership plus fresh project permission; inaccessible jobs return 404.
+- Job receipts are associated with the authenticated subject and project through the required `jobStore` adapter. Read/cancel operations require ownership plus fresh project permission; inaccessible jobs return 404.
 - Added tests for unauthenticated requests, project authorization, trusted plan construction, server-only credentials and cross-user job access.
 
-This is an adapter seam, not yet wired to a real identity provider, project persistence layer, or frontend route. The host must supply those adapters and persist job ownership in its database before multi-instance/production deployment. The current ownership map is process-memory only. The service token remains server-only.
+This is an adapter seam, not yet wired to a real identity provider, project persistence layer, or frontend route. `server/pynite-job-store.mjs` provides a PostgreSQL adapter and `server/migrations/001_pynite_analysis_jobs.sql` defines the durable ownership table. The host must run the migration and inject a shared PostgreSQL pool-backed store. The service token remains server-only.
 
 
 ### Stale model result suppression
 
-When the application gateway receives a status poll, it rebuilds the current canonical plan from the authorized project and hashes the exact JSON envelope. If the current hash differs from the submitted `inputSha256`, it marks the job stale, cancels queued/running work, and never returns the old result. If project model reconstruction fails, the gateway fails closed and suppresses the result. This is a poll-time guard; the frontend poller is not wired yet, and the gateway's ownership/invalidation map must be persisted before multi-instance deployment.
+When the application gateway receives a status poll, it rebuilds the current canonical plan from the authorized project and hashes the exact JSON envelope. If the current hash differs from the submitted `inputSha256`, it marks the job stale, cancels queued/running work, and never returns the old result. If project model reconstruction fails, the gateway fails closed and suppresses the result. This is a poll-time guard; the frontend poller is not wired yet, and the PostgreSQL job store persists ownership and invalidation across application restarts and instances.
+
+
+### Durable application job ownership
+
+The gateway refuses to start without a job-store adapter; there is no process-local ownership fallback. `createPostgresPyniteJobStore({ pool })` uses parameterized PostgreSQL queries for job creation, ownership lookup and stale-state persistence. Apply `server/migrations/001_pynite_analysis_jobs.sql` before deployment and inject a shared, appropriately permissioned pool. Database availability failures fail closed rather than exposing solver results. The application must still configure backups, encryption at rest, retention/deletion policy, tenant quotas and operational monitoring.
