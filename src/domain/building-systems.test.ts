@@ -126,6 +126,19 @@ describe("building systems domain", () => {
       sourceName:"User supplied schedule", sourceReference:"Rate sheet rev A", observedOn:"2026-11-21",
     }])).toThrow(/unknown quantity row/);
   });
+  it("adds auditable net wall, linear, opening perimeter, stair and roof projected takeoff rows", () => {
+    const systems: BuildingSystemsModel = {
+      roofs:[{ id:"takeoff-roof", levelId:"ground", kind:"flat", bounds:[0,0,10,8], riseM:0, overhangM:0.5 }],
+    };
+    const rows = calculateBuildingQuantities(demoBuilding, systems);
+    expect(rows.find(row => row.id === "wall-length:g-ext-1")?.quantity).toBeCloseTo(8);
+    expect(rows.find(row => row.id === "wall-net-volume:g-ext-1")?.quantity).toBeCloseTo((8 * 3 - 0.9 * 2.1) * 0.2);
+    expect(rows.find(row => row.id === "opening-perimeter:g-door-main")?.quantity).toBeCloseTo(6);
+    expect(rows.find(row => row.id === "stair-risers:g-stair-main")?.quantity).toBe(16);
+    expect(rows.find(row => row.id === "stair-flights:g-stair-main")?.quantity).toBe(2);
+    expect(rows.find(row => row.id === "roof-plan:takeoff-roof")?.quantity).toBe(99);
+    expect(rows.find(row => row.id === "roof-perimeter:takeoff-roof")?.quantity).toBe(40);
+  });
   it("rejects duplicate or invalid BOQ quantity rows and overflowing priced totals", () => {
     const row = calculateBuildingQuantities(demoBuilding)[0];
     expect(() => buildBoq([row, row], [])).toThrow(/duplicate BOQ quantity row/);
