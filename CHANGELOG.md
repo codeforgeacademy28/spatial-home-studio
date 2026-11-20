@@ -940,3 +940,12 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 
 - Added a real-engine two-member axial-chain benchmark with an intermediate node. It checks cumulative displacement at the intermediate and free nodes, total support reaction, and both member result identities against the closed-form axial-bar solution.
 - This exercises multi-member topology and displacement continuity at a shared node. The test is authored but remains unexecuted until GitHub Actions provisions a runner.
+
+
+## Unreleased — independent PyNite frame validation fixtures (2026-11-20)
+
+- Added a separate 2D Euler-Bernoulli frame stiffness reference implementation in the Python test suite, assembling global stiffness and independently solving free DOFs and support reactions.
+- Added pinned-engine one-bay portal-frame and two-storey/one-bay frame benchmarks with displacement and support-reaction comparisons against the independent reference.
+- Added a partial beam-end rotational release regression that checks the released end moment, plus local member-end force/torsion balance assertions.
+- Added an unrestrained-frame fail-closed test for the solver stability/error boundary.
+- These benchmarks are authored but not executed. GitHub Actions runner allocation remains unresolved; no PyNite numerical parity, test pass or production solver validation is claimed.
