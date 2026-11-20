@@ -5,6 +5,7 @@ import { Environment, Grid, OrbitControls, Text } from "@react-three/drei";
 import { ArrowDownToLine, Box, Check, ChevronDown, CircleHelp, Eye, FileText, Layers3, Lightbulb, Maximize2, MousePointer2, Plus, Ruler, Settings2, Share2, Sofa, Sparkles, Sun, Undo2, Redo2, PanelsTopLeft, ZoomIn } from "lucide-react";
 import { demoBuilding, wallPrism, type BuildingModel, type Level, type LevelId, type Wall } from "./domain/building";
 import type { StructuralBeam, StructuralColumn, StructuralFoundation, StructuralModel } from "./domain/structural-model";
+import type { CeilingAssembly, MepComponent, RoofAssembly } from "./domain/building-systems";
 import { calculateStructuralQuantitySchedule } from "./domain/structural-model";
 import { structuralQuantityScheduleToCsv } from "./domain/structural-quantities-csv";
 import { diagnoseStructuralConnectivity } from "./domain/structural-connectivity";
@@ -105,7 +106,7 @@ function FloorSlab({ building, levelId, elevation }: { building: BuildingModel; 
   </group>;
 }
 
-function MepRouteMesh({ component }: { component: NonNullable<BuildingModel["systems"]>["mepComponents"] extends readonly (infer T)[] | undefined ? T : never }) {
+function MepRouteMesh({ component }: { component: MepComponent }) {
   const segments = useMemo(() => (component.route ?? []).map(segment => {
     const start = new Vector3(...segment.start);
     const end = new Vector3(...segment.end);
@@ -127,7 +128,7 @@ function MepRouteMesh({ component }: { component: NonNullable<BuildingModel["sys
   </mesh>)}</group>;
 }
 
-function RoofMesh({ roof, elevation }: { roof: NonNullable<BuildingModel["systems"]>["roofs"] extends readonly (infer T)[] | undefined ? T : never; elevation: number }) {
+function RoofMesh({ roof, elevation }: { roof: RoofAssembly; elevation: number }) {
   const geometry = useMemo(() => {
     const [x0, z0, x1, z1] = roof.bounds;
     const overhang = roof.overhangM;
@@ -160,7 +161,7 @@ function RoofMesh({ roof, elevation }: { roof: NonNullable<BuildingModel["system
   return <mesh geometry={geometry} position={[0, elevation, 0]} castShadow receiveShadow><meshStandardMaterial color="#8b7661" roughness={0.86} side={DoubleSide} /></mesh>;
 }
 
-function CeilingMesh({ ceiling }: { ceiling: NonNullable<BuildingModel["systems"]>["ceilings"] extends readonly (infer T)[] | undefined ? T : never }) {
+function CeilingMesh({ ceiling }: { ceiling: CeilingAssembly }) {
   const geometries = useMemo(() => ceiling.regions.map(region => {
     const shape = new Shape();
     region.outer.forEach(([x, z], index) => index === 0 ? shape.moveTo(x, z) : shape.lineTo(x, z));
