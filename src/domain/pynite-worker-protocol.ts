@@ -103,6 +103,15 @@ export function parsePyNiteWorkerResponse(
       result.analysis.id !== plan.sourceAnalysisSelection.id) {
     throw new PyNiteWorkerProtocolError("RESULT_PROVENANCE_MISMATCH", "Worker result does not match the submitted solver pin, units or analysis selection");
   }
+  const expectedDofs = ["ux-m", "uy-m", "uz-m", "rx-rad", "ry-rad", "rz-rad"];
+  const expectedActions = ["fxi-N", "fyi-N", "fzi-N", "mxi-Nm", "myi-Nm", "mzi-Nm",
+    "fxj-N", "fyj-N", "fzj-N", "mxj-Nm", "myj-Nm", "mzj-Nm"];
+  if (!Array.isArray(result.resultDofOrder) || result.resultDofOrder.length !== expectedDofs.length ||
+      result.resultDofOrder.some((value, index) => value !== expectedDofs[index]) ||
+      !Array.isArray(result.memberEndActionOrder) || result.memberEndActionOrder.length !== expectedActions.length ||
+      result.memberEndActionOrder.some((value, index) => value !== expectedActions[index])) {
+    throw new PyNiteWorkerProtocolError("RESULT_DOF_ORDER_MISMATCH", "Worker result DOF or member-action ordering is not the canonical SI ordering");
+  }
   if (!Array.isArray(result.nodes) || !Array.isArray(result.members) ||
       result.nodes.length !== plan.nodes.length || result.members.length !== plan.members.length) {
     throw new PyNiteWorkerProtocolError("RESULT_TOPOLOGY_MISMATCH", "Worker result node/member counts do not match the submitted model plan");
