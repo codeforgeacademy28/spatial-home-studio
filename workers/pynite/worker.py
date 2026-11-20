@@ -174,18 +174,21 @@ def validate_plan(plan: Any) -> dict[str, Any]:
         raise WorkerError("INVALID_LOADS", "Loads must be an array")
     if len(loads) > 50000:
         raise WorkerError("MODEL_LIMIT_EXCEEDED", "Load operation count exceeds the reference worker limit")
-    seen_load_ids: set[str] = set()
+    seen_load_operations: set[tuple[str, str, str, str]] = set()
     for load in loads:
         if not isinstance(load, dict) or load.get("caseName") not in factors:
             raise WorkerError("INVALID_LOAD_CASE", "Every load must reference a selected load case")
         load_id = _id(load.get("sourceLoadId"), "source load ID")
         source_case_id = _id(load.get("sourceLoadCaseId"), "source load case ID")
-        if load_id in seen_load_ids:
-            raise WorkerError("DUPLICATE_LOAD_ID", "Load operation source IDs must be unique")
-        seen_load_ids.add(load_id)
         if source_case_id != load.get("caseName") or source_case_id not in factors:
             raise WorkerError("INVALID_LOAD_CASE", "Load source case and executed case must match a selected factor")
         kind = load.get("kind")
+        target = load.get("nodeName") if kind == "node-load" else load.get("memberName")
+        direction = load.get("direction")
+        operation_key = (load_id, str(kind), str(target), str(direction))
+        if operation_key in seen_load_operations:
+            raise WorkerError("DUPLICATE_LOAD_OPERATION", "Duplicate component operation exists for the same source load, target and direction")
+        seen_load_operations.add(operation_key)
         if kind == "node-load":
             if load.get("nodeName") not in node_ids or load.get("direction") not in ("FX", "FY", "FZ", "MX", "MY", "MZ"):
                 raise WorkerError("INVALID_NODE_LOAD", "Node load target or direction is invalid")
