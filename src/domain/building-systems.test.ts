@@ -90,6 +90,17 @@ describe("building systems domain", () => {
     const wrongKind = validateBuildingSystems(demoBuilding, { mepComponents:[{ ...component, kind:"light", route:[{ start:[0,0,0], end:[1,0,0] }] }] });
     expect(wrongKind.map(issue => issue.code)).toContain("INVALID_MEP_ROUTE_KIND");
   });
+  it("rejects unsupported persisted roof, finish-material and MEP unit values", () => {
+    const systems = {
+      roofs:[{ id:"roof-invalid-kind", levelId:"ground", kind:"hip" as "gable", bounds:[0,0,4,4] as [number,number,number,number], riseM:1, overhangM:0 }],
+      finishMaterials:[{ id:"bad-material-unit", name:"Unknown unit", unit:"litre" as "m2", coveragePerUnit:10 }],
+      mepComponents:[{ id:"bad-mep-unit", discipline:"electrical" as const, kind:"cable" as const, levelId:"ground", name:"Cable", unit:"litre" as "m" }],
+    };
+    const codes = validateBuildingSystems(demoBuilding, systems).map(issue => issue.code);
+    expect(codes).toContain("INVALID_ROOF_KIND");
+    expect(codes).toContain("INVALID_FINISH_MATERIAL");
+    expect(codes).toContain("INVALID_MEP_UNIT");
+  });
   it("validates MEP metadata discipline, physical values, phases and explicit quantity units", () => {
     const base = { id:"metadata-check", levelId:"ground", name:"Metadata component" };
     const wrongDiscipline = validateBuildingSystems(demoBuilding, { mepComponents:[{
