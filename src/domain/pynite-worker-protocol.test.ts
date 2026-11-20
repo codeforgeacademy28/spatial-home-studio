@@ -29,7 +29,7 @@ function resultEnvelope() {
     protocolVersion: 1,
     result: {
       status: "completed",
-      solver: { id: "PyNiteFEA", version: "3.2.1", sourceRevision: "88787712a4b0ff2269d266dbef75612e7f8802a9" },
+      solver: { id: "PyNiteFEA", version: "3.2.1", sourceRevision: "88787712a4b0ff2269d266dbef75612e7f8802a9", licenseExpression: "MIT", sourceUrl: "https://github.com/JWock82/Pynite/tree/88787712a4b0ff2269d266dbef75612e7f8802a9" },
       analysis: { kind: "load-case", id: "dead" },
       units: "SI",
       resultDofOrder: ["ux-m", "uy-m", "uz-m", "rx-rad", "ry-rad", "rz-rad"],
