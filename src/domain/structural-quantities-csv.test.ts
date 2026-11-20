@@ -32,6 +32,18 @@ describe("structural quantity CSV", () => {
       .toThrow("non-finite or non-positive geometric volume");
   });
 
+  it("rejects overflowed aggregate geometric volume", () => {
+    const extreme: StructuralModel = {
+      columns: [
+        { id: "large-column-a", levelId: "ground", center: [0, 0], width: 1e154, depth: 1e154, height: 1, baseElevation: 0 },
+        { id: "large-column-b", levelId: "ground", center: [2, 0], width: 1e154, depth: 1e154, height: 1, baseElevation: 0 },
+      ],
+      beams: [], foundations: [],
+    };
+    expect(() => calculateStructuralQuantitySchedule(extreme, demoBuilding.levels))
+      .toThrow("volume totals exceed the finite numeric range");
+  });
+
   it("exports an empty schedule with a zero total", () => {
     const schedule = calculateStructuralQuantitySchedule({ columns: [], beams: [], foundations: [] }, demoBuilding.levels);
     expect(structuralQuantityScheduleToCsv(schedule)).toBe(
