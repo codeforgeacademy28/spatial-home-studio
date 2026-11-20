@@ -1184,3 +1184,10 @@ MEP (electrical/plumbing/drainage/HVAC/fire), parametric roof/ceiling assemblies
 - Explicit MEP quantities now require an explicit unit, preventing unitless takeoff rows from being treated as meaningful quantities.
 - Added regression tests for discipline mismatch, zero physical values, invalid phase count and missing quantity units.
 - These are data-integrity checks only. They do not calculate circuit capacity, pipe pressure loss, drainage gradient, ventilation demand, sprinkler spacing or statutory compliance. Tests are authored; execution remains subject to available CI/local runtime.
+
+
+### Additional persisted-model validation (2026-11-21)
+
+- Reject unsupported runtime roof-kind, finish-material unit and MEP quantity-unit values, including malformed persisted JSON that bypasses TypeScript's compile-time unions.
+- Added regression coverage for each invalid enum value.
+- This is schema/data-integrity hardening; it does not add roof typologies, finish assembly design or MEP engineering calculations.
