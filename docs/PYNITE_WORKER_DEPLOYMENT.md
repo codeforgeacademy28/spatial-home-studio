@@ -72,3 +72,8 @@ The opt-in integration suite is `server/pynite-postgres.integration.test.mjs`. I
 - The worker uses a local Docker daemon to launch a network-disabled solver container. Run it only on a dedicated worker host; do not mount the Docker socket into an untrusted shared application pod. The Docker socket is effectively host-root access. For Kubernetes, replace the injected executor with a per-job sandbox/Job API implementation and narrowly scoped service account before deployment.
 - The solver Dockerfile now requires `PYTHON_BASE_IMAGE` to be an immutable digest-pinned Python 3.11 slim Bookworm image. It generates a transitive hash lock with pinned pip-tools during the build and installs runtime dependencies using `pip --require-hashes`. Configure repository variable `PYNITE_PYTHON_BASE_IMAGE` before running the manual image workflow.
 - The image workflow publishes both a version tag and a commit-SHA tag, emits SBOM/provenance, scans the pushed digest, and attests the digest. The workflow has not been run in this session.
+
+
+## Frontend feature flag
+
+The remote job panel is mounted in the editor but disabled by default. Set `VITE_PYNITE_REMOTE_ENABLED=true` in the frontend build environment only after the same-origin gateway route, server-side session adapter, project ACL adapter and trusted persisted-model plan builder are deployed. The UI polls with exponential backoff and a finite deadline; it does not expose service credentials.
