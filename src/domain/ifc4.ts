@@ -85,7 +85,29 @@ export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult 
     const pset = add("IFCPROPERTYSET", `${stepText(ifcGuid(building.id + ":pset:" + key))},$,${stepText("Pset_SpatialHomeStudio_" + key)},$,${propertyIds.map(id => "#" + id).join(",") ? "(" + propertyIds.map(id => "#" + id).join(",") + ")" : "()"}`);
     add("IFCRELDEFINESBYPROPERTIES", `${stepText(ifcGuid(building.id + ":pset-rel:" + key))},$,$,$,(#${owner}),#${pset}`);
   };
-  const addProduct = (type: string, key: string, name: string, levelId: string, values: Record<string, string | number | boolean>) => {
+  const addSweptBox = (center: readonly [number, number, number], axisX: readonly [number, number, number], length: number, thickness: number, height: number) => {
+    if (![...center, ...axisX, length, thickness, height].every(Number.isFinite) ||
+        length <= 0 || thickness <= 0 || height <= 0) throw new Error("IFC swept-solid dimensions and placement must be finite and positive");
+    const point = add("IFCCARTESIANPOINT", `(${center.map(value => value.toExponential()).join(",")})`);
+    const zDirection = add("IFCDIRECTION", "(0.,0.,1.)");
+    const xDirection = add("IFCDIRECTION", `(${axisX[0].toExponential()},${axisX[1].toExponential()},${axisX[2].toExponential()})`);
+    const placementAxis = add("IFCAXIS2PLACEMENT3D", `#${point},#${zDirection},#${xDirection}`);
+    const localPlacement = add("IFCLOCALPLACEMENT", `$,#${placementAxis}`);
+    const profilePoint = add("IFCCARTESIANPOINT", "(0.,0.)");
+    const profileDirection = add("IFCDIRECTION", "(1.,0.)");
+    const profileAxis = add("IFCAXIS2PLACEMENT2D", `#${profilePoint},#${profileDirection}`);
+    const profile = add("IFCRECTANGLEPROFILEDEF", `.AREA.,$,#${profileAxis},${length.toExponential()},${thickness.toExponential()}`);
+    const solidPoint = add("IFCCARTESIANPOINT", "(0.,0.,0.)");
+    const solidZ = add("IFCDIRECTION", "(0.,0.,1.)");
+    const solidX = add("IFCDIRECTION", "(1.,0.,0.)");
+    const solidAxis = add("IFCAXIS2PLACEMENT3D", `#${solidPoint},#${solidZ},#${solidX}`);
+    const extrusionDirection = add("IFCDIRECTION", "(0.,0.,1.)");
+    const solid = add("IFCEXTRUDEDAREASOLID", `#${profile},#${solidAxis},#${extrusionDirection},${height.toExponential()}`);
+    const shape = add("IFCSHAPEREPRESENTATION", `#2,'Body','SweptSolid',(#${solid})`);
+    const representation = add("IFCPRODUCTDEFINITIONSHAPE", `$,$,(#${shape})`);
+    return { placement: localPlacement, representation };
+  };
+  const addProduct = (type: string, key: string, name: string, levelId: string, values: Record<string, string | number | boolean>, body?: { placement: number; representation: number }) => {
     safeId(key);
     const suffix = type === "IFCWALL" ? ".NOTDEFINED." :
       type === "IFCBUILDINGELEMENTPROXY" ? "$,.USERDEFINED." :
@@ -93,7 +115,7 @@ export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult 
       type === "IFCOPENINGELEMENT" ? "$,.OPENING." :
       type === "IFCDOOR" ? "$,.DOOR." :
       type === "IFCWINDOW" ? "$,.WINDOW." : ",$";
-    const id = add(type, `${stepText(ifcGuid(building.id + ":" + key))},$,${stepText(name)},$,${stepText("SpatialHomeStudio:" + key.split(":")[0])},$,$,${suffix}`);
+    const id = add(type, `${stepText(ifcGuid(building.id + ":" + key))},$,${stepText(name)},$,${stepText("SpatialHomeStudio:" + key.split(":")[0])},${body ? "#" + body.placement : "$"},${body ? "#" + body.representation : "$"},${suffix}`);
     contain(levelId, id);
     addProperties(key, id, values);
     return id;
@@ -102,26 +124,42 @@ export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult 
   for (const wall of building.walls) {
     const level = building.levels.find(item => item.id === wall.levelId);
     if (!level) throw new Error(`Wall ${wall.id} references an unknown storey`);
+    const dx = wall.end[0] - wall.start[0], dz = wall.end[1] - wall.start[1];
+    const length = Math.hypot(dx, dz);
+    if (!Number.isFinite(length) || length <= 1e-9) throw new Error(`Wall ${wall.id} has a degenerate baseline`);
+    const body = addSweptBox([(wall.start[0] + wall.end[0]) / 2, (wall.start[1] + wall.end[1]) / 2, level.elevation], [dx / length, dz / length, 0], length, wall.thickness, wall.height);
     wallIds.set(wall.id, addProduct("IFCWALL", "wall:" + wall.id, wall.id, wall.levelId, {
       SourceId: wall.id, LevelId: wall.levelId, StartX: wall.start[0], StartZ: wall.start[1],
       EndX: wall.end[0], EndZ: wall.end[1], ThicknessM: wall.thickness, HeightM: wall.height, Role: wall.role,
       BaseElevationM: level.elevation,
-    }));
+    }, body));
   }
   for (const opening of building.openings) {
     const host = wallIds.get(opening.hostWallId);
     if (!host) throw new Error(`Opening ${opening.id} references missing host wall`);
     const levelId = building.walls.find(wall => wall.id === opening.hostWallId)!.levelId;
+    const hostWall = building.walls.find(wall => wall.id === opening.hostWallId)!;
+    const hostLevel = building.levels.find(level => level.id === levelId)!;
+    const hostLength = Math.hypot(hostWall.end[0] - hostWall.start[0], hostWall.end[1] - hostWall.start[1]);
+    const ux = (hostWall.end[0] - hostWall.start[0]) / hostLength, uz = (hostWall.end[1] - hostWall.start[1]) / hostLength;
+    const center: [number, number, number] = [
+      hostWall.start[0] + ux * (opening.offset + opening.width / 2),
+      hostWall.start[1] + uz * (opening.offset + opening.width / 2),
+      hostLevel.elevation + opening.sillHeight,
+    ];
+    const openingBody = addSweptBox(center, [ux, uz, 0], opening.width, hostWall.thickness + 0.02, opening.height);
     const id = addProduct("IFCOPENINGELEMENT", "opening:" + opening.id, opening.id, levelId, {
       SourceId: opening.id, HostWallId: opening.hostWallId, Kind: opening.kind,
       OffsetM: opening.offset, WidthM: opening.width, SillHeightM: opening.sillHeight, HeightM: opening.height,
-    });
+    }, openingBody);
     add("IFCRELVOIDSELEMENT", `${stepText(ifcGuid(building.id + ":void:" + opening.id))},$,$,$,#${host},#${id}`);
     const fillType = opening.kind === "door" ? "IFCDOOR" : "IFCWINDOW";
+    const fillThickness = opening.kind === "door" ? 0.04 : 0.06;
+    const fillBody = addSweptBox(center, [ux, uz, 0], opening.width, fillThickness, opening.height);
     const fillId = addProduct(fillType, opening.kind + ":" + opening.id, opening.id, levelId, {
       SourceId: opening.id, OpeningId: opening.id, Kind: opening.kind,
       WidthM: opening.width, HeightM: opening.height, SillHeightM: opening.sillHeight,
-    });
+    }, fillBody);
     add("IFCRELFILLSELEMENT", `${stepText(ifcGuid(building.id + ":fill:" + opening.id))},$,$,$,#${id},#${fillId}`);
   }
   for (const room of building.rooms) addProduct("IFCSPACE", "space:" + room.id, room.name, room.levelId, {
@@ -173,7 +211,7 @@ export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult 
       (building.systems?.mepComponents?.length ?? 0),
     warnings: [
       "IFC4 spatial and element entities are emitted with semantic relationships and custom property sets.",
-      "Product Body representations are not yet emitted; geometry is preserved in the Spatial Home Studio canonical-model property for re-import, not as interoperable IFC solids.",
+      "Walls, hosted opening voids and door/window fills have simple IFC swept-solid Body representations. Structural, stair, roof, ceiling, room and MEP product Body geometry is not yet emitted; full geometry remains preserved in the canonical-model property.",
       "Structural, stair, roof, ceiling and MEP objects currently use IfcBuildingElementProxy; discipline-specific IFC entity mapping remains outstanding.",
       "Finish assignments and material catalogues are preserved in the canonical-model property but are not yet mapped to IFC material/layer/quantity sets.",
       "This export is an exchange preview and has not been validated against an independent IFC4 schema validator or third-party BIM authoring tool.",
