@@ -1,0 +1,46 @@
+# PyNite backend job service
+
+## Purpose and trust boundary
+
+`server/pynite-job-service.mjs` is a standalone Node.js service boundary for the pinned PyNite JSON-lines worker. The browser must never execute Python, receive a Docker credential, or hold the service bearer token. A trusted application backend should authenticate the user, authorize access to a project/model, construct the canonical model plan, and call this service over a private network.
+
+## API
+
+All endpoints require `Authorization: Bearer <SHS_PYNITE_SERVICE_TOKEN>`.
+
+- `POST /v1/jobs`: submit `{ "protocolVersion": 1, "plan": <canonical model plan> }`; returns HTTP 202 with job ID and input SHA-256.
+- `GET /v1/jobs/{uuid}`: retrieve queued/running/completed/failed/cancelled/timed_out status, solver pin and, when complete, result plus provenance.
+- `DELETE /v1/jobs/{uuid}`: cancel a queued or running job.
+
+The service rejects non-SI plans, unpinned solver versions/source revisions, invalid node/member counts, oversized requests, unauthenticated calls and worker responses that claim independent benchmark verification or design-code checks that have not been performed.
+
+## Container boundary
+
+Set `SHS_PYNITE_SERVICE_TOKEN` to a random server-side secret of at least 32 characters and `SHS_PYNITE_WORKER_IMAGE` to an immutable OCI image reference ending in `@sha256:<digest>`. The image must run the pinned worker as its entrypoint, read one JSON request line from stdin and emit one response line to stdout. The service invokes Docker without a shell and applies:
+
+- `--network none`, `--read-only`, non-root UID/GID 65532;
+- `--cap-drop ALL`, `--security-opt no-new-privileges`;
+- bounded memory, CPU, process count and a 64 MiB no-exec temporary filesystem;
+- one job timeout and bounded request/response bytes.
+
+The container runtime host and Docker daemon are part of the trusted computing base. Do not expose the Docker socket to browsers or tenant workloads. Use a private service network, TLS at the trusted reverse proxy, secret rotation, host patching, image scanning and an allowlisted image registry.
+
+## Current limits — not production complete
+
+- Job queue and results are process-memory only; restart loses them. Add durable transactional job state and encrypted object storage with retention/deletion policy.
+- The service token is a service credential, not end-user authentication or tenant authorization. Add a trusted gateway that validates user identity, project access, quotas and audit identity.
+- The frontend is not connected. Add a backend-owned client that submits only canonical plans and validates results with `parsePyNiteWorkerResponse` before exposing them to UI state.
+- Add idempotency keys, per-tenant rate limits, queue backpressure metrics, structured audit logs, tracing, health/readiness endpoints and operational alerts.
+- The immutable worker OCI image has not yet been built or attested. Pin the base image by digest, build from the immutable PyNite source revision, generate an SBOM, scan it and record the final image digest.
+- Container cancellation/timeout behavior must be exercised against the actual supported Docker/containerd runtime. The default local executor uses Docker CLI and requires the daemon to be available.
+- A production deployment needs infrastructure review, threat modelling, penetration testing and recovery/retention tests.
+
+## Verification
+
+Run the service unit tests with:
+
+```bash
+node --test server/pynite-job-service.test.mjs
+```
+
+This command is documented but has not been executed in the current quota period. The service does not make PyNite numerical output verified, safe for design, or code compliant. Keep the PR draft until the test suite, real container lifecycle, numerical benchmark matrix and professional review gates are complete.
