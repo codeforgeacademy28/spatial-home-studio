@@ -1098,3 +1098,6 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 
 - Added initial IFC4 STEP semantic exchange with spatial decomposition, hosted opening/door/window relationships, source property sets and loss-aware native-model round-trip. IFC Body geometry and generic third-party IFC import remain outstanding and are explicitly warned.
 - Expanded preliminary BOQ takeoff and added an auditable CSV export with source-element traceability, rate provenance, exclusions and spreadsheet formula-injection protection.
+
+
+- Added IFC4 swept-solid Body geometry and placements for walls, hosted opening voids and door/window fills; hardened STEP parsing and Unicode round-trip. Exposed IFC4 and auditable preliminary BOQ exports in the editor. Other discipline geometry and generic IFC import remain outstanding.
