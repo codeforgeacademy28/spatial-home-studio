@@ -702,3 +702,9 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 
 - [ ] Execute the pinned PyNite real-engine suite on an available GitHub Actions runner, including the new inclined-member axial benchmark; inspect numerical outputs before treating the adapter as verified.
 - [ ] Add independent multi-member frame, partial-release, support-equilibrium and second-solver comparison benchmarks after runner execution is restored.
+
+### PyNite multi-member verification follow-up (2026-11-20)
+
+- [x] Author a two-member axial-chain benchmark with an intermediate node, cumulative closed-form displacements, root reaction and member-result identity checks.
+- [ ] Execute the multi-member benchmark and full pinned worker suite on GitHub Actions.
+- [ ] Add multi-member bending-frame oracles, joint equilibrium, arbitrary partial-release cases, and 3D frame benchmarks before claiming general frame validation.
