@@ -1163,3 +1163,8 @@ MEP (electrical/plumbing/drainage/HVAC/fire), parametric roof/ceiling assemblies
 
 - Extended deterministic DXF export to include roof footprints/ridge lines, ceiling boundaries, 3D MEP route linework and structural column/beam/foundation plan layers. This is richer geometry exchange, not IFC semantics or robust DWG/IFC round-trip.
 - MEP editor now allows explicit XYZ start/end coordinates for cable, pipe, duct and drain routes and calculates their 3D geometric length. No hydraulic/electrical/HVAC/fire sizing is performed.
+
+
+- Added 3D MEP route rendering by discipline, explicit XYZ route authoring and 3D DXF LINE import/export with elevation-preserving round-trip geometry tests.
+- Expanded preliminary BOQ takeoff to include hosted opening counts/areas, stair connection/opening quantities and deterministic structural member volumes plus explicitly assigned density-derived mass.
+- Wall finish takeoff now requires explicit measured wall area; room floor area is never silently reused as wall surface area. Room-derived finish references must match the assigned storey.
