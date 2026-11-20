@@ -969,3 +969,7 @@ The above checklist deliberately distinguishes repository code from deployment, 
 - [ ] Implement IFC schema-backed import/export and robust DWG/CAD exchange with round-trip fixtures.
 - [ ] Complete authoritative BOQ including structural reinforcement, excavation, formwork, openings/junctions, labor/plant, taxes, current source rates and jurisdiction-specific measurement rules.
 
+
+
+- [x] Extend DXF export with supported roof/ceiling outlines, 3D MEP route lines and structural plan layers; round-trip parsing and full BIM semantics remain outstanding.
+- [x] Add editor coordinate authoring for cable/pipe/duct/drain route segments with deterministic 3D length takeoff.
