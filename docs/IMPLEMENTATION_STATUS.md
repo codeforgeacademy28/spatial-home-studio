@@ -1,8 +1,10 @@
 # Implementation status
 
-Last updated: 2026-11-15
+Last updated: 2026-11-20
 
 ## Implemented
+
+- Added deterministic acute/near-parallel wall-offset regression coverage across seven junction angles (2°–178°), including large-origin translation, bounded miter reach, finite output and source-order invariance. This is authored test coverage; the current branch's CI runner failure means the tests have not yet been executed.
 
 - Persistent per-wall constraint records support horizontal, vertical, fixed-angle and fixed-length constraints. The deterministic solver anchors each wall at its authored start, applies direction before length independent of record order, rejects duplicate/dangling/conflicting constraints, and is covered by immutable undo/redo command and browser-local persistence tests. This is a per-wall solver only: connected-wall propagation, room topology preservation and global geometric conflict resolution are not implemented.
 
@@ -840,3 +842,21 @@ Added `validateWallRegionCollection` as a one-time validation at the immutable w
 
 
 **Final PR verification follow-up:** PR #133's pull-request-triggered run [#44455133176](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44455133176) failed before steps on attempt 1 (job `135328223289`) and again after rerunning failed jobs on attempt 2 (job `135328548246`). Both job records expose `steps: null` and no log URL. The attempt-1 job-log download returned HTTP 404 `BlobNotFound`. The PR remains draft; no repository code check has executed for this increment.
+
+
+## Narrow-gap collision regression follow-up — 2026-11-20
+
+Added a deterministic seeded metamorphic regression with 16 narrow-gap layouts. Each fixture is evaluated in both local and 1,000,000,000-unit translated coordinates and with region input order reversed. The assertions cover collision presence, exact region attribution, minimum boundary distance and acceptance of the non-overlapping region collection. These tests exercise the existing collision kernel; no production behavior or dependency changed.
+
+**Verification status:** authored but not executed in this environment. GitHub Actions has repeatedly failed before the first workflow step, so this regression must remain unverified until dependency installation, typecheck, Vitest and production build actually run.
+
+## Numerical conditioning follow-up — 2026-11-20
+
+- [x] Evaluate signed ring area relative to a ring-local origin to avoid catastrophic cancellation from large absolute coordinates.
+- [x] Translate joined-wall region collections and complete room-coverage target/room sets to one deterministic local origin before polygon boolean union/difference operations.
+- [x] Use segment-relative point-distance and point-in-ring crossing calculations for large-coordinate collision queries.
+- [x] Add deterministic regression fixtures at a 1,000,000,000-unit coordinate offset for ring winding/validation, joined-wall overlap/adjacency, swept boundary distance and exact room coverage/overlap.
+- [ ] Run final-head dependency audit, typecheck, all unit tests and production build when GitHub Actions runner startup is available; no local checkout is available in the current runtime.
+- [ ] Validate georeferenced CAD import with representative source coordinate systems and documented unit/precision metadata.
+
+The change improves numerical conditioning but does not claim arbitrary-precision geometry or eliminate floating-point limitations in every downstream triangulation/rendering kernel.

@@ -531,3 +531,12 @@ The current walkthrough policy remains conservative: windows are not subtracted 
 Edge-adjacent regions remain valid because a shared boundary contributes no area. A disconnected island located inside a parent region's explicit hole also remains valid because it occupies void rather than parent material. This distinction preserves courtyard/nested-region semantics while preventing independently valid but overlapping regions from being treated as a valid joined wall set.
 
 The boolean union runs only when `buildWallSolidCollisionModel` creates a new immutable snapshot. Per-frame movement queries continue using the validated frozen regions and do not repeat the collection union. The existing `polyclip-ts` dependency is reused; no dependency or copied third-party code was added.
+
+
+## Numerical conditioning for planar geometry (2026-11-20)
+
+- Signed ring area is evaluated relative to the first vertex, avoiding cancellation of large products when a small building footprint is stored in a large projected/georeferenced coordinate frame.
+- Polygon boolean inputs for joined-wall region validation and room-boundary coverage are translated to a deterministic minimum-coordinate local origin before union/difference operations. Reported areas remain in square model units; no scale or unit conversion is applied.
+- Segment-to-point distance and ray-crossing comparisons use segment-relative coordinates to avoid reconstructing large absolute coordinates during collision queries.
+- The local origin is derived from the complete target/region set, so every geometry participating in one coverage comparison shares the same frame. Translation does not alter distances, areas, topology or canonical stored coordinates.
+- These changes improve floating-point conditioning; they do not replace robust exact-predicate kernels or make arbitrary coordinate magnitudes safe. Input extent, finite-coordinate and tolerance validation remain required.

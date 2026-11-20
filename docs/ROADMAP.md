@@ -26,6 +26,7 @@
 - [x] Subtract hosted door/window footprints from the volume per sill-to-head vertical interval, producing closed cells with real full-thickness voids.
 - [x] Stitch vertical cells into one boundary face set, remove internal interface caps and validate edge-incidence-two closure.
 - [x] Add single-cycle vertex-link validation to the post-opening boundary shell.
+- [x] Add deterministic acute/near-parallel wall-offset angle-sweep regressions with large-origin translation, bounded miter reach and input-order invariance.
 - [ ] Add broader adversarial fuzz/metamorphic geometry tests and independent review for post-opening shells.
 - [x] Add swept-disc collision query against boolean-unioned joined-wall regions, including continuous path checks and hole clearance.
 - [x] Integrate finite-height vertical-cylinder sweeps with walkthrough movement, hosted door passage and wall bands from every storey; cache by immutable model snapshot.
@@ -749,3 +750,22 @@ Draft PR #129 adds rectangular service-penetration geometry to the existing ceil
 - [ ] Complete browser/device walkthrough acceptance after CI can execute on the final stacked head.
 
 No new dependency was added. The current collision query remains exact for the explicitly documented vertically oriented constant-radius cylinder model; this increment validates the joined region collection supplied to that model and does not claim rounded-capsule or building-code compliance.
+
+
+## Narrow-gap collision regression follow-up (2026-11-20)
+
+- [x] Add 16 deterministic sub-millimetre gap fixtures with local and 1,000,000,000-unit translated coordinates.
+- [x] Assert collision attribution, boundary distance and region-order invariance.
+- [ ] Add acute-angle L/T/cross-junction stress fixtures and nearly coincident-edge cases.
+- [ ] Compare georeferenced CAD and boolean results with an independent robust geometry oracle.
+- [ ] Execute final-head CI and browser/device walkthrough acceptance.
+
+This increment adds regression coverage only; it does not change collision semantics or establish a rounded-capsule controller.
+
+## Planar geometry numerical conditioning follow-up (2026-11-20)
+
+- [x] Make ring area translation-stable by subtracting a local origin before shoelace accumulation.
+- [x] Localize complete joined-wall and room-coverage polygon sets before boolean operations while preserving canonical world coordinates.
+- [x] Add large-coordinate regression cases for room partitions, room overlap, joined-wall overlap and swept boundary distance.
+- [ ] Add representative georeferenced DWG/DXF/PDF calibration fixtures and compare boolean/area results against an independent robust geometry oracle.
+- [ ] Add deterministic seeded/metamorphic acute-junction and narrow-gap stress suites; document supported coordinate extents and tolerance scaling.

@@ -3,6 +3,7 @@ import {
   classifySegmentIntersection,
   pointInRing,
   signedRingArea,
+  minimumCoordinateOrigin,
   validateSimpleRing,
   type GeometryTolerance,
   type Point2,
@@ -28,11 +29,13 @@ export interface WallRegionCollisionResult {
 function pointSegmentDistance(point: Point2, segment: Segment2): number {
   const dx = segment.b.x - segment.a.x;
   const dy = segment.b.y - segment.a.y;
+  const relativeX = point.x - segment.a.x;
+  const relativeY = point.y - segment.a.y;
   const lengthSquared = dx * dx + dy * dy;
   const t = Math.max(0, Math.min(1,
-    ((point.x - segment.a.x) * dx + (point.y - segment.a.y) * dy) / lengthSquared,
+    (relativeX * dx + relativeY * dy) / lengthSquared,
   ));
-  return Math.hypot(point.x - (segment.a.x + t * dx), point.y - (segment.a.y + t * dy));
+  return Math.hypot(relativeX - t * dx, relativeY - t * dy);
 }
 
 function segmentDistance(first: Segment2, second: Segment2, tolerance: GeometryTolerance): number {
@@ -104,10 +107,12 @@ function validateRegion(region: WallPlanRegion, tolerance: GeometryTolerance): n
 type Polygon = [number, number][][];
 type MultiPolygon = Polygon[];
 
-function polygonGeometry(regions: readonly WallPlanRegion[]): Geom {
+function polygonGeometry(regions: readonly WallPlanRegion[], origin: Point2): Geom {
+  const local = (point: Point2): [number, number] =>
+    [point.x - origin.x, point.y - origin.y];
   return regions.map(region => [
-    region.outer.map(point => [point.x, point.y] as [number, number]),
-    ...region.holes.map(hole => hole.map(point => [point.x, point.y] as [number, number])),
+    region.outer.map(local),
+    ...region.holes.map(hole => hole.map(local)),
   ]) as MultiPolygon;
 }
 
@@ -149,7 +154,10 @@ export function validateWallRegionCollection(
   });
   if (regions.length < 2) return;
 
-  const geometries = polygonGeometry(regions);
+  const origin = minimumCoordinateOrigin(
+    regions.flatMap(region => [region.outer, ...region.holes]),
+  );
+  const geometries = polygonGeometry(regions, origin);
   const merged = union(geometries[0], ...geometries.slice(1)) as Geom;
   const summedArea = regionAreas.reduce((sum, area) => sum + area, 0);
   const overlapArea = Math.max(0, summedArea - geometryArea(merged));
@@ -207,7 +215,10 @@ export function queryWallRegionCollision(
 
   const movement: Segment2 = { a: sweep.start, b: sweep.end };
   const stationary = Math.hypot(sweep.end.x - sweep.start.x, sweep.end.y - sweep.start.y) <= tolerance.linear;
-  const midpoint = { x: (sweep.start.x + sweep.end.x) / 2, y: (sweep.start.y + sweep.end.y) / 2 };
+  const midpoint = {
+    x: sweep.start.x + (sweep.end.x - sweep.start.x) / 2,
+    y: sweep.start.y + (sweep.end.y - sweep.start.y) / 2,
+  };
   const colliding: string[] = [];
   let minimumBoundaryDistance = Number.POSITIVE_INFINITY;
 

@@ -53,15 +53,37 @@ export function orient2d(a: Point2, b: Point2, c: Point2): number {
 
 export function signedRingArea(ring: Ring2): number {
   if (ring.length < 3) return 0;
+  const origin = ring[0];
+  finitePoint(origin, "ring[0]");
   let twiceArea = 0;
   for (let i = 0; i < ring.length; i += 1) {
     const p = ring[i];
     const q = ring[(i + 1) % ring.length];
     finitePoint(p, `ring[${i}]`);
     finitePoint(q, `ring[${(i + 1) % ring.length}]`);
-    twiceArea += p.x * q.y - q.x * p.y;
+    const px = p.x - origin.x;
+    const py = p.y - origin.y;
+    const qx = q.x - origin.x;
+    const qy = q.y - origin.y;
+    twiceArea += px * qy - qx * py;
   }
   return twiceArea / 2;
+}
+
+/** Selects a deterministic local origin for well-conditioned polygon booleans. */
+export function minimumCoordinateOrigin(rings: readonly Ring2[]): Point2 {
+  let minX = Number.POSITIVE_INFINITY;
+  let minY = Number.POSITIVE_INFINITY;
+  for (const ring of rings) {
+    for (const point of ring) {
+      finitePoint(point, "geometry ring");
+      minX = Math.min(minX, point.x);
+      minY = Math.min(minY, point.y);
+    }
+  }
+  return Number.isFinite(minX) && Number.isFinite(minY)
+    ? { x: minX, y: minY }
+    : { x: 0, y: 0 };
 }
 
 function onSegment(a: Point2, b: Point2, p: Point2, t: GeometryTolerance): boolean {
@@ -176,8 +198,8 @@ export function pointInRing(
     if (onSegment(a, b, point, tolerance)) return "boundary";
     const straddles = (a.y > point.y) !== (b.y > point.y);
     if (straddles) {
-      const crossingX = a.x + ((point.y - a.y) * (b.x - a.x)) / (b.y - a.y);
-      if (point.x < crossingX) inside = !inside;
+      const crossingOffset = ((point.y - a.y) * (b.x - a.x)) / (b.y - a.y);
+      if (point.x - a.x < crossingOffset) inside = !inside;
     }
   }
   return inside ? "inside" : "outside";

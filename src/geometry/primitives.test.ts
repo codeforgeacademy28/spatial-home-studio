@@ -64,4 +64,19 @@ describe("deterministic planar geometry primitives", () => {
       { a: p(0, 0), b: p(2, 2) }, tol,
     )).toThrow(/degenerate segment/);
   });
+  it("preserves signed area and ring classification at large translated coordinates", () => {
+    const offset = 1_000_000_000;
+    const translated = [
+      p(offset, -offset), p(offset + 4, -offset),
+      p(offset + 4, -offset + 3), p(offset, -offset + 3),
+    ];
+    expect(signedRingArea(translated)).toBe(12);
+    expect(signedRingArea([...translated].reverse())).toBe(-12);
+    expect(validateSimpleRing(translated, tol)).toMatchObject({
+      valid: true, signedArea: 12, errors: [],
+    });
+    expect(pointInRing(p(offset + 2, -offset + 1), translated, tol)).toBe("inside");
+    expect(pointInRing(p(offset + 5, -offset + 1), translated, tol)).toBe("outside");
+  });
+
 });

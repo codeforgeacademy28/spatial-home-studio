@@ -132,8 +132,34 @@ describe("validateRoomBoundaryCoverage", () => {
       { id: "empty", regions: [] },
     ], tolerance)).toThrow(/at least one polygon region/);
   });
-});
 
+  it("preserves exact room coverage in a large translated coordinate frame", () => {
+    const offset = 1_000_000_000;
+    const translatedTarget = { regions: [rect(offset, -offset, offset + 10, -offset + 5)] };
+    const result = validateRoomBoundaryCoverage(translatedTarget, [
+      { id: "west", regions: [rect(offset, -offset, offset + 5, -offset + 5)] },
+      { id: "east", regions: [rect(offset + 5, -offset, offset + 10, -offset + 5)] },
+    ], tolerance);
+    expect(result.valid).toBe(true);
+    expect(result.targetArea).toBeCloseTo(50, 8);
+    expect(result.assignedUnionArea).toBeCloseTo(50, 8);
+    expect(result.uncoveredArea).toBeCloseTo(0, 8);
+    expect(result.outsideArea).toBeCloseTo(0, 8);
+    expect(result.overlapArea).toBeCloseTo(0, 8);
+  });
+
+  it("still detects overlapping room material after large coordinate translation", () => {
+    const offset = 1_000_000_000;
+    const translatedTarget = { regions: [rect(offset, -offset, offset + 10, -offset + 5)] };
+    const result = validateRoomBoundaryCoverage(translatedTarget, [
+      { id: "west", regions: [rect(offset, -offset, offset + 5.2, -offset + 5)] },
+      { id: "east", regions: [rect(offset + 4.8, -offset, offset + 10, -offset + 5)] },
+    ], tolerance);
+    expect(result.valid).toBe(false);
+    expect(result.overlapArea).toBeCloseTo(2, 5);
+    expect(result.issues.map(issue => issue.code)).toEqual(["ROOM_OVERLAP"]);
+  });
+});
 
 describe("validateWallNetworkRoomCoverage", () => {
   const wall = (id: string, ax: number, ay: number, bx: number, by: number): WallBaseline => ({
