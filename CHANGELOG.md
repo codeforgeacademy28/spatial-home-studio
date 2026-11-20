@@ -936,4 +936,7 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Re-ran failed jobs from the latest head; the new attempts again ended before steps/log creation. This rules out a test-command failure but does not identify the account-side cause.
 - Repository metadata confirms the linked account has admin permission and the repository is private. The public GitHub status API reported all systems operational at 2026-11-20 14:24 UTC; this does not exclude a repository/account-specific Actions provisioning or quota issue.
 - Workflow YAML inspected: both jobs use the valid GitHub-hosted `ubuntu-latest` runner label and contain ordinary checkout/setup/test steps. No YAML edit can repair a job that GitHub fails before assigning a runner.
-- A fresh push-triggered run is being used to distinguish a stale failed-run record from a persistent runner-assignment problem. If it also fails before runner allocation, account Actions usage/billing and GitHub Support investigation are required.
+- A fresh push-triggered run is being used to distinguish a stale failed-run record from a persistent runner-assignment problem. If it also fails before runner allocation, account Actions usage/billing and GitHub Support investigation are required.## Unreleased — multi-member PyNite benchmark (2026-11-20)
+
+- Added a real-engine two-member axial-chain benchmark with an intermediate node. It checks cumulative displacement at the intermediate and free nodes, total support reaction, and both member result identities against the closed-form axial-bar solution.
+- This exercises multi-member topology and displacement continuity at a shared node. The test is authored but remains unexecuted until GitHub Actions provisions a runner.
