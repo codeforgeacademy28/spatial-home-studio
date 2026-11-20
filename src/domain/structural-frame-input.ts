@@ -83,7 +83,7 @@ const normalize = (a: Vector3): Vector3 => {
   return scale(a, 1 / length);
 };
 
-function localAxes(start: Vector3, end: Vector3, rollRadians = 0): { x: Vector3; y: Vector3; z: Vector3 } {
+export function calculateStructuralLocalAxes(start: Vector3, end: Vector3, rollRadians = 0): { x: Vector3; y: Vector3; z: Vector3 } {
   const x = normalize(subtract(end, start));
   // Prefer global up for horizontal/sloping members. For near-vertical members,
   // use global X to avoid a numerically singular projection.
@@ -214,7 +214,7 @@ export function buildStructuralFrameInput(
         id: section.id, areaM2: section.areaM2, inertiaYM4: section.inertiaYM4,
         inertiaZM4: section.inertiaZM4, torsionalConstantM4: section.torsionalConstantM4,
       },
-      localAxes: localAxes(start, end, rollRadians),
+      localAxes: calculateStructuralLocalAxes(start, end, rollRadians),
       startEndReleases: releases(startConnection),
       endEndReleases: releases(endConnection),
       lengthM: norm(subtract(end, start)),
