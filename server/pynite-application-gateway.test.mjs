@@ -7,8 +7,23 @@ const TOKEN = "application-gateway-test-secret-with-more-than-32-chars";
 const SERVICE_URL = "http://127.0.0.1:8080";
 const PRINCIPAL = { subject: "user-1" };
 
+function createTestJobStore() {
+  const records = new Map();
+  return {
+    async create(record) { records.set(record.id, { ...record, invalidated: false }); },
+    async get(id) { const value = records.get(id); return value ? structuredClone(value) : null; },
+    async markStale(id) {
+      const value = records.get(id);
+      if (!value) return null;
+      value.invalidated = true;
+      return structuredClone(value);
+    },
+  };
+}
+
 async function withGateway(options, run) {
   const server = createPyniteApplicationGateway({
+    jobStore: createTestJobStore(),
     serviceUrl: SERVICE_URL,
     serviceToken: TOKEN,
     resolvePrincipal: async () => PRINCIPAL,
