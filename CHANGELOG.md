@@ -973,3 +973,10 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Refactored the isolated cross-engine test harness to clean up OpenSees global model state with a `finally` block even when solver calls or assertions fail.
 - Added a two-storey portal-frame displacement and support-reaction comparison alongside the one-bay portal fixture.
 - The new fixture is authored but not executed. Monthly GitHub Actions quota exhaustion is the current suspected CI blocker; workflow execution is deferred until quota resets. No test, parity, audit, typecheck or build pass is claimed.
+
+
+## Unreleased — roadmap status reconciliation (2026-11-20)
+
+- Reconciled the structural frame input contract checkbox: authored local-X roll and explicit per-end rotational releases are implemented in the canonical model and Structural inspector.
+- Added a workstream-by-workstream status audit to docs/ROADMAP.md, distinguishing partial implementation from complete capabilities and recording remaining release gates for structural analysis, MEP/roof/ceiling/finishes, BOQ, IFC/CAD, catalogues, storey operations and device acceptance.
+- Recorded the monthly GitHub Actions quota deferral. Numerical test execution remains pending; no solver validation or production-readiness claim is made.
