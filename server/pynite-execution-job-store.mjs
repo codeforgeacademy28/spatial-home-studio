@@ -77,6 +77,29 @@ export function createPostgresPyniteExecutionJobStore({ pool } = {}) {
       return mapRow(result.rows?.[0]);
     },
 
+
+    async pruneTerminal({ olderThanDays = 30, limit = 500 } = {}) {
+      if (!Number.isSafeInteger(olderThanDays) || olderThanDays < 1 || olderThanDays > 3650) throw new Error("olderThanDays must be between 1 and 3650");
+      if (!Number.isSafeInteger(limit) || limit < 1 || limit > 10_000) throw new Error("limit must be between 1 and 10000");
+      const result = await pool.query(
+        `WITH expired AS (
+           SELECT job_id
+             FROM pynite_execution_jobs
+            WHERE status IN ('completed', 'failed', 'cancelled', 'timed_out')
+              AND finished_at < NOW() - ($1 * INTERVAL '1 day')
+            ORDER BY finished_at, job_id
+            FOR UPDATE SKIP LOCKED
+            LIMIT $2
+         )
+         DELETE FROM pynite_execution_jobs AS job
+          USING expired
+          WHERE job.job_id = expired.job_id
+         RETURNING job.job_id`,
+        [olderThanDays, limit],
+      );
+      return result.rowCount ?? result.rows?.length ?? 0;
+    },
+
     async recoverInterrupted() {
       const result = await pool.query(
         `UPDATE pynite_execution_jobs
