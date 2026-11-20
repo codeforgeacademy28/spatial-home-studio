@@ -73,3 +73,21 @@ The service tests are in `server/pynite-job-service.test.mjs` and use Node's bui
 The host application can expose `server/pynite-application-gateway.mjs` as its same-origin API adapter. It deliberately requires injected authentication, project authorization and trusted project-plan construction callbacks. The browser sends only a load-case/load-combination selection; the gateway does not trust a plan supplied by the client and keeps the PyNite service bearer token server-side.
 
 The gateway now requires a durable job-store adapter; `server/pynite-job-store.mjs` provides PostgreSQL ownership/invalidation persistence and `server/migrations/001_pynite_analysis_jobs.sql` defines its schema. Apply the migration and inject a shared PostgreSQL pool in deployment. The real identity provider/project-store callbacks and handler registration are not wired, and no frontend integration is present. The worker service's queue and result payloads remain process-memory only and still need durable persistence.
+
+
+## Current deployment and verification status (2026-11-21)
+
+The older scaffold notes above describe the initial implementation and are superseded by the current runtime files:
+
+- `server/pynite-api.mjs` starts the PostgreSQL-backed solver API in external-worker mode.
+- `server/pynite-worker.mjs` runs a separate lease-polling worker process and executes the solver image by immutable digest.
+- `server/pynite-gateway.mjs` starts the application gateway only when real server-side identity, project-authorization and trusted model-plan modules are configured.
+- `server/pynite-migrations.mjs` and `server/migrate.mjs` provide ordered, checksum-protected database migration application.
+- `src/editor/RemoteStructuralAnalysisPanel.tsx` is mounted in the editor behind `VITE_PYNITE_REMOTE_ENABLED=true`. It submits, polls and cancels through the same-origin API; remote project authorization remains server-side.
+- The worker image build requires the repository variable `PYNITE_PYTHON_BASE_IMAGE` to contain an immutable Python 3.11 slim Bookworm image digest. The build generates a transitive hash lock and installs using `--require-hashes`.
+
+The worker launches solver containers through a local Docker daemon. Use a dedicated worker host; Docker socket access is effectively host-root. A Kubernetes deployment must replace the executor with a per-job sandbox/Job API and a narrowly scoped service account. Do not mount the host Docker socket into a shared application pod.
+
+The editor now has a first deterministic authoring foundation for simple roofs, ceilings, finish takeoff and MEP component registers/routes. These are geometry and inventory features only, not MEP engineering design or statutory compliance. The preliminary BOQ leaves unsourced rates blank and does not include all construction trades.
+
+A 3D OpenSeesPy parity fixture now compares a spatial cantilever under biaxial bending and torsion, including all six tip displacement/rotation components and support reaction components. The fixture is authored, not executed. No live PostgreSQL migration, benchmark execution, image publication/attestation, deployment or qualified engineer review is claimed as complete.
