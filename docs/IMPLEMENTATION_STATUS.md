@@ -955,3 +955,6 @@ A pinned-engine two-member axial-chain regression now checks displacement accumu
 - [x] Add `docs/PYNITE_STRUCTURAL_ENGINEERING_REVIEW.md` as a release-gate checklist covering solver identity, formulation, units/axes/releases, load semantics, numerical verification, stability, code/design checks and professional sign-off.
 - [ ] Obtain an actual independent second-maintained-solver comparison; the new portal/multi-storey 2D stiffness oracle is a separate test implementation, not a separately maintained certified solver.
 - [ ] Obtain documented review and sign-off from a qualified structural engineer. No professional review or approval is claimed.
+
+
+- [x] Strengthen the portal-frame member free-body oracle to verify all three local force sums and all three local moment balances, including the end-force lever arm, for nodal-load-only members. Execution remains blocked by runner allocation.
