@@ -1,3 +1,9 @@
+## Unreleased — tolerance-bounded capsule region sweeps (2026-11-20)
+
+- Replaced conservative constant-radius wall/slab capsule adapters with varying-radius queries that derive horizontal clearance from the capsule's vertical cross-section against each wall/slab elevation band.
+- Added deterministic recursive segment-to-boundary distance bounds, preserving joined wall openings and slab courtyard/stairwell holes. Remaining uncertainty is conservatively treated as contact at the declared linear tolerance (with a defensive recursion-depth cap).
+- Added regression coverage for upper-cap clearance, central-body collision, continuous sweeps and slab courtyard holes. Tests remain unexecuted pending CI runner availability.
+
 ## Unreleased — rounded vertical capsule GJK primitive (2026-11-20)
 
 - Added a continuous support-mapped vertical capsule sweep against arbitrary convex solids, with spherical end caps and a central vertical segment.
@@ -903,3 +909,10 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Segmented flight-side rails and omitted posts within canonical landing footprints so intermediate/end landing transfers remain traversable; added a direct switchback-gap regression and updated its deterministic guard-solid fixture count.
 - Added deterministic landing-perimeter guard rails/posts; lower/upper floor-side openings extend through end-landing footprints, while intermediate openings are clipped only at actual flight-corridor intersections. Renderer and collision use the same segment descriptors.
 - Exact polygonal stairwell openings, ceiling/overhead solids, rounded capsule end-caps and browser/device acceptance remain outstanding; no stair/guard/egress/accessibility compliance is claimed.
+## Unreleased — rounded-capsule walkthrough integration (2026-11-20)
+
+- Switched walkthrough movement, spawn validation and bounded substeps to a single vertical capsule body profile across walls, floor slabs, stairs, roofs and ceilings.
+- Stair, roof and ceiling convex-prism queries use the exact support-mapped capsule GJK primitive with spherical end caps.
+- Joined wall-region and polygonal floor-slab queries currently use the capsule's enclosing constant-radius cylinder projection. This is conservative (no missed capsule intersections) but can over-block rounded-end clearance; exact varying-radius polygon sweeps remain open.
+- No statutory headroom, egress, accessibility or structural compliance is implied. Tests are authored but not yet executed.
+

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { BuildingModel, LevelId } from "../domain/building";
 import {
   buildFloorSlabCollisionModel,
+  queryFloorSlabCapsuleCollision,
   queryFloorSlabCylinderCollision,
 } from "./floor-slab-collision";
 
@@ -229,5 +230,31 @@ describe("horizontal floor-slab collision geometry", () => {
       levels: [{ id: "ground", name: "Ground", elevation: 0, floorToFloor: 3 }],
     };
     expect(buildFloorSlabCollisionModel(empty, "ground", TOLERANCE)).toBeNull();
+  });
+});
+
+
+describe("rounded capsule floor-slab collision", () => {
+  it("uses a reduced rounded-cap footprint at the slab's vertical edge", () => {
+    const model = buildFloorSlabCollisionModel(building([square]), "ground", TOLERANCE)!;
+    const result = queryFloorSlabCapsuleCollision({
+      start: { plan: { x: -0.18, y: 2 }, footElevation: model.topElevation - 1.9 },
+      end: { plan: { x: -0.18, y: 2 }, footElevation: model.topElevation + 1.7 },
+      radius: 0.2, height: 1.8,
+    }, model, TOLERANCE);
+    expect(result.collides).toBe(false);
+  });
+
+  it("preserves courtyard-hole clearance for a rounded capsule", () => {
+    const model = buildFloorSlabCollisionModel(building([{
+      outer: square.outer,
+      holes: [[[1, 1], [1, 3], [3, 3], [3, 1]]],
+    }]), "ground", TOLERANCE)!;
+    const result = queryFloorSlabCapsuleCollision({
+      start: { plan: { x: 2, y: 2 }, footElevation: model.baseElevation },
+      end: { plan: { x: 2, y: 2 }, footElevation: model.baseElevation },
+      radius: 0.2, height: 1.8,
+    }, model, TOLERANCE);
+    expect(result.collides).toBe(false);
   });
 });

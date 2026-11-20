@@ -175,3 +175,80 @@ export function queryWallRegionCollision(
     minimumBoundaryDistance,
   };
 }
+
+export interface WallRegionCapsuleSweep {
+  start: Point2;
+  end: Point2;
+  startFootElevation: number;
+  endFootElevation: number;
+  radius: number;
+  height: number;
+  regionBaseElevation: number;
+  regionTopElevation: number;
+}
+
+function capsuleBandGap(firstFoot: number, secondFoot: number, radius: number, height: number, base: number, top: number): number {
+  const coreBottom = Math.min(firstFoot, secondFoot) + radius;
+  const coreTop = Math.max(firstFoot, secondFoot) + height - radius;
+  return coreBottom > top ? coreBottom - top : coreTop < base ? base - coreTop : 0;
+}
+
+function maximumCapsuleRadiusOverBand(firstFoot: number, secondFoot: number, radius: number, height: number, base: number, top: number): number {
+  const gap = capsuleBandGap(firstFoot, secondFoot, radius, height, base, top);
+  return gap >= radius ? 0 : Math.sqrt(Math.max(0, radius * radius - gap * gap));
+}
+
+/** Continuous capsule-to-region sweep with vertical-band-dependent cross-section.
+ * Conservative uncertainty is bounded by the supplied linear tolerance.
+ */
+export function queryWallRegionCapsuleCollision(sweep: WallRegionCapsuleSweep, regions: readonly WallPlanRegion[], tolerance: GeometryTolerance): WallRegionCollisionResult {
+  if (![sweep.start.x,sweep.start.y,sweep.end.x,sweep.end.y,sweep.startFootElevation,sweep.endFootElevation,sweep.radius,sweep.height,sweep.regionBaseElevation,sweep.regionTopElevation,tolerance.linear,tolerance.area].every(Number.isFinite) ||
+      sweep.radius < 0 || sweep.height < 2*sweep.radius || sweep.regionTopElevation <= sweep.regionBaseElevation || tolerance.linear < 0 || tolerance.area < 0) {
+    throw new Error("Capsule sweep, region elevations and tolerances must be finite and valid");
+  }
+  const ids = new Set<string>();
+  for (const region of regions) { if(ids.has(region.id)) throw new Error("Duplicate wall region ID: "+region.id); ids.add(region.id); validateRegion(region,tolerance); }
+  const interpolatePoint=(t:number):Point2=>({x:sweep.start.x+(sweep.end.x-sweep.start.x)*t,y:sweep.start.y+(sweep.end.y-sweep.start.y)*t});
+  const interpolateFoot=(t:number)=>sweep.startFootElevation+(sweep.endFootElevation-sweep.startFootElevation)*t;
+  const footDelta=sweep.endFootElevation-sweep.startFootElevation;
+  let overlapStart=0, overlapEnd=1;
+  if(Math.abs(footDelta)<=tolerance.linear){
+    if(sweep.startFootElevation+sweep.height<sweep.regionBaseElevation-tolerance.linear||sweep.startFootElevation>sweep.regionTopElevation+tolerance.linear){overlapStart=1;overlapEnd=0;}
+  }else{
+    const t0=(sweep.regionBaseElevation-sweep.height-sweep.startFootElevation)/footDelta;
+    const t1=(sweep.regionTopElevation-sweep.startFootElevation)/footDelta;
+    overlapStart=Math.max(0,Math.min(t0,t1)); overlapEnd=Math.min(1,Math.max(t0,t1));
+  }
+  const overlapMid=(overlapStart+overlapEnd)/2;
+  const overlapPoint=interpolatePoint(overlapMid);
+  const overlapFoot=interpolateFoot(overlapMid);
+  const overlapGap=capsuleBandGap(overlapFoot,overlapFoot,sweep.radius,sweep.height,sweep.regionBaseElevation,sweep.regionTopElevation);
+  const pathDistance=(a:Point2,b:Point2,edge:Segment2)=>Math.hypot(b.x-a.x,b.y-a.y)<=tolerance.linear?pointSegmentDistance(a,edge):segmentDistance({a,b},edge,tolerance);
+  const colliding:string[]=[]; let minimumBoundaryDistance=Number.POSITIVE_INFINITY;
+  for(const region of regions){
+    let hit=overlapStart<=overlapEnd && overlapGap<=sweep.radius+tolerance.linear && pointInMaterial(overlapPoint,region,tolerance);
+    const startGap=capsuleBandGap(sweep.startFootElevation,sweep.startFootElevation,sweep.radius,sweep.height,sweep.regionBaseElevation,sweep.regionTopElevation);
+    const endGap=capsuleBandGap(sweep.endFootElevation,sweep.endFootElevation,sweep.radius,sweep.height,sweep.regionBaseElevation,sweep.regionTopElevation);
+    if(startGap<=sweep.radius+tolerance.linear&&pointInMaterial(sweep.start,region,tolerance))hit=true;
+    if(endGap<=sweep.radius+tolerance.linear&&pointInMaterial(sweep.end,region,tolerance))hit=true;
+    let regionDistance=Number.POSITIVE_INFINITY;
+    for(const ring of boundaryRings(region)) for(let i=0;i<ring.length;i++){
+      const edge:Segment2={a:ring[i],b:ring[(i+1)%ring.length]};
+      const whole=pathDistance(sweep.start,sweep.end,edge); regionDistance=Math.min(regionDistance,whole);
+      const visit=(t0:number,t1:number,depth:number):boolean=>{
+        const a=interpolatePoint(t0),b=interpolatePoint(t1),fa=interpolateFoot(t0),fb=interpolateFoot(t1);
+        const gap=capsuleBandGap(fa,fb,sweep.radius,sweep.height,sweep.regionBaseElevation,sweep.regionTopElevation);
+        if(gap>sweep.radius+tolerance.linear)return false;
+        const maxRadius=maximumCapsuleRadiusOverBand(fa,fb,sweep.radius,sweep.height,sweep.regionBaseElevation,sweep.regionTopElevation);
+        const distance=pathDistance(a,b,edge);
+        if(distance>maxRadius+tolerance.linear)return false;
+        if(Math.max(Math.hypot(b.x-a.x,b.y-a.y),Math.abs(fb-fa))<=tolerance.linear||depth>=48)return true;
+        const mid=(t0+t1)/2; return visit(t0,mid,depth+1)||visit(mid,t1,depth+1);
+      };
+      if(!hit&&visit(0,1,0))hit=true;
+    }
+    minimumBoundaryDistance=Math.min(minimumBoundaryDistance,regionDistance);
+    if(hit)colliding.push(region.id);
+  }
+  return {collides:colliding.length>0,collidingRegionIds:colliding.sort(),minimumBoundaryDistance};
+}

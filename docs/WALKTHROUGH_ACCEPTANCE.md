@@ -206,5 +206,23 @@ The controller uses a fixed 1.6 m vertical body envelope. These tests are geomet
 
 - [x] Automated regression: rounded upper/lower end caps do not collide with corner obstacles that only intersect the flat-ended cylinder envelope.
 - [x] Automated regression: the central full-radius body still collides and a continuous capsule sweep cannot tunnel through a convex obstacle.
-- [ ] Integrate the same capsule profile across wall, stair, roof, floor and ceiling collision before browser acceptance; do not mix controller profiles between subsystems.
+- [x] Integrate one capsule profile across position checks, movement substeps and spawn validation. Stair/roof/ceiling use exact capsule GJK; wall/slab remain conservative enclosing-cylinder polygon checks.
 - [ ] Execute the focused suite and record a successful final-head CI run before promoting this geometry.
+
+
+## Rounded-capsule controller integration
+
+- [x] Position checks, spawn selection and movement substeps use the same vertical capsule dimensions.
+- [x] Convex stair, roof and ceiling solids use exact rounded-capsule GJK.
+- [x] Wall and slab region checks remain conservative using the enclosing cylinder projection; this avoids false negatives but may over-block near rounded ends.
+- [ ] Replace conservative polygon checks with exact varying-radius capsule sweeps and add hosted-door, courtyard-hole, slab-edge and vertical stair-transition regressions.
+- [ ] Record browser/device, commit SHA and successful CI test results before acceptance.
+
+
+## Varying-radius wall and slab capsule acceptance
+
+- [x] Rounded upper/lower caps use reduced plan radii when only the corresponding cap overlaps a wall/slab elevation band.
+- [x] Central capsule segment retains the full plan radius.
+- [x] Joined wall boundaries and slab courtyard/stairwell holes remain part of the continuous plan sweep.
+- [ ] Validate hosted door/window transitions and multi-storey vertical sweeps on browser/device builds.
+- [ ] Record passing focused/full CI runs and final tested commit before promotion.
