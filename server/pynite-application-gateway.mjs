@@ -97,8 +97,8 @@ export function createPyniteApplicationGateway({ serviceUrl, serviceToken, resol
           try {
             const currentEnvelope = await buildAuthorizedPlan(principal, ownership.projectId, ownership.selection);
             const currentHash = createHash("sha256").update(JSON.stringify(currentEnvelope)).digest("hex");
-            if (!payload || typeof payload.inputSha256 !== "string" || currentHash !== payload.inputSha256) ownership = await jobStore.markStale(id);
-          } catch { ownership = await jobStore.markStale(id); }
+            if (!payload || typeof payload.inputSha256 !== "string" || currentHash !== payload.inputSha256) ownership = (await jobStore.markStale(id)) ?? { ...ownership, invalidated: true };
+          } catch { ownership = (await jobStore.markStale(id)) ?? { ...ownership, invalidated: true }; }
           if (ownership?.invalidated) {
             if (payload && ["queued", "running"].includes(payload.status)) { try { await fetchImpl(new URL("/v1/jobs/" + id, serviceUrl), { method: "DELETE", headers: { authorization: "Bearer " + serviceToken } }); } catch {} }
             send(response, 200, { id, status: "stale", stale: true, result: null, message: "The project analysis inputs changed after this job was submitted. Submit a new analysis to obtain current results." }); return;
