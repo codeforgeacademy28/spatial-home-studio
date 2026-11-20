@@ -90,7 +90,7 @@ export interface BuildingSystemIssue {
 }
 export interface BuildingQuantityRow {
   id: string;
-  discipline: "architecture" | "finishes" | "mep";
+  discipline: "architecture" | "structural" | "finishes" | "mep";
   item: string;
   unit: "m" | "m2" | "m3" | "each" | "kg";
   quantity: number;
@@ -251,8 +251,8 @@ export function calculateBuildingQuantities(building: BuildingModel, systems: Bu
   if (building.structural) {
     const structural = calculateStructuralQuantitySchedule(building.structural, building.levels);
     for (const row of structural.rows) {
-      rows.push({ id: `structural-volume:${row.elementId}`, discipline: "architecture", item: `Structural ${row.kind} geometric volume`, unit: "m3", quantity: row.volume, basis: "deterministic primitive prism volume; no junction/opening deductions", sourceElementIds: [row.elementId], ...(row.materialId ? { materialId: row.materialId } : {}) });
-      if (row.massKg !== null) rows.push({ id: `structural-mass:${row.elementId}`, discipline: "architecture", item: `Structural ${row.kind} density-derived mass`, unit: "kg", quantity: row.massKg, basis: "geometric volume × explicitly assigned material density", sourceElementIds: [row.elementId], ...(row.materialId ? { materialId: row.materialId } : {}) });
+      rows.push({ id: `structural-volume:${row.elementId}`, discipline: "structural", item: `Structural ${row.kind} geometric volume`, unit: "m3", quantity: row.volume, basis: "deterministic primitive prism volume; no junction/opening deductions", sourceElementIds: [row.elementId], ...(row.materialId ? { materialId: row.materialId } : {}) });
+      if (row.massKg !== null) rows.push({ id: `structural-mass:${row.elementId}`, discipline: "structural", item: `Structural ${row.kind} density-derived mass`, unit: "kg", quantity: row.massKg, basis: "geometric volume × explicitly assigned material density", sourceElementIds: [row.elementId], ...(row.materialId ? { materialId: row.materialId } : {}) });
     }
   }
   for (const roof of systems.roofs ?? []) rows.push({ id: `roof:${roof.id}`, discipline: "architecture", item: `Roof surface area (${roof.kind})`, unit: "m2", quantity: roofSurfaceArea(roof), basis: "parametric sloped surface with plan overhang; no laps, valleys, hips or waste", sourceElementIds: [roof.id], ...(roof.materialId ? { materialId: roof.materialId } : {}) });
