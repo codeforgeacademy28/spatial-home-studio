@@ -986,3 +986,11 @@ The above checklist deliberately distinguishes repository code from deployment, 
 
 - [x] Include authored roof, ceiling, finish and MEP elements in storey duplication/undo with collision protection.
 - [x] Reject aggregate BOQ subtotal overflow and non-finite routed MEP quantities.
+
+
+### MEP component metadata integrity (2026-11-21)
+
+- [x] Validate metadata against the owning MEP discipline.
+- [x] Require positive finite supplied electrical, fluid, HVAC and fire physical values; preserve non-negative pressure metadata.
+- [x] Require explicit units for explicitly authored quantities and validate single/three-phase electrical metadata.
+- [ ] Engineering sizing, equipment selection, coordinated routing and jurisdictional compliance remain separate engineering workstreams and are not implied by metadata validation.
