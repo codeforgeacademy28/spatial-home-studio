@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import type { BuildingModel } from "../domain/building";
 import type { StructuralElementKind, StructuralMemberEnd, StructuralLoadCaseCategory, StructuralLoadKind, StructuralMaterialCategory, StructuralModel } from "../domain/structural-model";
 import { diagnoseStructuralAnalysisReadiness } from "../domain/structural-analysis-readiness";
+import { calculateStructuralLocalAxes } from "../domain/structural-frame-input";
 import { generateStructuralSelfWeightLoadCase } from "../domain/structural-self-weight";
 import { removeStructuralLoadCase, removeStructuralLoadCombination, removeStructuralMaterial, removeStructuralSection } from "../domain/structural-library";
 
@@ -370,12 +371,32 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
         : model.beams.find(item => item.id === selectedMember.id);
       if (!member) return null;
       const ends: StructuralMemberEnd[] = selectedMember.kind === "column" ? ["base", "top"] : ["start", "end"];
+      const endpointNode = (end: StructuralMemberEnd) => {
+        const connection = (model.connections ?? []).find(item => item.memberId === selectedMember.id && item.memberEnd === end);
+        return (model.nodes ?? []).find(node => node.id === connection?.nodeId);
+      };
+      const startNode = endpointNode(ends[0]);
+      const endNode = endpointNode(ends[1]);
+      const localAxes = startNode && endNode
+        ? calculateStructuralLocalAxes(
+            [startNode.position[0], startNode.elevation, startNode.position[1]],
+            [endNode.position[0], endNode.elevation, endNode.position[1]],
+            member.localAxisRollRadians ?? 0,
+          )
+        : null;
       const rollDegrees = (member.localAxisRollRadians ?? 0) * 180 / Math.PI;
+      const vectorText = (vector: readonly number[]) => vector.map(value => value.toFixed(3)).join(", ");
       return <div className="plan-structural-member-orientation">
         <label>Local-axis roll (degrees)
           <input aria-label="Structural local-axis roll in degrees" type="number" step="0.1" value={String(Number(rollDegrees.toFixed(6)))} onChange={event => updateSelectedLocalAxisRoll(event.target.value)} />
         </label>
         <p className="plan-help">Roll is measured about the member's local +X axis. The canonical model stores radians; the editor displays degrees.</p>
+        <div className="plan-help" aria-label="Calculated structural member local-axis triad" data-testid="structural-local-axis-triad">
+          <strong>Calculated local axes (global X, Y, Z)</strong>
+          {localAxes
+            ? <><span>+X: [{vectorText(localAxes.x)}]</span><span>+Y: [{vectorText(localAxes.y)}]</span><span>+Z: [{vectorText(localAxes.z)}]</span></>
+            : <span>Attach explicit nodes to both member ends to calculate the triad.</span>}
+        </div>
         <strong>Member-end rotational releases</strong>
         {ends.map(end => {
           const connection = (model.connections ?? []).find(item => item.memberId === selectedMember.id && item.memberEnd === end);
