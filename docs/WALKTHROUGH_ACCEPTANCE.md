@@ -208,3 +208,12 @@ The controller uses a fixed 1.6 m vertical body envelope. These tests are geomet
 - [x] Automated regression: the central full-radius body still collides and a continuous capsule sweep cannot tunnel through a convex obstacle.
 - [ ] Integrate the same capsule profile across wall, stair, roof, floor and ceiling collision before browser acceptance; do not mix controller profiles between subsystems.
 - [ ] Execute the focused suite and record a successful final-head CI run before promoting this geometry.
+
+
+## Rounded-capsule controller integration
+
+- [x] Position checks, spawn selection and movement substeps use the same vertical capsule dimensions.
+- [x] Convex stair, roof and ceiling solids use exact rounded-capsule GJK.
+- [x] Wall and slab region checks remain conservative using the enclosing cylinder projection; this avoids false negatives but may over-block near rounded ends.
+- [ ] Replace conservative polygon checks with exact varying-radius capsule sweeps and add hosted-door, courtyard-hole, slab-edge and vertical stair-transition regressions.
+- [ ] Record browser/device, commit SHA and successful CI test results before acceptance.
