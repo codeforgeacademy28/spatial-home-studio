@@ -42,3 +42,8 @@ The suite includes fake-engine boundary tests and real PyNite cantilever, axial-
 - No implicit self-weight, nonlinear/P-Delta analysis, plates/shells, foundations, member capacity checks, serviceability checks or building-code checks.
 - This worker is not a web service and is not launched by the browser. A production deployment needs a separately secured backend/job runner with resource limits, authentication, audit logging and controlled artifact retention.
 - Numerical results are not approved for construction until the independent benchmark programme and qualified engineering review are complete.
+
+
+## Additional input hardening
+
+The worker rejects duplicate support records for a node because PyNite's `def_support` replaces the complete six-DOF mask rather than merging masks. It cross-checks the twelve rotational release flags against end-connection provenance and rejects translational releases (not supported by this adapter). JSON-lines parsing rejects duplicate object keys and non-standard `NaN`/infinity constants. These checks prevent ambiguous or silently overwritten model semantics before solver construction.
