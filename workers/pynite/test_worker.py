@@ -8,6 +8,7 @@ from worker import (
     execute_plan,
     handle_request,
     validate_plan,
+    _py_nite_rotation_degrees,
 )
 
 
@@ -603,6 +604,118 @@ class FrameValidationTests(unittest.TestCase):
         self.assertIn(response.get("error", {}).get("code"),
                       ("SOLVER_EXECUTION_FAILED", "INVALID_SOLVER_RESULT"))
         self.assertNotIn("result", response)
+
+
+    def test_real_pynite_three_dimensional_skew_member_axial_response_matches_closed_form(self):
+        self._require_pynite()
+        plan = plan_fixture()
+        plan["nodes"] = [
+            {"name": "base", "xM": 0.0, "yM": 0.0, "zM": 0.0},
+            {"name": "tip", "xM": 2.0, "yM": 3.0, "zM": 6.0},
+        ]
+        length = 7.0
+        direction = (2.0 / 7.0, 3.0 / 7.0, 6.0 / 7.0)
+        member = plan["members"][0]
+        member.update({
+            "name": "spatial-skew-member", "iNode": "base", "jNode": "tip",
+            "lengthM": length,
+            "rotationDegrees": _py_nite_rotation_degrees(plan["nodes"][0], plan["nodes"][1], 0.0),
+        })
+        plan["supports"] = [{
+            "supportId": "spatial-fixed-base", "sourceKind": "fixed",
+            "nodeName": "base", "restraintMask": [True] * 6,
+        }]
+        plan["releases"] = [{"memberName": member["name"], "flags": [False] * 12}]
+        axial_load = 1500.0
+        plan["loads"] = [
+            {"kind": "node-load", "sourceLoadId": "spatial-x", "sourceLoadCaseId": "LC1",
+             "nodeName": "tip", "direction": "FX", "magnitude": axial_load * direction[0], "caseName": "LC1"},
+            {"kind": "node-load", "sourceLoadId": "spatial-y", "sourceLoadCaseId": "LC1",
+             "nodeName": "tip", "direction": "FY", "magnitude": axial_load * direction[1], "caseName": "LC1"},
+            {"kind": "node-load", "sourceLoadId": "spatial-z", "sourceLoadCaseId": "LC1",
+             "nodeName": "tip", "direction": "FZ", "magnitude": axial_load * direction[2], "caseName": "LC1"},
+        ]
+        result = execute_plan(plan)
+        tip = next(node for node in result["nodes"] if node["nodeId"] == "tip")
+        root = next(node for node in result["nodes"] if node["nodeId"] == "base")
+        extension = axial_load * length / (200e9 * 0.01)
+        for index, component in enumerate(direction):
+            self.assertAlmostEqual(tip["displacementsMAndRad"][index], extension * component,
+                                   delta=extension * 1e-6)
+            self.assertAlmostEqual(root["reactionsNAndNm"][index], -axial_load * component, delta=1e-5)
+        projected_displacement = sum(tip["displacementsMAndRad"][i] * direction[i] for i in range(3))
+        self.assertAlmostEqual(projected_displacement, extension, delta=extension * 1e-6)
+
+    def test_real_pynite_portal_frame_release_permutations_have_zero_released_end_moments(self):
+        self._require_pynite()
+        cases = (
+            ("start-rz", (5,), ()),
+            ("end-rz", (), (11,)),
+            ("both-rz", (5,), (11,)),
+        )
+        for label, start_indices, end_indices in cases:
+            with self.subTest(release_case=label):
+                plan = _portal_frame_plan()
+                beam = next(member for member in plan["members"] if member["name"] == "beam-1")
+                release = next(item for item in plan["releases"] if item["memberName"] == "beam-1")
+                for index in start_indices:
+                    beam["startConnection"]["explicitReleases"]["rz"] = True
+                    release["flags"][index] = True
+                for index in end_indices:
+                    beam["endConnection"]["explicitReleases"]["rz"] = True
+                    release["flags"][index] = True
+                result = execute_plan(plan)
+                actual = next(member for member in result["members"] if member["memberId"] == "beam-1")
+                actions = actual["localEndActionsNAndNm"]
+                for index in start_indices + end_indices:
+                    self.assertAlmostEqual(actions[index], 0.0, delta=1e-5)
+                self.assertTrue(all(math.isfinite(value) for value in actions))
+
+    def test_real_pynite_uniform_load_mesh_refinement_is_consistent_with_closed_form_tip_deflection(self):
+        self._require_pynite()
+        length, intensity = 4.0, -1000.0
+        expected = 1.5 * intensity * length**4 / (8.0 * 200e9 * 1.2e-5)
+        errors = []
+        for element_count in (1, 2, 4, 8):
+            with self.subTest(element_count=element_count):
+                plan = plan_fixture()
+                plan["nodes"] = [
+                    {"name": f"n{index}", "xM": length * index / element_count,
+                     "yM": 0.0, "zM": 0.0}
+                    for index in range(element_count + 1)
+                ]
+                template = plan["members"][0]
+                plan["members"] = []
+                plan["releases"] = []
+                plan["loads"] = []
+                segment = length / element_count
+                for index in range(element_count):
+                    member_name = f"beam-{index}"
+                    member = dict(template)
+                    member.update({
+                        "name": member_name, "iNode": f"n{index}", "jNode": f"n{index + 1}",
+                        "lengthM": segment, "rotationDegrees": 0.0,
+                    })
+                    plan["members"].append(member)
+                    plan["releases"].append({"memberName": member_name, "flags": [False] * 12})
+                    plan["loads"].append({
+                        "kind": "member-distributed-load", "sourceLoadId": f"uniform-{index}",
+                        "sourceLoadCaseId": "LC1", "memberName": member_name, "direction": "FY",
+                        "startIntensityNPerM": intensity, "endIntensityNPerM": intensity,
+                        "startDistanceM": 0.0, "endDistanceM": segment, "caseName": "LC1",
+                    })
+                plan["supports"] = [{
+                    "supportId": "fixed-root", "sourceKind": "fixed", "nodeName": "n0",
+                    "restraintMask": [True] * 6,
+                }]
+                result = execute_plan(plan)
+                tip = next(node for node in result["nodes"] if node["nodeId"] == f"n{element_count}")
+                measured = tip["displacementsMAndRad"][1]
+                error = abs(measured - expected) / abs(expected)
+                errors.append(error)
+                self.assertLess(error, 2e-5)
+        self.assertTrue(all(later <= earlier + 1e-10 for earlier, later in zip(errors, errors[1:])),
+                        f"Mesh refinement should not worsen analytical error: {errors}")
 
 
 if __name__ == "__main__":
