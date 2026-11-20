@@ -33,6 +33,20 @@ test("PostgreSQL multi-worker claim, fencing, cancellation and retention", { ski
   assert.equal(await queueB.finish(id, claim.claimToken, { status: "cancelled" }), false, "cancelled worker must be fenced out");
   assert.equal((await store.get(id)).status, "cancelled");
 
+  const expiredId = randomUUID();
+  await store.create({ id: expiredId, createdAt: now, inputSha256: "c".repeat(64), envelope });
+  const expiredClaim = await queueB.claimNext("integration-worker-crash-simulation", 5_000);
+  assert.equal(expiredClaim?.id, expiredId);
+  await pool.query("UPDATE pynite_execution_jobs SET lease_expires_at = NOW() - INTERVAL '1 second' WHERE job_id = $1", [expiredId]);
+  assert.equal(await queueA.failExpiredLeases(), 1, "an expired worker lease must be converted to an explicit terminal failure");
+  assert.equal((await store.get(expiredId)).error?.code, "WORKER_LEASE_EXPIRED");
+  assert.equal(await queueB.finish(expiredId, expiredClaim.claimToken, { status: "cancelled" }), false, "expired worker must not persist after lease recovery");
+
+  const queuedId = randomUUID();
+  await store.create({ id: queuedId, createdAt: now, inputSha256: "d".repeat(64), envelope });
+  assert.equal(await queueA.cancel(queuedId), true, "queued jobs must be cancellable");
+  assert.equal((await store.get(queuedId)).status, "cancelled");
+
   const retentionId = randomUUID();
   await store.create({ id: retentionId, createdAt: now, inputSha256: "b".repeat(64), envelope });
   const retentionClaim = await queueA.claimNext("integration-worker-retention", 10_000);
