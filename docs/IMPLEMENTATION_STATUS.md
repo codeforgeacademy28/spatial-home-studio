@@ -879,6 +879,13 @@ The TypeScript serializer is an input mapping only. It does not invoke PyNite, p
 
 - [x] Preserve canonical support ID and semantic support kind alongside the exact six-DOF restraint mask; the future worker must use the mask and must not infer restraints from the kind label.
 - [x] Preserve optional compressive and tensile material strengths in the audit envelope; PyNite's pinned Material API accepts optional yield strength only, so compression/tension strengths remain metadata and no strength check is implied.
-- [x] Add a regression for deterministic support provenance ordering and optional material-strength retention; focused serializer suite now contains 36 authored cases.
+- [x] Add a regression for deterministic support provenance ordering and optional material-strength retention; focused serializer suite now contains 37 authored cases, including support-order permutation and label-versus-restraint independence.
 - [ ] Execute typecheck, full tests, dependency audit and production build. Latest PR #134 runner retry still fails before exposing any step; this new PR must obtain an actual successful run.
 - [ ] Implement the isolated pinned-source PyNite worker and compare real solver outputs with independent axial/beam/frame oracles.
+
+
+### Support semantics regression follow-up (2026-11-20)
+
+- [x] Verify reversing canonical support input order produces an identical serialized plan.
+- [x] Verify changing a support's semantic label changes provenance only and never rewrites its explicit six-DOF restraint mask.
+- [ ] Execute focused/full Vitest, typecheck, dependency audit and production build; CI runner-start failures remain unresolved.
