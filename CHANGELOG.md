@@ -1,3 +1,11 @@
+## Unreleased — durable PyNite execution records (2026-11-20)
+
+- Add PostgreSQL-backed execution-job persistence for canonical request envelopes, input hashes, lifecycle state, solver results, provenance and structured errors.
+- Require an injected durable store in the isolated service and persist before acknowledging submissions; status reads now use the durable record.
+- Recover abandoned queued/running records as explicit worker-restart failures instead of silently losing them or automatically replaying stale analyses.
+- Add persistence, restart-recovery and adapter query-contract tests; include the new tests and migration in the worker workflow.
+- The queue/dispatcher remains process-local and single-instance; multi-worker leases, retries/idempotency, live PostgreSQL integration, retention, deployment wiring and frontend integration remain open. Tests are authored but unexecuted while Actions quota is deferred.
+
 ## Unreleased — material-aware preliminary structural quantities (2026-11-20)
 
 - Extend structural prism quantities with explicit material identity, density and density-derived mass for columns, beams and foundations when an authored material is assigned.
