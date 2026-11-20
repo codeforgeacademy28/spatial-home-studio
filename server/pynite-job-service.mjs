@@ -151,11 +151,12 @@ export function createPyniteJobService({
   limits: overrides = {},
 } = {}) {
   if (typeof token !== "string" || token.length < 32) throw new Error("A server-side bearer token of at least 32 characters is required");
-  if (typeof image !== "string" || !image.includes("@sha256:")) throw new Error("Solver image must be pinned by immutable sha256 digest");
+  if (typeof image !== "string" || !/@sha256:[a-f0-9]{64}$/i.test(image)) throw new Error("Solver image must be pinned by an immutable 64-character sha256 digest");
   const limits = { ...DEFAULT_LIMITS, ...overrides };
   const executor = execute ?? runDocker(image, limits);
   const jobs = new Map();
   const queue = [];
+  const maxRetainedJobs = 500;
   let active = 0;
 
   const startNext = () => {
@@ -219,6 +220,14 @@ export function createPyniteJobService({
         if (queue.length >= limits.maxQueued && active >= limits.maxConcurrent) {
           send(response, 429, { error: { code: "QUEUE_FULL", message: "Solver queue is full" } });
           return;
+        }
+        while (jobs.size >= maxRetainedJobs) {
+          const oldestTerminal = [...jobs.values()].find(candidate => TERMINAL.has(candidate.status));
+          if (!oldestTerminal) {
+            send(response, 429, { error: { code: "RETENTION_CAPACITY", message: "All retained job slots are occupied by active jobs" } });
+            return;
+          }
+          jobs.delete(oldestTerminal.id);
         }
         const now = new Date().toISOString();
         const id = randomUUID();
