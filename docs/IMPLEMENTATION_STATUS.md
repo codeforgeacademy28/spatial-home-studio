@@ -1175,3 +1175,12 @@ MEP (electrical/plumbing/drainage/HVAC/fire), parametric roof/ceiling assemblies
 - Finish authoring now offers floor, wall and ceiling surfaces. Floor/ceiling finishes can derive area from a selected room; wall finishes require explicit measured area.
 
 - Storey duplication now remaps roof, ceiling, finish and MEP records alongside walls/rooms/openings, with corresponding undo protection and collision checks. BOQ additionally rejects aggregate subtotal overflow; routed MEP quantities reject non-finite accumulated length.
+
+
+## MEP metadata validation increment (2026-11-21)
+
+- Added discipline-specific metadata ownership: electrical metadata is rejected on non-electrical components; fluid metadata is restricted to water-supply/drainage; air metadata to HVAC; fire metadata to fire-system components.
+- Electrical voltage/power/current, pipe nominal diameter/flow, HVAC airflow and fire coverage must be positive finite values when supplied. Pressure metadata remains non-negative. Electrical phase count is restricted to one or three.
+- Explicit MEP quantities now require an explicit unit, preventing unitless takeoff rows from being treated as meaningful quantities.
+- Added regression tests for discipline mismatch, zero physical values, invalid phase count and missing quantity units.
+- These are data-integrity checks only. They do not calculate circuit capacity, pipe pressure loss, drainage gradient, ventilation demand, sprinkler spacing or statutory compliance. Tests are authored; execution remains subject to available CI/local runtime.
