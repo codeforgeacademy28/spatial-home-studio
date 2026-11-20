@@ -409,5 +409,188 @@ class WorkerTests(unittest.TestCase):
         self.assertNotIn("result", response)
 
 
+def _planar_frame_reference(plan):
+    """Independent 2D Euler-Bernoulli frame oracle; DOFs are global ux, uy, rz."""
+    import numpy as np
+
+    nodes = {node["name"]: node for node in plan["nodes"]}
+    node_names = list(nodes)
+    dof_index = {name: index * 3 for index, name in enumerate(node_names)}
+    size = len(node_names) * 3
+    stiffness = np.zeros((size, size), dtype=float)
+    force = np.zeros(size, dtype=float)
+    restrained = set()
+
+    for support in plan["supports"]:
+        offset = dof_index[support["nodeName"]]
+        for dof, fixed in zip((0, 1, 2), (support["restraintMask"][0],
+                                          support["restraintMask"][1],
+                                          support["restraintMask"][5])):
+            if fixed:
+                restrained.add(offset + dof)
+
+    factor = plan["loadCombination"]["factors"]
+    for load in plan["loads"]:
+        if load["kind"] != "node-load":
+            raise AssertionError("Reference fixture intentionally contains nodal loads only")
+        component = {"FX": 0, "FY": 1, "MZ": 2}[load["direction"]]
+        force[dof_index[load["nodeName"]] + component] += load["magnitude"] * factor[load["caseName"]]
+
+    for member in plan["members"]:
+        start, end = nodes[member["iNode"]], nodes[member["jNode"]]
+        dx, dy = end["xM"] - start["xM"], end["yM"] - start["yM"]
+        length = math.hypot(dx, dy)
+        c, s = dx / length, dy / length
+        material = next(item for item in plan["materials"] if item["name"] == member["materialName"])
+        section = next(item for item in plan["sections"] if item["name"] == member["sectionName"])
+        ea, ei = material["elasticModulusPa"] * section["areaM2"], material["elasticModulusPa"] * section["inertiaZM4"]
+        l2, l3 = length * length, length * length * length
+        local = np.array([
+            [ea / length, 0, 0, -ea / length, 0, 0],
+            [0, 12 * ei / l3, 6 * ei / l2, 0, -12 * ei / l3, 6 * ei / l2],
+            [0, 6 * ei / l2, 4 * ei / length, 0, -6 * ei / l2, 2 * ei / length],
+            [-ea / length, 0, 0, ea / length, 0, 0],
+            [0, -12 * ei / l3, -6 * ei / l2, 0, 12 * ei / l3, -6 * ei / l2],
+            [0, 6 * ei / l2, 2 * ei / length, 0, -6 * ei / l2, 4 * ei / length],
+        ], dtype=float)
+        transform = np.zeros((6, 6), dtype=float)
+        for offset in (0, 3):
+            transform[offset:offset + 3, offset:offset + 3] = [
+                [c, s, 0], [-s, c, 0], [0, 0, 1]
+            ]
+        global_element = transform.T @ local @ transform
+        indices = [dof_index[member["iNode"]] + i for i in range(3)] + [
+            dof_index[member["jNode"]] + i for i in range(3)
+        ]
+        for row, global_row in enumerate(indices):
+            for column, global_column in enumerate(indices):
+                stiffness[global_row, global_column] += global_element[row, column]
+
+    free = [index for index in range(size) if index not in restrained]
+    displacement = np.zeros(size, dtype=float)
+    displacement[free] = np.linalg.solve(stiffness[np.ix_(free, free)], force[free])
+    reaction = stiffness @ displacement - force
+    return {
+        name: displacement[offset:offset + 3]
+        for name, offset in dof_index.items()
+    }, {
+        name: reaction[offset:offset + 3]
+        for name, offset in dof_index.items()
+    }
+
+
+def _portal_frame_plan(storeys=1, partial_release=False, lateral_load=0.0):
+    data = plan_fixture()
+    data["sections"][0]["inertiaYM4"] = data["sections"][0]["inertiaZM4"]
+    data["nodes"] = []
+    for level in range(storeys + 1):
+        for side, x in (("L", 0.0), ("R", 4.0)):
+            data["nodes"].append({"name": f"{side}{level}", "xM": x, "yM": 3.0 * level, "zM": 0.0})
+    data["members"] = []
+    for level in range(storeys):
+        for side in ("L", "R"):
+            data["members"].append({
+                "name": f"column-{side}-{level + 1}", "iNode": f"{side}{level}",
+                "jNode": f"{side}{level + 1}", "materialName": "steel", "sectionName": "section",
+                "lengthM": 3.0, "rotationDegrees": 90.0, "sourceKind": "column",
+                "sourceLocalAxisRollRad": 0.0,
+                "startConnection": {"id": f"{side}{level}-start", "type": "rigid",
+                                    "explicitReleases": {"rx": False, "ry": False, "rz": False}},
+                "endConnection": {"id": f"{side}{level + 1}-end", "type": "rigid",
+                                  "explicitReleases": {"rx": False, "ry": False, "rz": False}},
+            })
+        data["members"].append({
+            "name": f"beam-{level + 1}", "iNode": f"L{level + 1}", "jNode": f"R{level + 1}",
+            "materialName": "steel", "sectionName": "section", "lengthM": 4.0,
+            "rotationDegrees": 0.0, "sourceKind": "beam", "sourceLocalAxisRollRad": 0.0,
+            "startConnection": {"id": f"beam-{level + 1}-start", "type": "rigid",
+                                "explicitReleases": {"rx": False, "ry": False, "rz": False}},
+            "endConnection": {"id": f"beam-{level + 1}-end", "type": "rigid",
+                              "explicitReleases": {"rx": False, "ry": False, "rz": False}},
+        })
+    data["supports"] = [
+        {"supportId": "base-left", "sourceKind": "fixed", "nodeName": "L0",
+         "restraintMask": [True] * 6},
+        {"supportId": "base-right", "sourceKind": "fixed", "nodeName": "R0",
+         "restraintMask": [True] * 6},
+    ]
+    data["releases"] = [{"memberName": member["name"], "flags": [False] * 12}
+                        for member in data["members"]]
+    if partial_release:
+        beam = next(member for member in data["members"] if member["name"] == "beam-1")
+        beam["endConnection"]["explicitReleases"]["rz"] = True
+        release = next(item for item in data["releases"] if item["memberName"] == "beam-1")
+        release["flags"][11] = True
+    data["loads"] = [{
+        "kind": "node-load", "sourceLoadId": "frame-vertical-load", "sourceLoadCaseId": "LC1",
+        "nodeName": f"R{storeys}", "direction": "FY", "magnitude": -10000.0, "caseName": "LC1",
+    }]
+    if lateral_load:
+        data["loads"].append({
+            "kind": "node-load", "sourceLoadId": "frame-lateral-load", "sourceLoadCaseId": "LC1",
+            "nodeName": f"R{storeys}", "direction": "FX", "magnitude": lateral_load, "caseName": "LC1",
+        })
+    return data
+
+
+class FrameValidationTests(unittest.TestCase):
+    def _require_pynite(self):
+        try:
+            from Pynite import FEModel3D  # noqa: F401
+        except ImportError:
+            self.skipTest("Pinned PyNite source/runtime is not installed in this test environment")
+
+    def _assert_planar_results_match_reference(self, plan, result, relative_tolerance=2e-3):
+        reference_displacements, reference_reactions = _planar_frame_reference(plan)
+        actual_nodes = {node["nodeId"]: node for node in result["nodes"]}
+        for node_name, expected in reference_displacements.items():
+            actual = actual_nodes[node_name]["displacementsMAndRad"]
+            for actual_component, expected_component in zip((actual[0], actual[1], actual[5]), expected):
+                self.assertAlmostEqual(actual_component, expected_component,
+                                       delta=max(1e-12, abs(expected_component) * relative_tolerance))
+        for support in plan["supports"]:
+            actual = actual_nodes[support["nodeName"]]["reactionsNAndNm"]
+            expected = reference_reactions[support["nodeName"]]
+            for actual_component, expected_component in zip((actual[0], actual[1], actual[5]), expected):
+                self.assertAlmostEqual(actual_component, expected_component,
+                                       delta=max(1e-5, abs(expected_component) * relative_tolerance))
+
+    def test_real_pynite_one_bay_portal_frame_matches_independent_2d_stiffness_reference(self):
+        self._require_pynite()
+        plan = _portal_frame_plan()
+        result = execute_plan(plan)
+        self._assert_planar_results_match_reference(plan, result)
+        self.assertEqual(len(result["members"]), 3)
+        self.assertGreater(abs(next(node for node in result["nodes"] if node["nodeId"] == "R1")
+                               ["displacementsMAndRad"][1]), 0.0)
+
+    def test_real_pynite_two_storey_frame_matches_independent_2d_stiffness_reference(self):
+        self._require_pynite()
+        plan = _portal_frame_plan(storeys=2, lateral_load=5000.0)
+        result = execute_plan(plan)
+        self._assert_planar_results_match_reference(plan, result, relative_tolerance=3e-3)
+        self.assertEqual(len(result["members"]), 6)
+        self.assertGreater(abs(next(node for node in result["nodes"] if node["nodeId"] == "R2")
+                               ["displacementsMAndRad"][0]), 0.0)
+
+    def test_real_pynite_partial_beam_end_release_has_zero_released_end_moment(self):
+        self._require_pynite()
+        plan = _portal_frame_plan(partial_release=True)
+        result = execute_plan(plan)
+        beam = next(member for member in result["members"] if member["memberId"] == "beam-1")
+        self.assertAlmostEqual(beam["localEndActionsNAndNm"][11], 0.0, delta=1e-5)
+        self.assertTrue(all(math.isfinite(value) for value in beam["localEndActionsNAndNm"]))
+        self.assertEqual(len(beam["localEndActionsNAndNm"]), 12)
+
+    def test_real_pynite_unrestrained_frame_fails_closed_on_instability(self):
+        self._require_pynite()
+        plan = _portal_frame_plan()
+        plan["supports"] = []
+        response = handle_request({"protocolVersion": 1, "plan": plan})
+        self.assertIn(response.get("error", {}).get("code"),
+                      ("SOLVER_EXECUTION_FAILED", "INVALID_SOLVER_RESULT"))
+        self.assertNotIn("result", response)
+
+
 if __name__ == "__main__":
     unittest.main()
