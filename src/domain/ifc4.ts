@@ -49,6 +49,14 @@ function safeId(value: string): string {
  */
 export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult {
   if (building.units !== "m") throw new Error("IFC4 export requires canonical metre units");
+  safeId(building.id);
+  if (!building.name.trim()) throw new Error("IFC4 export requires a non-empty project name");
+  const levelIds = new Set<string>();
+  for (const level of building.levels) {
+    safeId(level.id);
+    if (levelIds.has(level.id) || !Number.isFinite(level.elevation)) throw new Error("IFC4 export requires unique storeys with finite elevations");
+    levelIds.add(level.id);
+  }
   const records: string[] = [];
   let next = 1;
   const add = (type: string, args: string) => { const id = next++; records.push(`#${id}=${type}(${args});`); return id; };
@@ -109,6 +117,7 @@ export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult 
   };
   const addProduct = (type: string, key: string, name: string, levelId: string, values: Record<string, string | number | boolean>, body?: { placement: number; representation: number }) => {
     safeId(key);
+    if (!spatialIds.has(levelId)) throw new Error(`IFC product ${key} references an unknown storey ${levelId}`);
     const suffix = type === "IFCWALL" ? ".NOTDEFINED." :
       type === "IFCBUILDINGELEMENTPROXY" ? "$,.USERDEFINED." :
       type === "IFCSPACE" ? "$,.ELEMENT.,.INTERNAL." :
@@ -141,6 +150,12 @@ export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult 
     const hostWall = building.walls.find(wall => wall.id === opening.hostWallId)!;
     const hostLevel = building.levels.find(level => level.id === levelId)!;
     const hostLength = Math.hypot(hostWall.end[0] - hostWall.start[0], hostWall.end[1] - hostWall.start[1]);
+    if (!Number.isFinite(hostLength) || hostLength <= 1e-9 ||
+        ![opening.offset, opening.width, opening.sillHeight, opening.height, hostWall.thickness, hostWall.height].every(Number.isFinite) ||
+        opening.offset < 0 || opening.width <= 0 || opening.offset + opening.width > hostLength + 1e-7 ||
+        opening.sillHeight < 0 || opening.height <= 0 || opening.sillHeight + opening.height > hostWall.height + 1e-7) {
+      throw new Error(`Opening ${opening.id} has invalid host-relative geometry for IFC export`);
+    }
     const ux = (hostWall.end[0] - hostWall.start[0]) / hostLength, uz = (hostWall.end[1] - hostWall.start[1]) / hostLength;
     const center: [number, number, number] = [
       hostWall.start[0] + ux * (opening.offset + opening.width / 2),
@@ -204,7 +219,7 @@ export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult 
   const text = header + "\n" + records.join("\n") + "\n" + footer;
   return {
     text, schema: "IFC4",
-    productCount: building.walls.length + building.openings.length + building.rooms.length +
+    productCount: building.walls.length + building.openings.length * 2 + building.rooms.length +
       building.stairs.length + (building.structural?.columns.length ?? 0) +
       (building.structural?.beams.length ?? 0) + (building.structural?.foundations.length ?? 0) +
       (building.systems?.roofs?.length ?? 0) + (building.systems?.ceilings?.length ?? 0) +
