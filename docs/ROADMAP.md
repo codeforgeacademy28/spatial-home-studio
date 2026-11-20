@@ -677,7 +677,7 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [x] Add isolated pinned-source PyNite 3.2.1 JSON-lines worker for first-order linear frame analysis.
 - [x] Add a typed request/response protocol and provenance/topology/finite-result guards.
 - [x] Add worker CI using the immutable upstream source revision and pinned Python runtime packages.
-- [x] Add a cantilever closed-form tip-deflection/reaction parity test to the real-engine worker suite.
+- [x] Add real-engine cantilever point-load, axial-bar extension and uniform distributed-load closed-form parity tests.
 - [ ] Obtain successful worker CI execution and record the tested commit/runtime manifest.
 - [ ] Add broader independent axial, distributed-load, release, local-axis and frame benchmark fixtures before solver selection is approved.
 - [ ] Integrate through a secured backend with job isolation, resource/time limits, artifact retention and auditable result provenance; do not run Python inside the browser.
