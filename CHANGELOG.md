@@ -1,3 +1,10 @@
+## Unreleased — material-aware preliminary structural quantities (2026-11-20)
+
+- Extend structural prism quantities with explicit material identity, density and density-derived mass for columns, beams and foundations when an authored material is assigned.
+- Aggregate known mass separately and report elements with unassigned material; missing material properties are never inferred.
+- Add structural inspector summary and CSV export with SI volume/mass fields and explicit scope limitations.
+- This remains a preliminary geometric takeoff, not a complete BOQ: junction overlap, openings, reinforcement, waste, slabs, walls, finishes and excavation remain excluded. Tests are authored and await CI execution.
+
 ## Unreleased — isolated PyNite reference worker (2026-11-20)
 
 - Added a JSON-lines Python worker pinned to PyNiteFEA 3.2.1 immutable source revision `88787712a4b0ff2269d266dbef75612e7f8802a9`.
