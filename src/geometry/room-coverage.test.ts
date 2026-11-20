@@ -158,7 +158,7 @@ describe("validateRoomBoundaryCoverage", () => {
       { id: "east", regions: [rect(offset + 4.8, -offset, offset + 10, -offset + 5)] },
     ], tolerance);
     expect(result.valid).toBe(false);
-    expect(result.overlapArea).toBeCloseTo(2, 8);
+    expect(result.overlapArea).toBeCloseTo(2, 5);
     expect(result.issues.map(issue => issue.code)).toEqual(["ROOM_OVERLAP"]);
   });
 

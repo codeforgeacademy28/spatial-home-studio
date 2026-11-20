@@ -1,3 +1,11 @@
+## Unreleased — local-origin conditioning for room and joined-wall geometry (2026-11-20)
+
+- Reworked signed ring area to accumulate cross products relative to the first vertex, preventing catastrophic cancellation for small polygons at large absolute coordinates.
+- Added a deterministic minimum-coordinate local origin for polygon boolean operations; joined-wall region validation and complete room-coverage union/difference calculations now share local coordinates without changing canonical model coordinates.
+- Reworked point-to-segment distance and point-in-ring crossing comparisons to use segment-relative values, and made sweep midpoint calculation overflow-resistant.
+- Added regression tests for ring winding/containment, joined-wall overlap and adjacency, swept boundary distance, exact room coverage and overlapping rooms at a 1,000,000,000-unit translation.
+- No dependency added. Final-head CI, dependency audit, typecheck, tests and production build remain unverified until the GitHub Actions runner-start failure is resolved; browser and georeferenced CAD acceptance remain outstanding.
+
 ## Unreleased — parametric ceiling service openings (2026-11-17)
 
 - Added stable-ID rectangular ceiling service penetrations with editable plan centre, width, depth and rotation.

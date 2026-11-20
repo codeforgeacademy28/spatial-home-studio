@@ -749,3 +749,12 @@ Draft PR #129 adds rectangular service-penetration geometry to the existing ceil
 - [ ] Complete browser/device walkthrough acceptance after CI can execute on the final stacked head.
 
 No new dependency was added. The current collision query remains exact for the explicitly documented vertically oriented constant-radius cylinder model; this increment validates the joined region collection supplied to that model and does not claim rounded-capsule or building-code compliance.
+
+
+## Planar geometry numerical conditioning follow-up (2026-11-20)
+
+- [x] Make ring area translation-stable by subtracting a local origin before shoelace accumulation.
+- [x] Localize complete joined-wall and room-coverage polygon sets before boolean operations while preserving canonical world coordinates.
+- [x] Add large-coordinate regression cases for room partitions, room overlap, joined-wall overlap and swept boundary distance.
+- [ ] Add representative georeferenced DWG/DXF/PDF calibration fixtures and compare boolean/area results against an independent robust geometry oracle.
+- [ ] Add deterministic seeded/metamorphic acute-junction and narrow-gap stress suites; document supported coordinate extents and tolerance scaling.

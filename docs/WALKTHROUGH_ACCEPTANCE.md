@@ -250,3 +250,11 @@ The controller uses a fixed 1.6 m vertical body envelope. These tests are geomet
 - [ ] Confirm the polygon-set union is performed during snapshot creation and is not repeated for each movement query.
 - [ ] Re-run fast cross/L/T-junction sweeps, courtyard/hole clearance and opening-jamb collision cases against the final stacked head.
 - [ ] Record browser/device, final commit SHA and test date. This is planar wall-material validation only; rounded capsule collision and code/safety compliance remain separate work.
+
+
+## Large-coordinate geometry conditioning
+
+- [ ] Import or author a small floor plan with a large projected-coordinate offset and verify room areas, holes, wall joins and collision distances remain unchanged after translating the entire model.
+- [ ] Compare the same room/wall fixtures at the local origin and at a 1,000,000,000-unit translation; confirm automated area and collision invariants remain within explicit tolerances.
+- [ ] Confirm saved canonical coordinates are not rewritten by the local-origin boolean adapter and CAD provenance retains the original coordinate transform.
+- [ ] Record source coordinate reference system, units, extent, tolerance, browser/device and commit SHA; do not infer survey accuracy from numeric stability alone.

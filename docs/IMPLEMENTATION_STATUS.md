@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2026-11-15
+Last updated: 2026-11-20
 
 ## Implemented
 
@@ -840,3 +840,15 @@ Added `validateWallRegionCollection` as a one-time validation at the immutable w
 
 
 **Final PR verification follow-up:** PR #133's pull-request-triggered run [#44455133176](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44455133176) failed before steps on attempt 1 (job `135328223289`) and again after rerunning failed jobs on attempt 2 (job `135328548246`). Both job records expose `steps: null` and no log URL. The attempt-1 job-log download returned HTTP 404 `BlobNotFound`. The PR remains draft; no repository code check has executed for this increment.
+
+
+## Numerical conditioning follow-up — 2026-11-20
+
+- [x] Evaluate signed ring area relative to a ring-local origin to avoid catastrophic cancellation from large absolute coordinates.
+- [x] Translate joined-wall region collections and complete room-coverage target/room sets to one deterministic local origin before polygon boolean union/difference operations.
+- [x] Use segment-relative point-distance and point-in-ring crossing calculations for large-coordinate collision queries.
+- [x] Add deterministic regression fixtures at a 1,000,000,000-unit coordinate offset for ring winding/validation, joined-wall overlap/adjacency, swept boundary distance and exact room coverage/overlap.
+- [ ] Run final-head dependency audit, typecheck, all unit tests and production build when GitHub Actions runner startup is available; no local checkout is available in the current runtime.
+- [ ] Validate georeferenced CAD import with representative source coordinate systems and documented unit/precision metadata.
+
+The change improves numerical conditioning but does not claim arbitrary-precision geometry or eliminate floating-point limitations in every downstream triangulation/rendering kernel.
