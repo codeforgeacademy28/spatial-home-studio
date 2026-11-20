@@ -1070,3 +1070,7 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Added a 3D OpenSeesPy cantilever comparison fixture for biaxial bending, torsion, displacements and support reactions. Authored, not executed.
 - Hardened worker image builds to require a digest-pinned Python base and install generated transitive hash-locked dependencies; added commit-SHA image tags.
 - No live DB, numerical test, image build, attestation, deployment or professional review is claimed.
+
+
+- Extended DXF export with roof footprints/ridge lines, ceiling outlines, 3D MEP route linework and structural plan layers.
+- Added XYZ route-coordinate authoring for cable, pipe, duct and drain components, with deterministic 3D length quantities.
