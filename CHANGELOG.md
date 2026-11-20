@@ -958,3 +958,11 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 
 
 - Strengthened the portal-frame member free-body regression to check all three local force sums and all three local moment balances, including end-force lever arms, for nodal-load-only members.
+
+
+## Unreleased — expanded solver validation and isolated cross-engine QA (2026-11-20)
+
+- Added a skew 3D axial member benchmark, systematic portal-beam start/end/both-end rotational release cases, and 1/2/4/8 element cantilever mesh-refinement checks.
+- Added a separate OpenSeesPy 3.8.0.0 CI job to compare one-bay portal-frame displacements and support reactions against PyNite.
+- Added `docs/PYNITE_CROSS_SOLVER_LICENSE_DECISION.md` to record engine selection, provenance and licensing boundaries. OpenSeesPy remains CI-only; commercial product or cloud deployment requires separate licensing permission.
+- These new tests are authored but not numerically verified until GitHub Actions runners execute them.
