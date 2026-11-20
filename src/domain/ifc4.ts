@@ -267,11 +267,41 @@ export function importBuildingFromIfc4(text: string): BuildingModel {
     throw new Error("Expected a complete IFC4 STEP exchange file");
   }
   const records = new Map<number, { type: string; args: string[] }>();
-  const pattern = /#(\d+)\s*=\s*([A-Z0-9_]+)\s*\(([\s\S]*?)\)\s*;/g;
-  for (const match of text.matchAll(pattern)) {
-    const id = Number(match[1]);
+  for (let cursor = 0; cursor < text.length; cursor++) {
+    if (text[cursor] !== "#") continue;
+    let endId = cursor + 1;
+    while (endId < text.length && text.charCodeAt(endId) >= 48 && text.charCodeAt(endId) <= 57) endId++;
+    if (endId === cursor + 1) continue;
+    let start = endId;
+    while ([" ", "\t", "\r", "\n"].includes(text[start])) start++;
+    if (text[start] !== "=") continue;
+    start++;
+    while ([" ", "\t", "\r", "\n"].includes(text[start])) start++;
+    const typeMatch = /^[A-Z0-9_]+/.exec(text.slice(start));
+    if (!typeMatch) continue;
+    const type = typeMatch[0];
+    start += type.length;
+    while ([" ", "\t", "\r", "\n"].includes(text[start])) start++;
+    if (text[start] !== "(") continue;
+    const id = Number(text.slice(cursor + 1, endId));
     if (!Number.isSafeInteger(id) || id <= 0 || records.has(id)) throw new Error("IFC file contains an invalid or duplicate entity ID");
-    records.set(id, { type: match[2], args: splitStepArguments(match[3]) });
+    let depth = 1, quoted = false, finish = start + 1;
+    for (; finish < text.length && depth > 0; finish++) {
+      const char = text[finish];
+      if (char === "'") {
+        if (quoted && text[finish + 1] === "'") { finish++; continue; }
+        quoted = !quoted;
+      } else if (!quoted) {
+        if (char === "(") depth++;
+        else if (char === ")") depth--;
+      }
+    }
+    if (depth !== 0 || quoted) throw new Error("IFC entity has an unterminated STEP argument list");
+    let terminator = finish;
+    while ([" ", "\t", "\r", "\n"].includes(text[terminator])) terminator++;
+    if (text[terminator] !== ";") throw new Error("IFC entity is missing its STEP terminator");
+    records.set(id, { type, args: splitStepArguments(text.slice(start + 1, finish - 1)) });
+    cursor = terminator;
   }
   const project = [...records.values()].filter(record => record.type === "IFCPROJECT");
   if (project.length !== 1) throw new Error("IFC4 file must contain exactly one IfcProject");
