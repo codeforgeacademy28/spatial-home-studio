@@ -918,3 +918,5 @@ These are fail-closed input-contract safeguards. They do not add design checks o
 
 - [x] Recompute the expected PyNite member rotation from node coordinates and authored local-axis roll using the pinned upstream local-basis convention; reject inconsistent serialized angles.
 - [x] Add a vertical-member basis regression and a tampered-rotation rejection case.
+
+- [x] Add a real-engine rolled-cantilever benchmark that checks the 90° local-axis roll swaps orthogonal bending stiffness according to the section inertia ratio. Authored only; not yet executed.
