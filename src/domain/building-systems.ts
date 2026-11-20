@@ -186,8 +186,8 @@ export function validateBuildingSystems(building: BuildingModel, systems: Buildi
     register(finish.id);
     if (!levels.has(finish.levelId) || !materials.has(finish.materialId)) issues.push({ code: "INVALID_FINISH_REFERENCE", elementId: finish.id, message: "Finish must reference an existing level and finish material." });
     if (finish.roomId && !rooms.has(finish.roomId)) issues.push({ code: "UNKNOWN_ROOM", elementId: finish.id, message: "Finish references an unknown room." });
-    if (finish.roomId && finish.areaM2 !== undefined) issues.push({ code: "AMBIGUOUS_FINISH_AREA", elementId: finish.id, message: "Specify either room-derived area or explicit area, not both." });
-    if (!finish.roomId && !finitePositive(finish.areaM2 ?? 0)) issues.push({ code: "MISSING_FINISH_AREA", elementId: finish.id, message: "Finish without a room requires positive explicit area." });
+    if (finish.roomId && finish.areaM2 !== undefined && finish.surface !== "wall") issues.push({ code: "AMBIGUOUS_FINISH_AREA", elementId: finish.id, message: "Specify either room-derived area or explicit area, not both." });
+    if ((!finish.roomId || finish.surface === "wall") && !finitePositive(finish.areaM2 ?? 0)) issues.push({ code: "MISSING_FINISH_AREA", elementId: finish.id, message: "This finish requires a positive explicit measured area; wall area is never inferred from room floor area." });
     if (finish.coats !== undefined && !Number.isSafeInteger(finish.coats)) issues.push({ code: "INVALID_FINISH_COATS", elementId: finish.id, message: "Finish coats must be a whole number." });
     if (finish.wasteFactor !== undefined && !finiteNonNegative(finish.wasteFactor)) issues.push({ code: "INVALID_FINISH_WASTE", elementId: finish.id, message: "Finish waste factor must be finite and non-negative." });
   }
@@ -237,7 +237,7 @@ export function calculateBuildingQuantities(building: BuildingModel, systems: Bu
   const materialById = new Map((systems.finishMaterials ?? []).map(material => [material.id, material]));
   for (const finish of systems.finishes ?? []) {
     const material = materialById.get(finish.materialId)!;
-    const area = finish.roomId ? roomFloorArea(building, finish.roomId) : finish.areaM2!;
+    const area = finish.surface !== "wall" && finish.roomId ? roomFloorArea(building, finish.roomId) : finish.areaM2!;
     const coats = finish.surface === "wall" ? (finish.coats ?? 1) : 1;
     const waste = 1 + (finish.wasteFactor ?? 0);
     const consumption = area * coats * waste / material.coveragePerUnit;
