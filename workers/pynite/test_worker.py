@@ -208,6 +208,13 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(response["error"]["code"], "INVALID_COMBINATION")
         self.assertNotIn("result", response)
 
+    def test_rejects_duplicate_json_keys_and_nonstandard_numbers(self):
+        from worker import _reject_json_constant, _unique_json_object
+        with self.assertRaises(WorkerError):
+            _unique_json_object([("protocolVersion", 1), ("protocolVersion", 1)])
+        with self.assertRaises(WorkerError):
+            _reject_json_constant("NaN")
+
     def test_rejects_duplicate_support_nodes_that_would_overwrite_masks(self):
         data = plan_fixture()
         data["supports"].append({
@@ -229,6 +236,10 @@ class WorkerTests(unittest.TestCase):
         with self.assertRaises(WorkerError) as caught:
             validate_plan(data)
         self.assertEqual(caught.exception.code, "UNSUPPORTED_TRANSLATIONAL_RELEASE")
+        data = plan_fixture()
+        data["members"][0]["endConnection"]["type"] = "pinned"
+        data["releases"][0]["flags"][9:12] = [True, True, True]
+        validate_plan(data)
 
     def test_rejects_inconsistent_isotropic_modulus_and_member_length(self):
         data = plan_fixture()
