@@ -4,6 +4,8 @@ Last updated: 2026-11-20
 
 ## Implemented
 
+- Added deterministic acute/near-parallel wall-offset regression coverage across seven junction angles (2°–178°), including large-origin translation, bounded miter reach, finite output and source-order invariance. This is authored test coverage; the current branch's CI runner failure means the tests have not yet been executed.
+
 - Persistent per-wall constraint records support horizontal, vertical, fixed-angle and fixed-length constraints. The deterministic solver anchors each wall at its authored start, applies direction before length independent of record order, rejects duplicate/dangling/conflicting constraints, and is covered by immutable undo/redo command and browser-local persistence tests. This is a per-wall solver only: connected-wall propagation, room topology preservation and global geometric conflict resolution are not implemented.
 
 - React + TypeScript + Vite application shell and Three.js / React Three Fiber viewport.
