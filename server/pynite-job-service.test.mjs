@@ -167,7 +167,7 @@ test("times out a worker that does not finish before its execution deadline", as
     const { id } = await created.json();
     for (let i = 0; i < 30; i += 1) {
       const snapshot = await (await request(base, "/v1/jobs/" + id)).json();
-      if (snapshot.status === "timed_out") return;
+      if (snapshot.status === "timed_out") { assert.equal(snapshot.error.code, "SOLVER_TIMEOUT"); return; }
       await new Promise(resolve => setTimeout(resolve, 5));
     }
     assert.fail("job did not enter timed_out state");
