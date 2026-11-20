@@ -1,3 +1,4 @@
+import math
 import unittest
 
 from worker import (
@@ -191,6 +192,26 @@ class WorkerTests(unittest.TestCase):
         self.assertAlmostEqual(tip["displacementsMAndRad"][1], expected_deflection, delta=abs(expected_deflection) * 1e-6)
         self.assertAlmostEqual(root["reactionsNAndNm"][1], -design_line_load * 4.0, delta=1e-5)
         self.assertAlmostEqual(root["reactionsNAndNm"][5], -design_line_load * 4.0**2 / 2.0, delta=1e-4)
+
+    def test_real_pynite_authored_roll_swaps_orthogonal_bending_stiffness(self):
+        try:
+            from Pynite import FEModel3D  # noqa: F401
+        except ImportError:
+            self.skipTest("Pinned PyNite source/runtime is not installed in this test environment")
+        def solve(roll_degrees, roll_radians):
+            data = plan_fixture()
+            data["members"][0]["rotationDegrees"] = roll_degrees
+            data["members"][0]["sourceLocalAxisRollRad"] = roll_radians
+            data["loads"] = [{
+                "kind": "node-load", "sourceLoadId": "tip-load", "sourceLoadCaseId": "LC1",
+                "nodeName": "n1", "direction": "FY", "magnitude": -1000.0, "caseName": "LC1",
+            }]
+            result = execute_plan(data)
+            return abs(next(node for node in result["nodes"] if node["nodeId"] == "n1")["displacementsMAndRad"][1])
+        unrolled = solve(0.0, 0.0)
+        rolled = solve(90.0, math.pi / 2.0)
+        self.assertGreater(unrolled, 0.0)
+        self.assertAlmostEqual(rolled / unrolled, 1.2e-5 / 8.0e-6, delta=1e-5)
 
     def test_allows_expanded_vector_components_and_rejects_duplicate_component_operations(self):
         data = plan_fixture()
