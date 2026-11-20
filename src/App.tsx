@@ -104,6 +104,62 @@ function FloorSlab({ building, levelId, elevation }: { building: BuildingModel; 
   </group>;
 }
 
+function RoofMesh({ roof, elevation }: { roof: NonNullable<BuildingModel["systems"]>["roofs"] extends readonly (infer T)[] | undefined ? T : never; elevation: number }) {
+  const geometry = useMemo(() => {
+    const [x0, z0, x1, z1] = roof.bounds;
+    const overhang = roof.overhangM;
+    const xa = x0 - overhang, xb = x1 + overhang, za = z0 - overhang, zb = z1 + overhang;
+    const vertices: number[] = [];
+    const indices: number[] = [];
+    const quad = (points: readonly (readonly [number, number, number])[]) => {
+      const offset = vertices.length / 3;
+      points.forEach(point => vertices.push(...point));
+      indices.push(offset, offset + 1, offset + 2, offset, offset + 2, offset + 3);
+    };
+    if (roof.kind === "flat") quad([[xa, 0, za], [xb, 0, za], [xb, 0, zb], [xa, 0, zb]]);
+    else if (roof.kind === "mono-pitch") quad([[xa, 0, za], [xb, 0, za], [xb, roof.riseM, zb], [xa, roof.riseM, zb]]);
+    else if (roof.ridgeDirection === "x") {
+      const mid = (za + zb) / 2;
+      quad([[xa, 0, za], [xb, 0, za], [xb, roof.riseM, mid], [xa, roof.riseM, mid]]);
+      quad([[xa, roof.riseM, mid], [xb, roof.riseM, mid], [xb, 0, zb], [xa, 0, zb]]);
+    } else {
+      const mid = (xa + xb) / 2;
+      quad([[xa, 0, za], [mid, roof.riseM, za], [mid, roof.riseM, zb], [xa, 0, zb]]);
+      quad([[mid, roof.riseM, za], [xb, 0, za], [xb, 0, zb], [mid, roof.riseM, zb]]);
+    }
+    const result = new BufferGeometry();
+    result.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+    result.setIndex(indices);
+    result.computeVertexNormals();
+    return result;
+  }, [roof]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return <mesh geometry={geometry} position={[0, elevation, 0]} castShadow receiveShadow><meshStandardMaterial color="#8b7661" roughness={0.86} side={DoubleSide} /></mesh>;
+}
+
+function CeilingMesh({ ceiling }: { ceiling: NonNullable<BuildingModel["systems"]>["ceilings"] extends readonly (infer T)[] | undefined ? T : never }) {
+  const geometries = useMemo(() => ceiling.regions.map(region => {
+    const shape = new Shape();
+    region.outer.forEach(([x, z], index) => index === 0 ? shape.moveTo(x, z) : shape.lineTo(x, z));
+    shape.closePath();
+    const holes = region.holes.map(ring => {
+      const hole = new Path();
+      ring.forEach(([x, z], index) => index === 0 ? hole.moveTo(x, z) : hole.lineTo(x, z));
+      hole.closePath(); shape.holes.push(hole);
+      return ring.map(point => new Vector2(point[0], point[1]));
+    });
+    const contour = region.outer.map(point => new Vector2(point[0], point[1]));
+    const all = [...region.outer, ...region.holes.flat()];
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new Float32BufferAttribute(all.flatMap(([x,z]) => [x, ceiling.elevationM, z]), 3));
+    geometry.setIndex(ShapeUtils.triangulateShape(contour, holes).flat());
+    geometry.computeVertexNormals();
+    return geometry;
+  }), [ceiling]);
+  useEffect(() => () => geometries.forEach(geometry => geometry.dispose()), [geometries]);
+  return <group>{geometries.map((geometry, index) => <mesh key={ceiling.id + "-" + index} geometry={geometry} receiveShadow><meshStandardMaterial color="#eee9dd" roughness={0.95} side={DoubleSide} /></mesh>)}</group>;
+}
+
 function StairMesh({ building }: { building: BuildingModel }) {
   return <group>
     {building.stairs.flatMap(stair => {
@@ -261,6 +317,11 @@ function HouseScene({
       </group>
       <StairMesh building={building} />
       <StructuralMesh building={building} visibleLevelIds={levels.map(level => level.id)} />
+      {(building.systems?.ceilings ?? []).filter(ceiling => levels.some(level => level.id === ceiling.levelId)).map(ceiling => <CeilingMesh key={ceiling.id} ceiling={ceiling} />)}
+      {(building.systems?.roofs ?? []).filter(roof => levels.some(level => level.id === roof.levelId)).map(roof => {
+        const level = building.levels.find(item => item.id === roof.levelId)!;
+        return <RoofMesh key={roof.id} roof={roof} elevation={level.elevation + level.floorToFloor} />;
+      })}
       <Grid position={[5, -0.12, 4]} args={[30, 30]} cellSize={1} cellThickness={0.5} cellColor="#c5c9c0" sectionSize={5} sectionThickness={1} sectionColor="#aeb8ac" fadeDistance={30} infiniteGrid />
       <Environment preset="city" />
       {walkthrough ? <WalkthroughControls levelId={activeLevel} onLevelChange={onLevelChange} onRoomChange={onRoomChange} /> : <OrbitControls makeDefault target={[5, 1.7, 4]} minDistance={5} maxDistance={28} maxPolarAngle={Math.PI / 2.05} />}
