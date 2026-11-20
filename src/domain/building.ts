@@ -1,5 +1,6 @@
 import type { HostedOpening } from "./schema";
 import type { StructuralModel } from "./structural-model";
+import type { BuildingSystemsModel } from "./building-systems";
 
 /**
  * Canonical starter building model.
@@ -97,6 +98,8 @@ export interface BuildingModel {
   stairs: readonly StairConnection[];
   /** Optional structural geometry; absent in legacy projects. */
   structural?: StructuralModel;
+  /** Optional deterministic MEP/roof/ceiling/finish model; absent in legacy projects. */
+  systems?: BuildingSystemsModel;
   rooms: readonly RoomSpace[];
   siteBounds: readonly [number, number, number, number];
 }
