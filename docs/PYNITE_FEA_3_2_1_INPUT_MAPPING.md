@@ -258,3 +258,10 @@ The worker constructs the model in deterministic plan order, applies the explici
 - `src/domain/pynite-worker-protocol.test.ts`: TypeScript request envelope and untrusted result/provenance validation cases.
 
 The worker is an isolated reference execution component, not a deployed backend and not yet connected to the browser application. Do not present its output as a verified structural design until the workflow executes successfully and the wider independent benchmark suite has passed. It performs no member capacity, serviceability, seismic, fire, durability or code-compliance checks. The PyNite engine is a numerical analysis candidate only; independent solver verification and qualified engineering review remain mandatory.
+
+
+## Worker boundary follow-up — 2026-11-20
+
+The Python adapter validates source member kind, authored local-axis roll, both end-connection identities/types and explicit release metadata. It verifies the full 12-entry release mask against the authored end-connection state and rejects translational releases because the current structural adapter contract supports rotational releases only. It also requires one combined support record per node: the pinned `FEModel3D.def_support` implementation assigns all six node support booleans on each call, so repeated calls for one node would silently overwrite earlier restraints. Finally, the JSON-lines parser rejects duplicate object keys and non-standard numeric constants before constructing the FE model.
+
+These safeguards validate consistency between serialized source intent and the PyNite API mapping. They do not independently verify the finite-element formulation or structural adequacy.
