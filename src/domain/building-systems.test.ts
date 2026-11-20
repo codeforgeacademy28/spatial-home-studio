@@ -98,5 +98,14 @@ describe("building systems domain", () => {
       itemId:row.id, currency:"INR", ratePerUnit:1e308, sourceName:"Test source", sourceReference:"Test ref", observedOn:"2026-11-21",
     }])).toThrow(/overflows/);
   });
+  it("requires routed MEP components to use metre quantities and finish coats to be positive integers", () => {
+    const component = { id:"bad-route-unit", discipline:"electrical" as const, kind:"cable" as const, levelId:"ground", name:"Cable", unit:"each" as const, route:[{ start:[0,0,0] as const, end:[1,0,0] as const }] };
+    expect(validateBuildingSystems(demoBuilding, { mepComponents:[component] }).map(issue => issue.code)).toContain("MEP_ROUTE_UNIT_MISMATCH");
+    const systems: BuildingSystemsModel = {
+      finishMaterials:[{ id:"paint", name:"Paint", unit:"m2", coveragePerUnit:10 }],
+      finishes:[{ id:"finish", levelId:"ground", surface:"wall", areaM2:10, materialId:"paint", coats:0 }],
+    };
+    expect(validateBuildingSystems(demoBuilding, systems).map(issue => issue.code)).toContain("INVALID_FINISH_COATS");
+  });
 
 });
