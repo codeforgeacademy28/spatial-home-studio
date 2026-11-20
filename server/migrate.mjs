@@ -13,7 +13,7 @@ const pool = new Pool({
 });
 try {
   const result = await runPyniteMigrations(pool);
-  process.stdout.write(JSON.stringify(result) + "\\n");
+  process.stdout.write(JSON.stringify(result) + String.fromCharCode(10));
 } finally {
   await pool.end();
 }
