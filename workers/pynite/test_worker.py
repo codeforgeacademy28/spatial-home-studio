@@ -86,6 +86,11 @@ class FakeModel:
         raise AttributeError(name)
 
 
+class FailingModel(FakeModel):
+    def analyze_linear(self, **kwargs):
+        raise RuntimeError("intentional solver failure")
+
+
 class WorkerTests(unittest.TestCase):
     def test_builds_model_and_returns_finite_results(self):
         model = FakeModel()
@@ -268,6 +273,11 @@ class WorkerTests(unittest.TestCase):
     def test_json_protocol_returns_structured_errors_and_no_partial_result(self):
         response = handle_request({"protocolVersion": 1, "plan": {"solver": {}}}, lambda: FakeModel())
         self.assertEqual(response["error"]["code"], "SOLVER_PIN_MISMATCH")
+        self.assertNotIn("result", response)
+
+    def test_solver_exception_never_returns_partial_results(self):
+        response = handle_request({"protocolVersion": 1, "plan": plan_fixture()}, lambda: FailingModel())
+        self.assertEqual(response["error"]["code"], "SOLVER_EXECUTION_FAILED")
         self.assertNotIn("result", response)
 
 
