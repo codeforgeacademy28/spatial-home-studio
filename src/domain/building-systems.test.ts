@@ -79,5 +79,24 @@ describe("building systems domain", () => {
     expect(rows.find(row => row.id === "structural-volume:takeoff-beam")?.quantity).toBeCloseTo(0.32);
     expect(rows.find(row => row.id === "structural-volume:takeoff-column")?.discipline).toBe("structural");
   });
+  it("rejects disconnected, degenerate and non-routed MEP route geometry", () => {
+    const component = { id:"route-check", discipline:"electrical" as const, kind:"cable" as const, levelId:"ground", name:"Test route" };
+    const disconnected = validateBuildingSystems(demoBuilding, { mepComponents:[{ ...component, route:[
+      { start:[0,0,0], end:[1,0,0] }, { start:[2,0,0], end:[3,0,0] },
+    ] }] });
+    expect(disconnected.map(issue => issue.code)).toContain("DISCONNECTED_MEP_ROUTE");
+    const degenerate = validateBuildingSystems(demoBuilding, { mepComponents:[{ ...component, route:[{ start:[0,0,0], end:[0,0,0] }] }] });
+    expect(degenerate.map(issue => issue.code)).toContain("DEGENERATE_MEP_ROUTE_SEGMENT");
+    const wrongKind = validateBuildingSystems(demoBuilding, { mepComponents:[{ ...component, kind:"light", route:[{ start:[0,0,0], end:[1,0,0] }] }] });
+    expect(wrongKind.map(issue => issue.code)).toContain("INVALID_MEP_ROUTE_KIND");
+  });
+  it("rejects duplicate or invalid BOQ quantity rows and overflowing priced totals", () => {
+    const row = calculateBuildingQuantities(demoBuilding)[0];
+    expect(() => buildBoq([row, row], [])).toThrow(/duplicate BOQ quantity row/);
+    expect(() => buildBoq([{ ...row, quantity:-1 }], [])).toThrow(/Invalid or duplicate BOQ quantity row/);
+    expect(() => buildBoq([{ ...row, quantity:1e308 }], [{
+      itemId:row.id, currency:"INR", ratePerUnit:1e308, sourceName:"Test source", sourceReference:"Test ref", observedOn:"2026-11-21",
+    }])).toThrow(/overflows/);
+  });
 
 });
