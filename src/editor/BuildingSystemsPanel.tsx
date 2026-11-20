@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import type { BuildingModel } from "../domain/building";
 import { buildBoq, calculateBuildingQuantities, type MepComponentKind, type MepDiscipline, type RoofKind, type FinishSurface } from "../domain/building-systems";
+import { buildingBoqToCsv } from "../domain/building-boq-csv";
+import { exportBuildingToIfc4 } from "../domain/ifc4";
 
 const disciplines: Record<MepDiscipline, readonly MepComponentKind[]> = {
   electrical: ["distribution-board", "light", "socket", "switch", "cable"],
@@ -95,14 +97,28 @@ export function BuildingSystemsPanel({ building, activeLevelId, onUpdate }: {
         : { quantity: 1, unit: "each" as const }),
     }] });
   }
+  function downloadText(filename: string, text: string, type: string) {
+    const url = URL.createObjectURL(new Blob([text], { type }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = filename;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
   function exportQuantities() {
     if ("error" in quantities) { setMessage(quantities.error); return; }
     const boq = buildBoq(quantities, []);
-    const quote = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`;
-    const lines = [["item_id","discipline","item","unit","quantity","measurement_basis","source_ids","rate_inr","amount_inr"], ...boq.lines.map(row => [row.id,row.discipline,row.item,row.unit,row.quantity.toFixed(3),row.basis,row.sourceElementIds.join(";"),"", ""])];
-    const csv = lines.map(line => line.map(quote).join(",")).join("\r\n") + "\r\n";
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-    const anchor = document.createElement("a"); anchor.href = url; anchor.download = "spatial-home-studio-quantity-schedule.csv"; anchor.click(); URL.revokeObjectURL(url);
+    downloadText("spatial-home-studio-preliminary-boq.csv", buildingBoqToCsv(boq), "text/csv;charset=utf-8");
+    setMessage("Preliminary BOQ CSV exported with measurement basis and source IDs.");
+  }
+  function exportIfc() {
+    try {
+      const exported = exportBuildingToIfc4(building);
+      downloadText("spatial-home-studio.ifc", exported.text, "application/step");
+      setMessage("IFC4 semantic preview exported. Product Body geometry and generic third-party IFC import are not yet supported.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "IFC4 export failed.");
+    }
   }
   const count = (systems.roofs?.length ?? 0) + (systems.ceilings?.length ?? 0) + (systems.finishes?.length ?? 0) + (systems.mepComponents?.length ?? 0);
   return <section style={styles.card} aria-label="Architectural systems, MEP and quantity takeoff">
@@ -146,6 +162,7 @@ export function BuildingSystemsPanel({ building, activeLevelId, onUpdate }: {
       {"error" in quantities ? <div role="alert" style={{ color: "#9a3d32", fontSize: 11, marginTop: 5 }}>{quantities.error}</div> : <>
         <div style={{ fontSize: 11, color: "#69756b", margin: "5px 0" }}>{quantities.length} measurable rows · unsourced rates are blank</div>
         <button type="button" style={styles.button} onClick={exportQuantities}>Export quantity / BOQ CSV</button>
+        <button type="button" style={styles.button} onClick={exportIfc}>Export IFC4 semantic preview</button>
       </>}
       <div style={{ fontSize: 10, lineHeight: 1.45, color: "#9a6427", marginTop: 7 }}>Concept quantities only. No statutory measurement rules, MEP sizing, code compliance, fire strategy, labor, reinforcement or professional approval are implied. Validate geometry and rates independently.</div>
     </div>
