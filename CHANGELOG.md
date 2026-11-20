@@ -1,3 +1,12 @@
+## Unreleased — isolated PyNite reference worker (2026-11-20)
+
+- Added a JSON-lines Python worker pinned to PyNiteFEA 3.2.1 immutable source revision `88787712a4b0ff2269d266dbef75612e7f8802a9`.
+- Implemented SI model-plan construction for nodes, materials, sections, frame members, six-DOF support masks, twelve member-end release flags, nodal loads, member point/distributed loads and the selected load combination.
+- Added fail-closed runtime validation for solver/source pin, model topology, IDs, units, finite properties, support/release dimensions and load extents; errors are returned as structured protocol envelopes with no partial results.
+- Added extraction of nodal displacements/reactions and local/global member end actions, with finite-value checks.
+- Added typed TypeScript request/result protocol validation and an isolated Python CI workflow with pinned runtime dependencies and a cantilever closed-form parity test.
+- Worker execution is not yet connected to the browser UI or a deployed backend. Passing worker CI is required before solver outputs can be surfaced as engineering results; code-design checks and statutory compliance are not implemented.
+
 ## Unreleased — support restraint/provenance independence regressions (2026-11-20)
 
 - Added a deterministic support-order permutation regression and proved the semantic support kind remains audit metadata: changing the label does not regenerate or alter the authored six-DOF restraint mask.
