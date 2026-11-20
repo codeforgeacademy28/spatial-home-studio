@@ -1073,3 +1073,13 @@ Remaining limitations: stale detection occurs on status polling (the UI is not y
 - [x] Reject non-finite per-element volume/mass and aggregate overflow rather than exporting `Infinity`.
 - [x] Aggregate known mass excludes unassigned material elements and reports their count separately; CSV preserves blank unknowns rather than inventing a value.
 - [ ] This remains primitive-prism geometry only: junction overlap, cutouts, reinforcement, waste, concrete/steel takeoff rules, excavation, finishes and complete building BOQ are not included. Tests are authored but not executed in this session.
+
+
+## Durable PyNite execution persistence increment (2026-11-20)
+
+- Added a PostgreSQL execution-job adapter and migration for durable canonical request envelopes, input hashes, status/timestamps, solver results, provenance and structured errors.
+- The isolated service now requires the durable adapter, persists before returning 202, persists state transitions and result records, and reads status from PostgreSQL. There is no process-memory-only production fallback.
+- Startup recovery fails abandoned queued/running records with an explicit WORKER_RESTARTED code rather than replaying analyses with potentially stale model input.
+- Added adapter query-contract tests and service persistence/restart/timeout assertions; included the new adapter and tests in the worker workflow.
+- The dispatcher and queue are still process-local. This increment is durable job-record/result storage, not a durable multi-worker queue: deployment must use one worker instance until database-backed claims/leases exist. Automatic retries/idempotency, real PostgreSQL integration/recovery tests, retention/deletion, encryption/backups, observability, deployment wiring and frontend integration remain incomplete.
+- Tests are authored but unexecuted while Actions quota is deferred. The migration has not been applied to a live database; no production deployment is claimed.
