@@ -45,7 +45,7 @@ function validatePersistedSystemsShape(value: unknown): asserts value is import(
         !["flat", "gable", "mono-pitch"].includes(String(roof.kind)) ||
         (roof.kind === "gable" && !["x", "z"].includes(String(roof.ridgeDirection))) ||
         typeof roof.riseM !== "number" || !Number.isFinite(roof.riseM) ||
-        typeof roof.overhangM !== "number" || !Number.isFinite(roof.overhangM)) throw new Error("Saved project contains invalid roof geometry.");
+        typeof roof.overhangM !== "number" || !Number.isFinite(roof.overhangM)) throw new Error("Saved project contains invalid roof geometry: INVALID_ROOF_GEOMETRY.");
   }
   for (const ceiling of (value.ceilings as unknown[] | undefined) ?? []) {
     if (!isRecord(ceiling) || typeof ceiling.levelId !== "string" ||
