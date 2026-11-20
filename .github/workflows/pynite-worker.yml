@@ -10,6 +10,9 @@ on:
       - "server/pynite-job-service.test.mjs"
       - "server/pynite-application-gateway.mjs"
       - "server/pynite-application-gateway.test.mjs"
+      - "server/pynite-job-store.mjs"
+      - "server/pynite-job-store.test.mjs"
+      - "server/migrations/**"
       - ".github/workflows/pynite-worker.yml"
       - "src/domain/pynite-fea-3-2-1-model-plan.ts"
       - "src/domain/pynite-worker-protocol.ts"
@@ -67,7 +70,7 @@ jobs:
       - name: Build production application
         run: npm run build
       - name: Test authenticated solver job service and application gateway
-        run: node --test server/pynite-job-service.test.mjs server/pynite-application-gateway.test.mjs
+        run: node --test server/pynite-job-service.test.mjs server/pynite-application-gateway.test.mjs server/pynite-job-store.test.mjs
       - name: Run worker boundary and analytical benchmark tests
         env:
           PYTHONPATH: ${{ github.workspace }}/pynite-source
