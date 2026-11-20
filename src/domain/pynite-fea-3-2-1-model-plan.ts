@@ -39,6 +39,11 @@ export interface PyNiteMaterialDefinition {
   rhoNPerM3: number;
   /** Authored material provenance; retained for audit and not passed to PyNite's numerical API. */
   source: string | null;
+  /** Provenance only: PyNite Material accepts fy but has no compression-strength constructor field. */
+  compressiveStrengthPa?: number;
+  /** Provenance only: PyNite Material has no tensile-strength constructor field. */
+  tensileStrengthPa?: number;
+  /** Maps to PyNite Material.fy when supplied; it is not used by first-order linear stiffness. */
   yieldStrengthPa?: number;
 }
 
@@ -79,6 +84,10 @@ export interface PyNiteMemberDefinition {
 }
 
 export interface PyNiteSupportDefinition {
+  /** Canonical support identity retained for reaction/result traceability. */
+  supportId: string;
+  /** Canonical semantic kind; PyNite receives the explicit restraint mask, not this label. */
+  sourceKind: "fixed" | "pinned" | "roller" | "custom";
   nodeName: string;
   /** PyNite def_support order: DX, DY, DZ, RX, RY, RZ. */
   restraintMask: readonly [boolean, boolean, boolean, boolean, boolean, boolean];
@@ -771,6 +780,12 @@ export function createPyNiteFEA321ModelPlan(
       rhoNPerM3,
       source: material.source,
     };
+    if (material.compressiveStrengthPa !== null && material.compressiveStrengthPa !== undefined) {
+      definition.compressiveStrengthPa = material.compressiveStrengthPa;
+    }
+    if (material.tensileStrengthPa !== null && material.tensileStrengthPa !== undefined) {
+      definition.tensileStrengthPa = material.tensileStrengthPa;
+    }
     if (material.yieldStrengthPa !== null && material.yieldStrengthPa !== undefined) {
       definition.yieldStrengthPa = material.yieldStrengthPa;
     }
@@ -787,6 +802,8 @@ export function createPyNiteFEA321ModelPlan(
   }));
 
   const supports = [...input.supports].sort((a, b) => compareIds(a.id, b.id)).map(support => ({
+    supportId: support.id,
+    sourceKind: support.kind,
     nodeName: support.nodeId,
     restraintMask: support.restraintMask,
   }));
