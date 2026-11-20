@@ -1201,3 +1201,14 @@ MEP (electrical/plumbing/drainage/HVAC/fire), parametric roof/ceiling assemblies
 - Added circular-pipe mean-velocity screening from explicit volumetric flow and internal diameter.
 - Results expose formulas and assumptions. These are arithmetic screening tools only: no conductor/protection sizing, voltage-drop, hydraulic pressure-loss, drainage gradient, ventilation, fire or statutory compliance is performed.
 - Regression tests authored for valid calculations, invalid assumptions, numeric overflow and BOQ source traceability/orphan rates. Tests remain unexecuted in this environment; no verification pass is claimed.
+
+
+## IFC4 semantic exchange and expanded preliminary BOQ (2026-11-21)
+
+- Added an IFC4 STEP exporter for the current canonical building model. It writes an IFC project/site/building/storey hierarchy, storey decomposition, spatial containment, IfcWall, IfcOpeningElement, IfcDoor, IfcWindow, IfcSpace and IfcBuildingElementProxy instances for structural primitives, stairs, roofs, ceilings and MEP components.
+- Hosted doors/windows are related to their opening voids with IfcRelVoidsElement and IfcRelFillsElement. SI metre, square-metre and cubic-metre units and a 3D model representation context are declared.
+- Each supported product receives IFC property sets with source IDs and model attributes. A project-level Spatial Home Studio canonical-model property preserves the complete native model for loss-aware round-trip through this exporter/importer pair.
+- IFC import currently only restores this Spatial Home Studio canonical property. Generic third-party IFC parsing, IFC geometry/BRep/swept-solid emission, native material/layer/quantity sets, and independent IFC schema/BIM-tool validation remain outstanding. Export explicitly warns that Product Body geometry is not yet emitted and that several disciplines are represented as proxies.
+- Expanded deterministic preliminary BOQ rows with wall centreline length, net wall volume after hosted openings, opening perimeter, stair riser/flight counts, roof projected area and roof plan perimeter.
+- Added a BOQ CSV report preserving measurement basis, source element IDs, materials, sourced rate details, priced/unpriced status, exclusions and explicit PRELIMINARY_NOT_FOR_CONSTRUCTION status. Spreadsheet formula-leading text is neutralized.
+- Added regression tests for IFC4 semantic entities/relationships, canonical payload round-trip, malformed references/GlobalIds, expanded takeoff and auditable CSV. Tests remain authored but unexecuted; no independent IFC validator or third-party BIM round-trip has been run.
