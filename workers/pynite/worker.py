@@ -53,6 +53,61 @@ def _unique(items: Any, label: str, name_key: str = "name") -> list[dict[str, An
     return result
 
 
+def _dot(a: tuple[float, float, float], b: tuple[float, float, float]) -> float:
+    return sum(a[index] * b[index] for index in range(3))
+
+
+def _cross(a: tuple[float, float, float], b: tuple[float, float, float]) -> tuple[float, float, float]:
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+
+def _normalize(vector: tuple[float, float, float], label: str) -> tuple[float, float, float]:
+    length = math.hypot(*vector)
+    if not math.isfinite(length) or length <= 1e-12:
+        raise WorkerError("INVALID_MEMBER_AXIS", label + " cannot be normalized")
+    return (vector[0] / length, vector[1] / length, vector[2] / length)
+
+
+def _py_nite_rotation_degrees(start: dict[str, Any], end: dict[str, Any], roll: float) -> float:
+    """Mirror the pinned Member3D.T() basis and TS adapter's canonical-roll mapping."""
+    delta = (end["xM"] - start["xM"], end["yM"] - start["yM"], end["zM"] - start["zM"])
+    length = math.hypot(*delta)
+    if not math.isfinite(length) or length <= 1e-9:
+        raise WorkerError("INVALID_MEMBER_AXIS", "Member axis length must exceed 1e-9 m")
+    x = _normalize(delta, "member local x")
+    global_y = (0.0, 1.0, 0.0)
+    reference = (0.0, 0.0, 1.0) if abs(_dot(x, global_y)) > 0.99 else global_y
+    projection = _dot(reference, x)
+    canonical_y = _normalize(tuple(reference[i] - projection * x[i] for i in range(3)), "canonical local y")
+    canonical_z = _cross(x, canonical_y)
+    cosine, sine = math.cos(roll), math.sin(roll)
+    target_y = _normalize(tuple(cosine * canonical_y[i] + sine * canonical_z[i] for i in range(3)), "rolled local y")
+
+    def close(a: float, b: float) -> bool:
+        return a == b or abs(a - b) <= 1e-9 * max(abs(a), abs(b))
+
+    if close(start["xM"], end["xM"]) and close(start["zM"], end["zM"]):
+        py_y = (-1.0, 0.0, 0.0) if end["yM"] > start["yM"] else (1.0, 0.0, 0.0)
+        py_z = (0.0, 0.0, 1.0)
+    elif close(start["yM"], end["yM"]):
+        py_y = (0.0, 1.0, 0.0)
+        py_z = _normalize(_cross(x, py_y), "PyNite local z")
+    else:
+        planar = (delta[0], 0.0, delta[2])
+        py_z = _normalize(_cross(planar, x) if end["yM"] > start["yM"] else _cross(x, planar), "PyNite local z")
+        py_y = _normalize(_cross(py_z, x), "PyNite local y")
+
+    cross_xy = _cross(x, py_y)
+    basis_error = max(abs(_dot(x, py_y)), abs(_dot(x, py_z)), abs(_dot(py_y, py_z)),
+                      abs(math.hypot(*py_y) - 1.0), abs(math.hypot(*py_z) - 1.0),
+                      math.hypot(*(cross_xy[i] - py_z[i] for i in range(3))))
+    if basis_error > 1e-8:
+        raise WorkerError("UNSUPPORTED_MEMBER_AXIS_BASIS", "Pinned PyNite local-axis basis is not orthonormal within adapter tolerance")
+    angle = math.atan2(_dot(py_z, target_y), _dot(py_y, target_y))
+    angle = ((angle + math.pi) % (2 * math.pi)) - math.pi
+    return 0.0 if abs(angle) < 1e-14 else angle * 180.0 / math.pi
+
+
 def validate_plan(plan: Any) -> dict[str, Any]:
     if not isinstance(plan, dict):
         raise WorkerError("INVALID_PLAN", "Request must contain a model-plan object")
@@ -116,8 +171,12 @@ def validate_plan(plan: Any) -> dict[str, Any]:
             raise WorkerError("INVALID_MEMBER_PROPERTY", "Member references a missing material or section")
         if member.get("sourceKind") not in ("beam", "column"):
             raise WorkerError("INVALID_MEMBER_KIND", "Member source kind must be beam or column")
-        _finite(member.get("sourceLocalAxisRollRad"), "member.sourceLocalAxisRollRad")
-        _finite(member.get("rotationDegrees"), "member.rotationDegrees")
+        roll = _finite(member.get("sourceLocalAxisRollRad"), "member.sourceLocalAxisRollRad")
+        rotation = _finite(member.get("rotationDegrees"), "member.rotationDegrees")
+        expected_rotation = _py_nite_rotation_degrees(node_by_id[member["iNode"]], node_by_id[member["jNode"]], roll)
+        angle_error = ((rotation - expected_rotation + 180.0) % 360.0) - 180.0
+        if abs(angle_error) > 1e-8:
+            raise WorkerError("MEMBER_ROTATION_PROVENANCE_MISMATCH", "PyNite rotation does not match member geometry and authored local-axis roll") 
         for end_name in ("startConnection", "endConnection"):
             connection = member.get(end_name)
             if not isinstance(connection, dict) or connection.get("type") not in ("rigid", "pinned"):
