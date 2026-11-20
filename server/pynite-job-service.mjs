@@ -148,16 +148,19 @@ export function createPyniteJobService({
   token,
   image,
   execute,
+  jobStore,
   limits: overrides = {},
 } = {}) {
   if (typeof token !== "string" || token.length < 32) throw new Error("A server-side bearer token of at least 32 characters is required");
   if (typeof image !== "string" || !/@sha256:[a-f0-9]{64}$/i.test(image)) throw new Error("Solver image must be pinned by an immutable 64-character sha256 digest");
+  if (!jobStore || typeof jobStore.create !== "function" || typeof jobStore.update !== "function" || typeof jobStore.get !== "function" || typeof jobStore.recoverInterrupted !== "function") throw new Error("A durable execution jobStore with create, update, get and recoverInterrupted methods is required");
   const limits = { ...DEFAULT_LIMITS, ...overrides };
   const executor = execute ?? runDocker(image, limits);
   const jobs = new Map();
   const queue = [];
   const maxRetainedJobs = 500;
   let active = 0;
+  const ready = Promise.resolve().then(() => jobStore.recoverInterrupted());
 
   const startNext = () => {
     while (active < limits.maxConcurrent && queue.length) {
@@ -168,10 +171,13 @@ export function createPyniteJobService({
       job.startedAt = new Date().toISOString();
       const timer = setTimeout(() => {
         job.status = "timed_out";
+        job.error = { code: "SOLVER_TIMEOUT", message: "Solver execution exceeded its configured deadline" };
         job.controller.abort();
       }, limits.timeoutMs);
-      executor(job.envelope, { signal: job.controller.signal, limits })
-        .then(response => {
+      (async () => {
+        try {
+          await jobStore.update(job.id, { status: "running", startedAt: job.startedAt });
+          const response = await executor(job.envelope, { signal: job.controller.signal, limits });
           if (job.controller.signal.aborted || job.status === "cancelled" || job.status === "timed_out") return;
           if (!response || response.protocolVersion !== 1 || !response.result ||
               response.result.status !== "completed" ||
@@ -192,22 +198,33 @@ export function createPyniteJobService({
               completedAt: new Date().toISOString(),
             },
           };
-        })
-        .catch(error => {
+        } catch (error) {
           if (job.status === "cancelled" || job.status === "timed_out") return;
           job.status = "failed";
           job.error = { code: error?.code || "SOLVER_EXECUTION_FAILED", message: String(error?.message || "Solver execution failed").slice(0, 1000) };
-        })
-        .finally(() => {
+        } finally {
           clearTimeout(timer);
           job.finishedAt = new Date().toISOString();
+          try {
+            const patch = { status: job.status, finishedAt: job.finishedAt };
+            if (job.result) patch.result = job.result;
+            if (job.error && job.status === "failed") patch.error = job.error;
+            await jobStore.update(job.id, patch);
+          } catch (error) {
+            // Never turn a durable completed record into an unpersisted success.
+            job.status = "failed";
+            job.result = undefined;
+            job.error = { code: "JOB_PERSISTENCE_FAILED", message: String(error?.message || "Could not persist solver job state").slice(0, 1000) };
+          }
           active -= 1;
           startNext();
-        });
+        }
+      })();
     }
   };
 
   const server = createServer(async (request, response) => {
+    try { await ready; } catch (error) { send(response, 503, { error: { code: "JOB_STORE_UNAVAILABLE", message: String(error?.message || "Durable job store is unavailable") } }); return; }
     if (!bearerMatches(request.headers.authorization, token)) {
       send(response, 401, { error: { code: "UNAUTHORIZED", message: "Valid service credentials are required" } });
       return;
@@ -236,6 +253,7 @@ export function createPyniteJobService({
           inputSha256: createHash("sha256").update(bytes).digest("hex"),
           controller: new AbortController(),
         };
+        try { await jobStore.create(job); } catch (error) { send(response, 503, { error: { code: "JOB_STORE_UNAVAILABLE", message: "Could not durably record the solver job" } }); return; }
         jobs.set(id, job);
         queue.push(job);
         startNext();
@@ -250,29 +268,31 @@ export function createPyniteJobService({
       send(response, 404, { error: { code: "NOT_FOUND", message: "Route not found" } });
       return;
     }
-    const job = jobs.get(match[1]);
-    if (!job) {
+    let persisted;
+    try { persisted = await jobStore.get(match[1]); } catch (error) { send(response, 503, { error: { code: "JOB_STORE_UNAVAILABLE", message: "Could not read durable solver job state" } }); return; }
+    if (!persisted) {
       send(response, 404, { error: { code: "JOB_NOT_FOUND", message: "Job does not exist or has expired" } });
       return;
     }
     if (request.method === "DELETE") {
-      if (job.status === "queued") {
+      const job = jobs.get(match[1]);
+      if (job && (job.status === "queued" || job.status === "running")) {
         job.status = "cancelled";
         job.controller.abort();
-      } else if (job.status === "running") {
-        job.status = "cancelled";
-        job.controller.abort();
+        job.finishedAt = new Date().toISOString();
+        try { await jobStore.update(job.id, { status: "cancelled", finishedAt: job.finishedAt }); }
+        catch { send(response, 503, { error: { code: "JOB_STORE_UNAVAILABLE", message: "Could not persist cancellation" } }); return; }
       }
-      send(response, 202, { id: job.id, status: job.status });
+      send(response, 202, { id: persisted.id, status: job?.status || persisted.status });
       return;
     }
     if (request.method === "GET") {
       const snapshot = {
-        id: job.id, status: job.status, createdAt: job.createdAt,
-        startedAt: job.startedAt, finishedAt: job.finishedAt,
-        inputSha256: job.inputSha256, solver: SOLVER,
-        ...(job.result ? { result: job.result } : {}),
-        ...(job.error ? { error: job.error } : {}),
+        id: persisted.id, status: persisted.status, createdAt: persisted.createdAt,
+        startedAt: persisted.startedAt, finishedAt: persisted.finishedAt,
+        inputSha256: persisted.inputSha256, solver: SOLVER,
+        ...(persisted.result ? { result: persisted.result } : {}),
+        ...(persisted.error ? { error: persisted.error } : {}),
       };
       send(response, 200, snapshot);
       return;
@@ -283,13 +303,4 @@ export function createPyniteJobService({
   return server;
 }
 
-if (process.env.SHS_PYNITE_SERVICE_TOKEN) {
-  const server = createPyniteJobService({
-    token: process.env.SHS_PYNITE_SERVICE_TOKEN,
-    image: process.env.SHS_PYNITE_WORKER_IMAGE,
-  });
-  const port = Number(process.env.PORT || 8080);
-  server.listen(port, "127.0.0.1", () => {
-    process.stdout.write("Spatial Home Studio PyNite job service listening on 127.0.0.1:" + port + "\n");
-  });
-}
+// Deployment hosts must construct the service with an injected PostgreSQL-backed jobStore.
