@@ -46,7 +46,13 @@ export function createPyniteApplicationGateway({
   fetchImpl = fetch,
   requestTimeoutMs = 10_000,
 } = {}) {
-  if (typeof serviceUrl !== "string" || !/^https?:\/\//.test(serviceUrl)) throw new Error("A private PyNite service URL is required");
+  let parsedServiceUrl;
+  try { parsedServiceUrl = new URL(serviceUrl); } catch { throw new Error("A valid private PyNite service URL is required"); }
+  const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(parsedServiceUrl.hostname);
+  if ((parsedServiceUrl.protocol !== "https:" && !(parsedServiceUrl.protocol === "http:" && loopback)) ||
+      parsedServiceUrl.username || parsedServiceUrl.password || parsedServiceUrl.search || parsedServiceUrl.hash) {
+    throw new Error("PyNite service URL must use HTTPS or loopback HTTP and cannot contain credentials, query or fragment");
+  }
   if (typeof serviceToken !== "string" || serviceToken.length < 32) throw new Error("A server-side PyNite service token is required");
   if (typeof resolvePrincipal !== "function" || typeof authorizeProject !== "function" ||
       typeof buildAuthorizedPlan !== "function") {
@@ -117,8 +123,22 @@ export function createPyniteApplicationGateway({
     if (jobRoute && (request.method === "GET" || request.method === "DELETE")) {
       const id = jobRoute[1];
       const ownership = ownedJobs.get(id);
-      if (!ownership || ownership.subject !== principal.subject ||
-          !await authorizeProject(principal, ownership.projectId, request.method === "DELETE" ? "structural-analysis:cancel" : "structural-analysis:read")) {
+      if (!ownership || ownership.subject !== principal.subject) {
+        send(response, 404, { error: { code: "JOB_NOT_FOUND", message: "Job does not exist or is not accessible" } });
+        return;
+      }
+      let projectPermission = false;
+      try {
+        projectPermission = await authorizeProject(
+          principal,
+          ownership.projectId,
+          request.method === "DELETE" ? "structural-analysis:cancel" : "structural-analysis:read",
+        );
+      } catch {
+        send(response, 503, { error: { code: "PROJECT_AUTHORIZATION_UNAVAILABLE", message: "Project authorization could not be verified" } });
+        return;
+      }
+      if (!projectPermission) {
         send(response, 404, { error: { code: "JOB_NOT_FOUND", message: "Job does not exist or is not accessible" } });
         return;
       }
