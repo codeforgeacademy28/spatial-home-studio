@@ -46,3 +46,19 @@ The manual image workflow builds the image, emits BuildKit SBOM/provenance, scan
 ## Retention and privacy
 
 `pruneTerminal({ olderThanDays, limit })` deletes only terminal execution rows using bounded batches and `SKIP LOCKED`. It defaults to 30 days when invoked without options. Do not delete queued/running jobs. Align retention with contractual, audit and privacy requirements before enabling scheduled pruning. Gateway ownership records in the separate ownership table require a coordinated retention policy; pruning execution rows alone does not purge every audit/ownership record.
+
+
+## Repository migration runner and integration test
+
+The repository includes `server/pynite-migrations.mjs` and `server/migrate.mjs`. The runner acquires a PostgreSQL advisory lock, applies numbered SQL migrations in lexical order, commits each migration transactionally, records SHA-256 checksums, and refuses modified content for an already-applied migration.
+
+Run it only against an explicitly approved target after a restorable backup:
+
+```sh
+npm install --no-save pg@8
+DATABASE_URL="$APPROVED_STAGING_DATABASE_URL" node server/migrate.mjs
+```
+
+The CLI requires `DATABASE_URL`, uses a single connection, and does not guess a target. Review the exact environment and database identity before execution. Do not run it against production as part of an unreviewed CI job.
+
+The opt-in integration suite is `server/pynite-postgres.integration.test.mjs`. It uses a dedicated disposable database supplied through `PYNITE_TEST_DATABASE_URL`; it applies the migrations and tests simultaneous claims from independent queue adapters, stale fencing tokens, cancellation of running and queued jobs, expired-lease recovery and terminal retention. The Actions job runs only when the repository secret `PYNITE_TEST_DATABASE_URL` is configured. Use a dedicated disposable database with permission to create tables; never use a production database. Until this job has executed successfully, live PostgreSQL verification remains open.
