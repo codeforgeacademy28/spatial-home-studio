@@ -808,3 +808,12 @@ Outstanding: arbitrary user-authored ceiling opening/region editing, suspended c
 - [x] Add focused regressions for upper/lower rounded-end clearance, central-body collision, continuous sweep tunnelling and invalid dimensions.
 - [ ] Integrate capsule semantics consistently into the walkthrough controller, wall-region collision, stair/roof/floor/ceiling queries and spawn validation. The current controller remains a finite-height cylinder; this primitive is not yet active in navigation.
 - [ ] Execute focused/full tests, typecheck, dependency audit and production build. The inherited Actions runner-start blocker remains unresolved; no passing result is claimed.
+
+
+## Rounded-capsule walkthrough integration (2026-11-20)
+
+- [x] Switch the shared walkthrough body contract to a vertical capsule for position checks, movement substeps and collision-free spawn selection.
+- [x] Use exact capsule GJK against stair solids, roof prisms and ceiling prisms.
+- [x] Add explicit capsule query adapters for joined walls and floor slabs. These currently use the enclosing cylinder projection in the 2D polygon kernel, which is conservative and may over-block rounded end-cap clearance but cannot miss an intersection because of the shape substitution.
+- [ ] Replace the conservative wall/slab projection with an exact varying-radius capsule-to-region query, including hosted opening boundaries and vertical motion.
+- [ ] Run focused/full Vitest, typecheck, dependency audit and production build; no test execution is claimed until CI reaches its first step.
