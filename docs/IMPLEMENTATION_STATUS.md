@@ -975,3 +975,15 @@ A pinned-engine two-member axial-chain regression now checks displacement accumu
 ### Latest verification attempt (2026-11-20)
 
 - Both new worker jobs, including `verify-openseespy-parity`, were created. The latest retry of PyNite run #140 and CI run #2228 again failed before runner allocation; job records have no runner, steps or logs. No test code executed, so all new numerical checks remain authored/unverified.
+
+
+### Cross-engine parity expansion and Actions quota deferral (2026-11-20)
+
+- [x] Refactor the OpenSeesPy comparison harness to guarantee process-global model cleanup with `finally: ops.wipe()`, including assertion/solver failure paths.
+- [x] Extend the independent OpenSeesPy comparison from the one-bay portal to a two-storey portal frame; compare in-plane nodal displacements/rotations and supported-node reactions.
+- [ ] Add OpenSeesPy parity for member distributed/point loads and release permutations, with identical sign conventions and explicit formulation matching.
+- [ ] Add full 3D bending/torsion parity; the current spatially skew 3D test covers axial response only.
+- [ ] Re-run pinned PyNite, OpenSeesPy, TypeScript, application tests, audit and production build after the monthly Actions quota resets. No checks are represented as passing while they remain unexecuted.
+- [ ] Review all numerical outputs and tolerances, then obtain qualified structural-engineer review before any design/construction use.
+
+**CI scheduling decision:** The repository owner believes the monthly GitHub Actions quota is exhausted. No more workflow retries will be triggered in the current quota period. This is a deferred verification gate, not evidence of a test failure or success.
