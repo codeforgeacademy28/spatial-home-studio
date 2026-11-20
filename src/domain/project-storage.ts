@@ -1,5 +1,6 @@
 import type { BuildingModel } from "./building";
 import { validateStructuralModel } from "./structural-model";
+import { validateBuildingSystems } from "./building-systems";
 
 export const PROJECT_STORAGE_KEY = "spatial-home-studio:project";
 export const PROJECT_SCHEMA_VERSION = 1;
@@ -132,6 +133,15 @@ export function decodeBuildingProject(raw: string): BuildingModel {
     for (const id of structuralIds) {
       if (allIds.has(id)) throw new Error("Saved project contains duplicate building/structural element IDs.");
     }
+  }
+  if (value.systems !== undefined) {
+    if (!isRecord(value.systems)) throw new Error("Saved project contains invalid building systems.");
+    const systems = value.systems as unknown as import("./building-systems").BuildingSystemsModel;
+    const systemIssues = validateBuildingSystems(value as unknown as BuildingModel, systems);
+    if (systemIssues.length) throw new Error(`Saved project contains invalid building systems: ${systemIssues.map(issue => issue.code).join(", ")}`);
+    const systemIds = [ ...(systems.roofs ?? []), ...(systems.ceilings ?? []), ...(systems.finishMaterials ?? []), ...(systems.finishes ?? []), ...(systems.mepComponents ?? []) ].map(item => item.id);
+    const allIds = new Set<string>([...wallIds, ...value.openings.filter(isRecord).map(item => String(item.id)), ...value.stairs.filter(isRecord).map(item => String(item.id)), ...value.rooms.filter(isRecord).map(item => String(item.id))]);
+    for (const id of systemIds) { if (allIds.has(id)) throw new Error("Saved project contains duplicate building/system element IDs."); allIds.add(id); }
   }
   return value as unknown as BuildingModel;
 }
