@@ -236,3 +236,8 @@ The material record now also preserves optional compressive and tensile strength
 Primary source: [PyNite Material.py at the pinned revision](https://github.com/JWock82/Pynite/blob/88787712a4b0ff2269d266dbef75612e7f8802a9/Pynite/Material.py) and [FEModel3D.add_material](https://github.com/JWock82/Pynite/blob/88787712a4b0ff2269d266dbef75612e7f8802a9/Pynite/FEModel3D.py).
 
 One focused regression verifies stable support ordering, support identity/kind preservation, and all three optional strength provenance values. The suite now contains 36 authored Vitest cases. Execution remains unverified until a runner completes typecheck, focused/full tests, dependency audit and production build.
+
+
+### Support label and restraint-mask independence regression (2026-11-20)
+
+The focused model-plan suite now also verifies that support input permutation produces byte-for-byte equivalent plan data and that changing a semantic source-kind label does not change the six explicit restraint booleans. This protects the worker boundary from deriving boundary conditions from descriptive UI labels. The regression is authored but not yet executed by CI.
