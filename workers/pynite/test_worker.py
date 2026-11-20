@@ -301,6 +301,37 @@ class WorkerTests(unittest.TestCase):
         self.assertAlmostEqual(tip["displacementsMAndRad"][3], expected_rotation, delta=expected_rotation * 1e-6)
         self.assertAlmostEqual(root["reactionsNAndNm"][3], -1500.0, delta=1e-5)
 
+    def test_real_pynite_spatial_cantilever_matches_both_bending_axes_and_torsion(self):
+        try:
+            from Pynite import FEModel3D  # noqa: F401
+        except ImportError:
+            self.skipTest("Pinned PyNite source/runtime is not installed in this test environment")
+        data = plan_fixture()
+        data["loads"] = [
+            {"kind": "node-load", "sourceLoadId": "tip-y", "sourceLoadCaseId": "LC1",
+             "nodeName": "n1", "direction": "FY", "magnitude": -1000.0, "caseName": "LC1"},
+            {"kind": "node-load", "sourceLoadId": "tip-z", "sourceLoadCaseId": "LC1",
+             "nodeName": "n1", "direction": "FZ", "magnitude": -1000.0, "caseName": "LC1"},
+            {"kind": "node-load", "sourceLoadId": "tip-torque", "sourceLoadCaseId": "LC1",
+             "nodeName": "n1", "direction": "MX", "magnitude": 1000.0, "caseName": "LC1"},
+        ]
+        result = execute_plan(data)
+        tip = next(node for node in result["nodes"] if node["nodeId"] == "n1")
+        root = next(node for node in result["nodes"] if node["nodeId"] == "n0")
+        length = 4.0
+        applied = 1500.0
+        expected_y = -(applied * length**3) / (3.0 * 200e9 * 1.2e-5)
+        expected_z = -(applied * length**3) / (3.0 * 200e9 * 8e-6)
+        expected_rx = applied * length / (76.92307692307692e9 * 2e-5)
+        self.assertAlmostEqual(tip["displacementsMAndRad"][1], expected_y, delta=abs(expected_y) * 1e-6)
+        self.assertAlmostEqual(tip["displacementsMAndRad"][2], expected_z, delta=abs(expected_z) * 1e-6)
+        self.assertAlmostEqual(tip["displacementsMAndRad"][3], expected_rx, delta=expected_rx * 1e-6)
+        self.assertAlmostEqual(root["reactionsNAndNm"][1], applied, delta=1e-5)
+        self.assertAlmostEqual(root["reactionsNAndNm"][2], applied, delta=1e-5)
+        self.assertAlmostEqual(root["reactionsNAndNm"][3], -applied, delta=1e-5)
+        self.assertAlmostEqual(root["reactionsNAndNm"][4], -applied * length, delta=1e-4)
+        self.assertAlmostEqual(root["reactionsNAndNm"][5], applied * length, delta=1e-4)
+
     def test_real_pynite_authored_roll_swaps_orthogonal_bending_stiffness(self):
         try:
             from Pynite import FEModel3D  # noqa: F401
