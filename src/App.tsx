@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BufferGeometry, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, Path, Shape, ShapeUtils, Vector2 } from "three";
+import { BufferGeometry, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, Path, Quaternion, Shape, ShapeUtils, Vector2, Vector3 } from "three";
 import { Canvas } from "@react-three/fiber";
 import { Environment, Grid, OrbitControls, Text } from "@react-three/drei";
 import { ArrowDownToLine, Box, Check, ChevronDown, CircleHelp, Eye, FileText, Layers3, Lightbulb, Maximize2, MousePointer2, Plus, Ruler, Settings2, Share2, Sofa, Sparkles, Sun, Undo2, Redo2, PanelsTopLeft, ZoomIn } from "lucide-react";
@@ -103,6 +103,28 @@ function FloorSlab({ building, levelId, elevation }: { building: BuildingModel; 
       <meshStandardMaterial color={levelId === demoBuilding.levels[0]?.id ? "#d7d0c2" : "#c7d2c7"} side={DoubleSide} roughness={1} />
     </mesh>)}
   </group>;
+}
+
+function MepRouteMesh({ component }: { component: NonNullable<BuildingModel["systems"]>["mepComponents"] extends readonly (infer T)[] | undefined ? T : never }) {
+  const segments = useMemo(() => (component.route ?? []).map(segment => {
+    const start = new Vector3(...segment.start);
+    const end = new Vector3(...segment.end);
+    const direction = end.clone().sub(start);
+    const length = direction.length();
+    return {
+      length,
+      position: start.clone().add(end).multiplyScalar(0.5),
+      quaternion: length > 1e-9 ? new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), direction.normalize()) : new Quaternion(),
+    };
+  }).filter(segment => segment.length > 1e-9), [component.route]);
+  const color = component.discipline === "electrical" ? "#d39a38"
+    : component.discipline === "water-supply" ? "#4c8ec5"
+    : component.discipline === "drainage" ? "#657f62"
+    : component.discipline === "hvac" ? "#62a6a0" : "#c45d4b";
+  return <group>{segments.map((segment, index) => <mesh key={component.id + "-" + index} position={segment.position} quaternion={segment.quaternion} castShadow>
+    <cylinderGeometry args={[0.025, 0.025, segment.length, 8]} />
+    <meshStandardMaterial color={color} roughness={0.6} metalness={0.1} />
+  </mesh>)}</group>;
 }
 
 function RoofMesh({ roof, elevation }: { roof: NonNullable<BuildingModel["systems"]>["roofs"] extends readonly (infer T)[] | undefined ? T : never; elevation: number }) {
@@ -319,6 +341,7 @@ function HouseScene({
       <StairMesh building={building} />
       <StructuralMesh building={building} visibleLevelIds={levels.map(level => level.id)} />
       {(building.systems?.ceilings ?? []).filter(ceiling => levels.some(level => level.id === ceiling.levelId)).map(ceiling => <CeilingMesh key={ceiling.id} ceiling={ceiling} />)}
+      {(building.systems?.mepComponents ?? []).filter(component => levels.some(level => level.id === component.levelId)).map(component => <MepRouteMesh key={component.id} component={component} />)}
       {(building.systems?.roofs ?? []).filter(roof => levels.some(level => level.id === roof.levelId)).map(roof => {
         const level = building.levels.find(item => item.id === roof.levelId)!;
         return <RoofMesh key={roof.id} roof={roof} elevation={level.elevation + level.floorToFloor} />;
