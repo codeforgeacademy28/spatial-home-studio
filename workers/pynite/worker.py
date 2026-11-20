@@ -64,8 +64,9 @@ def validate_plan(plan: Any) -> dict[str, Any]:
         raise WorkerError("UNSUPPORTED_ANALYSIS", "Only the pinned first-order linear SI frame-analysis plan is supported")
     if analysis.get("log") is not False or analysis.get("checkStability") is not True or analysis.get("checkStatics") is not True or analysis.get("sparse") is not True:
         raise WorkerError("UNSAFE_ANALYSIS_OPTIONS", "Stability/statics checks and sparse first-order analysis are mandatory")
-    if plan.get("loadCombination", {}).get("name") != ANALYSIS_COMBINATION:
-        raise WorkerError("INVALID_COMBINATION", "Unexpected internal analysis-combination name")
+    combination = plan.get("loadCombination")
+    if not isinstance(combination, dict) or combination.get("name") != ANALYSIS_COMBINATION:
+        raise WorkerError("INVALID_COMBINATION", "Unexpected or malformed internal analysis-combination definition")
 
     selection = plan.get("sourceAnalysisSelection")
     if not isinstance(selection, dict) or selection.get("kind") not in ("load-case", "load-combination"):
@@ -142,8 +143,8 @@ def validate_plan(plan: Any) -> dict[str, Any]:
             raise WorkerError("INVALID_SUPPORT_MASK", "Support restraint mask must contain six booleans")
 
     releases = plan.get("releases")
-    if not isinstance(releases, list):
-        raise WorkerError("INVALID_RELEASES", "Releases must be an array")
+    if not isinstance(releases, list) or len(releases) != len(members):
+        raise WorkerError("INVALID_RELEASES", "Every member must have exactly one explicit release definition")
     release_members: set[str] = set()
     for release in releases:
         if not isinstance(release, dict) or release.get("memberName") not in member_ids:
@@ -173,9 +174,17 @@ def validate_plan(plan: Any) -> dict[str, Any]:
         raise WorkerError("INVALID_LOADS", "Loads must be an array")
     if len(loads) > 50000:
         raise WorkerError("MODEL_LIMIT_EXCEEDED", "Load operation count exceeds the reference worker limit")
+    seen_load_ids: set[str] = set()
     for load in loads:
         if not isinstance(load, dict) or load.get("caseName") not in factors:
             raise WorkerError("INVALID_LOAD_CASE", "Every load must reference a selected load case")
+        load_id = _id(load.get("sourceLoadId"), "source load ID")
+        source_case_id = _id(load.get("sourceLoadCaseId"), "source load case ID")
+        if load_id in seen_load_ids:
+            raise WorkerError("DUPLICATE_LOAD_ID", "Load operation source IDs must be unique")
+        seen_load_ids.add(load_id)
+        if source_case_id != load.get("caseName") or source_case_id not in factors:
+            raise WorkerError("INVALID_LOAD_CASE", "Load source case and executed case must match a selected factor")
         kind = load.get("kind")
         if kind == "node-load":
             if load.get("nodeName") not in node_ids or load.get("direction") not in ("FX", "FY", "FZ", "MX", "MY", "MZ"):
