@@ -915,3 +915,6 @@ The TypeScript serializer is an input mapping only. It does not invoke PyNite, p
 - [ ] Execute the pinned worker workflow and full repository verification; latest GitHub Actions jobs still fail before runner steps are exposed.
 
 These are fail-closed input-contract safeguards. They do not add design checks or establish solver accuracy; the PR remains draft pending actual execution and independent benchmark review.
+
+- [x] Recompute the expected PyNite member rotation from node coordinates and authored local-axis roll using the pinned upstream local-basis convention; reject inconsistent serialized angles.
+- [x] Add a vertical-member basis regression and a tampered-rotation rejection case.
