@@ -148,3 +148,33 @@ test("marks a result stale and cancels a running job after project inputs change
     assert.equal(cancelled, true);
   });
 });
+
+
+test("requires a durable job store instead of process-local ownership", () => {
+  assert.throws(() => createPyniteApplicationGateway({
+    serviceUrl: SERVICE_URL,
+    serviceToken: TOKEN,
+    resolvePrincipal: async () => PRINCIPAL,
+    authorizeProject: async () => true,
+    buildAuthorizedPlan: async () => ({ protocolVersion: 1, plan: {} }),
+  }), /durable job store/);
+});
+
+test("cancels an accepted solver job if durable ownership cannot be recorded", async () => {
+  let cancelled = false;
+  await withGateway({
+    jobStore: { create: async () => { throw new Error("database offline"); }, get: async () => null, markStale: async () => null },
+    fetchImpl: async (_url, options) => {
+      if (options.method === "POST") return new Response(JSON.stringify({ id: "33333333-3333-4333-8333-333333333333", status: "queued" }), { status: 202 });
+      if (options.method === "DELETE") { cancelled = true; return new Response(JSON.stringify({ status: "cancelled" }), { status: 202 }); }
+      throw new Error("unexpected request");
+    },
+  }, async base => {
+    const response = await fetch(base + "/api/projects/project-1/structural-analysis/jobs", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ selection: { kind: "load-case", id: "dead" } }),
+    });
+    assert.equal(response.status, 502);
+    assert.equal(cancelled, true);
+  });
+});
