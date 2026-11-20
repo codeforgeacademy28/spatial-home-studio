@@ -1069,5 +1069,7 @@ Remaining limitations: stale detection occurs on status polling (the UI is not y
 ### Preliminary material-aware structural quantities (2026-11-20)
 
 - [x] Structural quantity rows now include explicit material ID, source density and density-derived mass where a valid material is assigned.
+- [x] Structural inspector now displays a preliminary per-project count/volume/known-mass summary and exports the schedule as CSV.
+- [x] Reject non-finite per-element volume/mass and aggregate overflow rather than exporting `Infinity`.
 - [x] Aggregate known mass excludes unassigned material elements and reports their count separately; CSV preserves blank unknowns rather than inventing a value.
 - [ ] This remains primitive-prism geometry only: junction overlap, cutouts, reinforcement, waste, concrete/steel takeoff rules, excavation, finishes and complete building BOQ are not included. Tests are authored but not executed in this session.
