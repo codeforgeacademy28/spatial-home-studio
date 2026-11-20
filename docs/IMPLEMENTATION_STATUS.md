@@ -1191,3 +1191,13 @@ MEP (electrical/plumbing/drainage/HVAC/fire), parametric roof/ceiling assemblies
 - Reject unsupported runtime roof-kind, finish-material unit and MEP quantity-unit values, including malformed persisted JSON that bypasses TypeScript's compile-time unions.
 - Added regression coverage for each invalid enum value.
 - This is schema/data-integrity hardening; it does not add roof typologies, finish assembly design or MEP engineering calculations.
+
+
+## BOQ traceability and MEP screening increment (2026-11-21)
+
+- BOQ rows now require a supported discipline/unit, non-empty item and basis, at least one source element ID, and unique non-empty source IDs. This prevents untraceable quantities entering the priced schedule.
+- BOQ rates that do not reference an existing quantity row are rejected rather than silently ignored. Existing dated INR rate provenance and overflow checks remain.
+- Added deterministic first-pass electrical current screening for single-phase and balanced three-phase AC using explicit real power, voltage, power factor and optional efficiency.
+- Added circular-pipe mean-velocity screening from explicit volumetric flow and internal diameter.
+- Results expose formulas and assumptions. These are arithmetic screening tools only: no conductor/protection sizing, voltage-drop, hydraulic pressure-loss, drainage gradient, ventilation, fire or statutory compliance is performed.
+- Regression tests authored for valid calculations, invalid assumptions, numeric overflow and BOQ source traceability/orphan rates. Tests remain unexecuted in this environment; no verification pass is claimed.
