@@ -920,3 +920,5 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Verification remains blocked by GitHub Actions jobs failing before runner steps; no test/build pass is claimed.
 
 - Recompute and validate PyNite member rotation from geometry and authored local-axis roll, including vertical-member basis handling; add tampering and vertical-axis regression cases.
+
+- Added a real-engine 90° rolled-cantilever benchmark for local-axis bending-inertia orientation; execution remains pending a functioning CI runner.
