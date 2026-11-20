@@ -711,3 +711,12 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 ### Rounded capsule collision foundation (2026-11-20)
 
 The convex GJK kernel now exposes a separate vertical-capsule sweep query while preserving the current flat-ended cylinder API. Full walkthrough integration is intentionally still open: the controller and wall-region collision path continue using the prior cylinder envelope until all collision subsystems can share one consistent capsule contract.
+
+
+### Rounded-capsule walkthrough rollout (2026-11-20)
+
+- [x] Activate a single rounded-capsule controller profile for movement, position validation and spawn selection.
+- [x] Use exact capsule support mapping for stair, roof and ceiling convex solids.
+- [x] Keep wall/slab polygon checks fail-safe with a conservative enclosing-cylinder footprint while the polygon kernel is upgraded.
+- [ ] Implement exact varying-radius capsule sweeps for joined wall regions and slab regions to recover rounded-end clearance without weakening collision safety.
+- [ ] Complete browser/device acceptance and rerun all checks on the final stacked head.
