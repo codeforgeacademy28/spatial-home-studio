@@ -857,5 +857,6 @@ E is a separate platform programme, not part of the PyNite worker PR. Existing D
 - [x] Add a deterministic structural-analysis snapshot comparator covering geometry, local-axis roll, connectivity/releases, supports, materials, sections, load cases and combinations.
 - [x] Add invalidation tests for changes to each analysis input family.
 - [ ] Wire the gateway to the deployed identity provider, project persistence and frontend route; persist job ownership in the application database.
-- [ ] Consume the snapshot comparator in the actual result store so edits automatically cancel/mark old jobs and results stale across reloads and multiple application instances.
+- [x] On job-status polling, rebuild the authorized canonical plan, compare its SHA-256 with the submitted input hash, cancel queued/running stale jobs and suppress stale results.
+- [ ] Wire the gateway to the live frontend poller and persist job ownership/invalidation across application restarts and multiple instances.
 - [ ] Execute gateway, snapshot, application and worker tests when CI quota is available.
