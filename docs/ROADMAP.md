@@ -994,3 +994,10 @@ The above checklist deliberately distinguishes repository code from deployment, 
 - [x] Require positive finite supplied electrical, fluid, HVAC and fire physical values; preserve non-negative pressure metadata.
 - [x] Require explicit units for explicitly authored quantities and validate single/three-phase electrical metadata.
 - [ ] Engineering sizing, equipment selection, coordinated routing and jurisdictional compliance remain separate engineering workstreams and are not implied by metadata validation.
+
+
+### Additional persisted-model validation (2026-11-21)
+
+- Reject unsupported runtime roof-kind, finish-material unit and MEP quantity-unit values, including malformed persisted JSON that bypasses TypeScript's compile-time unions.
+- Added regression coverage for each invalid enum value.
+- This is schema/data-integrity hardening; it does not add roof typologies, finish assembly design or MEP engineering calculations.
