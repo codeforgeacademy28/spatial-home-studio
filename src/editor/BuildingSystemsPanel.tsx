@@ -75,14 +75,15 @@ export function BuildingSystemsPanel({ building, activeLevelId, onUpdate }: {
   function addMep() {
     if (!componentName.trim()) { setMessage("Enter a component name."); return; }
     const routed = ["cable", "pipe", "duct", "drain"].includes(componentKind);
-    const start = routeStart.map(Number), end = routeEnd.map(Number);
+    const start: [number, number, number] = [Number(routeStart[0]), Number(routeStart[1]), Number(routeStart[2])];
+    const end: [number, number, number] = [Number(routeEnd[0]), Number(routeEnd[1]), Number(routeEnd[2])];
     if (routed && (![...start, ...end].every(Number.isFinite) || Math.hypot(end[0] - start[0], end[1] - start[1], end[2] - start[2]) <= 1e-9)) {
       setMessage("Route components require distinct finite start/end XYZ coordinates in metres."); return;
     }
     update({ mepComponents: [...(systems.mepComponents ?? []), {
       id: `mep-${crypto.randomUUID()}`, discipline, kind: componentKind, levelId: activeLevelId,
       name: componentName.trim(),
-      ...(routed ? { route: [{ start: start as [number, number, number], end: end as [number, number, number] }], unit: "m" as const }
+      ...(routed ? { route: [{ start, end }], unit: "m" as const }
         : { quantity: 1, unit: "each" as const }),
     }] });
   }
