@@ -1,3 +1,7 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createPyniteJobService } from "./pynite-job-service.mjs";
+
 function createMemoryJobStore() {
   const records = new Map();
   return {
@@ -25,10 +29,6 @@ function createMemoryJobStore() {
     },
   };
 }
-
-import test from "node:test";
-import assert from "node:assert/strict";
-import { createPyniteJobService } from "./pynite-job-service.mjs";
 
 const TOKEN = "test-token-that-is-long-enough-for-service-authentication";
 const IMAGE = "registry.example.invalid/shs-pynite@sha256:" + "a".repeat(64);
