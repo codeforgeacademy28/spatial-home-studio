@@ -29,7 +29,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-          cache: pip
       - name: Install pinned PyNite runtime dependencies
         run: |
           python -m pip install "numpy==2.4.6" "scipy==1.17.1" "matplotlib==3.11.1" "prettytable==3.18.0"
@@ -37,6 +36,18 @@ jobs:
         run: |
           test "$(git -C pynite-source rev-parse HEAD)" = "88787712a4b0ff2269d266dbef75612e7f8802a9"
           PYTHONPATH="$GITHUB_WORKSPACE/pynite-source" python -c "from Pynite import FEModel3D; import Pynite; print('Pinned PyNite source import:', Pynite.__file__); assert FEModel3D is not None"
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install locked application dependencies
+        run: npm ci
+      - name: Typecheck application and worker protocol
+        run: npm run typecheck
+      - name: Run application test suite
+        run: npm test -- --reporter=dot
+      - name: Build production application
+        run: npm run build
       - name: Run worker boundary and analytical benchmark tests
         env:
           PYTHONPATH: ${{ github.workspace }}/pynite-source
