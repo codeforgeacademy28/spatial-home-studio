@@ -1,3 +1,10 @@
+## Unreleased — rounded-capsule walkthrough integration (2026-11-20)
+
+- Switched walkthrough movement, spawn validation and bounded substeps to a single vertical capsule body profile across walls, floor slabs, stairs, roofs and ceilings.
+- Stair, roof and ceiling convex-prism queries use the exact support-mapped capsule GJK primitive with spherical end caps.
+- Joined wall-region and polygonal floor-slab queries currently use the capsule's enclosing constant-radius cylinder projection. This is conservative (no missed capsule intersections) but can over-block rounded-end clearance; exact varying-radius polygon sweeps remain open.
+- No statutory headroom, egress, accessibility or structural compliance is implied. Tests are authored but not yet executed.
+
 ## Unreleased — rounded vertical capsule GJK primitive (2026-11-20)
 
 - Added a continuous support-mapped vertical capsule sweep against arbitrary convex solids, with spherical end caps and a central vertical segment.
