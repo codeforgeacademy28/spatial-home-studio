@@ -70,3 +70,13 @@ This checklist accompanies the experimental PyNiteFEA 3.2.1 reference worker. It
 - [ ] Execute the combined spatial cantilever fixture with global FY/FZ/MX actions; review both principal bending responses, torsional twist and all support reactions against closed-form values.
 - [ ] Independently reproduce the same 3D fixture in OpenSeesPy or another appropriately licensed independent engine. Reconcile local-axis orientation, torsional formulation, section properties, DOF restraints, load signs and numerical tolerances before comparison.
 - [ ] Extend beyond the single-member fixture to spatial multi-member frames, member point/distributed loads, end releases and joint equilibrium.
+
+
+## Additional independent 3D parity fixture (authored 2026-11-21)
+
+- [ ] Execute `test_spatial_cantilever_biaxial_bending_and_torsion_matches_opensees_3d` on the exact pinned PyNite source and OpenSeesPy reference runtime.
+- [ ] Review local-axis mapping for the global-X member, section (I_y/I_z/J) mapping, shear-deformation difference and sign conventions before accepting tolerance bands.
+- [ ] Confirm both principal bending displacements, torsional rotation and all six support reaction components are non-zero/consistent as applicable.
+- [ ] Extend this single-member parity to skew multi-member 3D frames, spatial joint equilibrium, 3D member point/distributed loads and rotational release permutations.
+
+This test is authored only. A passing automated comparison is necessary evidence, not independent engineering approval.
