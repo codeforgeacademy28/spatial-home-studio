@@ -52,4 +52,6 @@ The worker also recomputes the expected PyNite member rotation from endpoint coo
 
 The real-engine test suite also contains a rolled cantilever parity check: rotating the authored section roll by 90° on a horizontal member must swap the bending inertia used by a global-Y tip load, matching the section's orthogonal inertia ratio. This test is authored but remains unexecuted until CI can start a runner.
 
-Additional real-engine analytical cases now cover a member point load at an interior location (cantilever tip deflection and root reactions) and cantilever torsion (tip twist and root torque), alongside the previous point-at-node, axial, uniform-distributed and rolled-inertia cases. All remain authored tests pending execution on the pinned runtime.
+Additional real-engine analytical cases now cover a member point load at an interior location (cantilever tip deflection and root reactions) and cantilever torsion (tip twist and root torque), alongside the previous point-at-node, axial, uniform-distributed and rolled-inertia cases. All remain authored tests pending execution on the pinned runtime.## Additional real-engine coverage
+
+A real-engine inclined-member axial benchmark now exercises a 3-4-5 member with a global load resolved along its axis. It checks both global displacement components and the support reaction vector against the closed-form axial-bar solution. Like the other real-engine cases, it is authored but not verified until the pinned CI runner executes it.
