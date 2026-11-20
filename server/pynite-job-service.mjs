@@ -208,7 +208,7 @@ export function createPyniteJobService({
           try {
             const patch = { status: job.status, finishedAt: job.finishedAt };
             if (job.result) patch.result = job.result;
-            if (job.error && job.status === "failed") patch.error = job.error;
+            if (job.error && (job.status === "failed" || job.status === "timed_out")) patch.error = job.error;
             await jobStore.update(job.id, patch);
           } catch (error) {
             // Never turn a durable completed record into an unpersisted success.
