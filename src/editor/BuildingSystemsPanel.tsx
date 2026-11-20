@@ -68,7 +68,8 @@ export function BuildingSystemsPanel({ building, activeLevelId, onUpdate }: {
   }
   function addFinish() {
     const area = Number(finishArea), coverage = Number(finishCoverage);
-    if (!finishName.trim() || !Number.isFinite(area) || area <= 0 || !Number.isFinite(coverage) || coverage <= 0) { setMessage("Enter a finish name, positive area and positive coverage."); return; }
+    const needsMeasuredArea = finishSurface === "wall" || !finishRoomId;
+    if (!finishName.trim() || (needsMeasuredArea && (!Number.isFinite(area) || area <= 0)) || !Number.isFinite(coverage) || coverage <= 0) { setMessage("Enter a finish name, required measured area and positive coverage."); return; }
     const selectedRoom = finishRoomId ? building.rooms.find(room => room.id === finishRoomId && room.levelId === activeLevelId) : undefined;
     if (finishRoomId && !selectedRoom) { setMessage("Choose a room on the active storey."); return; }
     const materialId = `finish-material-${crypto.randomUUID()}`;
