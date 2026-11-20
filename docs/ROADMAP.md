@@ -696,3 +696,6 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [ ] Add real-engine rotated-section benchmarks comparing orthogonal bending stiffness and local/global end-action transformations.
 
 - [x] Author a real-engine 90° rolled-cantilever inertia-swap benchmark; execute and independently review it when CI runner startup is restored.
+
+- [x] Add real-engine interior member point-load and cantilever torsion closed-form benchmark cases.
+- [ ] Execute and independently compare these benchmarks against a second solver/reference implementation.
