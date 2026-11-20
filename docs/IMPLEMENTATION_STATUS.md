@@ -1159,3 +1159,7 @@ MEP (electrical/plumbing/drainage/HVAC/fire), parametric roof/ceiling assemblies
 - IFC import/export and robust DWG support remain unimplemented. Existing DXF import/export remains a limited 2D exchange path.
 - Runtime bootstraps are repository-ready but require a real PostgreSQL database, digest-pinned published image, server-only identity/project adapters, same-origin reverse proxy and dedicated worker host. None were configured or deployed here.
 - No benchmark, PostgreSQL integration, image build, scan, attestation, deployment or independent engineering review is claimed as executed.
+
+
+- Extended deterministic DXF export to include roof footprints/ridge lines, ceiling boundaries, 3D MEP route linework and structural column/beam/foundation plan layers. This is richer geometry exchange, not IFC semantics or robust DWG/IFC round-trip.
+- MEP editor now allows explicit XYZ start/end coordinates for cable, pipe, duct and drain routes and calculates their 3D geometric length. No hydraulic/electrical/HVAC/fire sizing is performed.
