@@ -12,7 +12,7 @@ from worker import (
 
 def plan_fixture():
     return {
-        "solver": {"id": "PyNiteFEA", "version": "3.2.1", "sourceRevision": SOURCE_REVISION},
+        "solver": {"id": "PyNiteFEA", "version": "3.2.1", "sourceRevision": SOURCE_REVISION, "licenseExpression": "MIT", "sourceUrl": "https://github.com/JWock82/Pynite/tree/" + SOURCE_REVISION, "execution": "not-executed"},
         "sourceAnalysisSelection": {"kind": "load-combination", "id": "ULS"},
         "units": "SI",
         "nodes": [
