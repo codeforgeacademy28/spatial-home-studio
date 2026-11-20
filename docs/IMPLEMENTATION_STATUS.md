@@ -1173,3 +1173,5 @@ MEP (electrical/plumbing/drainage/HVAC/fire), parametric roof/ceiling assemblies
 - Hardened MEP route validation: routed elements must be cable/pipe/duct/drain, contain non-zero finite 3D segments, remain connected in order within 1 µm and use metre units. Finish coats must be positive integers. BOQ rejects duplicate/invalid quantity rows and arithmetic overflow.
 - Building-system editing is now routed through the editor's immutable undo/redo command history. Storey duplication clones roofs, ceilings, finish assignments and MEP routes with remapped element/room IDs; undo removes only the generated system records and refuses destructive partial removal.
 - Finish authoring now offers floor, wall and ceiling surfaces. Floor/ceiling finishes can derive area from a selected room; wall finishes require explicit measured area.
+
+- Storey duplication now remaps roof, ceiling, finish and MEP records alongside walls/rooms/openings, with corresponding undo protection and collision checks. BOQ additionally rejects aggregate subtotal overflow; routed MEP quantities reject non-finite accumulated length.
