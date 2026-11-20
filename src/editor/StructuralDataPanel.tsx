@@ -4,6 +4,8 @@ import type { StructuralElementKind, StructuralMemberEnd, StructuralLoadCaseCate
 import { diagnoseStructuralAnalysisReadiness } from "../domain/structural-analysis-readiness";
 import { calculateStructuralLocalAxes } from "../domain/structural-frame-input";
 import { generateStructuralSelfWeightLoadCase } from "../domain/structural-self-weight";
+import { calculateStructuralQuantitySchedule } from "../domain/structural-model";
+import { structuralQuantityScheduleToCsv } from "../domain/structural-quantities-csv";
 import { removeStructuralLoadCase, removeStructuralLoadCombination, removeStructuralMaterial, removeStructuralSection } from "../domain/structural-library";
 
 type MemberSelection = { kind: StructuralElementKind; id: string } | null;
@@ -22,6 +24,13 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
   const readinessIssues = diagnoseStructuralAnalysisReadiness(model, building.levels);
   const readinessBlockers = readinessIssues.filter(issue => issue.severity === "blocker");
   const readinessWarnings = readinessIssues.filter(issue => issue.severity === "warning");
+  let quantitySchedule: ReturnType<typeof calculateStructuralQuantitySchedule> | null = null;
+  let quantityScheduleError: string | null = null;
+  try {
+    quantitySchedule = calculateStructuralQuantitySchedule(model, building.levels);
+  } catch (quantityError) {
+    quantityScheduleError = quantityError instanceof Error ? quantityError.message : "Structural quantities could not be calculated.";
+  }
   const [materialName, setMaterialName] = useState("");
   const [editingMaterialId, setEditingMaterialId] = useState<string | null>(null);
   const [materialCategory, setMaterialCategory] = useState<StructuralMaterialCategory>("concrete");
@@ -170,6 +179,19 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
       ? { ...item, endReleases: { rx: false, ry: false, rz: false, ...item.endReleases, [axis]: released } }
       : item);
     commit({ ...model, connections }, "Member-end release rejected by structural model validation.");
+  }
+
+  function exportStructuralQuantities() {
+    if (!quantitySchedule) return;
+    const blob = new Blob([structuralQuantityScheduleToCsv(quantitySchedule)], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `spatial-home-studio-structural-quantities-${building.id}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
   }
 
   function generateSelfWeight() {
@@ -352,6 +374,19 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
       </li>)}
     </ul>}
     <div className="plan-help">Preflight is not a solver. Independent benchmarks, mechanism detection and qualified engineer review are required before analysis results can be trusted.</div>
+    <div className="plan-inspector-heading"><strong>Structural quantities</strong><span>Preliminary</span></div>
+    {quantitySchedule ? <>
+      <div role="status" aria-label="Structural quantity summary" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 7, padding: 9, border: "1px solid #e0e7de", borderRadius: 6, background: "#f8faf7", color: "#536b79", fontSize: 10 }}>
+        <span>Columns: <strong>{quantitySchedule.totals.columnCount}</strong></span>
+        <span>Beams: <strong>{quantitySchedule.totals.beamCount}</strong></span>
+        <span>Foundations: <strong>{quantitySchedule.totals.foundationCount}</strong></span>
+        <span>Prism volume: <strong>{quantitySchedule.totals.volume.toFixed(3)} m³</strong></span>
+        <span>Known material mass: <strong>{quantitySchedule.totals.knownMassKg.toFixed(1)} kg</strong></span>
+        <span>Unassigned material: <strong>{quantitySchedule.totals.elementsWithoutMaterial}</strong></span>
+      </div>
+      <button type="button" onClick={exportStructuralQuantities}>Export structural quantity CSV</button>
+      <p className="plan-help">Mass is volume × explicitly assigned material density only. Missing materials are excluded and counted; no material is inferred. This preliminary prism schedule excludes junction overlap, openings, reinforcement, waste, slabs, walls, finishes and excavation. It is not a complete BOQ or construction estimate.</p>
+    </> : <p className="plan-error" role="status">Structural quantity schedule unavailable: {quantityScheduleError}</p>}
     <div className="plan-inspector-heading"><strong>Materials & loading</strong><span>SI units</span></div>
     {selectedMember && <label>Assigned material
       <select aria-label="Assigned structural material" value={selectedMaterialId} onChange={event => assignMaterial(event.target.value)}>
