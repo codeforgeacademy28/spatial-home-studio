@@ -1056,3 +1056,11 @@ No B–D release checkbox is marked complete for numerical execution, production
 The application gateway now re-builds the canonical authorized project plan when a job status is polled and compares its exact serialized SHA-256 with the service's submitted-input hash. If geometry, supports, releases, material/section data, loads, combinations or other plan inputs changed, it permanently marks that job stale for the gateway process, cancels it when still queued/running, and returns no result payload. If the authorized plan can no longer be rebuilt, it fails closed and suppresses the old result. A gateway regression test covers changing the model revision, cancellation and result suppression.
 
 Remaining limitations: stale detection occurs on status polling (the UI is not yet connected to poll); ownership/invalidation state is in-memory and must move to durable project/job storage for multi-instance deployment. The pure snapshot comparator is also available for client/application state integration, but is not a cryptographic integrity mechanism.
+
+
+### Durable solver job ownership adapter (2026-11-20)
+
+- [x] The application gateway now requires a job-store adapter; process-local ownership is no longer accepted.
+- [x] Added PostgreSQL adapter and SQL migration for durable ownership/project/selection metadata and stale-state persistence.
+- [x] Added adapter unit tests and CI wiring (authored; execution deferred while Actions quota is exhausted).
+- [ ] Deployment database migration, live PostgreSQL integration/recovery tests, retention/deletion policy and identity/project/frontend wiring remain outstanding.
