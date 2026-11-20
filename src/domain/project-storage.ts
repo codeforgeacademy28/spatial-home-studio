@@ -25,6 +25,61 @@ function finitePair(value: unknown): value is readonly [number, number] {
   return Array.isArray(value) && value.length === 2 && value.every(item => typeof item === "number" && Number.isFinite(item));
 }
 
+function finiteTriple(value: unknown): value is readonly [number, number, number] {
+  return Array.isArray(value) && value.length === 3 && value.every(item => typeof item === "number" && Number.isFinite(item));
+}
+
+function validatePersistedSystemsShape(value: unknown): asserts value is import("./building-systems").BuildingSystemsModel {
+  if (!isRecord(value)) throw new Error("Saved project contains invalid building systems.");
+  const fields = ["roofs", "ceilings", "finishMaterials", "finishes", "mepComponents"] as const;
+  for (const field of fields) {
+    const items = value[field];
+    if (items === undefined) continue;
+    if (!Array.isArray(items)) throw new Error(`Saved project contains invalid building systems: ${field} must be an array.`);
+    for (const item of items) if (!isRecord(item) || typeof item.id !== "string" || !item.id.trim()) {
+      throw new Error(`Saved project contains invalid building systems: ${field} contains an invalid element.`);
+    }
+  }
+  for (const roof of (value.roofs as unknown[] | undefined) ?? []) {
+    if (!isRecord(roof) || typeof roof.levelId !== "string" || !finiteBounds(roof.bounds) ||
+        !["flat", "gable", "mono-pitch"].includes(String(roof.kind)) ||
+        typeof roof.riseM !== "number" || !Number.isFinite(roof.riseM) ||
+        typeof roof.overhangM !== "number" || !Number.isFinite(roof.overhangM)) throw new Error("Saved project contains invalid roof geometry.");
+  }
+  for (const ceiling of (value.ceilings as unknown[] | undefined) ?? []) {
+    if (!isRecord(ceiling) || typeof ceiling.levelId !== "string" ||
+        typeof ceiling.elevationM !== "number" || !Number.isFinite(ceiling.elevationM) ||
+        !Array.isArray(ceiling.regions) || ceiling.regions.some(region => !isRecord(region) ||
+          !Array.isArray(region.outer) || region.outer.length < 3 || !region.outer.every(finitePair) ||
+          !Array.isArray(region.holes) || region.holes.some(hole => !Array.isArray(hole) || hole.length < 3 || !hole.every(finitePair)))) {
+      throw new Error("Saved project contains invalid ceiling geometry.");
+    }
+  }
+  for (const material of (value.finishMaterials as unknown[] | undefined) ?? []) {
+    if (!isRecord(material) || typeof material.name !== "string" || !material.name.trim() ||
+        !["m", "m2", "m3", "kg", "each"].includes(String(material.unit)) ||
+        typeof material.coveragePerUnit !== "number" || !Number.isFinite(material.coveragePerUnit) || material.coveragePerUnit <= 0) {
+      throw new Error("Saved project contains an invalid finish material.");
+    }
+  }
+  for (const finish of (value.finishes as unknown[] | undefined) ?? []) {
+    if (!isRecord(finish) || typeof finish.levelId !== "string" ||
+        !["wall", "floor", "ceiling"].includes(String(finish.surface)) ||
+        typeof finish.materialId !== "string" ||
+        (finish.roomId !== undefined && typeof finish.roomId !== "string") ||
+        (finish.areaM2 !== undefined && (typeof finish.areaM2 !== "number" || !Number.isFinite(finish.areaM2)))) {
+      throw new Error("Saved project contains an invalid finish assignment.");
+    }
+  }
+  for (const component of (value.mepComponents as unknown[] | undefined) ?? []) {
+    if (!isRecord(component) || typeof component.levelId !== "string" || typeof component.name !== "string" ||
+        !["electrical", "water-supply", "drainage", "hvac", "fire"].includes(String(component.discipline)) ||
+        (component.route !== undefined && (!Array.isArray(component.route) || component.route.some(segment => !isRecord(segment) || !finiteTriple(segment.start) || !finiteTriple(segment.end))))) {
+      throw new Error("Saved project contains an invalid MEP component.");
+    }
+  }
+}
+
 function finiteBounds(value: unknown): value is readonly [number, number, number, number] {
   return Array.isArray(value) && value.length === 4 && value.every(item => typeof item === "number" && Number.isFinite(item)) &&
     value[0] < value[2] && value[1] < value[3];
@@ -135,8 +190,8 @@ export function decodeBuildingProject(raw: string): BuildingModel {
     }
   }
   if (value.systems !== undefined) {
-    if (!isRecord(value.systems)) throw new Error("Saved project contains invalid building systems.");
-    const systems = value.systems as unknown as import("./building-systems").BuildingSystemsModel;
+    validatePersistedSystemsShape(value.systems);
+    const systems = value.systems;
     const systemIssues = validateBuildingSystems(value as unknown as BuildingModel, systems);
     if (systemIssues.length) throw new Error(`Saved project contains invalid building systems: ${systemIssues.map(issue => issue.code).join(", ")}`);
     const systemIds = [ ...(systems.roofs ?? []), ...(systems.ceilings ?? []), ...(systems.finishMaterials ?? []), ...(systems.finishes ?? []), ...(systems.mepComponents ?? []) ].map(item => item.id);
