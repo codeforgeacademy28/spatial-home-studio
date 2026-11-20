@@ -66,7 +66,7 @@ export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult 
   const siteId = add("IFCSITE", `${stepText(ifcGuid(building.id + ":site"))},$,'Site',$,$,$,$,$,.ELEMENT.`);
   const buildingId = add("IFCBUILDING", `${stepText(ifcGuid(building.id + ":building"))},$,${stepText(building.name)},$,$,$,$,$,.ELEMENT.`);
   const spatialIds = new Map<string, number>();
-  for (const level of building.levels) spatialIds.set(level.id, add("IFCBUILDINGSTOREY", `${stepText(ifcGuid(building.id + ":level:" + level.id))},$,${stepText(level.name)},$,$,$,$,$,${Number(level.elevation).toExponential()},.ELEMENT.`));
+  for (const level of building.levels) spatialIds.set(level.id, add("IFCBUILDINGSTOREY", `${stepText(ifcGuid(building.id + ":level:" + level.id))},$,${stepText(level.name)},$,$,$,$,$,.ELEMENT.,${Number(level.elevation).toExponential()}`));
   const aggregate = (key: string, parent: number, children: readonly number[]) => {
     if (children.length) add("IFCRELAGGREGATES", `${stepText(ifcGuid(building.id + ":aggregate:" + key))},$,'Spatial decomposition',$,#${parent},(${children.map(id => "#" + id).join(",")})`);
   };
