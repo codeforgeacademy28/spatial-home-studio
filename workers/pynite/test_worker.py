@@ -147,6 +147,43 @@ class WorkerTests(unittest.TestCase):
         self.assertAlmostEqual(root["reactionsNAndNm"][1], 1500.0, delta=1e-6)
         self.assertAlmostEqual(root["reactionsNAndNm"][5], 6000.0, delta=1e-5)
 
+    def test_real_pynite_axial_bar_matches_closed_form_extension_and_reaction(self):
+        try:
+            from Pynite import FEModel3D  # noqa: F401
+        except ImportError:
+            self.skipTest("Pinned PyNite source/runtime is not installed in this test environment")
+        data = plan_fixture()
+        data["loads"] = [{
+            "kind": "node-load", "sourceLoadId": "axial-load", "sourceLoadCaseId": "LC1",
+            "nodeName": "n1", "direction": "FX", "magnitude": 1000.0, "caseName": "LC1",
+        }]
+        result = execute_plan(data)
+        tip = next(node for node in result["nodes"] if node["nodeId"] == "n1")
+        root = next(node for node in result["nodes"] if node["nodeId"] == "n0")
+        expected_extension = 1500.0 * 4.0 / (200e9 * 0.01)
+        self.assertAlmostEqual(tip["displacementsMAndRad"][0], expected_extension, delta=expected_extension * 1e-6)
+        self.assertAlmostEqual(root["reactionsNAndNm"][0], -1500.0, delta=1e-6)
+
+    def test_real_pynite_uniform_member_load_matches_closed_form_cantilever(self):
+        try:
+            from Pynite import FEModel3D  # noqa: F401
+        except ImportError:
+            self.skipTest("Pinned PyNite source/runtime is not installed in this test environment")
+        data = plan_fixture()
+        data["loads"] = [{
+            "kind": "member-distributed-load", "sourceLoadId": "uniform-load", "sourceLoadCaseId": "LC1",
+            "memberName": "beam", "direction": "FY", "startIntensityNPerM": -100.0,
+            "endIntensityNPerM": -100.0, "startDistanceM": 0.0, "endDistanceM": 4.0, "caseName": "LC1",
+        }]
+        result = execute_plan(data)
+        tip = next(node for node in result["nodes"] if node["nodeId"] == "n1")
+        root = next(node for node in result["nodes"] if node["nodeId"] == "n0")
+        design_line_load = -150.0
+        expected_deflection = design_line_load * 4.0**4 / (8.0 * 200e9 * 1.2e-5)
+        self.assertAlmostEqual(tip["displacementsMAndRad"][1], expected_deflection, delta=abs(expected_deflection) * 1e-6)
+        self.assertAlmostEqual(root["reactionsNAndNm"][1], -design_line_load * 4.0, delta=1e-5)
+        self.assertAlmostEqual(root["reactionsNAndNm"][5], -design_line_load * 4.0**2 / 2.0, delta=1e-4)
+
     def test_rejects_inconsistent_isotropic_modulus_and_member_length(self):
         data = plan_fixture()
         data["materials"][0]["shearModulusPa"] = 70e9
