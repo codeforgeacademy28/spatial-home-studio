@@ -743,3 +743,8 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [ ] Run the CI jobs successfully and retain test logs, environment identity and numerical comparison outputs.
 - [ ] Expand parity to multi-storey, distributed/member loads, release variants, and full 3D skew frame bending/torsion.
 - [ ] Resolve OpenSeesPy commercial licensing before considering any use beyond internal QA; obtain qualified engineer review.
+
+
+### Verification blocker update (2026-11-20)
+
+- Latest retry of PyNite workflow #140 (including the OpenSeesPy parity job) and CI #2228 failed before runner allocation. Resolve GitHub Actions runner provisioning/account limits before treating any authored numerical test as verified.
