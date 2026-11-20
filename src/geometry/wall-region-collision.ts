@@ -187,10 +187,14 @@ export interface WallRegionCapsuleSweep {
   regionTopElevation: number;
 }
 
-function maximumCapsuleRadiusOverBand(firstFoot: number, secondFoot: number, radius: number, height: number, base: number, top: number): number {
+function capsuleBandGap(firstFoot: number, secondFoot: number, radius: number, height: number, base: number, top: number): number {
   const coreBottom = Math.min(firstFoot, secondFoot) + radius;
   const coreTop = Math.max(firstFoot, secondFoot) + height - radius;
-  const gap = coreBottom > top ? coreBottom - top : coreTop < base ? base - coreTop : 0;
+  return coreBottom > top ? coreBottom - top : coreTop < base ? base - coreTop : 0;
+}
+
+function maximumCapsuleRadiusOverBand(firstFoot: number, secondFoot: number, radius: number, height: number, base: number, top: number): number {
+  const gap = capsuleBandGap(firstFoot, secondFoot, radius, height, base, top);
   return gap >= radius ? 0 : Math.sqrt(Math.max(0, radius * radius - gap * gap));
 }
 
@@ -209,14 +213,19 @@ export function queryWallRegionCapsuleCollision(sweep: WallRegionCapsuleSweep, r
   const pathDistance=(a:Point2,b:Point2,edge:Segment2)=>Math.hypot(b.x-a.x,b.y-a.y)<=tolerance.linear?pointSegmentDistance(a,edge):segmentDistance({a,b},edge,tolerance);
   const colliding:string[]=[]; let minimumBoundaryDistance=Number.POSITIVE_INFINITY;
   for(const region of regions){
-    let hit=pointInMaterial(sweep.start,region,tolerance)||pointInMaterial(sweep.end,region,tolerance);
+    let hit=false;
+    const startGap=capsuleBandGap(sweep.startFootElevation,sweep.startFootElevation,sweep.radius,sweep.height,sweep.regionBaseElevation,sweep.regionTopElevation);
+    const endGap=capsuleBandGap(sweep.endFootElevation,sweep.endFootElevation,sweep.radius,sweep.height,sweep.regionBaseElevation,sweep.regionTopElevation);
+    if(startGap<=sweep.radius+tolerance.linear&&pointInMaterial(sweep.start,region,tolerance))hit=true;
+    if(endGap<=sweep.radius+tolerance.linear&&pointInMaterial(sweep.end,region,tolerance))hit=true;
     let regionDistance=Number.POSITIVE_INFINITY;
     for(const ring of boundaryRings(region)) for(let i=0;i<ring.length;i++){
       const edge:Segment2={a:ring[i],b:ring[(i+1)%ring.length]};
       const whole=pathDistance(sweep.start,sweep.end,edge); regionDistance=Math.min(regionDistance,whole);
-      if(whole<=tolerance.linear){hit=true;continue;}
       const visit=(t0:number,t1:number,depth:number):boolean=>{
         const a=interpolatePoint(t0),b=interpolatePoint(t1),fa=interpolateFoot(t0),fb=interpolateFoot(t1);
+        const gap=capsuleBandGap(fa,fb,sweep.radius,sweep.height,sweep.regionBaseElevation,sweep.regionTopElevation);
+        if(gap>sweep.radius+tolerance.linear)return false;
         const maxRadius=maximumCapsuleRadiusOverBand(fa,fb,sweep.radius,sweep.height,sweep.regionBaseElevation,sweep.regionTopElevation);
         const distance=pathDistance(a,b,edge);
         if(distance>maxRadius+tolerance.linear)return false;
