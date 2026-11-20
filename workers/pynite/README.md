@@ -47,3 +47,5 @@ The suite includes fake-engine boundary tests and real PyNite cantilever, axial-
 ## Additional input hardening
 
 The worker rejects duplicate support records for a node because PyNite's `def_support` replaces the complete six-DOF mask rather than merging masks. It cross-checks the twelve rotational release flags against end-connection provenance and rejects translational releases (not supported by this adapter). JSON-lines parsing rejects duplicate object keys and non-standard `NaN`/infinity constants. These checks prevent ambiguous or silently overwritten model semantics before solver construction.
+
+The worker also recomputes the expected PyNite member rotation from endpoint coordinates and the authored local-axis roll, mirroring the pinned `Member3D.T()` basis branch. A mismatched `rotationDegrees` is rejected before the engine receives the member. This prevents a valid-looking but stale or tampered orientation value from silently changing the member stiffness axes.
