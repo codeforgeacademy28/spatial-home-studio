@@ -1,3 +1,10 @@
+## Unreleased — rounded vertical capsule GJK primitive (2026-11-20)
+
+- Added a continuous support-mapped vertical capsule sweep against arbitrary convex solids, with spherical end caps and a central vertical segment.
+- Kept the existing flat-ended cylinder API unchanged; the new primitive validates total height against capsule diameter and reuses the existing local-origin GJK/contact-tolerance pipeline.
+- Added regressions distinguishing rounded-end contact from flat-cylinder contact, central-body overlap, continuous tunnelling and invalid dimensions.
+- This is a geometry primitive only; walkthrough controller and wall-region collision are not yet switched to capsule semantics. Tests are authored but not verified on the current branch.
+
 ## Unreleased — parametric ceiling solids and walkthrough head-clearance collision (2026-11-16)
 
 - Added a canonical storey-relative `CeilingSurface`: the authored elevation is the visible soffit above its owning storey datum and positive thickness extends upward.
