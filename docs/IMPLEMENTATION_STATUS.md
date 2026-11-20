@@ -948,3 +948,10 @@ A pinned-engine two-member axial-chain regression now checks displacement accumu
 - [ ] Extend independent parity to general 3D frame orientations, non-prismatic/offset members, distributed and partial-span loads on multi-member frames, and systematic release combinations.
 - [ ] Compare the same fixtures against a second independently maintained frame solver and document version, formulation, units, sign conventions and numerical tolerances.
 - [ ] Complete qualified structural-engineer review before any production use. These first-order linear benchmarks do not validate member design, code compliance, second-order effects, seismic/wind design or building safety.
+
+
+### Structural engineer review gate (2026-11-20)
+
+- [x] Add `docs/PYNITE_STRUCTURAL_ENGINEERING_REVIEW.md` as a release-gate checklist covering solver identity, formulation, units/axes/releases, load semantics, numerical verification, stability, code/design checks and professional sign-off.
+- [ ] Obtain an actual independent second-maintained-solver comparison; the new portal/multi-storey 2D stiffness oracle is a separate test implementation, not a separately maintained certified solver.
+- [ ] Obtain documented review and sign-off from a qualified structural engineer. No professional review or approval is claimed.
