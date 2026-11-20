@@ -1074,3 +1074,8 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 
 - Extended DXF export with roof footprints/ridge lines, ceiling outlines, 3D MEP route linework and structural plan layers.
 - Added XYZ route-coordinate authoring for cable, pipe, duct and drain components, with deterministic 3D length quantities.
+
+
+- Added 3D MEP route rendering and elevation-preserving DXF LINE import/export with round-trip regression coverage.
+- Expanded preliminary quantity takeoff to include openings, stair openings, structural member volumes and assigned-material mass.
+- Hardened finish measurement rules so wall area must be explicitly measured and room-derived finish areas cannot cross storeys.
