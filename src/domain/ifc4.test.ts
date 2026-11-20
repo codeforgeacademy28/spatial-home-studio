@@ -11,6 +11,7 @@ describe("IFC4 exchange", () => {
     expect(exported.text).toContain("=IFCBUILDINGSTOREY(");
     expect(exported.text).toContain("=IFCWALL(");
     expect(exported.text).toContain("=IFCDOOR(");
+    expect(exported.text).toContain("=IFCWINDOW(");
     expect(exported.text).toContain("Pset_SpatialHomeStudio_CanonicalModel");
     expect(exported.warnings.some(item => item.includes("Body representations"))).toBe(true);
   });
@@ -28,7 +29,7 @@ describe("IFC4 exchange", () => {
   it("rejects dangling IFC references and invalid GlobalIds", () => {
     const dangling = exportBuildingToIfc4(demoBuilding).text.replace("#1=IFCPROJECT(", "#999=IFCPROJECT(");
     expect(() => importBuildingFromIfc4(dangling)).toThrow(/dangling reference|exactly one IfcProject/);
-    const invalidGuid = exportBuildingToIfc4(demoBuilding).text.replace(/IFCPROJECT\\('([^']+)'/, "IFCPROJECT('bad-guid'");
+    const invalidGuid = exportBuildingToIfc4(demoBuilding).text.replace("IFCPROJECT(", "IFCPROJECT('bad-guid");
     expect(() => importBuildingFromIfc4(invalidGuid)).toThrow(/GlobalId/);
   });
   it("rejects malformed or duplicate STEP entities", () => {
