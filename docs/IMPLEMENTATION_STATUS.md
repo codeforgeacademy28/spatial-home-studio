@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2026-11-10
+Last updated: 2026-11-20
 
 ## Implemented
 
@@ -987,3 +987,19 @@ A pinned-engine two-member axial-chain regression now checks displacement accumu
 - [ ] Review all numerical outputs and tolerances, then obtain qualified structural-engineer review before any design/construction use.
 
 **CI scheduling decision:** The repository owner believes the monthly GitHub Actions quota is exhausted. No more workflow retries will be triggered in the current quota period. This is a deferred verification gate, not evidence of a test failure or success.
+
+
+## Roadmap reconciliation and complete-platform audit (2026-11-20)
+
+- [x] Canonical beam/column records retain authored local-X roll in radians; the Structural inspector edits roll in degrees and stores radians.
+- [x] Structural connections retain explicit per-end local rotational release flags (rx/ry/rz); the inspector exposes end-specific controls and refuses edits when the corresponding structural node/connection is absent.
+- [x] Deterministic frame-input and PyNite model-plan adapters preserve local axes, release flags, material/section provenance, SI units and load identities.
+- [x] Isolated PyNite 3.2.1 worker, typed JSON-lines protocol, strict input/result validation and authored analytical regression suite are present.
+- [x] Independent 2D frame oracle and one-bay/two-storey frame fixtures are authored; OpenSeesPy cross-engine comparison fixtures now include one-bay and two-storey portal cases.
+- [ ] These numerical tests have not been executed on the current head because the owner has identified exhausted monthly GitHub Actions quota. Defer Actions runs until the next quota period and do not claim test success.
+- [ ] Structural solver is not approved for production/design use: full 3D bending/torsion parity, member-load cross-engine parity, runtime backend isolation, numerical output review and qualified structural-engineer sign-off remain.
+- [ ] Roof/ceiling/finish/MEP canonical systems and their editors are not complete.
+- [ ] BOQ remains preliminary: authoritative unioned-solid/material-layer/waste/reinforcement/lintel measurement rules and professional review remain.
+- [ ] IFC4 interoperability, manufacturer-backed catalogue releases and full browser/device acceptance remain outstanding.
+
+This audit intentionally distinguishes implementation from authored-but-unexecuted tests and from production release gates.
