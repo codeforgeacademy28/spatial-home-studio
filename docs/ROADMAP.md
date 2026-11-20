@@ -720,3 +720,10 @@ The convex GJK kernel now exposes a separate vertical-capsule sweep query while 
 - [x] Keep wall/slab polygon checks fail-safe with a conservative enclosing-cylinder footprint while the polygon kernel is upgraded.
 - [ ] Implement exact varying-radius capsule sweeps for joined wall regions and slab regions to recover rounded-end clearance without weakening collision safety.
 - [ ] Complete browser/device acceptance and rerun all checks on the final stacked head.
+
+
+### Varying-radius capsule polygon collision
+
+- [x] Derive the capsule's available horizontal radius from its vertical cross-section against each wall/slab band.
+- [x] Apply a deterministic tolerance-bounded recursive sweep against joined region boundaries and holes.
+- [ ] Add vertical transition regression coverage for stairs adjacent to hosted openings and multi-storey wall bands; run the full CI suite before acceptance.
