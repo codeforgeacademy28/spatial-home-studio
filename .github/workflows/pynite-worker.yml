@@ -1,6 +1,8 @@
 name: PyNite reference worker
 
 on:
+  push:
+    branches: [feature/pynite-reference-worker]
   pull_request:
     paths:
       - "workers/pynite/**"
