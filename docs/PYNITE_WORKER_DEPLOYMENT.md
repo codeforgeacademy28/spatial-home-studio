@@ -45,7 +45,7 @@ The manual image workflow builds the image, emits BuildKit SBOM/provenance, scan
 
 ## Retention and privacy
 
-`pruneTerminal({ olderThanDays, limit })` deletes only terminal execution rows using bounded batches and `SKIP LOCKED`. It defaults to 30 days when invoked without options. Do not delete queued/running jobs. Align retention with contractual, audit and privacy requirements before enabling scheduled pruning. Gateway ownership records in the separate ownership table require a coordinated retention policy; pruning execution rows alone does not purge every audit/ownership record.
+`pruneTerminal({ olderThanDays, limit })` deletes terminal execution rows and matching ownership/audit rows using bounded batches and `SKIP LOCKED`. It defaults to 30 days when invoked without options. Do not delete queued/running jobs. Align retention with contractual, audit and privacy requirements before enabling scheduled pruning. The pruning operation removes matching ownership rows in the same SQL statement; preserve any separately exported audit records according to the organization's retention policy.
 
 
 ## Repository migration runner and integration test
