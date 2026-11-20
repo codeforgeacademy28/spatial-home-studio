@@ -646,6 +646,10 @@ export function applyBuildingEdit(
       if (building.walls.some(item => item.levelId === level.id && !wallIds.has(item.id)) ||
           building.rooms.some(item => item.levelId === level.id && !roomIds.has(item.id)) ||
           building.stairs.some(item => item.fromLevelId === level.id || item.toLevelId === level.id) ||
+          (building.systems?.roofs ?? []).some(item => item.levelId === level.id) ||
+          (building.systems?.ceilings ?? []).some(item => item.levelId === level.id) ||
+          (building.systems?.finishes ?? []).some(item => item.levelId === level.id) ||
+          (building.systems?.mepComponents ?? []).some(item => item.levelId === level.id) ||
           (building.structural && (
             [...building.structural.columns, ...building.structural.beams, ...building.structural.foundations].some(item => item.levelId === level.id) ||
             (building.structural.nodes ?? []).some(item => item.levelId === level.id)
