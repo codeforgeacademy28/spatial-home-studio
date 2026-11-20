@@ -30,6 +30,50 @@ jobs:
           path: workers/pynite/pynite-source
       - name: Verify source revision
         run: test "$(git -C workers/pynite/pynite-source rev-parse HEAD)" = "88787712a4b0ff2269d266dbef75612e7f8802a9"
+      - name: Require immutable Python base image digest
+        env:
+          PYTHON_BASE_IMAGE: ${{ vars.PYNITE_PYTHON_BASE_IMAGE }}
+        run: |
+          echo "$PYTHON_BASE_IMAGE" | grep -Eq '^python:3\\.11\\.[0-9]+-slim-bookworm@sha256:[a-f0-9]{64}
+      - name: Log in to GHCR
+        if: inputs.publish
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build worker image
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: workers/pynite
+          file: workers/pynite/Dockerfile
+          push: ${{ inputs.publish }}
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/spatial-home-studio-pynite:3.2.1
+            ghcr.io/${{ github.repository_owner }}/spatial-home-studio-pynite:${{ github.sha }}
+          build-args: |
+            PYTHON_BASE_IMAGE=${{ vars.PYNITE_PYTHON_BASE_IMAGE }}
+          provenance: true
+          sbom: true
+      - name: Scan image for critical/high vulnerabilities
+        if: inputs.publish
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ghcr.io/${{ github.repository_owner }}/spatial-home-studio-pynite@sha256:${{ steps.build.outputs.digest }}
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          vuln-type: os,library
+          severity: CRITICAL,HIGH
+      - name: Attest published image provenance
+        if: inputs.publish
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ghcr.io/${{ github.repository_owner }}/spatial-home-studio-pynite
+          subject-digest: sha256:${{ steps.build.outputs.digest }}
+          push-to-registry: true
+ || { echo "Set repository variable PYNITE_PYTHON_BASE_IMAGE to a digest-pinned Python 3.11 slim Bookworm image" >&2; exit 1; }
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
       - name: Log in to GHCR
