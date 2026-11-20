@@ -377,13 +377,19 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
       };
       const startNode = endpointNode(ends[0]);
       const endNode = endpointNode(ends[1]);
-      const localAxes = startNode && endNode
-        ? calculateStructuralLocalAxes(
+      let localAxes: ReturnType<typeof calculateStructuralLocalAxes> | null = null;
+      if (startNode && endNode) {
+        try {
+          localAxes = calculateStructuralLocalAxes(
             [startNode.position[0], startNode.elevation, startNode.position[1]],
             [endNode.position[0], endNode.elevation, endNode.position[1]],
             member.localAxisRollRadians ?? 0,
-          )
-        : null;
+          );
+        } catch {
+          // Invalid or coincident endpoints must not crash the inspector render.
+          localAxes = null;
+        }
+      }
       const rollDegrees = (member.localAxisRollRadians ?? 0) * 180 / Math.PI;
       const vectorText = (vector: readonly number[]) => vector.map(value => value.toFixed(3)).join(", ");
       return <div className="plan-structural-member-orientation">
@@ -395,7 +401,7 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
           <strong>Calculated local axes (global X, Y, Z)</strong>
           {localAxes
             ? <><span>+X: [{vectorText(localAxes.x)}]</span><span>+Y: [{vectorText(localAxes.y)}]</span><span>+Z: [{vectorText(localAxes.z)}]</span></>
-            : <span>Attach explicit nodes to both member ends to calculate the triad.</span>}
+            : <span>Attach valid, non-coincident explicit nodes to both member ends to calculate the triad.</span>}
         </div>
         <strong>Member-end rotational releases</strong>
         {ends.map(end => {
