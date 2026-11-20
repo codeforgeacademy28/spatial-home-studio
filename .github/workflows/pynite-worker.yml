@@ -14,7 +14,15 @@ on:
       - "src/domain/pynite-fea-3-2-1-model-plan.ts"
       - "src/domain/pynite-worker-protocol.ts"
       - "src/domain/pynite-worker-protocol.test.ts"
+      - "src/domain/structural-frame-input.ts"
+      - "src/domain/structural-frame-input.test.ts"
+      - "src/domain/structural-analysis-snapshot.ts"
+      - "src/domain/structural-analysis-snapshot.test.ts"
+      - "src/editor/StructuralDataPanel.tsx"
       - "docs/PYNITE_FEA_3_2_1_INPUT_MAPPING.md"
+      - "docs/PYNITE_BACKEND_JOB_SERVICE.md"
+      - "docs/ROADMAP.md"
+      - "docs/IMPLEMENTATION_STATUS.md"
   workflow_dispatch:
 
 permissions:
