@@ -1,3 +1,8 @@
+## Unreleased — support restraint/provenance independence regressions (2026-11-20)
+
+- Added a deterministic support-order permutation regression and proved the semantic support kind remains audit metadata: changing the label does not regenerate or alter the authored six-DOF restraint mask.
+- The focused PyNite model-plan suite now contains 37 authored cases. Execution remains unverified pending a functioning CI runner.
+
 ## Unreleased — preserve support and material provenance in the PyNite plan
 
 - Retain canonical support IDs and semantic support kinds beside the exact six-DOF restraint mask so future reactions can be traced to authored supports without inferring restraints from labels.
