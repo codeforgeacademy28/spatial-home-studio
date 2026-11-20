@@ -15,7 +15,7 @@ function stepText(value: string): string {
       const adjusted = code - 0x10000;
       encoded += "\\X2\\" + (0xd800 + (adjusted >> 10)).toString(16).padStart(4, "0") +
         (0xdc00 + (adjusted & 0x3ff)).toString(16).padStart(4, "0") + "\\X0\\";
-    } else if (code > 0x7e || code < 0x20) {
+    } else if (code === 0x5c || code > 0x7e || code < 0x20) {
       encoded += "\\X2\\" + code.toString(16).padStart(4, "0") + "\\X0\\";
     } else encoded += character === "'" ? "''" : character;
   }
@@ -28,6 +28,8 @@ function ifcGuid(source: string): string {
     return value;
   };
   let value = (hash(14695981039346656037n) << 64n) | hash(7809847782465536322n);
+  value = (value & ~(15n << 76n)) | (5n << 76n);
+  value = (value & ~(3n << 62n)) | (2n << 62n);
   const alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$";
   let result = "";
   for (let i = 0; i < 22; i++) { result = alphabet[Number(value & 63n)] + result; value >>= 6n; }
@@ -86,11 +88,11 @@ export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult 
   const addProduct = (type: string, key: string, name: string, levelId: string, values: Record<string, string | number | boolean>) => {
     safeId(key);
     const suffix = type === "IFCWALL" ? ",.NOTDEFINED." :
-      type === "IFCBUILDINGELEMENTPROXY" ? ",$,.USERDEFINED." :
-      type === "IFCSPACE" ? ",$,.ELEMENT.,.INTERNAL." :
-      type === "IFCOPENINGELEMENT" ? ",$,.OPENING." :
-      type === "IFCDOOR" ? ",$,.DOOR." :
-      type === "IFCWINDOW" ? ",$,.WINDOW." : ",$";
+      type === "IFCBUILDINGELEMENTPROXY" ? "$,.USERDEFINED." :
+      type === "IFCSPACE" ? "$,.ELEMENT.,.INTERNAL." :
+      type === "IFCOPENINGELEMENT" ? "$,.OPENING." :
+      type === "IFCDOOR" ? "$,.DOOR." :
+      type === "IFCWINDOW" ? "$,.WINDOW." : ",$";
     const id = add(type, `${stepText(ifcGuid(building.id + ":" + key))},$,${stepText(name)},$,${stepText("SpatialHomeStudio:" + key.split(":")[0])},$,$,${suffix}`);
     contain(levelId, id);
     addProperties(key, id, values);
