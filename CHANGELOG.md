@@ -909,3 +909,12 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 
 
 - Finalized pinned-end mapping (pinned => all rx/ry/rz releases; rigid => explicit releases), runtime type validation, and reconciled the serializer regression suite to 32 authored cases. CI run 44320753146 failed before any steps/logs were available; tests are not claimed passing.
+
+
+## Unreleased — PyNite worker boundary hardening (2026-11-20)
+
+- Reject duplicate support records for one node to prevent PyNite's full-mask `def_support` calls from overwriting prior restraints.
+- Validate member kind, local-axis roll, end-connection provenance and rotational-only release masks against the serialized source model.
+- Reject duplicate JSON keys and non-standard numeric constants at the JSON-lines boundary.
+- Add regression coverage for support overwrite, release mismatch, pinned-end expansion and strict JSON parsing.
+- Verification remains blocked by GitHub Actions jobs failing before runner steps; no test/build pass is claimed.
