@@ -267,8 +267,14 @@ export function importBuildingFromIfc4(text: string): BuildingModel {
     throw new Error("Expected a complete IFC4 STEP exchange file");
   }
   const records = new Map<number, { type: string; args: string[] }>();
+  let outerQuoted = false;
   for (let cursor = 0; cursor < text.length; cursor++) {
-    if (text[cursor] !== "#") continue;
+    if (text[cursor] === "'") {
+      if (outerQuoted && text[cursor + 1] === "'") { cursor++; continue; }
+      outerQuoted = !outerQuoted;
+      continue;
+    }
+    if (outerQuoted || text[cursor] !== "#") continue;
     let endId = cursor + 1;
     while (endId < text.length && text.charCodeAt(endId) >= 48 && text.charCodeAt(endId) <= 57) endId++;
     if (endId === cursor + 1) continue;
