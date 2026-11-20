@@ -768,7 +768,7 @@ This status is intentionally granular: a workstream is not complete merely becau
 
 | Workstream | Status | Remaining release gates |
 |---|---|---|
-| A. 3D member-end releases and local axes | **Partially implemented** | Explicit local roll and per-end rotational releases are persisted and mapped; legacy migration coverage, visible local-axis triad, complete release-combination verification and engineering review remain. |
+| A. 3D member-end releases and local axes | **Partially implemented** | Explicit local roll, per-end rotational releases and calculated local-axis triad in the inspector are implemented; legacy migration coverage, complete release-combination verification and engineering review remain. |
 | B. Structural solver and verification | **Prototype/worker implemented; not verified** | Pinned PyNite worker and model plan exist; execute after Actions quota resets, review numerical results, extend full 3D bending/torsion and member-load parity, secure backend execution, and obtain qualified review. Not production-approved. |
 | C. Roof, ceiling, finishes and MEP | **Not complete** | Canonical parametric domains, connectivity, validation, editor workflows and coordinated quantities remain to be implemented. |
 | D. Construction quantities and BOQ | **Partially implemented** | Wall, room, structural-prism and opening schedules exist; unioned-solid quantities, finish/layer/waste/lintel/reinforcement rules, authoritative BOQ assumptions and review/export workflows remain. |
@@ -809,7 +809,7 @@ This section uses the user's exact B–E definitions. It supersedes any ambiguit
 - [x] A separate 2D Euler-Bernoulli stiffness oracle and CI-only OpenSeesPy one-bay/two-storey comparisons are present.
 - [ ] Execute all real-engine benchmarks and record outputs against the exact pinned runtime; GitHub Actions quota deferral remains in effect.
 - [x] Add a portal-frame sway-mechanism fixture (pinned bases with both beam-end flexural releases) that must fail closed.
-- [ ] Add matched OpenSeesPy member point/distributed load and release parity, broader near-mechanism/ill-conditioning coverage, and full 3D bending/torsion parity.
+- [ ] Add matched OpenSeesPy member point/distributed load and release parity, broader near-mechanism/ill-conditioning coverage beyond the new sway-mechanism fixture, and full 3D bending/torsion parity.
 - [ ] Obtain qualified structural-engineer review and documented sign-off.
 
 ### C. Production solver integration
