@@ -1031,3 +1031,9 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Added atomic PostgreSQL queue primitives using `FOR UPDATE SKIP LOCKED`, token-fenced lease renewal and terminal writes, plus explicit expired-lease failure handling.
 - Added SQL-contract tests and included them in the pinned PyNite workflow.
 - The current service dispatcher is not yet integrated with these primitives; the service remains single-instance only. No live PostgreSQL test or deployment is claimed.
+
+
+## Unreleased — spatial frame benchmark coverage (2026-11-20)
+
+- Added a 3D cantilever analytical benchmark combining both principal-axis bending and torsion, with checks for tip translations/rotation and all six support reaction components.
+- The fixture is authored but unexecuted. Independent OpenSeesPy parity remains planar; full 3D cross-engine validation and professional review are still release gates.
