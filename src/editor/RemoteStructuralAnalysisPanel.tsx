@@ -12,30 +12,37 @@ export function RemoteStructuralAnalysisPanel({ projectId, selection, enabled = 
   const [job, setJob] = useState<StructuralAnalysisJob | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pollAttempts, setPollAttempts] = useState(0);
   const controllerRef = useRef<AbortController | null>(null);
   useEffect(() => () => controllerRef.current?.abort(), []);
   useEffect(() => {
     if (!job?.id || terminal.has(job.status)) return;
+    if (pollAttempts >= 40) {
+      setError("Polling deadline reached. The durable job may still be running; reopen this project and check the job again.");
+      return;
+    }
     const controller = new AbortController();
     controllerRef.current = controller;
-    const poll = async () => {
+    const delayMs = Math.min(16_000, 1_000 * 2 ** Math.min(pollAttempts, 4));
+    const timer = window.setTimeout(async () => {
       try {
         const next = await client.get(job.id, controller.signal);
         setJob(next);
         setError(null);
       } catch (cause) {
         if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Unable to poll structural analysis.");
+      } finally {
+        if (!controller.signal.aborted) setPollAttempts(attempt => attempt + 1);
       }
-    };
-    const timer = window.setInterval(() => { void poll(); }, 1500);
-    return () => { window.clearInterval(timer); controller.abort(); };
-  }, [job?.id, job?.status]);
+    }, delayMs);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [job?.id, job?.status, pollAttempts]);
   async function submit() {
     if (!selection) return;
     controllerRef.current?.abort();
     const controller = new AbortController();
     controllerRef.current = controller;
-    setBusy(true); setError(null); setJob(null);
+    setBusy(true); setError(null); setJob(null); setPollAttempts(0);
     try { setJob(await client.submit(projectId, selection, controller.signal)); }
     catch (cause) { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Unable to submit structural analysis."); }
     finally { setBusy(false); }
