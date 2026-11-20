@@ -183,6 +183,21 @@ function parseStepString(raw: string): string {
   if (!raw.startsWith("'") || !raw.endsWith("'")) throw new Error("Expected IFC STEP string");
   return raw.slice(1, -1).replace(/''/g, "'");
 }
+function stepReferences(input: string): number[] {
+  const references: number[] = [];
+  let quoted = false;
+  for (let i = 0; i < input.length; i++) {
+    if (input[i] === "'") {
+      if (quoted && input[i + 1] === "'") { i++; continue; }
+      quoted = !quoted;
+    } else if (!quoted && input[i] === "#") {
+      const match = /^#(\\d+)/.exec(input.slice(i));
+      if (match) { references.push(Number(match[1])); i += match[0].length - 1; }
+    }
+  }
+  return references;
+}
+
 function splitStepArguments(input: string): string[] {
   const result: string[] = [];
   let depth = 0, quoted = false, current = "";
@@ -219,6 +234,21 @@ export function importBuildingFromIfc4(text: string): BuildingModel {
   }
   const project = [...records.values()].filter(record => record.type === "IFCPROJECT");
   if (project.length !== 1) throw new Error("IFC4 file must contain exactly one IfcProject");
+  for (const [id, record] of records) {
+    for (const argument of record.args) {
+      for (const reference of stepReferences(argument)) {
+        if (!records.has(reference)) throw new Error(`IFC entity #${id} contains a dangling reference to #${reference}`);
+      }
+    }
+  }
+  const globalIds = new Set<string>();
+  for (const record of records.values()) {
+    if (["IFCPROJECT","IFCSITE","IFCBUILDING","IFCBUILDINGSTOREY","IFCWALL","IFCOPENINGELEMENT","IFCDOOR","IFCWINDOW","IFCSPACE","IFCBUILDINGELEMENTPROXY","IFCRELAGGREGATES","IFCRELCONTAINEDINSPATIALSTRUCTURE","IFCRELDEFINESBYPROPERTIES","IFCRELVOIDSELEMENT","IFCRELFILLSELEMENT"].includes(record.type)) {
+      const globalId = record.args[0];
+      if (!globalId || !/^'[0-9A-Za-z_$]{22}'$/.test(globalId) || globalIds.has(globalId)) throw new Error("IFC file contains an invalid or duplicate GlobalId");
+      globalIds.add(globalId);
+    }
+  }
   const properties = [...records.values()].filter(record => record.type === "IFCPROPERTYSINGLEVALUE");
   for (const property of properties) {
     if (property.args[0] !== "'CanonicalBuildingModelJson'") continue;
