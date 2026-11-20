@@ -606,6 +606,11 @@ export function applyBuildingEdit(
         ...(building.wallConstraints ?? []).map(item => item.id),
         ...(building.structural ? [...building.structural.columns, ...building.structural.beams, ...building.structural.foundations].map(item => item.id) : []),
         ...(building.structural?.nodes ?? []).map(item => item.id),
+        ...(building.systems?.roofs ?? []).map(item => item.id),
+        ...(building.systems?.ceilings ?? []).map(item => item.id),
+        ...(building.systems?.finishes ?? []).map(item => item.id),
+        ...(building.systems?.mepComponents ?? []).map(item => item.id),
+        ...(building.systems?.finishMaterials ?? []).map(item => item.id),
       ]);
       if (existingIds.has(duplicateLevel.id)) {
         throw new Error("Storey duplication generated an ID collision with an existing building entity");
