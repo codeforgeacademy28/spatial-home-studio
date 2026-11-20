@@ -895,10 +895,10 @@ The TypeScript serializer is an input mapping only. It does not invoke PyNite, p
 
 - [x] Add an isolated JSON-lines Python worker pinned to PyNiteFEA 3.2.1 source revision `88787712a4b0ff2269d266dbef75612e7f8802a9`.
 - [x] Map the deterministic SI model plan into nodes, materials (including weight-density conversion already performed by the serializer), sections, members, explicit supports, twelve-DOF release vectors, nodal/member loads and a selected load combination.
-- [x] Enforce solver revision, SI units, analysis options, finite numeric values, unique identities, valid references and member-load extents before invoking the engine.
+- [x] Enforce solver/source URL/revision, SI units, isotropic E/G/nu consistency, mass-to-weight-density conversion, geometric member lengths, analysis options, finite numeric values, unique identities, valid references, explicit release coverage and member-load extents before invoking the engine.
 - [x] Run first-order `FEModel3D.analyze_linear` with stability and statics checks enabled; return node displacements/reactions and local/global member end actions with finite-result checks.
 - [x] Add typed TypeScript JSON protocol construction and untrusted-response validation bound to the submitted plan IDs and provenance.
-- [x] Add Python boundary tests with a fake engine and a real PyNite cantilever closed-form parity test, plus a dedicated pinned-source CI workflow.
+- [x] Add Python boundary tests with a fake engine and real PyNite cantilever, axial-bar and uniform-load closed-form parity tests, plus a dedicated pinned-source CI workflow.
 - [ ] Execute the new worker CI successfully. Existing Actions runner-start failures have prevented verification in prior PRs; no tests are claimed passing until this workflow completes.
 - [ ] Connect the worker to a secured backend/job service; the browser application does not spawn Python or execute this worker directly.
 - [ ] Independently validate axial, shear, bending, torsion, releases, local-axis orientation, multi-member frames, reaction equilibrium and convergence/stability against trusted analytical or independently implemented reference fixtures.
