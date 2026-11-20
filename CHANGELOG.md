@@ -1,3 +1,14 @@
+## Unreleased — support restraint/provenance independence regressions (2026-11-20)
+
+- Added a deterministic support-order permutation regression and proved the semantic support kind remains audit metadata: changing the label does not regenerate or alter the authored six-DOF restraint mask.
+- The focused PyNite model-plan suite now contains 37 authored cases. Execution remains unverified pending a functioning CI runner.
+
+## Unreleased — preserve support and material provenance in the PyNite plan
+
+- Retain canonical support IDs and semantic support kinds beside the exact six-DOF restraint mask so future reactions can be traced to authored supports without inferring restraints from labels.
+- Retain optional compressive and tensile material strengths in the audit envelope; the pinned PyNite Material API accepts optional yield strength only, so these two fields remain metadata and are not strength checks.
+- Add a focused provenance regression; the PyNite serializer suite now contains 36 authored cases. CI execution remains unverified.
+
 ## Unreleased — record refreshed-source CI blocker
 
 - Record final code-bearing PR #134 head 69ffa07d0440f838d1179f08f90cc1a51c3c1341 run 44537984648 and its rerun: both failed before exposing job steps, and log downloads returned BlobNotFound. No repository checks executed; the 35 serializer cases remain unverified.
