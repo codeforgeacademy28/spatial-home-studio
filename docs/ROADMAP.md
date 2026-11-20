@@ -699,3 +699,6 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 
 - [x] Add real-engine interior member point-load and cantilever torsion closed-form benchmark cases.
 - [ ] Execute and independently compare these benchmarks against a second solver/reference implementation.
+
+- [ ] Execute the pinned PyNite real-engine suite on an available GitHub Actions runner, including the new inclined-member axial benchmark; inspect numerical outputs before treating the adapter as verified.
+- [ ] Add independent multi-member frame, partial-release, support-equilibrium and second-solver comparison benchmarks after runner execution is restored.
