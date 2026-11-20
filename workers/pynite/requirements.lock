@@ -1,0 +1,7 @@
+# Exact direct pins; build pipeline must regenerate and commit hashes for the selected
+# platform before using --require-hashes. This placeholder is deliberately rejected
+# by pip until every transitive artifact hash is populated.
+numpy==2.4.6
+scipy==1.17.1
+matplotlib==3.11.1
+prettytable==3.18.0
