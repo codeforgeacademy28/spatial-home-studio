@@ -179,6 +179,7 @@ describe("queryWallSolidCylinderCollision", () => {
       height: 1.8,
     });
     expect(queryWallSolidCylinderCollision(throughDoor, model, tolerance).collides).toBe(false);
+    expect(queryWallSolidCapsuleCollision(throughDoor, model, tolerance).collides).toBe(false);
 
     const tooCloseToJamb = {
       ...throughDoor,
@@ -186,6 +187,7 @@ describe("queryWallSolidCylinderCollision", () => {
       end: { ...throughDoor.end, plan: { x: 1.05, y: 1 } },
     };
     expect(queryWallSolidCylinderCollision(tooCloseToJamb, model, tolerance).collides).toBe(true);
+    expect(queryWallSolidCapsuleCollision(tooCloseToJamb, model, tolerance).collides).toBe(true);
   });
 
   it("keeps a window's sill and head wall material blocking the body", () => {
@@ -207,6 +209,7 @@ describe("queryWallSolidCylinderCollision", () => {
       height: 1.8,
     });
     expect(queryWallSolidCylinderCollision(throughWindow, model, tolerance).collides).toBe(true);
+    expect(queryWallSolidCapsuleCollision(throughWindow, model, tolerance).collides).toBe(true);
   });
 
   it("preserves enclosed courtyard clearance in a joined wall ring", () => {
