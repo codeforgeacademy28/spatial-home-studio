@@ -82,7 +82,8 @@ def validate_plan(plan: Any) -> dict[str, Any]:
     node_ids = set(node_by_id)
     material_ids = {item["name"] for item in materials}
     section_ids = {item["name"] for item in sections}
-    member_ids = {item["name"] for item in members}
+    member_by_id = {item["name"]: item for item in members}
+    member_ids = set(member_by_id)
     if not nodes or not members or not materials or not sections:
         raise WorkerError("EMPTY_FRAME", "A frame requires nodes, members, materials and sections")
 
@@ -198,7 +199,7 @@ def validate_plan(plan: Any) -> dict[str, Any]:
                 raise WorkerError("INVALID_MEMBER_POINT_LOAD", "Member point load target or direction is invalid")
             _finite(load.get("magnitudeN"), "member point load magnitude")
             distance = _finite(load.get("distanceFromStartM"), "member point load distance")
-            member = next(item for item in members if item["name"] == load["memberName"])
+            member = member_by_id[load["memberName"]]
             if distance < 0 or distance > member["lengthM"]:
                 raise WorkerError("INVALID_MEMBER_POINT_LOAD", "Point load must lie within its member")
         elif kind == "member-distributed-load":
