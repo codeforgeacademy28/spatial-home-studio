@@ -925,3 +925,22 @@ E is a separate platform programme, not part of the PyNite worker PR. Existing D
 - [ ] Finishes: room/face-based finish assemblies, layers, material takeoffs and specification provenance.
 - [ ] IFC/CAD: schema-backed IFC import/export and robust DWG/DXF exchange, unit/coordinate mapping, round-trip fixtures and license/provenance review.
 - [ ] Authoritative BOQ: complete scope coverage, deductions, junctions, reinforcement, waste, labor/rates and jurisdiction/market-specific source dates; current structural primitive quantities are preliminary only.
+
+
+## 2026-11-21 release-readiness reconciliation
+
+- [x] Add an advisory-lock-protected PostgreSQL migration runner with transactional application and migration checksum drift detection.
+- [x] Add an explicit migration CLI that requires `DATABASE_URL`.
+- [x] Add an opt-in PostgreSQL integration harness for concurrent queue claims, fencing, cancellation, lease-expiry recovery and retention.
+- [ ] Configure a dedicated disposable PostgreSQL Actions secret and execute the live integration suite; no live database was available during implementation.
+- [ ] Build, scan, attest, publish and deploy the worker image. The current base image is not digest-pinned and Python requirements are not fully hash-locked.
+- [ ] Connect production identity/session and project authorization/persistence adapters.
+- [ ] Mount the same-origin analysis client and bounded polling UI after the backend route and persisted project identity exist.
+- [ ] Execute all pinned PyNite analytical benchmarks and OpenSeesPy parity jobs; full 3D bending/torsion parity remains required.
+- [ ] Obtain qualified structural-engineer review and documented sign-off; this cannot be replaced by generated code or an internal checklist.
+- [ ] Implement and integrate electrical, plumbing, drainage, HVAC and fire domains.
+- [ ] Implement parametric roof geometry, ceiling assemblies and finish systems.
+- [ ] Implement schema-backed IFC import/export, robust DWG/DXF import/export and round-trip fixtures.
+- [ ] Implement complete, standards-based BOQ with junction/opening deductions, layers, reinforcement, waste, labor/rates, provenance and reviewed measurement rules.
+
+The above checklist deliberately distinguishes repository code from deployment, execution and professional sign-off evidence. Do not mark a release gate complete merely because a script, workflow or test fixture has been authored.
