@@ -1031,3 +1031,12 @@ The roadmap now contains a dedicated B–E checklist using the exact categories 
 - **E — Platform:** selected structural authoring, DXF, quantity schedules and storey operations exist as partial foundations. Complete structural UI, MEP, roof/ceiling, finishes, authoritative BOQ, IFC4, manufacturer catalogues, coordinated multi-storey workflows and browser/device acceptance remain open.
 
 No B–D release checkbox is marked complete for numerical execution, production deployment, code compliance or professional approval without evidence. GitHub Actions retries remain deferred until the quota period resets.
+
+
+## Local-axis visualization and solver/service regression additions (2026-11-20)
+
+- Exported `calculateStructuralLocalAxes` from the deterministic frame-input domain module and reused it in the Structural inspector to display the actual computed local +X/+Y/+Z vectors in global coordinates. The triad is shown only when both explicit member endpoint nodes exist; no visual axis is guessed from the rendered mesh.
+- Added geometry tests for horizontal, inclined and near-vertical members, orthonormality, and rejection of zero-length axes. These are authored and not executed in this quota period.
+- Added a PyNite portal-frame sway-mechanism regression: pinned column bases plus both beam-end flexural releases under lateral load must return a structured failure without a result.
+- Expanded job-service tests for oversized request rejection, malformed JSON, execution timeout and queue backpressure. These tests are wired to the worker workflow but have not been run.
+- No benchmark, TypeScript, application or service test result is claimed as passing.
