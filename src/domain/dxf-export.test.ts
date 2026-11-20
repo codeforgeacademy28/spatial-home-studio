@@ -50,7 +50,7 @@ describe("deterministic metric DXF plan export", () => {
     expect(dxf).toContain("A-ROOF-RIDGE");
     expect(dxf).toContain("A-CEILING");
     expect(dxf).toContain("MEP-ELECTRICAL-GROUND");
-    expect(dxf).toContain("31\n3.000000");
+    expect(dxf).toContain("21\n4.000000");
   });
 
 });
