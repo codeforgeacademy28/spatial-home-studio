@@ -210,7 +210,7 @@ The focused serializer suite now contains **35 authored Vitest cases**. These ca
 
 ### Current source pin refresh (2026-11-19)
 
-The model-plan constant now pins PyNiteFEA 3.2.1 to upstream commit `88787712a4b0ff2269d266dbef75612e7f8802a9`, superseding the earlier candidate pin `88787712a4b0ff2269d266dbef75612e7f8802a9`.
+The model-plan constant now pins PyNiteFEA 3.2.1 to upstream commit `88787712a4b0ff2269d266dbef75612e7f8802a9`, superseding the earlier candidate pin `cfd2cd75f4c8d7141f5cdff250d1362e67668393`.
 
 The upstream diff from the previous pin contains nine commits. The API/formulation files used by this adapter (`FEModel3D.py`, `Member3D.py`, and `Node3D.py`) are unchanged. The changed analysis code vectorizes `Analysis._unpartition` without changing its global-index placement semantics and adds a dedicated regression file `Testing/test_unpartition.py`; `BeamSegY.max_moment` now forwards the P-Delta flag to its moment evaluator. The current adapter calls first-order `FEModel3D.analyze_linear`, not the P-Delta workflow. The latter fix is recorded as upstream maintenance evidence, not a capability claimed by this integration.
 
