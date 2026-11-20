@@ -253,7 +253,7 @@ The worker constructs the model in deterministic plan order, applies the explici
 
 ### Worker verification
 
-- `workers/pynite/test_worker.py`: standard-library unit tests for model-construction calls, support/release masks, density and combination mapping, invalid pin/input rejection, structured errors, plus an actual PyNite cantilever benchmark against δ = PL³/(3EI) and root reaction/moment.
+- `workers/pynite/test_worker.py`: standard-library unit tests for model-construction calls, support/release masks, density and combination mapping, invalid pin/input rejection, structured errors, plus actual PyNite cantilever point-load, axial-bar and uniform distributed-load benchmarks against closed-form deflection/extension and support reactions/moments.
 - `.github/workflows/pynite-worker.yml`: checks out the immutable PyNite source revision, installs pinned Python 3.11 runtime dependencies and runs the worker tests.
 - `src/domain/pynite-worker-protocol.test.ts`: TypeScript request envelope and untrusted result/provenance validation cases.
 
