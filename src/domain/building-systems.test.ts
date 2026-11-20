@@ -38,6 +38,7 @@ describe("building systems domain", () => {
     expect(boq.lines[0].amount).toBe(rows[0].quantity * 500);
     expect(boq.lines[1].amount).toBeNull();
     expect(boq.unpricedLineCount).toBe(rows.length - 1);
+    expect(() => buildBoq(rows, [{ itemId:rows[0].id, currency:"INR", ratePerUnit:500, sourceName:"Bad date", sourceReference:"Rate sheet", observedOn:"2026-02-30" }])).toThrow(/Invalid sourced BOQ rate/);
   });
   it("rejects invalid discipline/kind combinations and unresolved material references", () => {
     const systems: BuildingSystemsModel = { finishMaterials:[], mepComponents:[{ id:"bad", discipline:"electrical", kind:"sprinkler", levelId:"ground", name:"Wrong" }] };
