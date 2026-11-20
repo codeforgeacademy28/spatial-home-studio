@@ -43,4 +43,15 @@ describe("building systems domain", () => {
     const systems: BuildingSystemsModel = { finishMaterials:[], mepComponents:[{ id:"bad", discipline:"electrical", kind:"sprinkler", levelId:"ground", name:"Wrong" }] };
     expect(validateBuildingSystems(demoBuilding, systems).map(issue => issue.code)).toContain("INVALID_MEP_COMPONENT");
   });
+  it("requires explicit measured wall finish area rather than treating floor area as wall area", () => {
+    const systems: BuildingSystemsModel = {
+      finishMaterials: [{ id:"wall-paint", name:"Wall paint", unit:"m2", coveragePerUnit:1 }],
+      finishes: [{ id:"wall-finish", levelId:"ground", surface:"wall", roomId:"g-room-east", materialId:"wall-paint" }],
+    };
+    expect(validateBuildingSystems(demoBuilding, systems).map(issue => issue.code)).toContain("MISSING_FINISH_AREA");
+    systems.finishes = [{ id:"wall-finish", levelId:"ground", surface:"wall", roomId:"g-room-east", areaM2:42, materialId:"wall-paint" }];
+    expect(validateBuildingSystems(demoBuilding, systems)).toEqual([]);
+    expect(calculateBuildingQuantities(demoBuilding, systems).find(row => row.id === "finish:wall-finish")?.quantity).toBe(42);
+  });
+
 });
