@@ -258,7 +258,9 @@ export function buildBoq(rows: readonly BuildingQuantityRow[], rates: readonly B
   const rateMap = new Map<string, BoqRate>();
   for (const rate of rates) {
     if (!rate.itemId || !finiteNonNegative(rate.ratePerUnit) || !rate.sourceName.trim() || !rate.sourceReference.trim() ||
-        !/^\d{4}-\d{2}-\d{2}$/.test(rate.observedOn) || Number.isNaN(Date.parse(rate.observedOn))) {
+        !/^\d{4}-\d{2}-\d{2}$/.test(rate.observedOn) ||
+        Number.isNaN(Date.parse(rate.observedOn)) ||
+        new Date(`${rate.observedOn}T00:00:00Z`).toISOString().slice(0, 10) !== rate.observedOn) {
       throw new Error(`Invalid sourced BOQ rate for ${rate.itemId || "(empty item)"}`);
     }
     if (rateMap.has(rate.itemId)) throw new Error(`Duplicate BOQ rate for ${rate.itemId}`);
