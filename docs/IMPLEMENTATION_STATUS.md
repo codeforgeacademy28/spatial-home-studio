@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2026-11-20
+Last updated: 2026-11-21
 
 ## Implemented
 
@@ -1117,3 +1117,22 @@ Remaining limitations: stale detection occurs on status polling (the UI is not y
 ## Broader building-platform scope
 
 MEP (electrical/plumbing/drainage/HVAC/fire), parametric roof/ceiling assemblies, finish assemblies, IFC exchange, robust DWG/DXF import/export and authoritative complete BOQ are not implemented. Existing DXF export and preliminary structural/room/opening quantity schedules do not constitute those complete domains. No construction-ready compliance or cost claim is made.
+
+
+## PostgreSQL migration and worker integration harness (2026-11-21)
+
+- Implemented `server/pynite-migrations.mjs`: ordered migration discovery, PostgreSQL advisory lock, transaction per migration, SHA-256 checksum tracking and refusal to accept drift in an already-applied migration.
+- Implemented `server/migrate.mjs`, an explicit CLI that requires `DATABASE_URL`. It needs the deployment toolchain to provide the `pg` package and an approved target.
+- Added `server/pynite-postgres.integration.test.mjs`, opt-in through `PYNITE_TEST_DATABASE_URL`, for simultaneous claims by two queue adapters, stale-token fencing, running/queued cancellation, simulated expired-lease recovery and terminal retention.
+- Added a conditional Actions job that runs only when a dedicated disposable PostgreSQL URL secret is configured. The regular worker test command includes the integration test, which is skipped without that environment variable.
+- This is executable integration infrastructure, not a live verification result. No database URL was available in this implementation session; migrations have not been applied and PostgreSQL tests have not run.
+- The integration database must be disposable and isolated; the test applies schema migrations and creates records. Do not point it at production.
+
+## External release gates still open
+
+- Worker image has not been built, vulnerability-scanned, attested, published or deployed. The Dockerfile currently uses a version-tagged base image and the dependency file is not a complete hash-locked transitive dependency set; improve the supply-chain lock before claiming reproducibility.
+- Real identity/project adapters remain deployment-specific. The repository has only injected adapter contracts; no identity provider, project ACL backend or persisted project service has been selected/configured here.
+- The same-origin browser client remains a tested module, not mounted into the editor. The editor's project is browser-local and there is no same-origin API route or stable persisted project identifier to submit safely.
+- PyNite numerical benchmarks and OpenSeesPy parity are authored but not executed. Full 3D bending/torsion cross-engine parity is outstanding.
+- Qualified structural-engineer review has not been obtained.
+- MEP, parametric roofs/ceilings, finish assemblies, IFC exchange, robust DWG/DXF interoperability and complete authoritative BOQ remain incomplete. Existing DXF and preliminary quantity exports are not equivalent to these domains.
