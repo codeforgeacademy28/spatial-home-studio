@@ -918,3 +918,5 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Reject duplicate JSON keys and non-standard numeric constants at the JSON-lines boundary.
 - Add regression coverage for support overwrite, release mismatch, pinned-end expansion and strict JSON parsing.
 - Verification remains blocked by GitHub Actions jobs failing before runner steps; no test/build pass is claimed.
+
+- Recompute and validate PyNite member rotation from geometry and authored local-axis roll, including vertical-member basis handling; add tampering and vertical-axis regression cases.
