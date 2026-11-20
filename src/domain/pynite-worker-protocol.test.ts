@@ -33,7 +33,7 @@ function resultEnvelope() {
       analysis: { kind: "load-case", id: "dead" },
       units: "SI",
       resultDofOrder: ["ux-m", "uy-m", "uz-m", "rx-rad", "ry-rad", "rz-rad"],
-      memberEndActionOrder: [],
+      memberEndActionOrder: ["fxi-N", "fyi-N", "fzi-N", "mxi-Nm", "myi-Nm", "mzi-Nm", "fxj-N", "fyj-N", "fzj-N", "mxj-Nm", "myj-Nm", "mzj-Nm"],
       nodes: [
         { nodeId: "n0", displacementsMAndRad: vector6, reactionsNAndNm: vector6 },
         { nodeId: "n1", displacementsMAndRad: vector6, reactionsNAndNm: vector6 },
@@ -77,6 +77,12 @@ describe("PyNite worker protocol", () => {
     const wrongPin = resultEnvelope();
     wrongPin.result.solver.sourceRevision = "other";
     expect(() => parsePyNiteWorkerResponse(wrongPin, plan)).toThrowError(/does not match/);
+  });
+
+  it("rejects non-canonical result vector ordering", () => {
+    const wrongOrder = resultEnvelope();
+    wrongOrder.result.memberEndActionOrder[0] = "fyi-N";
+    expect(() => parsePyNiteWorkerResponse(wrongOrder, plan)).toThrowError(/ordering is not the canonical SI ordering/);
   });
 
   it("propagates structured worker errors without inventing partial results", () => {
