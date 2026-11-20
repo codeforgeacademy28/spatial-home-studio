@@ -903,3 +903,15 @@ The TypeScript serializer is an input mapping only. It does not invoke PyNite, p
 - [ ] Connect the worker to a secured backend/job service; the browser application does not spawn Python or execute this worker directly.
 - [ ] Independently validate axial, shear, bending, torsion, releases, local-axis orientation, multi-member frames, reaction equilibrium and convergence/stability against trusted analytical or independently implemented reference fixtures.
 - [ ] Implement separate member capacity/design checks, applicable Indian/local code validation and qualified professional review. PyNite first-order linear analysis is not a building-code design approval.
+
+
+## PyNite worker hardening follow-up — 2026-11-20
+
+- [x] Reject multiple support records for one node because the pinned PyNite `def_support` API replaces, rather than merges, all six restraint booleans.
+- [x] Validate member kind, authored local-axis roll, both connection identities/types and explicit rotational release metadata before model construction.
+- [x] Cross-check all twelve release flags against the authored end connections; reject translational release flags outside this adapter's supported contract.
+- [x] Reject duplicate JSON object keys and non-standard JSON numeric constants (`NaN`, `Infinity`) at the worker input boundary.
+- [x] Add regression cases for duplicate support overwrite, release-provenance mismatch, pinned-end release expansion and strict JSON parsing.
+- [ ] Execute the pinned worker workflow and full repository verification; latest GitHub Actions jobs still fail before runner steps are exposed.
+
+These are fail-closed input-contract safeguards. They do not add design checks or establish solver accuracy; the PR remains draft pending actual execution and independent benchmark review.
