@@ -82,7 +82,9 @@ function validateEnvelope(value) {
   }
 }
 
-function runDocker(image, limits) {
+export function createPyniteDockerExecutor(image, limits = DEFAULT_LIMITS) {
+  if (typeof image !== "string" || !/@sha256:[a-f0-9]{64}$/i.test(image)) throw new Error("Solver image must be pinned by an immutable sha256 digest");
+  if (!limits || !Number.isSafeInteger(limits.responseBytes) || limits.responseBytes < 1024) throw new Error("A valid solver response byte limit is required");
   return async (payload, { signal }) => {
     const directory = await mkdtemp(join(tmpdir(), "shs-pynite-"));
     const cidFile = join(directory, "container.id");
@@ -158,7 +160,7 @@ export function createPyniteJobService({
   if (!jobStore || typeof jobStore.create !== "function" || typeof jobStore.update !== "function" || typeof jobStore.get !== "function" || typeof jobStore.recoverInterrupted !== "function") throw new Error("A durable execution jobStore with create, update, get and recoverInterrupted methods is required");
   if (externalWorkers && (!workerQueue || typeof workerQueue.cancel !== "function")) throw new Error("External worker mode requires the PostgreSQL lease queue with cancellation support");
   const limits = { ...DEFAULT_LIMITS, ...overrides };
-  const executor = execute ?? runDocker(image, limits);
+  const executor = execute ?? createPyniteDockerExecutor(image, limits);
   const jobs = new Map();
   const queue = [];
   const maxRetainedJobs = 500;
