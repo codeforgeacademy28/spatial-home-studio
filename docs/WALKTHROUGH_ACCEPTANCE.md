@@ -217,3 +217,12 @@ The controller uses a fixed 1.6 m vertical body envelope. These tests are geomet
 - [x] Wall and slab region checks remain conservative using the enclosing cylinder projection; this avoids false negatives but may over-block near rounded ends.
 - [ ] Replace conservative polygon checks with exact varying-radius capsule sweeps and add hosted-door, courtyard-hole, slab-edge and vertical stair-transition regressions.
 - [ ] Record browser/device, commit SHA and successful CI test results before acceptance.
+
+
+## Varying-radius wall and slab capsule acceptance
+
+- [x] Rounded upper/lower caps use reduced plan radii when only the corresponding cap overlaps a wall/slab elevation band.
+- [x] Central capsule segment retains the full plan radius.
+- [x] Joined wall boundaries and slab courtyard/stairwell holes remain part of the continuous plan sweep.
+- [ ] Validate hosted door/window transitions and multi-storey vertical sweeps on browser/device builds.
+- [ ] Record passing focused/full CI runs and final tested commit before promotion.
