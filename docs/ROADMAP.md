@@ -670,3 +670,15 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [x] Review nine upstream commits and refresh the model-plan source revision to 88787712a4b0ff2269d266dbef75612e7f8802a9; the API/formulation files used by the adapter are unchanged.
 - [x] Use the refreshed uv.lock/pyproject source pair as the candidate for a separately pinned Python 3.11 worker environment.
 - [ ] Derive a minimal lock, pin uv, execute the worker and validate analytical/reference parity.
+
+
+### Structural solver execution milestone (2026-11-20)
+
+- [x] Add isolated pinned-source PyNite 3.2.1 JSON-lines worker for first-order linear frame analysis.
+- [x] Add a typed request/response protocol and provenance/topology/finite-result guards.
+- [x] Add worker CI using the immutable upstream source revision and pinned Python runtime packages.
+- [x] Add a cantilever closed-form tip-deflection/reaction parity test to the real-engine worker suite.
+- [ ] Obtain successful worker CI execution and record the tested commit/runtime manifest.
+- [ ] Add broader independent axial, distributed-load, release, local-axis and frame benchmark fixtures before solver selection is approved.
+- [ ] Integrate through a secured backend with job isolation, resource/time limits, artifact retention and auditable result provenance; do not run Python inside the browser.
+- [ ] Implement member design/capacity and local building-code checks as separate validated modules with professional review.
