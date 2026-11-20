@@ -1049,3 +1049,10 @@ No B–D release checkbox is marked complete for numerical execution, production
 - Added `src/domain/structural-analysis-snapshot.ts` with deterministic exact snapshot comparison over geometry, topology/connections/releases, supports, materials, sections, loads, combinations and storey identities; tests cover edits across all those input families.
 - **Not yet production wired:** identity provider and project-store adapters are injected but not connected to the real app; gateway job ownership is in-memory; no frontend API route or durable ownership/result store exists. Snapshot comparison is implemented/tested in isolation but not yet consumed by a persisted result UI. Old results therefore are not yet automatically invalidated in the running app.
 - Tests are authored and CI-wired but unexecuted while Actions quota remains deferred.
+
+
+### Server-side stale-result invalidation follow-up (2026-11-20)
+
+The application gateway now re-builds the canonical authorized project plan when a job status is polled and compares its exact serialized SHA-256 with the service's submitted-input hash. If geometry, supports, releases, material/section data, loads, combinations or other plan inputs changed, it permanently marks that job stale for the gateway process, cancels it when still queued/running, and returns no result payload. If the authorized plan can no longer be rebuilt, it fails closed and suppresses the old result. A gateway regression test covers changing the model revision, cancellation and result suppression.
+
+Remaining limitations: stale detection occurs on status polling (the UI is not yet connected to poll); ownership/invalidation state is in-memory and must move to durable project/job storage for multi-instance deployment. The pure snapshot comparator is also available for client/application state integration, but is not a cryptographic integrity mechanism.
