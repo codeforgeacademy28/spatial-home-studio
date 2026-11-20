@@ -33,11 +33,11 @@ Before enabling traffic:
 
 ## Identity and project adapter
 
-The application gateway intentionally accepts injected `resolvePrincipal`, `authorizeProject` and `buildAuthorizedPlan` adapters. This repository does not identify the production identity provider, session mechanism, tenant schema or project persistence service. The deployment must implement those adapters using the existing server-side identity/session validation and project ACL system. Do not trust browser-supplied project models or bearer tokens. The browser client in `src/domain/structural-analysis-client.ts` sends only a project ID and explicit load-case/combination selection to same-origin routes; the server must rebuild the solver plan from authorized persisted project data.
+The application gateway intentionally accepts injected `resolvePrincipal`, `authorizeProject` and `buildAuthorizedPlan` adapters. This repository does not identify the production identity provider, session mechanism, tenant schema or project persistence service. The deployment must implement those adapters using the existing server-side identity/session validation and project ACL system. Do not trust browser-supplied project models or bearer tokens. The browser client in `src/domain/structural-analysis-client.ts` sends only a project ID and explicit load-case/combination selection to same-origin routes; the server must rebuild the solver plan from authorized persisted project data. The `RemoteStructuralAnalysisPanel` is now mounted in the editor behind `VITE_PYNITE_REMOTE_ENABLED=true`; the remote route still fails closed until production adapters and a same-origin reverse-proxy route are configured.
 
 ## Frontend integration
 
-Use `createStructuralAnalysisClient` for submit/get/cancel. Poll the same-origin job endpoint with bounded exponential backoff while status is queued/running; stop on completed/failed/cancelled/timed_out/stale, on unmount, or after a finite deadline. Display solver provenance, input hash, warnings and the explicit non-certification notice. Do not display analysis output as a construction approval. The API client is implemented and tested at the module level; it is not yet mounted into the editor UI because the app currently has no configured same-origin server route or production project/auth adapter.
+Use `createStructuralAnalysisClient` for submit/get/cancel. Poll the same-origin job endpoint with bounded exponential backoff while status is queued/running; stop on completed/failed/cancelled/timed_out/stale, on unmount, or after a finite deadline. Display solver provenance, input hash, warnings and the explicit non-certification notice. Do not display analysis output as a construction approval. The API client and polling/cancellation UI are implemented and mounted behind the explicit Vite feature flag. They are not yet production-operational because the host app has not configured the same-origin route, identity adapter or persisted project authorization.
 
 ## Image supply chain and deployment
 
@@ -55,10 +55,20 @@ The repository includes `server/pynite-migrations.mjs` and `server/migrate.mjs`.
 Run it only against an explicitly approved target after a restorable backup:
 
 ```sh
-npm install --no-save pg@8
+npm install
 DATABASE_URL="$APPROVED_STAGING_DATABASE_URL" node server/migrate.mjs
 ```
 
 The CLI requires `DATABASE_URL`, uses a single connection, and does not guess a target. Review the exact environment and database identity before execution. Do not run it against production as part of an unreviewed CI job.
 
 The opt-in integration suite is `server/pynite-postgres.integration.test.mjs`. It uses a dedicated disposable database supplied through `PYNITE_TEST_DATABASE_URL`; it applies the migrations and tests simultaneous claims from independent queue adapters, stale fencing tokens, cancellation of running and queued jobs, expired-lease recovery and terminal retention. The Actions job runs only when the repository secret `PYNITE_TEST_DATABASE_URL` is configured. Use a dedicated disposable database with permission to create tables; never use a production database. Until this job has executed successfully, live PostgreSQL verification remains open.
+
+
+## Runtime entrypoints added
+
+- `server/pynite-api.mjs`: starts the durable solver HTTP service using PostgreSQL execution storage and external-worker mode. Requires `DATABASE_URL`, `PYNITE_SERVICE_TOKEN` (32+ characters), and `PYNITE_WORKER_IMAGE` pinned by sha256 digest.
+- `server/pynite-worker.mjs`: starts the PostgreSQL lease runner, claims jobs across replicas, renews leases and executes the immutable worker image through the hardened Docker executor. Requires the same database and image digest; tune concurrency, heartbeat, lease and resource limits through documented environment variables.
+- `server/pynite-gateway.mjs`: starts the same-origin application gateway. It refuses to start unless three server-side adapter modules are supplied: `PYNITE_IDENTITY_ADAPTER_MODULE` exporting `resolvePrincipal`, `PYNITE_PROJECT_ADAPTER_MODULE` exporting `authorizeProject`, and `PYNITE_MODEL_PLAN_ADAPTER_MODULE` exporting `buildAuthorizedPlan`. Adapter modules must be server-only and must load the user's real session and project ACL from the host platform.
+- The worker uses a local Docker daemon to launch a network-disabled solver container. Run it only on a dedicated worker host; do not mount the Docker socket into an untrusted shared application pod. The Docker socket is effectively host-root access. For Kubernetes, replace the injected executor with a per-job sandbox/Job API implementation and narrowly scoped service account before deployment.
+- The solver Dockerfile now requires `PYTHON_BASE_IMAGE` to be an immutable digest-pinned Python 3.11 slim Bookworm image. It generates a transitive hash lock with pinned pip-tools during the build and installs runtime dependencies using `pip --require-hashes`. Configure repository variable `PYNITE_PYTHON_BASE_IMAGE` before running the manual image workflow.
+- The image workflow publishes both a version tag and a commit-SHA tag, emits SBOM/provenance, scans the pushed digest, and attests the digest. The workflow has not been run in this session.
