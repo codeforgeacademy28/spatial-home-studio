@@ -1003,3 +1003,19 @@ A pinned-engine two-member axial-chain regression now checks displacement accumu
 - [ ] IFC4 interoperability, manufacturer-backed catalogue releases and full browser/device acceptance remain outstanding.
 
 This audit intentionally distinguishes implementation from authored-but-unexecuted tests and from production release gates.
+
+
+## Authenticated PyNite backend service scaffold (2026-11-20)
+
+Implemented on `feature/pynite-reference-worker`:
+
+- Added `server/pynite-job-service.mjs`: bearer-authenticated server-to-server job submission/status/cancellation API; bounded request/response sizes, bounded queue/concurrency, execution timeout, strict PyNite source/version/SI preflight, immutable input SHA-256, result provenance and fail-closed verification flags.
+- Default executor uses a digest-pinned OCI image and Docker CLI with no shell, `--network none`, read-only root, non-root UID/GID, dropped capabilities, no-new-privileges, memory/CPU/PID limits and bounded tmpfs.
+- Added `server/pynite-job-service.test.mjs` for auth, provenance, solver-pin rejection, non-certification flags and cancellation.
+- Added `docs/PYNITE_BACKEND_JOB_SERVICE.md` and worker README deployment notes.
+
+**Not complete / not verified:** service tests have not been run; no immutable worker image has been built or attested; the Docker runtime lifecycle has not been exercised; job/result storage is in-memory and not durable; no end-user/tenant authorization, persistent audit store, rate limiter, observability, frontend client or result invalidation wiring exists. The service token is a machine credential and must never be embedded in the browser. This is not production deployment approval.
+
+**Engineering scope remains unchanged:** PyNite remains first-order linear analysis only. No capacity/strength, deflection acceptance, buckling/P-Delta, seismic/wind, material design or Indian-code checks are implemented or claimed. Such checks require separately validated code-specific design modules, authoritative standard editions/load combinations, independent verification and qualified structural-engineer review.
+
+**Verification policy:** GitHub Actions retries remain deferred until the next monthly quota period. No service, worker, application or numerical test pass is claimed for this increment.
