@@ -731,3 +731,15 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 
 
 - [x] Strengthen the portal-frame member free-body oracle to verify all three local force sums and all three local moment balances, including the end-force lever arm, for nodal-load-only members. Execution remains blocked by runner allocation.
+
+
+### Extended solver verification matrix (2026-11-20)
+
+- [x] Add 3D skew-member axial displacement/reaction analytical regression.
+- [x] Add start/end/both-end rotational release permutation coverage for planar portal frames.
+- [x] Add 1/2/4/8 element uniform-load mesh-refinement comparison against closed-form cantilever displacement.
+- [x] Add isolated OpenSeesPy 3.8.0.0 CI parity job for the one-bay portal frame.
+- [x] Document cross-solver package provenance and licensing boundaries in `docs/PYNITE_CROSS_SOLVER_LICENSE_DECISION.md`.
+- [ ] Run the CI jobs successfully and retain test logs, environment identity and numerical comparison outputs.
+- [ ] Expand parity to multi-storey, distributed/member loads, release variants, and full 3D skew frame bending/torsion.
+- [ ] Resolve OpenSeesPy commercial licensing before considering any use beyond internal QA; obtain qualified engineer review.
