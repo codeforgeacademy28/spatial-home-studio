@@ -160,5 +160,30 @@ describe("queryWallRegionCollision", () => {
     expect(result.collides).toBe(true);
     expect(result.minimumBoundaryDistance).toBeCloseTo(0.05, 6);
   });
+});
 
+describe("wall collision narrow-gap metamorphic regressions", () => {
+  it("preserves narrow-gap clearance and region attribution across seeded translations and input permutations", () => {
+    // Fixed seeds keep every sub-millimetre failure reproducible without a new dependency.
+    for (let seed = 1; seed <= 16; seed += 1) {
+      const gap = (1 + seed * 0.25) * 1e-4;
+      for (const offset of [0, 1_000_000_000]) {
+        const west = rectangleRegion("west", offset, -offset, offset + 1, -offset + 1);
+        const east = rectangleRegion("east", offset + 1 + gap, -offset, offset + 2 + gap, -offset + 1);
+        const x = offset + 1 + gap * 0.25;
+        const sweep = {
+          start: { x, y: -offset + 0.5 },
+          end: { x, y: -offset + 0.5 },
+          radius: gap * 0.5,
+        };
+        validateWallRegionCollection([west, east], tolerance);
+        const forward = queryWallRegionCollision(sweep, [west, east], tolerance);
+        const reversed = queryWallRegionCollision(sweep, [east, west], tolerance);
+        expect(forward.collides, `seed ${seed}, offset ${offset}: contact`).toBe(true);
+        expect(forward.collidingRegionIds, `seed ${seed}, offset ${offset}: attribution`).toEqual(["west"]);
+        expect(forward.minimumBoundaryDistance, `seed ${seed}, offset ${offset}: distance`).toBeCloseTo(gap * 0.25, 6);
+        expect(reversed).toEqual(forward);
+      }
+    }
+  });
 });
