@@ -77,3 +77,24 @@ The gateway refuses to start without a job-store adapter; there is no process-lo
 - Added service-level persistence/restart tests and PostgreSQL adapter query-contract tests; workflow path filters and test command include the new files.
 - Explicit limits: the dispatch queue remains in-process and is not a durable multi-worker queue. Run exactly one worker-service instance; multi-instance claiming/leases, safe retries/idempotency, DB integration tests against a real PostgreSQL server, retention/deletion, encryption/backups, monitoring and deployment wiring remain open. The host must inject a PostgreSQL-backed store; no database credentials or client are embedded.
 - These tests are authored but not executed because Actions quota is still deferred. No live database or worker deployment is claimed.
+
+## Host runtime wiring
+
+The worker module intentionally does not create a PostgreSQL connection or start itself from environment variables. The deployment host owns the database client, secret configuration and lifecycle, then injects the adapter:
+
+```js
+import { Pool } from "pg";
+import { createPyniteJobService } from "../server/pynite-job-service.mjs";
+import { createPostgresPyniteExecutionJobStore } from "../server/pynite-execution-job-store.mjs";
+
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const jobStore = createPostgresPyniteExecutionJobStore({ pool });
+const server = createPyniteJobService({
+  token: process.env.SHS_PYNITE_SERVICE_TOKEN,
+  image: process.env.SHS_PYNITE_WORKER_IMAGE,
+  jobStore,
+});
+server.listen(Number(process.env.PORT || 8080), "127.0.0.1");
+```
+
+Install and pin the `pg` package in the host deployment (it is deliberately not added to the browser application dependencies). Use verified TLS/database credentials supplied by the deployment secret manager, apply migrations 001 and 002 before starting the gateway/worker, and restrict the database role to the required tables. The snippet is an integration contract, not evidence that this repository has a configured PostgreSQL deployment. Do not scale this worker service beyond one instance until durable claim/lease coordination is implemented.
