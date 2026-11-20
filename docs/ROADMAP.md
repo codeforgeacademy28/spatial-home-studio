@@ -691,3 +691,6 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [x] Reject ambiguous JSON objects and non-standard numeric constants before model construction.
 - [ ] Run worker and application CI on a functioning runner, then review actual benchmark results.
 - [ ] Expand independent frame benchmarks to pinned/partial releases, rolled/local axes, torsion, inclined members, multi-member equilibrium and near-mechanism stability.
+
+- [x] Revalidate the serialized member rotation against endpoint geometry and authored local-axis roll before passing it to PyNite.
+- [ ] Add real-engine rotated-section benchmarks comparing orthogonal bending stiffness and local/global end-action transformations.
