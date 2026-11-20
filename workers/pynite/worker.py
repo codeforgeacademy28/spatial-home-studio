@@ -16,7 +16,6 @@ SOURCE_REVISION = "88787712a4b0ff2269d266dbef75612e7f8802a9"
 ANALYSIS_COMBINATION = "__SHS_SELECTED_ANALYSIS__"
 NODE_DOF_NAMES = ("DX", "DY", "DZ", "RX", "RY", "RZ")
 REACTION_NAMES = ("RxnFX", "RxnFY", "RxnFZ", "RxnMX", "RxnMY", "RxnMZ")
-RELEASE_NAMES = ("Dxi", "Dyi", "Dzi", "Rxi", "Ryi", "Rzi", "Dxj", "Dyj", "Dzj", "Rxj", "Ryj", "Rzj")
 
 
 class WorkerError(ValueError):
@@ -67,11 +66,18 @@ def validate_plan(plan: Any) -> dict[str, Any]:
     if plan.get("loadCombination", {}).get("name") != ANALYSIS_COMBINATION:
         raise WorkerError("INVALID_COMBINATION", "Unexpected internal analysis-combination name")
 
+    selection = plan.get("sourceAnalysisSelection")
+    if not isinstance(selection, dict) or selection.get("kind") not in ("load-case", "load-combination"):
+        raise WorkerError("INVALID_ANALYSIS_SELECTION", "Source analysis selection must be a load case or load combination")
+    _id(selection.get("id"), "source analysis selection ID")
     nodes = _unique(plan.get("nodes"), "node")
     materials = _unique(plan.get("materials"), "material")
     sections = _unique(plan.get("sections"), "section")
     members = _unique(plan.get("members"), "member")
-    node_ids = {item["name"] for item in nodes}
+    if len(nodes) > 10000 or len(members) > 10000 or len(materials) > 1000 or len(sections) > 1000:
+        raise WorkerError("MODEL_LIMIT_EXCEEDED", "Model exceeds the reference worker's configured entity limits")
+    node_by_id = {item["name"]: item for item in nodes}
+    node_ids = set(node_by_id)
     material_ids = {item["name"] for item in materials}
     section_ids = {item["name"] for item in sections}
     member_ids = {item["name"] for item in members}
@@ -84,10 +90,18 @@ def validate_plan(plan: Any) -> dict[str, Any]:
     for material in materials:
         for key in ("elasticModulusPa", "shearModulusPa", "poissonRatio", "rhoNPerM3"):
             _finite(material.get(key), "material." + key)
-        if material["elasticModulusPa"] <= 0 or material["shearModulusPa"] <= 0 or material["rhoNPerM3"] < 0:
-            raise WorkerError("INVALID_MATERIAL", "Material moduli must be positive and weight density non-negative")
-        if material.get("yieldStrengthPa") is not None:
-            _finite(material["yieldStrengthPa"], "material.yieldStrengthPa")
+        density = _finite(material.get("densityKgPerM3"), "material.densityKgPerM3")
+        poisson = material["poissonRatio"]
+        expected_shear = material["elasticModulusPa"] / (2.0 * (1.0 + poisson)) if -1.0 < poisson < 0.5 else float("nan")
+        if material["elasticModulusPa"] <= 0 or material["shearModulusPa"] <= 0 or density < 0 or material["rhoNPerM3"] < 0 or not math.isfinite(expected_shear):
+            raise WorkerError("INVALID_MATERIAL", "Material moduli/density or isotropic Poisson ratio are invalid")
+        if abs(material["shearModulusPa"] - expected_shear) > 1e-9 * max(1.0, expected_shear):
+            raise WorkerError("MATERIAL_SHEAR_MISMATCH", "Shear modulus must match E/[2(1+nu)] for the isotropic model")
+        if abs(material["rhoNPerM3"] - density * 9.80665) > 1e-9 * max(1.0, material["rhoNPerM3"]):
+            raise WorkerError("MATERIAL_DENSITY_MISMATCH", "PyNite rho must equal canonical mass density multiplied by standard gravity")
+        for strength in ("yieldStrengthPa", "compressiveStrengthPa", "tensileStrengthPa"):
+            if material.get(strength) is not None and _finite(material[strength], "material." + strength) < 0:
+                raise WorkerError("INVALID_MATERIAL_STRENGTH", "Material strength metadata must be non-negative")
     for section in sections:
         for key in ("areaM2", "inertiaYM4", "inertiaZM4", "torsionalConstantM4"):
             if _finite(section.get(key), "section." + key) <= 0:
@@ -98,8 +112,14 @@ def validate_plan(plan: Any) -> dict[str, Any]:
         if member.get("materialName") not in material_ids or member.get("sectionName") not in section_ids:
             raise WorkerError("INVALID_MEMBER_PROPERTY", "Member references a missing material or section")
         _finite(member.get("rotationDegrees"), "member.rotationDegrees")
-        if member.get("lengthM", 0) <= 0:
+        length = _finite(member.get("lengthM"), "member.lengthM")
+        if length <= 0:
             raise WorkerError("INVALID_MEMBER_LENGTH", "Member length must be positive")
+        start = node_by_id[member["iNode"]]
+        end = node_by_id[member["jNode"]]
+        geometric_length = math.sqrt(sum((end[axis] - start[axis]) ** 2 for axis in ("xM", "yM", "zM")))
+        if abs(length - geometric_length) > 1e-9 * max(1.0, geometric_length):
+            raise WorkerError("MEMBER_LENGTH_MISMATCH", "Serialized member length does not match its endpoint coordinates")
 
     supports = plan.get("supports")
     if not isinstance(supports, list):
@@ -143,6 +163,8 @@ def validate_plan(plan: Any) -> dict[str, Any]:
     loads = plan.get("loads")
     if not isinstance(loads, list):
         raise WorkerError("INVALID_LOADS", "Loads must be an array")
+    if len(loads) > 50000:
+        raise WorkerError("MODEL_LIMIT_EXCEEDED", "Load operation count exceeds the reference worker limit")
     for load in loads:
         if not isinstance(load, dict) or load.get("caseName") not in factors:
             raise WorkerError("INVALID_LOAD_CASE", "Every load must reference a selected load case")
@@ -271,10 +293,17 @@ def handle_request(request: Any, model_factory: Callable[[], Any] | None = None)
 
 
 def main() -> None:
-    for raw in sys.stdin:
+    while True:
+        raw = sys.stdin.readline(25 * 1024 * 1024 + 1)
+        if not raw:
+            break
         try:
+            if len(raw) > 25 * 1024 * 1024:
+                raise WorkerError("REQUEST_TOO_LARGE", "JSON-line request exceeds the 25 MiB worker limit")
             request = json.loads(raw)
             response = handle_request(request)
+        except WorkerError as error:
+            response = {"protocolVersion": 1, "error": {"code": error.code, "message": str(error)}}
         except Exception as error:
             response = {"protocolVersion": 1, "error": {"code": "INVALID_JSON", "message": str(error)}}
         sys.stdout.write(json.dumps(response, allow_nan=False, separators=(",", ":")) + "\n")
