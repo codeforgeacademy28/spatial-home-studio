@@ -222,7 +222,7 @@ export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult 
 function parseStepString(raw: string): string {
   if (!raw.startsWith("'") || !raw.endsWith("'")) throw new Error("Expected IFC STEP string");
   const unquoted = raw.slice(1, -1).replace(/''/g, "'");
-  return unquoted.replace(/\\\\X2\\\\([0-9A-Fa-f]+)\\\\X0\\\\/g, (_match, hex: string) => {
+  return unquoted.replace(/\\X2\\([0-9A-Fa-f]+)\\X0\\/g, (_match, hex: string) => {
     if (hex.length % 4 !== 0) throw new Error("Malformed IFC X2 Unicode escape");
     let result = "";
     for (let index = 0; index < hex.length; index += 4) result += String.fromCharCode(Number.parseInt(hex.slice(index, index + 4), 16));
