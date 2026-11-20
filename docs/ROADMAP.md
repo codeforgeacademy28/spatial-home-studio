@@ -903,3 +903,25 @@ E is a separate platform programme, not part of the PyNite worker PR. Existing D
 - [ ] Execute the pinned PyNite test against the immutable runtime and review the numerical output.
 - [ ] Add independent OpenSeesPy 3D frame parity with reconciled local-axis orientation, section inertias, torsional constant, support DOFs and load signs.
 - [ ] Add 3D multi-member frame, partial distributed/point-load and release parity; a single spatial member is not general 3D frame validation.
+
+
+### Distributed PyNite service integration increment (2026-11-21)
+
+- [x] Add independent PostgreSQL worker runner with polling, concurrent claims, lease heartbeat, fencing-token completion and explicit timeout/lease-loss handling.
+- [x] Add external-worker mode to the HTTP job service. In this mode API submission persists queued work without running a process-local dispatcher; cancellation revokes the active claim token.
+- [x] Add bounded terminal-job retention pruning (default 30 days, max 500 per invocation) and migration 004 index.
+- [x] Add same-origin browser client for submit/status/cancel; browser never receives solver credentials.
+- [x] Add hardened non-root worker image definition and manually gated GHCR build/scan/SBOM/provenance-attestation workflow.
+- [ ] Run live PostgreSQL migrations 001–004, two-worker contention, crash/lease expiry, cancellation and retention integration tests.
+- [ ] Build, scan, attest and deploy the worker image to a real environment; configure secrets, TLS, backups, alerting and resource quotas.
+- [ ] Connect the injected identity/project adapters to the actual deployed identity/session and project ACL/persistence services.
+- [ ] Mount the browser client into the editor UI and implement visible submit/poll/cancel/result states once a real project ID and same-origin server route exist.
+- [ ] Obtain qualified structural-engineer review and independently execute analytical/cross-engine benchmarks.
+
+### Remaining platform domains
+
+- [ ] MEP: canonical electrical, plumbing, drainage, HVAC and fire-service systems with routing, clash detection, schedules and code-basis provenance.
+- [ ] Roofs/ceilings: parametric assemblies, slopes, drainage, openings, ceiling systems and validated connections to storeys/walls.
+- [ ] Finishes: room/face-based finish assemblies, layers, material takeoffs and specification provenance.
+- [ ] IFC/CAD: schema-backed IFC import/export and robust DWG/DXF exchange, unit/coordinate mapping, round-trip fixtures and license/provenance review.
+- [ ] Authoritative BOQ: complete scope coverage, deductions, junctions, reinforcement, waste, labor/rates and jurisdiction/market-specific source dates; current structural primitive quantities are preliminary only.
