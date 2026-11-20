@@ -49,10 +49,13 @@ test("PostgreSQL multi-worker claim, fencing, cancellation and retention", { ski
 
   const retentionId = randomUUID();
   await store.create({ id: retentionId, createdAt: now, inputSha256: "b".repeat(64), envelope });
+  await pool.query("INSERT INTO pynite_analysis_jobs (job_id, subject_id, project_id, selection) VALUES ($1, $2, $3, $4::jsonb)", [retentionId, "integration-subject", "integration-project", JSON.stringify({ kind: "load-case", id: "integration-case" })]);
   const retentionClaim = await queueA.claimNext("integration-worker-retention", 10_000);
   assert.equal(retentionClaim?.id, retentionId);
   assert.equal(await queueA.finish(retentionId, retentionClaim.claimToken, { status: "failed", error: { code: "TEST", message: "retention fixture" } }), true);
   await pool.query("UPDATE pynite_execution_jobs SET finished_at = NOW() - INTERVAL '31 days' WHERE job_id = $1", [retentionId]);
   assert.equal(await store.pruneTerminal({ olderThanDays: 30, limit: 10 }), 1);
   assert.equal(await store.get(retentionId), null);
+  const ownership = await pool.query("SELECT job_id FROM pynite_analysis_jobs WHERE job_id = $1", [retentionId]);
+  assert.equal(ownership.rowCount, 0, "retention must also purge the matching ownership record");
 });
