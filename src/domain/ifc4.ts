@@ -87,7 +87,7 @@ export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult 
   };
   const addProduct = (type: string, key: string, name: string, levelId: string, values: Record<string, string | number | boolean>) => {
     safeId(key);
-    const suffix = type === "IFCWALL" ? ",.NOTDEFINED." :
+    const suffix = type === "IFCWALL" ? ".NOTDEFINED." :
       type === "IFCBUILDINGELEMENTPROXY" ? "$,.USERDEFINED." :
       type === "IFCSPACE" ? "$,.ELEMENT.,.INTERNAL." :
       type === "IFCOPENINGELEMENT" ? "$,.OPENING." :
