@@ -990,3 +990,12 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Added service unit tests and wired them into the pinned worker workflow. Tests and real container lifecycle remain unexecuted due the current Actions quota deferral.
 - Documented missing production controls: durable result storage, tenant authorization, rate limiting, audit/monitoring, attested worker image, frontend integration and result invalidation.
 - Updated the roadmap with the user's exact B–E workstream definitions and evidence-based completion states. Structural design/code checks and qualified engineer approval remain outstanding.
+
+
+## Unreleased — structural inspector and solver safety regressions (2026-11-20)
+
+- Exposed the canonical deterministic local-axis calculation and displayed the computed member triad in the structural inspector, using explicit endpoint nodes and authored roll.
+- Added horizontal/inclined/near-vertical axis orthonormality and degenerate-member tests.
+- Added a pinned-base, double-released portal-frame sway mechanism regression to require fail-closed solver behavior.
+- Expanded backend job-service tests for oversized payloads, malformed JSON, timeout and queue backpressure.
+- All added tests remain authored/unexecuted pending available CI capacity.
