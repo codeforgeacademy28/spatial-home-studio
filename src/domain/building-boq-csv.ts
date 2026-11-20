@@ -1,10 +1,12 @@
 import type { BuildingBoq } from "./building-systems";
 
 function csvCell(value: string): string {
-  // Prefix spreadsheet formula-leading text to prevent CSV formula injection.
-  const safe = /^[=+@\\t\\r]/.test(value) || (value.startsWith("-") && !/^-?\\d+(?:\\.\\d+)?$/.test(value))
-    ? "'" + value : value;
-  return /[",\\r\\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  const first = value[0];
+  const negativeNumber = first === "-" && Number.isFinite(Number(value));
+  const formulaLeading = first === "=" || first === "+" || first === "@" || first === "\t" || first === "\r";
+  const safe = formulaLeading || (first === "-" && !negativeNumber) ? "'" + value : value;
+  const needsQuotes = safe.includes('"') || safe.includes(",") || safe.includes("\r") || safe.includes("\n");
+  return needsQuotes ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
 /** Auditable preliminary BOQ CSV. Every line retains basis, source IDs and rate provenance. */
