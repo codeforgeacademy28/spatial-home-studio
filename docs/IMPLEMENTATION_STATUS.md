@@ -1019,3 +1019,15 @@ Implemented on `feature/pynite-reference-worker`:
 **Engineering scope remains unchanged:** PyNite remains first-order linear analysis only. No capacity/strength, deflection acceptance, buckling/P-Delta, seismic/wind, material design or Indian-code checks are implemented or claimed. Such checks require separately validated code-specific design modules, authoritative standard editions/load combinations, independent verification and qualified structural-engineer review.
 
 **Verification policy:** GitHub Actions retries remain deferred until the next monthly quota period. No service, worker, application or numerical test pass is claimed for this increment.
+
+
+## User-defined workstreams B–E audit (2026-11-20)
+
+The roadmap now contains a dedicated B–E checklist using the exact categories supplied by the user. The current status is:
+
+- **B — Structural solver validation:** all listed basic analytical benchmark fixtures plus 2D frame/portal/multi-storey, partial-release, equilibrium and unstable-frame fixtures are authored. None of the current pinned real-engine matrix is newly claimed as executed. Independent OpenSeesPy coverage is limited to nodal-load planar frames; member-load/release parity and full 3D bending/torsion remain open. Professional review is not obtained.
+- **C — Production integration:** an authenticated Node.js job-service scaffold and isolated Docker execution policy are committed. Service tests are wired into the worker workflow but unexecuted. No attested worker image, durable storage, tenant authorization, frontend integration, invalidation wiring or deployed runtime exists.
+- **D — Engineering capabilities:** no verified member capacity, serviceability, buckling/P-Delta, seismic/wind or Indian-code design module is implemented. The linear solver's stiffness response must not be presented as a design check.
+- **E — Platform:** selected structural authoring, DXF, quantity schedules and storey operations exist as partial foundations. Complete structural UI, MEP, roof/ceiling, finishes, authoritative BOQ, IFC4, manufacturer catalogues, coordinated multi-storey workflows and browser/device acceptance remain open.
+
+No B–D release checkbox is marked complete for numerical execution, production deployment, code compliance or professional approval without evidence. GitHub Actions retries remain deferred until the quota period resets.
