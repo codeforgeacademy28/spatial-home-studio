@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { BuildingModel } from "../domain/building";
-import { buildBoq, calculateBuildingQuantities, type MepComponentKind, type MepDiscipline, type RoofKind } from "../domain/building-systems";
+import { buildBoq, calculateBuildingQuantities, type MepComponentKind, type MepDiscipline, type RoofKind, type FinishSurface } from "../domain/building-systems";
 
 const disciplines: Record<MepDiscipline, readonly MepComponentKind[]> = {
   electrical: ["distribution-board", "light", "socket", "switch", "cable"],
@@ -31,6 +31,8 @@ export function BuildingSystemsPanel({ building, activeLevelId, onUpdate }: {
   const [routeStart, setRouteStart] = useState<[string, string, string]>(["0", "0", "0"]);
   const [routeEnd, setRouteEnd] = useState<[string, string, string]>(["3", "0", "0"]);
   const [finishName, setFinishName] = useState("Floor finish");
+  const [finishSurface, setFinishSurface] = useState<FinishSurface>("floor");
+  const [finishRoomId, setFinishRoomId] = useState("");
   const [finishArea, setFinishArea] = useState("20");
   const [finishCoverage, setFinishCoverage] = useState("1");
   const [finishUnit, setFinishUnit] = useState<"m2" | "each" | "m">("m2");
@@ -67,9 +69,14 @@ export function BuildingSystemsPanel({ building, activeLevelId, onUpdate }: {
   function addFinish() {
     const area = Number(finishArea), coverage = Number(finishCoverage);
     if (!finishName.trim() || !Number.isFinite(area) || area <= 0 || !Number.isFinite(coverage) || coverage <= 0) { setMessage("Enter a finish name, positive area and positive coverage."); return; }
+    const selectedRoom = finishRoomId ? building.rooms.find(room => room.id === finishRoomId && room.levelId === activeLevelId) : undefined;
+    if (finishRoomId && !selectedRoom) { setMessage("Choose a room on the active storey."); return; }
     const materialId = `finish-material-${crypto.randomUUID()}`;
     const finishMaterial = { id: materialId, name: finishName.trim(), unit: finishUnit, coveragePerUnit: coverage, source: "User-authored project input" };
-    const finish = { id: `finish-${crypto.randomUUID()}`, levelId: activeLevelId, surface: "floor" as const, areaM2: area, materialId };
+    const finish = {
+      id: `finish-${crypto.randomUUID()}`, levelId: activeLevelId, surface: finishSurface, materialId,
+      ...((finishSurface !== "wall" && selectedRoom) ? { roomId: selectedRoom.id } : { areaM2: area }),
+    };
     update({ finishMaterials: [...(systems.finishMaterials ?? []), finishMaterial], finishes: [...(systems.finishes ?? []), finish] });
   }
   function addMep() {
@@ -112,8 +119,10 @@ export function BuildingSystemsPanel({ building, activeLevelId, onUpdate }: {
     <div style={{ borderTop: "1px solid #edf0eb", marginTop: 10, paddingTop: 9, display: "grid", gap: 7 }}>
       <div style={{ fontSize: 11, fontWeight: 650, color: "#536258" }}>FINISH ASSEMBLIES · SIMPLE TAKEOFF</div>
       <label style={styles.label}>Finish name<input style={styles.input} value={finishName} onChange={event => setFinishName(event.target.value)} /></label>
+      <label style={styles.label}>Surface<select style={styles.input} value={finishSurface} onChange={event => setFinishSurface(event.target.value as FinishSurface)}><option value="floor">Floor</option><option value="wall">Wall</option><option value="ceiling">Ceiling</option></select></label>
+      {finishSurface !== "wall" && <label style={styles.label}>Derive area from room (optional)<select style={styles.input} value={finishRoomId} onChange={event => setFinishRoomId(event.target.value)}><option value="">Use explicit measured area</option>{building.rooms.filter(room => room.levelId === activeLevelId).map(room => <option key={room.id} value={room.id}>{room.name}</option>)}</select></label>}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
-        <label style={styles.label}>Measured area (m²)<input style={styles.input} type="number" min="0.01" value={finishArea} onChange={event => setFinishArea(event.target.value)} /></label>
+        {(!finishRoomId || finishSurface === "wall") && <label style={styles.label}>Measured area (m²)<input style={styles.input} type="number" min="0.01" value={finishArea} onChange={event => setFinishArea(event.target.value)} /></label>}
         <label style={styles.label}>Coverage per unit<input style={styles.input} type="number" min="0.01" value={finishCoverage} onChange={event => setFinishCoverage(event.target.value)} /></label>
       </div>
       <label style={styles.label}>Procurement unit<select style={styles.input} value={finishUnit} onChange={event => setFinishUnit(event.target.value as typeof finishUnit)}><option value="m2">m²</option><option value="each">each</option><option value="m">m</option></select></label>
