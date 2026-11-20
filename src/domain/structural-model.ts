@@ -468,6 +468,10 @@ export function calculateStructuralQuantitySchedule(
   const columnVolume = sum("column");
   const beamVolume = sum("beam");
   const foundationVolume = sum("foundation");
+  const totalVolume = columnVolume + beamVolume + foundationVolume;
+  if (![columnVolume, beamVolume, foundationVolume, totalVolume].every(Number.isFinite)) {
+    throw new Error("Structural quantity volume totals exceed the finite numeric range.");
+  }
   const knownMassKg = rows.reduce((total, row) => total + (row.massKg ?? 0), 0);
   if (!Number.isFinite(knownMassKg)) {
     throw new Error("Structural quantity total mass exceeds the finite numeric range.");
@@ -483,7 +487,7 @@ export function calculateStructuralQuantitySchedule(
       columnCount: model.columns.length,
       beamCount: model.beams.length,
       foundationCount: model.foundations.length,
-      volume: columnVolume + beamVolume + foundationVolume,
+      volume: totalVolume,
       columnVolume,
       beamVolume,
       foundationVolume,
