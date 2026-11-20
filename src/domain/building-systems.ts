@@ -155,7 +155,8 @@ export function roofSurfaceArea(roof: RoofAssembly): number {
 export function validateBuildingSystems(building: BuildingModel, systems: BuildingSystemsModel): BuildingSystemIssue[] {
   const issues: BuildingSystemIssue[] = [];
   const levels = new Set(building.levels.map(level => level.id));
-  const rooms = new Set(building.rooms.map(room => room.id));
+  const roomById = new Map(building.rooms.map(room => [room.id, room]));
+  const rooms = new Set(roomById.keys());
   const materials = new Map((systems.finishMaterials ?? []).map(material => [material.id, material]));
   const ids = new Set<string>();
   const register = (id: string) => {
@@ -186,6 +187,7 @@ export function validateBuildingSystems(building: BuildingModel, systems: Buildi
     register(finish.id);
     if (!levels.has(finish.levelId) || !materials.has(finish.materialId)) issues.push({ code: "INVALID_FINISH_REFERENCE", elementId: finish.id, message: "Finish must reference an existing level and finish material." });
     if (finish.roomId && !rooms.has(finish.roomId)) issues.push({ code: "UNKNOWN_ROOM", elementId: finish.id, message: "Finish references an unknown room." });
+    if (finish.roomId && roomById.get(finish.roomId)?.levelId !== finish.levelId) issues.push({ code: "FINISH_LEVEL_MISMATCH", elementId: finish.id, message: "Room-derived finish and room must belong to the same storey." });
     if (finish.roomId && finish.areaM2 !== undefined && finish.surface !== "wall") issues.push({ code: "AMBIGUOUS_FINISH_AREA", elementId: finish.id, message: "Specify either room-derived area or explicit area, not both." });
     if ((!finish.roomId || finish.surface === "wall") && !finitePositive(finish.areaM2 ?? 0)) issues.push({ code: "MISSING_FINISH_AREA", elementId: finish.id, message: "This finish requires a positive explicit measured area; wall area is never inferred from room floor area." });
     if (finish.coats !== undefined && !Number.isSafeInteger(finish.coats)) issues.push({ code: "INVALID_FINISH_COATS", elementId: finish.id, message: "Finish coats must be a whole number." });
