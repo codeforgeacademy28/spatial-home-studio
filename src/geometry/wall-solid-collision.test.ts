@@ -6,6 +6,7 @@ import { unionWallOffsetPanels } from "./wall-regions";
 import { buildWallOpeningVolume } from "./wall-opening-volume";
 import {
   buildWallSolidCollisionModel,
+  queryWallSolidCapsuleCollision,
   queryWallSolidCylinderCollision,
   type WallSolidBodySweep,
 } from "./wall-solid-collision";
@@ -263,15 +264,15 @@ describe("queryWallSolidCylinderCollision", () => {
 
 describe("rounded capsule wall collision", () => {
   it("permits upper-cap clearance while still blocking central-body overlap", () => {
-    const model = buildWallSolidCollisionModel(volumeFor([wall("wall-capsule", [0, 0], [4, 0])]), tolerance);
+    const model = buildWallSolidCollisionModel(volumeFor([wall("wall-capsule", [0, 0], [4, 0], { baseElevation: 1.7, height: 1.3 })]), tolerance);
     const upperCap = queryWallSolidCapsuleCollision({
-      start: { plan: { x: 2, y: -0.18 }, footElevation: 1.5 },
+      start: { plan: { x: 2, y: -0.28 }, footElevation: 0 },
       end: { plan: { x: 2, y: -0.18 }, footElevation: 1.5 },
       radius: 0.2, height: 1.8,
     }, model, tolerance);
     expect(upperCap.collides).toBe(false);
     const centralBody = queryWallSolidCapsuleCollision({
-      start: { plan: { x: 2, y: -0.18 }, footElevation: 0.5 },
+      start: { plan: { x: 2, y: -0.28 }, footElevation: 0.5 },
       end: { plan: { x: 2, y: -0.18 }, footElevation: 0.5 },
       radius: 0.2, height: 1.8,
     }, model, tolerance);
