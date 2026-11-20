@@ -5,7 +5,7 @@ import {
   type GeometryTolerance,
   type Point2,
 } from "./primitives";
-import { queryWallRegionCollision } from "./wall-region-collision";
+import { queryWallRegionCapsuleCollision, queryWallRegionCollision } from "./wall-region-collision";
 import { extrudeWallRegions } from "./wall-solids";
 import { buildStairOpeningFootprintRegions } from "./stair-solid-collision";
 import type { WallPlanRegion } from "./wall-regions";
@@ -379,7 +379,10 @@ export function queryFloorSlabCylinderCollision(
 }
 
 
-/** Conservative capsule adapter: uses the enclosing cylinder footprint until varying-radius slab sweeps exist. */
+/** Capsule sweep against the slab's actual elevation band and courtyard openings. */
 export function queryFloorSlabCapsuleCollision(sweep: FloorSlabBodySweep, model: FloorSlabCollisionModel, tolerance: GeometryTolerance): FloorSlabCollisionResult {
-  return queryFloorSlabCylinderCollision(sweep, model, tolerance);
+  if (![sweep.start.plan.x,sweep.start.plan.y,sweep.start.footElevation,sweep.end.plan.x,sweep.end.plan.y,sweep.end.footElevation,sweep.radius,sweep.height,model.baseElevation,model.topElevation,tolerance.linear,tolerance.area].every(Number.isFinite) || sweep.radius < 0 || sweep.height < 2*sweep.radius || model.topElevation <= model.baseElevation || tolerance.linear < 0 || tolerance.area < 0) throw new Error("Slab capsule sweep and tolerances must be finite and valid");
+  if(!model.regions.length)return {collides:false,collidingRegionIds:[],minimumBoundaryDistance:Number.POSITIVE_INFINITY};
+  const result=queryWallRegionCapsuleCollision({start:sweep.start.plan,end:sweep.end.plan,startFootElevation:sweep.start.footElevation,endFootElevation:sweep.end.footElevation,radius:sweep.radius,height:sweep.height,regionBaseElevation:model.baseElevation,regionTopElevation:model.topElevation},model.regions,tolerance);
+  return {collides:result.collides,collidingRegionIds:result.collidingRegionIds,minimumBoundaryDistance:result.minimumBoundaryDistance};
 }
