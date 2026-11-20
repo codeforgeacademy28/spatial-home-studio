@@ -970,3 +970,8 @@ A pinned-engine two-member axial-chain regression now checks displacement accumu
 - [ ] Execute both the pinned PyNite suite and the OpenSeesPy parity job; the Actions runner-start failures have prevented numerical evidence so far.
 - [ ] Extend cross-engine parity to multi-storey, member-load and release cases, and add 3D bending parity. The current 3D skew test is axial-response verification, not full 3D frame parity.
 - [ ] Obtain professional engineering review and written commercial solver licensing clearance before any product/runtime use of OpenSeesPy.
+
+
+### Latest verification attempt (2026-11-20)
+
+- Both new worker jobs, including `verify-openseespy-parity`, were created. The latest retry of PyNite run #140 and CI run #2228 again failed before runner allocation; job records have no runner, steps or logs. No test code executed, so all new numerical checks remain authored/unverified.
