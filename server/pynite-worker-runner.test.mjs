@@ -41,16 +41,15 @@ test("claims from PostgreSQL and persists fenced result provenance", async () =>
 
 test("fences expired worker completion when heartbeat loses lease", async () => {
   const queue = fakeQueue();
-  queue.renewLease = async () => false;
+  queue.renewLease = async () => { queue.calls.push(["lost-lease"]); return false; };
   let resolve;
   const runner = createPyniteWorkerRunner({ queue, execute: () => new Promise(r => { resolve = r; }), pollMs: 50, heartbeatMs: 1000 });
   await runner.start();
   await until(() => resolve !== undefined);
-  // A heartbeat interval is intentionally not awaited in this deterministic unit test;
-  // the executor is aborted by stop and no stale result is committed.
-  await runner.stop();
+  await until(() => queue.calls.some(c => c[0] === "lost-lease"));
   resolve(good);
-  await new Promise(r=>setTimeout(r,10));
+  await until(() => runner.activeCount === 0);
+  await runner.stop();
   assert.equal(queue.calls.some(c => c[0] === "finish"), false);
 });
 
