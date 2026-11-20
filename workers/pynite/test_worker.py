@@ -606,6 +606,22 @@ class FrameValidationTests(unittest.TestCase):
         self.assertNotIn("result", response)
 
 
+    def test_real_pynite_portal_frame_with_pinned_bases_and_released_beam_is_rejected_as_a_mechanism(self):
+        self._require_pynite()
+        plan = _portal_frame_plan(lateral_load=5000.0)
+        for support in plan["supports"]:
+            support["restraintMask"] = [True, True, True, False, False, False]
+        beam = next(member for member in plan["members"] if member["name"] == "beam-1")
+        beam["startConnection"]["explicitReleases"]["rz"] = True
+        beam["endConnection"]["explicitReleases"]["rz"] = True
+        release = next(item for item in plan["releases"] if item["memberName"] == "beam-1")
+        release["flags"][5] = True
+        release["flags"][11] = True
+        response = handle_request({"protocolVersion": 1, "plan": plan})
+        self.assertIn(response.get("error", {}).get("code"),
+                      ("SOLVER_EXECUTION_FAILED", "INVALID_SOLVER_RESULT"))
+        self.assertNotIn("result", response)
+
     def test_real_pynite_three_dimensional_skew_member_axial_response_matches_closed_form(self):
         self._require_pynite()
         plan = plan_fixture()
