@@ -68,5 +68,16 @@ describe("building systems domain", () => {
     expect(rows.find(row => row.id === "stair-count:g-stair-main")?.quantity).toBe(1);
     expect(rows.find(row => row.id === "stair-opening:g-stair-main")?.quantity).toBeCloseTo(2.3 * 3.5);
   });
+  it("adds deterministic structural prism quantities to the building takeoff", () => {
+    const building = { ...demoBuilding, structural: {
+      columns: [{ id:"takeoff-column", levelId:"ground", center:[1,1] as const, width:0.3, depth:0.3, height:3, baseElevation:0 }],
+      beams: [{ id:"takeoff-beam", levelId:"ground", start:[1,1] as const, end:[5,1] as const, width:0.2, depth:0.4, baseElevation:3 }],
+      foundations: [],
+    } };
+    const rows = calculateBuildingQuantities(building);
+    expect(rows.find(row => row.id === "structural-volume:takeoff-column")?.quantity).toBeCloseTo(0.27);
+    expect(rows.find(row => row.id === "structural-volume:takeoff-beam")?.quantity).toBeCloseTo(0.32);
+    expect(rows.find(row => row.id === "structural-volume:takeoff-column")?.discipline).toBe("structural");
+  });
 
 });
