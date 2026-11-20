@@ -748,3 +748,15 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 ### Verification blocker update (2026-11-20)
 
 - Latest retry of PyNite workflow #140 (including the OpenSeesPy parity job) and CI #2228 failed before runner allocation. Resolve GitHub Actions runner provisioning/account limits before treating any authored numerical test as verified.
+
+
+### OpenSeesPy cross-engine parity expansion (2026-11-20)
+
+- [x] Generalize the CI-only OpenSeesPy comparison runner and guarantee solver state cleanup on all exits.
+- [x] Add a two-storey portal-frame comparison in addition to the one-bay portal fixture.
+- [ ] Add matched member point/distributed load and partial-release cases to the cross-engine matrix.
+- [ ] Add full 3D bending/torsion parity with explicit axis, sign and formulation reconciliation.
+- [ ] After monthly GitHub Actions quota resets, execute all pinned-worker and application CI jobs and retain the complete logs and numerical outputs.
+- [ ] Complete qualified structural-engineer review; analytical/cross-solver tests are not code compliance or construction approval.
+
+**Quota handling:** Monthly Actions quota exhaustion is the repository owner's current explanation for the runner blockage. Avoid further retries until the next quota period; keep all numerical checks explicitly pending.
