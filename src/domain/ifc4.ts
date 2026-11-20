@@ -51,15 +51,16 @@ export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult 
   let next = 1;
   const add = (type: string, args: string) => { const id = next++; records.push(`#${id}=${type}(${args});`); return id; };
   const projectId = add("IFCPROJECT", `${stepText(ifcGuid(building.id + ":project"))},$,${stepText(building.name)},'Spatial Home Studio IFC4 exchange',$,$,$,(#2),#3`);
-  const contextId = add("IFCGEOMETRICREPRESENTATIONCONTEXT", `'Model','Model',3,1.E-5,#4,#5`);
-  const unitId = add("IFCUNITASSIGNMENT", "(#6,#7,#8)");
-  const originId = add("IFCCARTESIANPOINT", " (0.,0.,0.)");
-  const directionId = add("IFCDIRECTION", "(0.,0.,1.)");
-  const lengthUnitId = add("IFCSIUNIT", "*,.LENGTHUNIT.,$,.METRE.");
-  const areaUnitId = add("IFCSIUNIT", "*,.AREAUNIT.,$,.SQUARE_METRE.");
-  const volumeUnitId = add("IFCSIUNIT", "*,.VOLUMEUNIT.,$,.CUBIC_METRE.");
-  // Rebuild context/unit references now that their forward IDs are known.
-  records[0] = `#1=IFCPROJECT(${stepText(ifcGuid(building.id + ":project"))},$,${stepText(building.name)},'Spatial Home Studio IFC4 exchange',$,$,$,(#2),#3);`;
+  add("IFCGEOMETRICREPRESENTATIONCONTEXT", "'Model','Model',3,1.E-5,#10,#9");
+  add("IFCUNITASSIGNMENT", "(#4,#5,#6)");
+  add("IFCSIUNIT", "*,.LENGTHUNIT.,$,.METRE.");
+  add("IFCSIUNIT", "*,.AREAUNIT.,$,.SQUARE_METRE.");
+  add("IFCSIUNIT", "*,.VOLUMEUNIT.,$,.CUBIC_METRE.");
+  add("IFCCARTESIANPOINT", "(0.,0.,0.)");
+  add("IFCDIRECTION", "(0.,0.,1.)");
+  add("IFCDIRECTION", "(1.,0.,0.)");
+  add("IFCAXIS2PLACEMENT3D", "#7,#8,#9");
+  // The project, representation context and SI unit assignment now reference valid IFC4 entities.
   const siteId = add("IFCSITE", `${stepText(ifcGuid(building.id + ":site"))},$,'Site',$,$,$,$,$,.ELEMENT.`);
   const buildingId = add("IFCBUILDING", `${stepText(ifcGuid(building.id + ":building"))},$,${stepText(building.name)},$,$,$,$,$,.ELEMENT.`);
   const spatialIds = new Map<string, number>();
@@ -84,7 +85,13 @@ export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult 
   };
   const addProduct = (type: string, key: string, name: string, levelId: string, values: Record<string, string | number | boolean>) => {
     safeId(key);
-    const id = add(type, `${stepText(ifcGuid(building.id + ":" + key))},$,${stepText(name)},$,${stepText("SpatialHomeStudio:" + key.split(":")[0])},$,$,$${type === "IFCWALL" ? ",.NOTDEFINED." : type === "IFCBUILDINGELEMENTPROXY" ? ",.USERDEFINED." : ",$"}`);
+    const suffix = type === "IFCWALL" ? ",.NOTDEFINED." :
+      type === "IFCBUILDINGELEMENTPROXY" ? ",$,.USERDEFINED." :
+      type === "IFCSPACE" ? ",$,.ELEMENT.,.INTERNAL." :
+      type === "IFCOPENINGELEMENT" ? ",$,.OPENING." :
+      type === "IFCDOOR" ? ",$,.DOOR." :
+      type === "IFCWINDOW" ? ",$,.WINDOW." : ",$";
+    const id = add(type, `${stepText(ifcGuid(building.id + ":" + key))},$,${stepText(name)},$,${stepText("SpatialHomeStudio:" + key.split(":")[0])},$,$,${suffix}`);
     contain(levelId, id);
     addProperties(key, id, values);
     return id;
@@ -102,12 +109,18 @@ export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult 
   for (const opening of building.openings) {
     const host = wallIds.get(opening.hostWallId);
     if (!host) throw new Error(`Opening ${opening.id} references missing host wall`);
-    const id = addProduct("IFCOPENINGELEMENT", "opening:" + opening.id, opening.id,
-      building.walls.find(wall => wall.id === opening.hostWallId)!.levelId, {
-        SourceId: opening.id, HostWallId: opening.hostWallId, Kind: opening.kind,
-        OffsetM: opening.offset, WidthM: opening.width, SillHeightM: opening.sillHeight, HeightM: opening.height,
-      });
+    const levelId = building.walls.find(wall => wall.id === opening.hostWallId)!.levelId;
+    const id = addProduct("IFCOPENINGELEMENT", "opening:" + opening.id, opening.id, levelId, {
+      SourceId: opening.id, HostWallId: opening.hostWallId, Kind: opening.kind,
+      OffsetM: opening.offset, WidthM: opening.width, SillHeightM: opening.sillHeight, HeightM: opening.height,
+    });
     add("IFCRELVOIDSELEMENT", `${stepText(ifcGuid(building.id + ":void:" + opening.id))},$,$,$,#${host},#${id}`);
+    const fillType = opening.kind === "door" ? "IFCDOOR" : "IFCWINDOW";
+    const fillId = addProduct(fillType, opening.kind + ":" + opening.id, opening.id, levelId, {
+      SourceId: opening.id, OpeningId: opening.id, Kind: opening.kind,
+      WidthM: opening.width, HeightM: opening.height, SillHeightM: opening.sillHeight,
+    });
+    add("IFCRELFILLSELEMENT", `${stepText(ifcGuid(building.id + ":fill:" + opening.id))},$,$,$,#${id},#${fillId}`);
   }
   for (const room of building.rooms) addProduct("IFCSPACE", "space:" + room.id, room.name, room.levelId, {
     SourceId: room.id, LevelId: room.levelId, Name: room.name,
