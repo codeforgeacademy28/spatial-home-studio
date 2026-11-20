@@ -8,6 +8,10 @@ on:
         type: boolean
         required: true
         default: false
+      python_base_image:
+        description: Immutable Python 3.11 slim Bookworm image, including @sha256 digest
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -32,9 +36,9 @@ jobs:
         run: test "$(git -C workers/pynite/pynite-source rev-parse HEAD)" = "88787712a4b0ff2269d266dbef75612e7f8802a9"
       - name: Require immutable Python base image digest
         env:
-          PYTHON_BASE_IMAGE: ${{ vars.PYNITE_PYTHON_BASE_IMAGE }}
+          PYTHON_BASE_IMAGE: ${{ inputs.python_base_image }}
         run: |
-          echo "$PYTHON_BASE_IMAGE" | grep -Eq '^python:3[.]11[.][0-9]+-slim-bookworm@sha256:[a-f0-9]{64}$' || { echo "Set repository variable PYNITE_PYTHON_BASE_IMAGE to a digest-pinned Python 3.11 slim Bookworm image" >&2; exit 1; }
+          echo "$PYTHON_BASE_IMAGE" | grep -Eq '^python:3[.]11[.][0-9]+-slim-bookworm@sha256:[a-f0-9]{64}$' || { echo "Supply workflow input python_base_image as a digest-pinned Python 3.11 slim Bookworm image" >&2; exit 1; }
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
       - name: Log in to GHCR
@@ -55,7 +59,7 @@ jobs:
             ghcr.io/${{ github.repository_owner }}/spatial-home-studio-pynite:3.2.1
             ghcr.io/${{ github.repository_owner }}/spatial-home-studio-pynite:${{ github.sha }}
           build-args: |
-            PYTHON_BASE_IMAGE=${{ vars.PYNITE_PYTHON_BASE_IMAGE }}
+            PYTHON_BASE_IMAGE=${{ inputs.python_base_image }}
           provenance: true
           sbom: true
       - name: Scan image for critical/high vulnerabilities
