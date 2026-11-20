@@ -294,6 +294,7 @@ export function calculateBuildingQuantities(building: BuildingModel, systems: Bu
     const routeLength = component.route?.reduce((sum, segment) => sum + Math.hypot(segment.end[0] - segment.start[0], segment.end[1] - segment.start[1], segment.end[2] - segment.start[2]), 0) ?? 0;
     const unit = component.unit ?? (component.route?.length ? "m" : "each");
     const quantity = component.quantity ?? (unit === "m" ? routeLength : 1);
+    if (!Number.isFinite(routeLength) || !finiteNonNegative(quantity)) throw new Error(`MEP quantity overflows or is invalid for ${component.id}`);
     rows.push({ id: `mep:${component.id}`, discipline: "mep", item: `${component.discipline}: ${component.name}`, unit, quantity, basis: component.quantity !== undefined ? "explicit authored quantity" : component.route?.length ? "3D polyline segment length" : "one component", sourceElementIds: [component.id] });
   }
   return rows;
@@ -323,10 +324,12 @@ export function buildBoq(rows: readonly BuildingQuantityRow[], rates: readonly B
     const amount = rate ? row.quantity * rate.ratePerUnit : null;
     return { ...row, ratePerUnit: rate?.ratePerUnit ?? null, amount, rateSource: rate ? `${rate.sourceName} — ${rate.sourceReference} (${rate.observedOn})` : null };
   });
+  const pricedSubtotal = lines.reduce((sum, line) => sum + (line.amount ?? 0), 0);
+  if (!Number.isFinite(pricedSubtotal)) throw new Error("BOQ priced subtotal overflows the supported numeric range");
   return {
     currency: "INR",
     lines,
-    pricedSubtotal: lines.reduce((sum, line) => sum + (line.amount ?? 0), 0),
+    pricedSubtotal,
     unpricedLineCount: lines.filter(line => line.amount === null).length,
     exclusions: ["No statutory measurement standard is assumed", "No labor, plant, taxes, escalation or contractor overhead unless separately priced", "No reinforcement, excavation, formwork, junction deductions or waste unless explicitly modelled", "No MEP sizing, code compliance, structural design or fire strategy is implied"],
   };
