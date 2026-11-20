@@ -778,3 +778,17 @@ This status is intentionally granular: a workstream is not complete merely becau
 | H. Browser/device acceptance | **Not complete** | Automated browser E2E and recorded desktop/mobile/tablet acceptance remain. Actions verification is deferred until quota resets. |
 
 **Quota policy:** do not spend additional GitHub Actions runs during the current exhausted monthly quota. After reset, run the pinned worker, OpenSeesPy parity and full application checks; record exact commit, runtime, logs and numerical residuals. Do not convert authored tests into completed verification checkboxes before then.
+
+
+### Production solver integration — backend service increment (2026-11-20)
+
+- [x] Add an authenticated, bounded Node.js job-service API scaffold for server-to-server submission, job status and cancellation.
+- [x] Require an immutable OCI worker image digest; invoke Docker without a shell and apply network isolation, read-only root, non-root identity, dropped capabilities, no-new-privileges, memory/CPU/PID limits and execution timeout.
+- [x] Record request SHA-256 and pinned solver/source revision in completed result provenance; reject worker responses that overstate benchmark or design-code verification.
+- [x] Add Node built-in unit tests for authentication, provenance, unpinned solver rejection, fail-closed result flags and cancellation.
+- [ ] Execute service tests and validate timeout/cancellation/resource controls against the actual container runtime.
+- [ ] Build and attest the immutable worker OCI image, add durable job/result storage, tenant authorization, rate limiting, audit/monitoring and recovery.
+- [ ] Connect the application structural-analysis workflow through a trusted backend client and validate results with the existing TypeScript protocol parser.
+- [ ] Complete threat modelling, penetration testing and deployment review before production exposure.
+
+The current service is an integration scaffold only: its job queue/results are in-memory, no worker image has been built/attested, and no frontend connection exists. Do not expose it directly to the public internet or put its bearer token in browser code.
