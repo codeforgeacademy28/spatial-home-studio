@@ -1079,3 +1079,8 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Added 3D MEP route rendering and elevation-preserving DXF LINE import/export with round-trip regression coverage.
 - Expanded preliminary quantity takeoff to include openings, stair openings, structural member volumes and assigned-material mass.
 - Hardened finish measurement rules so wall area must be explicitly measured and room-derived finish areas cannot cross storeys.
+
+
+- Added strict MEP route topology/unit validation and BOQ duplicate-row, invalid-quantity and overflow guards.
+- Integrated building-system edits with undo/redo and storey duplication, including roof, ceiling, finish and MEP element ID/reference remapping.
+- Expanded finish authoring to floor, wall and ceiling surfaces with room-derived horizontal areas and explicit wall area input.
