@@ -26,6 +26,7 @@
 - [x] Subtract hosted door/window footprints from the volume per sill-to-head vertical interval, producing closed cells with real full-thickness voids.
 - [x] Stitch vertical cells into one boundary face set, remove internal interface caps and validate edge-incidence-two closure.
 - [x] Add single-cycle vertex-link validation to the post-opening boundary shell.
+- [x] Add deterministic acute/near-parallel wall-offset angle-sweep regressions with large-origin translation, bounded miter reach and input-order invariance.
 - [ ] Add broader adversarial fuzz/metamorphic geometry tests and independent review for post-opening shells.
 - [x] Add swept-disc collision query against boolean-unioned joined-wall regions, including continuous path checks and hole clearance.
 - [x] Integrate finite-height vertical-cylinder sweeps with walkthrough movement, hosted door passage and wall bands from every storey; cache by immutable model snapshot.
