@@ -1084,3 +1084,5 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Added strict MEP route topology/unit validation and BOQ duplicate-row, invalid-quantity and overflow guards.
 - Integrated building-system edits with undo/redo and storey duplication, including roof, ceiling, finish and MEP element ID/reference remapping.
 - Expanded finish authoring to floor, wall and ceiling surfaces with room-derived horizontal areas and explicit wall area input.
+
+- Storey duplication now carries roof, ceiling, finish and MEP elements with remapped room references and atomic undo; quantity and pricing aggregation now fails closed on overflow.
