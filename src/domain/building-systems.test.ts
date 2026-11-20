@@ -90,6 +90,22 @@ describe("building systems domain", () => {
     const wrongKind = validateBuildingSystems(demoBuilding, { mepComponents:[{ ...component, kind:"light", route:[{ start:[0,0,0], end:[1,0,0] }] }] });
     expect(wrongKind.map(issue => issue.code)).toContain("INVALID_MEP_ROUTE_KIND");
   });
+  it("validates MEP metadata discipline, physical values, phases and explicit quantity units", () => {
+    const base = { id:"metadata-check", levelId:"ground", name:"Metadata component" };
+    const wrongDiscipline = validateBuildingSystems(demoBuilding, { mepComponents:[{
+      ...base, discipline:"electrical", kind:"light", fluid:{ nominalDiameterMm:20 },
+    }] });
+    expect(wrongDiscipline.map(issue => issue.code)).toContain("MEP_METADATA_DISCIPLINE_MISMATCH");
+
+    const invalidValues = validateBuildingSystems(demoBuilding, { mepComponents:[{
+      ...base, discipline:"electrical", kind:"socket",
+      electrical:{ voltageV:0, phases:2 as 1 | 3 },
+      quantity:4,
+    }] });
+    expect(invalidValues.map(issue => issue.code)).toContain("INVALID_MEP_PHYSICAL_VALUE");
+    expect(invalidValues.map(issue => issue.code)).toContain("INVALID_MEP_PHASE_COUNT");
+    expect(invalidValues.map(issue => issue.code)).toContain("MISSING_MEP_QUANTITY_UNIT");
+  });
   it("rejects duplicate or invalid BOQ quantity rows and overflowing priced totals", () => {
     const row = calculateBuildingQuantities(demoBuilding)[0];
     expect(() => buildBoq([row, row], [])).toThrow(/duplicate BOQ quantity row/);
