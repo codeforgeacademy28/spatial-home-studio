@@ -1,3 +1,9 @@
+## Unreleased — tolerance-bounded capsule region sweeps (2026-11-20)
+
+- Replaced conservative constant-radius wall/slab capsule adapters with varying-radius queries that derive horizontal clearance from the capsule's vertical cross-section against each wall/slab elevation band.
+- Added deterministic recursive segment-to-boundary distance bounds, preserving joined wall openings and slab courtyard/stairwell holes. Remaining uncertainty is conservatively treated as contact at the declared linear tolerance (with a defensive recursion-depth cap).
+- Added regression coverage for upper-cap clearance, central-body collision, continuous sweeps and slab courtyard holes. Tests remain unexecuted pending CI runner availability.
+
 ## Unreleased — rounded vertical capsule GJK primitive (2026-11-20)
 
 - Added a continuous support-mapped vertical capsule sweep against arbitrary convex solids, with spherical end caps and a central vertical segment.
