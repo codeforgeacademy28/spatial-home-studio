@@ -37,7 +37,10 @@ describe("IFC4 exchange", () => {
   it("rejects dangling IFC references and invalid GlobalIds", () => {
     const dangling = exportBuildingToIfc4(demoBuilding).text.replace("#1=IFCPROJECT(", "#999=IFCPROJECT(");
     expect(() => importBuildingFromIfc4(dangling)).toThrow(/dangling reference|exactly one IfcProject/);
-    const invalidGuid = exportBuildingToIfc4(demoBuilding).text.replace("IFCPROJECT(", "IFCPROJECT('bad-guid");
+    const validExport = exportBuildingToIfc4(demoBuilding).text;
+    const projectStart = validExport.indexOf("IFCPROJECT(");
+    const projectGuid = validExport.slice(projectStart + 12, projectStart + 34);
+    const invalidGuid = validExport.replace("'" + projectGuid + "'", "'bad-guid'");
     expect(() => importBuildingFromIfc4(invalidGuid)).toThrow(/GlobalId/);
   });
   it("rejects malformed or duplicate STEP entities", () => {
