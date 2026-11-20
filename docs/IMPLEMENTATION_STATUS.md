@@ -924,3 +924,9 @@ These are fail-closed input-contract safeguards. They do not add design checks o
 - [x] Author real-engine member-point-load closed-form parity for interior point-load position, tip deflection and root force/moment.
 - [x] Author real-engine cantilever torsion parity for tip twist and root torque.
 - [ ] Execute all real-engine cases against the pinned PyNite revision; no numerical benchmark is verified until the worker workflow actually runs.
+
+## PyNite reference worker — inclined-member benchmark (2026-11-20)
+
+- Added a real-engine closed-form axial benchmark for a 3-4-5 inclined frame member, checking global displacement components and support reaction-vector magnitude/direction under a factor-scaled axial load.
+- This expands the independent-oracle matrix beyond axis-aligned cantilevers and axial bars.
+- The test is authored but not executed: GitHub Actions jobs for the current head fail before runner allocation (`runner_id=0`, empty steps). No Python, TypeScript, audit or build pass is claimed.
