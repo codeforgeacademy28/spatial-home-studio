@@ -42,8 +42,7 @@ export function RemoteStructuralAnalysisPanel({ projectId, selection, enabled = 
   }
   async function cancel() {
     if (!job?.id) return;
-    controllerRef.current?.abort();
-    const controller = new AbortController(); controllerRef.current = controller;
+    const controller = new AbortController();
     try { setJob(await client.cancel(job.id, controller.signal)); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to cancel structural analysis."); }
   }
