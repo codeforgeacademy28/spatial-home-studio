@@ -1136,3 +1136,26 @@ MEP (electrical/plumbing/drainage/HVAC/fire), parametric roof/ceiling assemblies
 - PyNite numerical benchmarks and OpenSeesPy parity are authored but not executed. Full 3D bending/torsion cross-engine parity is outstanding.
 - Qualified structural-engineer review has not been obtained.
 - MEP, parametric roofs/ceilings, finish assemblies, IFC exchange, robust DWG/DXF interoperability and complete authoritative BOQ remain incomplete. Existing DXF and preliminary quantity exports are not equivalent to these domains.
+
+
+## Additional implementable platform increments (2026-11-21)
+
+- Added `src/domain/building-systems.ts`: canonical optional model types and deterministic validation/quantity methods for gable/mono-pitch/flat roof surfaces, ceiling regions, finish assignments/material coverage, electrical, water supply, drainage, HVAC and fire-system component registers/routes.
+- Added preliminary quantity/BOQ rows for net wall finish area (hosted opening deduction), gross wall prism volume, room floor areas, roof surfaces, ceiling regions, finish consumption and 3D MEP route lengths. Each row carries a measurement basis and source element IDs. Rates are blank unless supplied with source name/reference and observation date; no market rates are fabricated.
+- Added a mounted editor panel to author roofs, derive ceiling polygons from room regions, add finish quantities and register MEP components; added CSV quantity export.
+- Added 3D display of authored roof and ceiling surfaces.
+- Added project storage validation and round-trip coverage for optional building systems.
+- Added an authenticated remote analysis submission/poll/cancel panel to the editor, feature-gated by `VITE_PYNITE_REMOTE_ENABLED=true`.
+- Added deployable Node entrypoints for the PostgreSQL API, independent worker runner and fail-closed identity/project gateway adapters.
+- Hardened the Python worker image definition: digest-pinned base image is mandatory, transitive dependency hashes are generated at build time and enforced at install, and published images receive immutable commit tags.
+- Added an OpenSeesPy 3D cantilever parity fixture covering both principal bending directions, torsional rotation and all six support reaction/displacement components. This test is authored but not executed.
+
+## Important limitations after this increment
+
+- Building-systems types and UI are a first deterministic authoring/takeoff foundation, not complete engineering design: MEP routes are geometric only; no circuit sizing, load schedules, pipe pressure-loss, drainage gradients, HVAC loads/duct sizing, fire strategy, equipment selection or code validation is performed.
+- Roof geometry supports simple gable/mono-pitch/flat surfaces only; no hips, valleys, dormers, parapets, gutters, roof openings, structural framing or weatherproofing details.
+- Finish takeoff is explicit-area/room-area based; wall finish assignment must use a measured wall area. No layer assemblies, substrate preparation, labor, wastage rules by trade or manufacturer system validation.
+- BOQ is preliminary geometric takeoff with optional user-sourced INR rates; no Karnataka schedule-of-rates source is bundled, and no reinforcement, formwork, excavation, junction deductions or complete labor/plant/tax model is implemented.
+- IFC import/export and robust DWG support remain unimplemented. Existing DXF import/export remains a limited 2D exchange path.
+- Runtime bootstraps are repository-ready but require a real PostgreSQL database, digest-pinned published image, server-only identity/project adapters, same-origin reverse proxy and dedicated worker host. None were configured or deployed here.
+- No benchmark, PostgreSQL integration, image build, scan, attestation, deployment or independent engineering review is claimed as executed.
