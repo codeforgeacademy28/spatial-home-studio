@@ -1037,3 +1037,14 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 
 - Added a 3D cantilever analytical benchmark combining both principal-axis bending and torsion, with checks for tip translations/rotation and all six support reaction components.
 - The fixture is authored but unexecuted. Independent OpenSeesPy parity remains planar; full 3D cross-engine validation and professional review are still release gates.
+
+
+## Unreleased — distributed worker integration foundation (2026-11-21)
+
+- Added a PostgreSQL lease-based independent worker runner with polling, bounded concurrency, heartbeat renewal, fencing-token result persistence and lease-loss handling.
+- Added external-worker API mode to prevent API replicas from dispatching solver work in process; cancellation revokes the active database claim.
+- Added bounded terminal execution-job retention pruning and migration 004 index.
+- Added a same-origin frontend API client for submission, polling and cancellation.
+- Added a non-root worker image definition and manually gated GHCR build, vulnerability scan, SBOM and build-provenance attestation workflow.
+- Live PostgreSQL integration, actual identity/project provider wiring, editor UI mounting, image publication/deployment, solver benchmark execution and qualified engineering review remain unverified.
+- MEP, roofs, ceilings, finishes, IFC/CAD exchange and complete authoritative BOQ remain future platform work.
