@@ -1,0 +1,224 @@
+import type { BuildingModel } from "./building";
+
+export interface Ifc4ExportResult {
+  text: string;
+  schema: "IFC4";
+  productCount: number;
+  warnings: readonly string[];
+}
+
+function stepText(value: string): string {
+  let encoded = "";
+  for (const character of value) {
+    const code = character.codePointAt(0)!;
+    if (code > 0xffff) {
+      const adjusted = code - 0x10000;
+      encoded += "\\X2\\" + (0xd800 + (adjusted >> 10)).toString(16).padStart(4, "0") +
+        (0xdc00 + (adjusted & 0x3ff)).toString(16).padStart(4, "0") + "\\X0\\";
+    } else if (code > 0x7e || code < 0x20) {
+      encoded += "\\X2\\" + code.toString(16).padStart(4, "0") + "\\X0\\";
+    } else encoded += character === "'" ? "''" : character;
+  }
+  return "'" + encoded + "'";
+}
+function ifcGuid(source: string): string {
+  const hash = (seed: bigint) => {
+    let value = seed;
+    for (let i = 0; i < source.length; i++) value = BigInt.asUintN(64, (value ^ BigInt(source.charCodeAt(i))) * 1099511628211n);
+    return value;
+  };
+  let value = (hash(14695981039346656037n) << 64n) | hash(7809847782465536322n);
+  const alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$";
+  let result = "";
+  for (let i = 0; i < 22; i++) { result = alphabet[Number(value & 63n)] + result; value >>= 6n; }
+  return result;
+}
+function safeId(value: string): string {
+  if (!value.trim()) throw new Error("IFC export encountered an empty source element ID");
+  return value;
+}
+
+/**
+ * IFC4 STEP exchange for the current canonical model.
+ * Spatial and element semantics are represented with IFC4 entities and relationships.
+ * A project-level SHS property set preserves the complete canonical source model for loss-aware
+ * re-import. Product body representations are intentionally not fabricated: geometry remains
+ * in the canonical payload and is not yet emitted as IFC swept solids.
+ */
+export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult {
+  if (building.units !== "m") throw new Error("IFC4 export requires canonical metre units");
+  const records: string[] = [];
+  let next = 1;
+  const add = (type: string, args: string) => { const id = next++; records.push(`#${id}=${type}(${args});`); return id; };
+  const projectId = add("IFCPROJECT", `${stepText(ifcGuid(building.id + ":project"))},$,${stepText(building.name)},'Spatial Home Studio IFC4 exchange',$,$,$,(#2),#3`);
+  const contextId = add("IFCGEOMETRICREPRESENTATIONCONTEXT", `'Model','Model',3,1.E-5,#4,#5`);
+  const unitId = add("IFCUNITASSIGNMENT", "(#6,#7,#8)");
+  const originId = add("IFCCARTESIANPOINT", " (0.,0.,0.)");
+  const directionId = add("IFCDIRECTION", "(0.,0.,1.)");
+  const lengthUnitId = add("IFCSIUNIT", "*,.LENGTHUNIT.,$,.METRE.");
+  const areaUnitId = add("IFCSIUNIT", "*,.AREAUNIT.,$,.SQUARE_METRE.");
+  const volumeUnitId = add("IFCSIUNIT", "*,.VOLUMEUNIT.,$,.CUBIC_METRE.");
+  // Rebuild context/unit references now that their forward IDs are known.
+  records[0] = `#1=IFCPROJECT(${stepText(ifcGuid(building.id + ":project"))},$,${stepText(building.name)},'Spatial Home Studio IFC4 exchange',$,$,$,(#2),#3);`;
+  const siteId = add("IFCSITE", `${stepText(ifcGuid(building.id + ":site"))},$,'Site',$,$,$,$,$,.ELEMENT.`);
+  const buildingId = add("IFCBUILDING", `${stepText(ifcGuid(building.id + ":building"))},$,${stepText(building.name)},$,$,$,$,$,.ELEMENT.`);
+  const spatialIds = new Map<string, number>();
+  for (const level of building.levels) spatialIds.set(level.id, add("IFCBUILDINGSTOREY", `${stepText(ifcGuid(building.id + ":level:" + level.id))},$,${stepText(level.name)},$,$,$,$,$,${Number(level.elevation).toExponential()},.ELEMENT.`));
+  const aggregate = (key: string, parent: number, children: readonly number[]) => {
+    if (children.length) add("IFCRELAGGREGATES", `${stepText(ifcGuid(building.id + ":aggregate:" + key))},$,'Spatial decomposition',$,#${parent},(${children.map(id => "#" + id).join(",")})`);
+  };
+  aggregate("project-site", projectId, [siteId]);
+  aggregate("site-building", siteId, [buildingId]);
+  aggregate("building-storeys", buildingId, [...spatialIds.values()]);
+  const productsByLevel = new Map<string, number[]>();
+  const contain = (levelId: string, id: number) => {
+    const list = productsByLevel.get(levelId) ?? []; list.push(id); productsByLevel.set(levelId, list);
+  };
+  const addProperties = (key: string, owner: number, values: Record<string, string | number | boolean>) => {
+    const propertyIds = Object.entries(values).map(([name, value]) => {
+      const typed = typeof value === "number" ? `IFCREAL(${Number(value).toExponential()})` : typeof value === "boolean" ? `IFCBOOLEAN(${value ? ".T." : ".F."})` : `IFCTEXT(${stepText(value)})`;
+      return add("IFCPROPERTYSINGLEVALUE", `${stepText(name)},$,${typed},$`);
+    });
+    const pset = add("IFCPROPERTYSET", `${stepText(ifcGuid(building.id + ":pset:" + key))},$,${stepText("Pset_SpatialHomeStudio_" + key)},$,${propertyIds.map(id => "#" + id).join(",") ? "(" + propertyIds.map(id => "#" + id).join(",") + ")" : "()"}`);
+    add("IFCRELDEFINESBYPROPERTIES", `${stepText(ifcGuid(building.id + ":pset-rel:" + key))},$,$,$,(#${owner}),#${pset}`);
+  };
+  const addProduct = (type: string, key: string, name: string, levelId: string, values: Record<string, string | number | boolean>) => {
+    safeId(key);
+    const id = add(type, `${stepText(ifcGuid(building.id + ":" + key))},$,${stepText(name)},$,${stepText("SpatialHomeStudio:" + key.split(":")[0])},$,$,$${type === "IFCWALL" ? ",.NOTDEFINED." : type === "IFCBUILDINGELEMENTPROXY" ? ",.USERDEFINED." : ",$"}`);
+    contain(levelId, id);
+    addProperties(key, id, values);
+    return id;
+  };
+  const wallIds = new Map<string, number>();
+  for (const wall of building.walls) {
+    const level = building.levels.find(item => item.id === wall.levelId);
+    if (!level) throw new Error(`Wall ${wall.id} references an unknown storey`);
+    wallIds.set(wall.id, addProduct("IFCWALL", "wall:" + wall.id, wall.id, wall.levelId, {
+      SourceId: wall.id, LevelId: wall.levelId, StartX: wall.start[0], StartZ: wall.start[1],
+      EndX: wall.end[0], EndZ: wall.end[1], ThicknessM: wall.thickness, HeightM: wall.height, Role: wall.role,
+      BaseElevationM: level.elevation,
+    }));
+  }
+  for (const opening of building.openings) {
+    const host = wallIds.get(opening.hostWallId);
+    if (!host) throw new Error(`Opening ${opening.id} references missing host wall`);
+    const id = addProduct("IFCOPENINGELEMENT", "opening:" + opening.id, opening.id,
+      building.walls.find(wall => wall.id === opening.hostWallId)!.levelId, {
+        SourceId: opening.id, HostWallId: opening.hostWallId, Kind: opening.kind,
+        OffsetM: opening.offset, WidthM: opening.width, SillHeightM: opening.sillHeight, HeightM: opening.height,
+      });
+    add("IFCRELVOIDSELEMENT", `${stepText(ifcGuid(building.id + ":void:" + opening.id))},$,$,$,#${host},#${id}`);
+  }
+  for (const room of building.rooms) addProduct("IFCSPACE", "space:" + room.id, room.name, room.levelId, {
+    SourceId: room.id, LevelId: room.levelId, Name: room.name,
+  });
+  if (building.structural) {
+    for (const item of [...building.structural.columns, ...building.structural.beams, ...building.structural.foundations]) {
+      addProduct("IFCBUILDINGELEMENTPROXY", "structural:" + item.id, item.id, item.levelId, {
+        SourceId: item.id, Kind: "structural", ElementType: "structural-primitive",
+      });
+    }
+  }
+  for (const item of building.stairs) addProduct("IFCBUILDINGELEMENTPROXY", "stair:" + item.id, item.id, item.fromLevelId, {
+    SourceId: item.id, Kind: "stair", ToLevelId: item.toLevelId, WidthM: item.width,
+    RiserCount: item.riserCount, TreadDepthM: item.treadDepth, RiserHeightM: item.riserHeight,
+  });
+  for (const item of building.systems?.roofs ?? []) addProduct("IFCBUILDINGELEMENTPROXY", "roof:" + item.id, item.id, item.levelId, {
+    SourceId: item.id, Kind: "roof", RoofKind: item.kind, X0: item.bounds[0], Z0: item.bounds[1], X1: item.bounds[2], Z1: item.bounds[3], RiseM: item.riseM, OverhangM: item.overhangM,
+  });
+  for (const item of building.systems?.ceilings ?? []) addProduct("IFCBUILDINGELEMENTPROXY", "ceiling:" + item.id, item.id, item.levelId, {
+    SourceId: item.id, Kind: "ceiling", ElevationM: item.elevationM,
+  });
+  for (const item of building.systems?.mepComponents ?? []) addProduct("IFCBUILDINGELEMENTPROXY", "mep:" + item.id, item.name, item.levelId, {
+    SourceId: item.id, Kind: "mep", Discipline: item.discipline, ComponentKind: item.kind,
+  });
+  for (const [levelId, ids] of productsByLevel) {
+    const storey = spatialIds.get(levelId);
+    if (!storey) throw new Error(`Product references unknown storey ${levelId}`);
+    add("IFCRELCONTAINEDINSPATIALSTRUCTURE", `${stepText(ifcGuid(building.id + ":contain:" + levelId))},$,$,$,(${ids.map(id => "#" + id).join(",")}),#${storey}`);
+  }
+  const payload = stepText(JSON.stringify(building));
+  const payloadProperty = add("IFCPROPERTYSINGLEVALUE", `'CanonicalBuildingModelJson',$,IFCTEXT(${payload}),$`);
+  const payloadSet = add("IFCPROPERTYSET", `${stepText(ifcGuid(building.id + ":canonical-payload"))},$,'Pset_SpatialHomeStudio_CanonicalModel',$,(#${payloadProperty})`);
+  add("IFCRELDEFINESBYPROPERTIES", `${stepText(ifcGuid(building.id + ":canonical-payload-rel"))},$,$,$,(#${projectId}),#${payloadSet}`);
+  const header = [
+    "ISO-10303-21;", "HEADER;",
+    "FILE_DESCRIPTION(('ViewDefinition [CoordinationView]'),'2;1');",
+    "FILE_NAME('spatial-home-studio.ifc','2026-11-21T00:00:00',('Spatial Home Studio'),('Spatial Home Studio'),'Spatial Home Studio','Spatial Home Studio','');",
+    "FILE_SCHEMA(('IFC4'));", "ENDSEC;", "DATA;",
+  ].join("\n");
+  const footer = "ENDSEC;\nEND-ISO-10303-21;\n";
+  const text = header + "\n" + records.join("\n") + "\n" + footer;
+  return {
+    text, schema: "IFC4",
+    productCount: building.walls.length + building.openings.length + building.rooms.length +
+      building.stairs.length + (building.structural?.columns.length ?? 0) +
+      (building.structural?.beams.length ?? 0) + (building.structural?.foundations.length ?? 0) +
+      (building.systems?.roofs?.length ?? 0) + (building.systems?.ceilings?.length ?? 0) +
+      (building.systems?.mepComponents?.length ?? 0),
+    warnings: [
+      "IFC4 spatial and element entities are emitted with semantic relationships and custom property sets.",
+      "Product Body representations are not yet emitted; geometry is preserved in the Spatial Home Studio canonical-model property for re-import, not as interoperable IFC solids.",
+      "Structural, stair, roof, ceiling and MEP objects currently use IfcBuildingElementProxy; discipline-specific IFC entity mapping remains outstanding.",
+      "Finish assignments and material catalogues are preserved in the canonical-model property but are not yet mapped to IFC material/layer/quantity sets.",
+      "This export is an exchange preview and has not been validated against an independent IFC4 schema validator or third-party BIM authoring tool.",
+    ],
+  };
+}
+
+function parseStepString(raw: string): string {
+  if (!raw.startsWith("'") || !raw.endsWith("'")) throw new Error("Expected IFC STEP string");
+  return raw.slice(1, -1).replace(/''/g, "'");
+}
+function splitStepArguments(input: string): string[] {
+  const result: string[] = [];
+  let depth = 0, quoted = false, current = "";
+  for (let i = 0; i < input.length; i++) {
+    const char = input[i];
+    if (char === "'") {
+      if (quoted && input[i + 1] === "'") { current += "''"; i++; continue; }
+      quoted = !quoted;
+    }
+    if (!quoted) {
+      if (char === "(") depth++;
+      if (char === ")") depth--;
+      if (char === "," && depth === 0) { result.push(current.trim()); current = ""; continue; }
+    }
+    current += char;
+  }
+  if (quoted || depth !== 0) throw new Error("Malformed IFC STEP argument list");
+  if (current.trim()) result.push(current.trim());
+  return result;
+}
+
+/** Re-imports the loss-aware canonical SHS property set from this IFC4 export. */
+export function importBuildingFromIfc4(text: string): BuildingModel {
+  if (text.length > 50_000_000) throw new Error("IFC file exceeds the 50 MB import limit");
+  if (!text.startsWith("ISO-10303-21;") || !text.includes("FILE_SCHEMA(('IFC4'));") || !text.includes("END-ISO-10303-21;")) {
+    throw new Error("Expected a complete IFC4 STEP exchange file");
+  }
+  const records = new Map<number, { type: string; args: string[] }>();
+  const pattern = /#(\d+)\s*=\s*([A-Z0-9_]+)\s*\(([\s\S]*?)\)\s*;/g;
+  for (const match of text.matchAll(pattern)) {
+    const id = Number(match[1]);
+    if (!Number.isSafeInteger(id) || id <= 0 || records.has(id)) throw new Error("IFC file contains an invalid or duplicate entity ID");
+    records.set(id, { type: match[2], args: splitStepArguments(match[3]) });
+  }
+  const project = [...records.values()].filter(record => record.type === "IFCPROJECT");
+  if (project.length !== 1) throw new Error("IFC4 file must contain exactly one IfcProject");
+  const properties = [...records.values()].filter(record => record.type === "IFCPROPERTYSINGLEVALUE");
+  for (const property of properties) {
+    if (property.args[0] !== "'CanonicalBuildingModelJson'") continue;
+    const value = property.args[2];
+    const match = /^IFCTEXT\(('(?:''|[^'])*')\)$/.exec(value ?? "");
+    if (!match) throw new Error("IFC canonical model property is malformed");
+    let parsed: unknown;
+    try { parsed = JSON.parse(parseStepString(match[1])); } catch { throw new Error("IFC canonical model property contains invalid JSON"); }
+    if (!parsed || typeof parsed !== "object" || (parsed as { units?: unknown }).units !== "m" ||
+        !Array.isArray((parsed as { levels?: unknown }).levels) || !Array.isArray((parsed as { walls?: unknown }).walls)) {
+      throw new Error("IFC canonical model property does not contain a supported building model");
+    }
+    return parsed as BuildingModel;
+  }
+  throw new Error("IFC4 file does not contain the Spatial Home Studio canonical-model property; generic IFC import is not yet supported");
+}
