@@ -29,3 +29,10 @@ Official licensing statement: https://openseespydoc.readthedocs.io/en/latest/
 The first parity fixture is a linear elastic, 2D, one-bay portal frame with nodal actions and fixed bases. Agreement on this fixture does not validate 3D behavior, releases, member loads, second-order analysis, design codes, capacity checks or general structural safety. Additional canonical models and independent engineering review remain required.
 
 No successful OpenSeesPy/PyNite parity run is claimed until the new CI job executes and its logs and numerical outputs are reviewed.
+
+
+## Expanded cross-engine fixture matrix (2026-11-20)
+
+The OpenSeesPy test harness now uses a shared comparison routine with guaranteed `ops.wipe()` cleanup in a `finally` block. It compares both the one-bay portal and a two-storey portal fixture, checking every node's global in-plane translations/rotation and all supported-node reactions. The fixtures currently use nodal actions and fixed support conditions; member-load and release parity remain open.
+
+**Execution remains pending.** The repository owner has identified exhausted monthly GitHub Actions quota as the likely reason jobs cannot start. Do not spend additional Actions attempts during the current quota period. Re-run the pinned PyNite and OpenSeesPy jobs after quota resets, then retain logs and inspect numerical residuals before marking parity verified.
