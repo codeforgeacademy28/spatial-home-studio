@@ -303,3 +303,9 @@ export function queryWallSolidCylinderCollision(
     minimumBoundaryDistance,
   };
 }
+
+
+/** Conservative capsule adapter: uses the enclosing cylinder footprint until varying-radius wall sweeps exist. */
+export function queryWallSolidCapsuleCollision(sweep: WallSolidBodySweep, model: WallSolidCollisionModel, tolerance: GeometryTolerance): WallSolidCollisionResult {
+  return queryWallSolidCylinderCollision(sweep, model, tolerance);
+}
