@@ -51,3 +51,5 @@ The worker rejects duplicate support records for a node because PyNite's `def_su
 The worker also recomputes the expected PyNite member rotation from endpoint coordinates and the authored local-axis roll, mirroring the pinned `Member3D.T()` basis branch. A mismatched `rotationDegrees` is rejected before the engine receives the member. This prevents a valid-looking but stale or tampered orientation value from silently changing the member stiffness axes.
 
 The real-engine test suite also contains a rolled cantilever parity check: rotating the authored section roll by 90° on a horizontal member must swap the bending inertia used by a global-Y tip load, matching the section's orthogonal inertia ratio. This test is authored but remains unexecuted until CI can start a runner.
+
+Additional real-engine analytical cases now cover a member point load at an interior location (cantilever tip deflection and root reactions) and cantilever torsion (tip twist and root torque), alongside the previous point-at-node, axial, uniform-distributed and rolled-inertia cases. All remain authored tests pending execution on the pinned runtime.
