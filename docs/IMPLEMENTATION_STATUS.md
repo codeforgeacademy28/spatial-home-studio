@@ -1064,3 +1064,10 @@ Remaining limitations: stale detection occurs on status polling (the UI is not y
 - [x] Added PostgreSQL adapter and SQL migration for durable ownership/project/selection metadata and stale-state persistence.
 - [x] Added adapter unit tests and CI wiring (authored; execution deferred while Actions quota is exhausted).
 - [ ] Deployment database migration, live PostgreSQL integration/recovery tests, retention/deletion policy and identity/project/frontend wiring remain outstanding.
+
+
+### Preliminary material-aware structural quantities (2026-11-20)
+
+- [x] Structural quantity rows now include explicit material ID, source density and density-derived mass where a valid material is assigned.
+- [x] Aggregate known mass excludes unassigned material elements and reports their count separately; CSV preserves blank unknowns rather than inventing a value.
+- [ ] This remains primitive-prism geometry only: junction overlap, cutouts, reinforcement, waste, concrete/steel takeoff rules, excavation, finishes and complete building BOQ are not included. Tests are authored but not executed in this session.
