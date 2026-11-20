@@ -877,3 +877,12 @@ E is a separate platform programme, not part of the PyNite worker PR. Existing D
 - [x] Report known material mass separately from elements without an assigned material; never infer missing material or density.
 - [x] Extend stable CSV export and regression coverage for quoted IDs, assigned/unassigned materials and aggregate totals.
 - [ ] Reconcile junction overlaps, openings, reinforcement, concrete grades, waste factors, excavation, finishes and measured BOQ rules before calling this an authoritative construction estimate.
+
+
+### PyNite backend execution service (2026-11-20)
+- [x] Add PostgreSQL persistence for solver job envelopes, input hashes, lifecycle state, structured errors, results and provenance; require the durable adapter rather than silently falling back to process memory.
+- [x] Mark abandoned queued/running records as interrupted after a worker-service restart rather than automatically replaying potentially stale analyses.
+- [ ] Replace the in-process dispatcher with a transactional multi-worker queue/lease protocol and idempotent submission/retry semantics.
+- [ ] Apply migration 002_pynite_execution_jobs.sql in a real deployment and test PostgreSQL transactions, failure recovery, retention and deletion.
+- [ ] Add encrypted result storage, backup/restore, tenant quotas, rate limits, audit/metrics/tracing and health/readiness monitoring.
+- [ ] Connect the injected PostgreSQL adapter, identity/project gateway and frontend polling route in the actual application deployment.
