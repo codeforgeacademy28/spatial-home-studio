@@ -284,7 +284,8 @@ def execute_plan(plan: Any, model_factory: Callable[[], Any] | None = None) -> d
 
     return {
         "status": "completed",
-        "solver": {"id": "PyNiteFEA", "version": SOLVER_VERSION, "sourceRevision": SOURCE_REVISION},
+        "solver": {"id": "PyNiteFEA", "version": SOLVER_VERSION, "sourceRevision": SOURCE_REVISION,
+                   "licenseExpression": "MIT", "sourceUrl": SOURCE_URL},
         "analysis": plan["sourceAnalysisSelection"],
         "units": "SI",
         "resultDofOrder": ["ux-m", "uy-m", "uz-m", "rx-rad", "ry-rad", "rz-rad"],
