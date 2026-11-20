@@ -240,6 +240,40 @@ export function validateBuildingSystems(building: BuildingModel, systems: Buildi
         issues.push({ code: "INVALID_MEP_METADATA", elementId: component.id, message: `${group} metadata values must be finite and non-negative.` });
       }
     }
+    const metadataGroups = [
+      { group: "electrical", values: component.electrical, allowed: component.discipline === "electrical" },
+      { group: "fluid", values: component.fluid, allowed: component.discipline === "water-supply" || component.discipline === "drainage" },
+      { group: "air", values: component.air, allowed: component.discipline === "hvac" },
+      { group: "fire", values: component.fire, allowed: component.discipline === "fire" },
+    ] as const;
+    for (const metadata of metadataGroups) {
+      if (metadata.values && !metadata.allowed) {
+        issues.push({ code: "MEP_METADATA_DISCIPLINE_MISMATCH", elementId: component.id, message: `${metadata.group} metadata is only valid for its matching MEP discipline.` });
+      }
+    }
+    const positiveFields: readonly [string, number | undefined][] = [
+      ["electrical.voltageV", component.electrical?.voltageV],
+      ["electrical.powerW", component.electrical?.powerW],
+      ["electrical.currentA", component.electrical?.currentA],
+      ["fluid.nominalDiameterMm", component.fluid?.nominalDiameterMm],
+      ["fluid.flowM3PerS", component.fluid?.flowM3PerS],
+      ["air.flowM3PerS", component.air?.flowM3PerS],
+      ["fire.coverageAreaM2", component.fire?.coverageAreaM2],
+    ];
+    for (const [field, value] of positiveFields) {
+      if (value !== undefined && !finitePositive(value)) {
+        issues.push({ code: "INVALID_MEP_PHYSICAL_VALUE", elementId: component.id, message: `${field} must be finite and greater than zero when supplied.` });
+      }
+    }
+    if (component.electrical?.phases !== undefined && component.electrical.phases !== 1 && component.electrical.phases !== 3) {
+      issues.push({ code: "INVALID_MEP_PHASE_COUNT", elementId: component.id, message: "Electrical phase count must be 1 or 3." });
+    }
+    if (component.quantity !== undefined && component.unit === undefined) {
+      issues.push({ code: "MISSING_MEP_QUANTITY_UNIT", elementId: component.id, message: "An explicit MEP quantity must declare its unit." });
+    }
+    if (component.fire?.classification !== undefined && !component.fire.classification.trim()) {
+      issues.push({ code: "INVALID_FIRE_CLASSIFICATION", elementId: component.id, message: "Fire classification cannot be blank when supplied." });
+    }
   }
   return issues;
 }
