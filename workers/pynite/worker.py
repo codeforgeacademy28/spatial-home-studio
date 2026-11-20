@@ -96,7 +96,7 @@ def validate_plan(plan: Any) -> dict[str, Any]:
         density = _finite(material.get("densityKgPerM3"), "material.densityKgPerM3")
         poisson = material["poissonRatio"]
         expected_shear = material["elasticModulusPa"] / (2.0 * (1.0 + poisson)) if -1.0 < poisson < 0.5 else float("nan")
-        if material["elasticModulusPa"] <= 0 or material["shearModulusPa"] <= 0 or density < 0 or material["rhoNPerM3"] < 0 or not math.isfinite(expected_shear):
+        if material["elasticModulusPa"] <= 0 or material["shearModulusPa"] <= 0 or density <= 0 or material["rhoNPerM3"] <= 0 or not math.isfinite(expected_shear):
             raise WorkerError("INVALID_MATERIAL", "Material moduli/density or isotropic Poisson ratio are invalid")
         if abs(material["shearModulusPa"] - expected_shear) > 1e-9 * max(1.0, expected_shear):
             raise WorkerError("MATERIAL_SHEAR_MISMATCH", "Shear modulus must match E/[2(1+nu)] for the isotropic model")
@@ -350,6 +350,19 @@ def handle_request(request: Any, model_factory: Callable[[], Any] | None = None)
         return {"protocolVersion": 1, "error": {"code": "SOLVER_EXECUTION_FAILED", "message": str(error)}}
 
 
+def _reject_json_constant(value: str) -> None:
+    raise WorkerError("INVALID_JSON_NUMBER", "Non-standard JSON numeric constant is not allowed: " + value)
+
+
+def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise WorkerError("DUPLICATE_JSON_KEY", "Duplicate JSON object key: " + key)
+        result[key] = value
+    return result
+
+
 def main() -> None:
     while True:
         raw = sys.stdin.readline(25 * 1024 * 1024 + 1)
@@ -358,7 +371,7 @@ def main() -> None:
         try:
             if len(raw) > 25 * 1024 * 1024:
                 raise WorkerError("REQUEST_TOO_LARGE", "JSON-line request exceeds the 25 MiB worker limit")
-            request = json.loads(raw)
+            request = json.loads(raw, parse_constant=_reject_json_constant, object_pairs_hook=_unique_json_object)
             response = handle_request(request)
         except WorkerError as error:
             response = {"protocolVersion": 1, "error": {"code": error.code, "message": str(error)}}
