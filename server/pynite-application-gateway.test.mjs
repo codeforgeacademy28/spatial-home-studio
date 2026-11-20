@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { createPyniteApplicationGateway } from "./pynite-application-gateway.mjs";
 
 const TOKEN = "application-gateway-test-secret-with-more-than-32-chars";
@@ -87,5 +88,48 @@ test("prevents another principal from reading a job receipt", async () => {
     subject = "user-2";
     const status = await fetch(base + "/api/structural-analysis/jobs/11111111-1111-4111-8111-111111111111");
     assert.equal(status.status, 404);
+  });
+});
+
+
+test("marks a result stale and cancels a running job after project inputs change", async () => {
+  let revision = 1;
+  let cancelled = false;
+  const envelope = () => ({ protocolVersion: 1, plan: { revision } });
+  const submittedHash = createHash("sha256").update(JSON.stringify(envelope())).digest("hex");
+  await withGateway({
+    buildAuthorizedPlan: async () => envelope(),
+    fetchImpl: async (url, options) => {
+      if (options.method === "POST") {
+        return new Response(JSON.stringify({
+          id: "22222222-2222-4222-8222-222222222222",
+          status: "queued",
+          inputSha256: submittedHash,
+        }), { status: 202 });
+      }
+      if (options.method === "DELETE") {
+        cancelled = true;
+        return new Response(JSON.stringify({ status: "cancelled" }), { status: 202 });
+      }
+      return new Response(JSON.stringify({
+        id: "22222222-2222-4222-8222-222222222222",
+        status: "running",
+        inputSha256: submittedHash,
+        result: { fabricated: true },
+      }), { status: 200 });
+    },
+  }, async base => {
+    const created = await fetch(base + "/api/projects/project-1/structural-analysis/jobs", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ selection: { kind: "load-case", id: "dead" } }),
+    });
+    assert.equal(created.status, 202);
+    revision = 2;
+    const status = await fetch(base + "/api/structural-analysis/jobs/22222222-2222-4222-8222-222222222222");
+    const snapshot = await status.json();
+    assert.equal(snapshot.status, "stale");
+    assert.equal(snapshot.result, null);
+    assert.equal(cancelled, true);
   });
 });
