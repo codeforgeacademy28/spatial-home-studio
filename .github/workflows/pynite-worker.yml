@@ -128,7 +128,6 @@ jobs:
         run: cd workers/pynite && python -m unittest test_openseespy_reference -v
 
   postgres-integration:
-    if: ${{ secrets.PYNITE_TEST_DATABASE_URL != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -139,6 +138,11 @@ jobs:
         with:
           node-version: "22"
       - name: Install PostgreSQL client library
+        if: env.PYNITE_TEST_DATABASE_URL != ''
         run: npm install --no-save pg@8
       - name: Run disposable PostgreSQL multi-worker integration test
+        if: env.PYNITE_TEST_DATABASE_URL != ''
         run: node --test server/pynite-postgres.integration.test.mjs
+      - name: Report integration test gate
+        if: env.PYNITE_TEST_DATABASE_URL == ''
+        run: echo "Skipped: configure PYNITE_TEST_DATABASE_URL with a disposable PostgreSQL database to enable live integration tests."
