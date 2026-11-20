@@ -563,6 +563,12 @@ class FrameValidationTests(unittest.TestCase):
         self.assertEqual(len(result["members"]), 3)
         self.assertGreater(abs(next(node for node in result["nodes"] if node["nodeId"] == "R1")
                                ["displacementsMAndRad"][1]), 0.0)
+        # With nodal-only loading, each member's recovered local end forces
+        # must balance; the torsional end moments must also be self-equilibrated.
+        for member in result["members"]:
+            actions = member["localEndActionsNAndNm"]
+            for start_index, end_index in ((0, 6), (1, 7), (2, 8), (3, 9)):
+                self.assertAlmostEqual(actions[start_index] + actions[end_index], 0.0, delta=1e-4)
 
     def test_real_pynite_two_storey_frame_matches_independent_2d_stiffness_reference(self):
         self._require_pynite()
