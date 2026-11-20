@@ -806,7 +806,8 @@ Outstanding: arbitrary user-authored ceiling opening/region editing, suspended c
 - [x] Add a support-mapped vertical capsule sweep against convex solids, represented as a swept path segment plus a vertical capsule core and spherical radius.
 - [x] Preserve the existing flat-ended cylinder API and contact-tolerance behavior; reject capsule dimensions where total height is smaller than its diameter.
 - [x] Add focused regressions for upper/lower rounded-end clearance, central-body collision, continuous sweep tunnelling and invalid dimensions.
-- [ ] Integrate capsule semantics consistently into the walkthrough controller, wall-region collision, stair/roof/floor/ceiling queries and spawn validation. The current controller remains a finite-height cylinder; this primitive is not yet active in navigation.
+- [x] Integrate one rounded-capsule controller profile across position checks, movement substeps and spawn validation. Convex stair/roof/ceiling queries use exact capsule GJK; joined-wall and floor-slab polygon queries remain conservative enclosing-cylinder projections.
+- [ ] Replace the conservative wall/slab projection with exact varying-radius capsule-to-region sweeps.
 - [ ] Execute focused/full tests, typecheck, dependency audit and production build. The inherited Actions runner-start blocker remains unresolved; no passing result is claimed.
 
 
