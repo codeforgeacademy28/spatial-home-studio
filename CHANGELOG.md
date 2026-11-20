@@ -1094,3 +1094,7 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 
 
 - Hardened BOQ row provenance and rejected orphaned rates. Added first-pass electrical current and circular-pipe velocity screening helpers with explicit assumptions and regression tests; no compliance claim.
+
+
+- Added initial IFC4 STEP semantic exchange with spatial decomposition, hosted opening/door/window relationships, source property sets and loss-aware native-model round-trip. IFC Body geometry and generic third-party IFC import remain outstanding and are explicitly warned.
+- Expanded preliminary BOQ takeoff and added an auditable CSV export with source-element traceability, rate provenance, exclusions and spreadsheet formula-injection protection.
