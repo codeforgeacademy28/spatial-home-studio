@@ -174,12 +174,22 @@ def validate_plan(plan: Any) -> dict[str, Any]:
         if any(flags[index] for index in (0, 1, 2, 6, 7, 8)):
             raise WorkerError("UNSUPPORTED_TRANSLATIONAL_RELEASE", "This frame adapter supports rotational member-end releases only")
         member = member_by_id[release["memberName"]]
-        expected_flags = [False, False, False]
-        for end_name in ("startConnection", "endConnection"):
-            connection = member[end_name]
-            explicit = connection["explicitReleases"]
-            pinned = connection["type"] == "pinned"
-            expected_flags.extend([explicit["rx"] or pinned, explicit["ry"] or pinned, explicit["rz"] or pinned])
+        start_connection = member["startConnection"]
+        start_explicit = start_connection["explicitReleases"]
+        start_pinned = start_connection["type"] == "pinned"
+        end_connection = member["endConnection"]
+        end_explicit = end_connection["explicitReleases"]
+        end_pinned = end_connection["type"] == "pinned"
+        expected_flags = [
+            False, False, False,
+            start_explicit["rx"] or start_pinned,
+            start_explicit["ry"] or start_pinned,
+            start_explicit["rz"] or start_pinned,
+            False, False, False,
+            end_explicit["rx"] or end_pinned,
+            end_explicit["ry"] or end_pinned,
+            end_explicit["rz"] or end_pinned,
+        ]
         if flags != expected_flags:
             raise WorkerError("RELEASE_PROVENANCE_MISMATCH", "Member release flags do not match the authored end-connection and explicit-release metadata")
 
