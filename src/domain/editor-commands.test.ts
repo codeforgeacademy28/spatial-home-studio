@@ -63,6 +63,13 @@ describe("building edit commands", () => {
     const source = {
       ...demoBuilding,
       wallConstraints: [{ id: "ground-horizontal", wallId: "g-int-1", kind: "horizontal" as const }],
+      systems: {
+        roofs: [{ id:"ground-roof", levelId:"ground", kind:"gable" as const, ridgeDirection:"x" as const, bounds:[0,0,10,8] as const, riseM:2, overhangM:0.3 }],
+        ceilings: [{ id:"ground-ceiling", levelId:"ground", elevationM:2.8, regions:[{ outer:[[0,0],[5,0],[5,8],[0,8]] as const, holes:[] }] }],
+        finishMaterials: [{ id:"floor-tile", name:"Tile", unit:"m2" as const, coveragePerUnit:1 }],
+        finishes: [{ id:"ground-finish", levelId:"ground", surface:"floor" as const, roomId:"g-room-east", materialId:"floor-tile" }],
+        mepComponents: [{ id:"ground-cable", discipline:"electrical" as const, kind:"cable" as const, levelId:"ground", name:"Circuit", route:[{ start:[0,2,0] as const, end:[3,2,0] as const }] }],
+      },
     };
     const history = new BuildingEditHistory(source);
     history.execute({
@@ -76,11 +83,19 @@ describe("building edit commands", () => {
     expect(history.snapshot.rooms.filter(item => item.levelId === "ground-copy")).toHaveLength(2);
     expect(history.snapshot.openings.filter(item => item.hostWallId.startsWith("copy-"))).toHaveLength(3);
     expect(history.snapshot.wallConstraints?.find(item => item.id === "copy-ground-horizontal")?.wallId).toBe("copy-g-int-1");
+    expect(history.snapshot.systems?.roofs?.find(item => item.id === "copy-ground-roof")?.levelId).toBe("ground-copy");
+    expect(history.snapshot.systems?.ceilings?.find(item => item.id === "copy-ground-ceiling")?.levelId).toBe("ground-copy");
+    expect(history.snapshot.systems?.finishes?.find(item => item.id === "copy-ground-finish")?.roomId).toBe("copy-g-room-east");
+    expect(history.snapshot.systems?.mepComponents?.find(item => item.id === "copy-ground-cable")?.route?.[0].end).toEqual([3,2,0]);
     expect(new Set([...history.snapshot.walls, ...history.snapshot.rooms, ...history.snapshot.openings].map(item => item.id)).size)
       .toBe(history.snapshot.walls.length + history.snapshot.rooms.length + history.snapshot.openings.length);
     history.undo();
     expect(history.snapshot.levels.some(item => item.id === "ground-copy")).toBe(false);
     expect(history.snapshot.walls.some(item => item.id.startsWith("copy-"))).toBe(false);
+    expect(history.snapshot.systems?.roofs?.some(item => item.id.startsWith("copy-"))).toBe(false);
+    expect(history.snapshot.systems?.ceilings?.some(item => item.id.startsWith("copy-"))).toBe(false);
+    expect(history.snapshot.systems?.finishes?.some(item => item.id.startsWith("copy-"))).toBe(false);
+    expect(history.snapshot.systems?.mepComponents?.some(item => item.id.startsWith("copy-"))).toBe(false);
     history.redo();
     expect(history.snapshot.levels.some(item => item.id === "ground-copy")).toBe(true);
   });
