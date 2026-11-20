@@ -1,0 +1,44 @@
+# PyNite reference worker
+
+This directory contains an isolated JSON-lines adapter for the exact PyNiteFEA 3.2.1 source revision recorded in the model-plan serializer.
+
+## Runtime
+
+- Python: 3.11
+- PyNite source: `JWock82/Pynite@88787712a4b0ff2269d266dbef75612e7f8802a9`
+- Runtime package versions in CI: NumPy 2.4.6, SciPy 1.17.1, Matplotlib 3.11.1, PrettyTable 3.18.0
+- Source licence: MIT (see the pinned upstream LICENSE file)
+
+The CI workflow checks out that immutable source revision into `pynite-source/` and adds it to `PYTHONPATH`; the worker imports the source tree directly. It does not install or trust a floating PyPI release.
+
+## Protocol
+
+Send one JSON object per input line:
+
+```json
+{"protocolVersion":1,"plan":{ "...": "complete PyNiteFEA321ModelPlan" }}
+```
+
+The worker emits exactly one JSON response per line. A successful response has `result.status = "completed"`; a failure has a structured `error.code` and `error.message`. Solver exceptions never produce partial result payloads.
+
+The TypeScript side should use `createPyNiteWorkerRequest` and `parsePyNiteWorkerResponse` from `src/domain/pynite-worker-protocol.ts`. Do not accept raw worker JSON directly in application state.
+
+## Run tests locally
+
+From the repository root, with the pinned PyNite source checkout at `./pynite-source` and the CI dependency versions installed:
+
+```bash
+PYTHONPATH="$PWD/pynite-source" python -m unittest discover -s workers/pynite -p "test_*.py" -v
+```
+
+The suite includes fake-engine boundary tests and a real PyNite cantilever closed-form benchmark. The dedicated GitHub Actions workflow runs both.
+
+## Scope and safety
+
+- First-order linear frame analysis only; stability and statics checks are always enabled.
+- SI units only. The serializer passes PyNite `rho` as weight density N/m³, not canonical mass density kg/m³.
+- Explicit support restraint masks and member end releases are passed through without inferring restraints from semantic labels.
+- Output includes nodal displacements/reactions and local/global member end actions.
+- No implicit self-weight, nonlinear/P-Delta analysis, plates/shells, foundations, member capacity checks, serviceability checks or building-code checks.
+- This worker is not a web service and is not launched by the browser. A production deployment needs a separately secured backend/job runner with resource limits, authentication, audit logging and controlled artifact retention.
+- Numerical results are not approved for construction until the independent benchmark programme and qualified engineering review are complete.
