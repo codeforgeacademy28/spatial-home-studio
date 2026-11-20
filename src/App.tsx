@@ -375,7 +375,11 @@ export default function App() {
     building.walls.some(wall => wall.levelId === active.id) ||
     building.rooms.some(room => room.levelId === active.id) ||
     building.stairs.some(stair => stair.fromLevelId === active.id || stair.toLevelId === active.id) ||
-    activeLevelHasStructuralGeometry;
+    activeLevelHasStructuralGeometry ||
+    (building.systems?.roofs ?? []).some(item => item.levelId === active.id) ||
+    (building.systems?.ceilings ?? []).some(item => item.levelId === active.id) ||
+    (building.systems?.finishes ?? []).some(item => item.levelId === active.id) ||
+    (building.systems?.mepComponents ?? []).some(item => item.levelId === active.id);
   const canRemoveActiveLevel = building.levels.length > 1 && !activeLevelHasElements;
   const roomAreaSchedule = useMemo(() => calculateRoomAreaSchedule(building), [building]);
   useEffect(() => {
