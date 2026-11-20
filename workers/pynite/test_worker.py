@@ -128,6 +128,25 @@ class WorkerTests(unittest.TestCase):
         with self.assertRaises(WorkerError):
             validate_plan(data)
 
+    def test_real_pynite_cantilever_matches_closed_form_tip_deflection_and_reaction(self):
+        try:
+            from Pynite import FEModel3D  # noqa: F401
+        except ImportError:
+            self.skipTest("Pinned PyNite source/runtime is not installed in this test environment")
+        data = plan_fixture()
+        data["loads"] = [{
+            "kind": "node-load", "sourceLoadId": "tip-load", "sourceLoadCaseId": "LC1",
+            "nodeName": "n1", "direction": "FY", "magnitude": -1000.0, "caseName": "LC1",
+        }]
+        data["loadCombination"]["factors"] = {"LC1": 1.5}
+        result = execute_plan(data)
+        tip = next(node for node in result["nodes"] if node["nodeId"] == "n1")
+        root = next(node for node in result["nodes"] if node["nodeId"] == "n0")
+        expected_deflection = -(1500.0 * 4.0**3) / (3.0 * 200e9 * 1.2e-5)
+        self.assertAlmostEqual(tip["displacementsMAndRad"][1], expected_deflection, delta=abs(expected_deflection) * 1e-6)
+        self.assertAlmostEqual(root["reactionsNAndNm"][1], 1500.0, delta=1e-6)
+        self.assertAlmostEqual(root["reactionsNAndNm"][5], 6000.0, delta=1e-5)
+
     def test_json_protocol_returns_structured_errors_and_no_partial_result(self):
         response = handle_request({"protocolVersion": 1, "plan": {"solver": {}}}, lambda: FakeModel())
         self.assertEqual(response["error"]["code"], "SOLVER_PIN_MISMATCH")
