@@ -848,3 +848,14 @@ No structural design or code-compliance calculations are claimed by the current 
 - [ ] Complete browser/device E2E, performance, accessibility and desktop/mobile/tablet acceptance.
 
 E is a separate platform programme, not part of the PyNite worker PR. Existing DXF, room/wall/opening schedules, structural data and selected storey operations are partial foundations only; they do not satisfy the complete-platform requirements.
+
+
+### Authenticated project gateway and stale-result invalidation (2026-11-20)
+
+- [x] Add a same-origin application gateway adapter requiring injected user authentication, project-level authorization and trusted server-side plan construction; client-supplied solver plans are ignored.
+- [x] Scope job read/cancel to the authenticated subject and project authorization; add cross-user access-denial tests.
+- [x] Add a deterministic structural-analysis snapshot comparator covering geometry, local-axis roll, connectivity/releases, supports, materials, sections, load cases and combinations.
+- [x] Add invalidation tests for changes to each analysis input family.
+- [ ] Wire the gateway to the deployed identity provider, project persistence and frontend route; persist job ownership in the application database.
+- [ ] Consume the snapshot comparator in the actual result store so edits automatically cancel/mark old jobs and results stale across reloads and multiple application instances.
+- [ ] Execute gateway, snapshot, application and worker tests when CI quota is available.
