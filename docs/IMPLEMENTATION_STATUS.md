@@ -1040,3 +1040,12 @@ No B–D release checkbox is marked complete for numerical execution, production
 - Added a PyNite portal-frame sway-mechanism regression: pinned column bases plus both beam-end flexural releases under lateral load must return a structured failure without a result.
 - Expanded job-service tests for oversized request rejection, malformed JSON, execution timeout and queue backpressure. These tests are wired to the worker workflow but have not been run.
 - No benchmark, TypeScript, application or service test result is claimed as passing.
+
+
+## Application gateway and structural result invalidation (2026-11-20)
+
+- Added `server/pynite-application-gateway.mjs`: same-origin gateway requiring injected identity resolution, project authorization and trusted server-side model-plan construction. It ignores client-provided solver plans, keeps the service token server-side, and scopes job reads/cancellation to the authenticated subject plus project permission.
+- Added gateway tests for unauthenticated callers, forbidden projects, trusted plan construction, service credential confinement and cross-user job access. Wired both gateway and job-service tests into the pinned worker workflow.
+- Added `src/domain/structural-analysis-snapshot.ts` with deterministic exact snapshot comparison over geometry, topology/connections/releases, supports, materials, sections, loads, combinations and storey identities; tests cover edits across all those input families.
+- **Not yet production wired:** identity provider and project-store adapters are injected but not connected to the real app; gateway job ownership is in-memory; no frontend API route or durable ownership/result store exists. Snapshot comparison is implemented/tested in isolation but not yet consumed by a persisted result UI. Old results therefore are not yet automatically invalidated in the running app.
+- Tests are authored and CI-wired but unexecuted while Actions quota remains deferred.
