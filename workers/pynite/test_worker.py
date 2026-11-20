@@ -19,7 +19,7 @@ def plan_fixture():
             {"name": "n0", "xM": 0.0, "yM": 0.0, "zM": 0.0},
             {"name": "n1", "xM": 4.0, "yM": 0.0, "zM": 0.0},
         ],
-        "materials": [{"name": "steel", "elasticModulusPa": 200e9, "shearModulusPa": 76.923e9,
+        "materials": [{"name": "steel", "elasticModulusPa": 200e9, "shearModulusPa": 76.92307692307692e9,
                        "poissonRatio": 0.3, "densityKgPerM3": 7850.0, "rhoNPerM3": 76982.2025,
                        "source": "fixture", "yieldStrengthPa": 250e6}],
         "sections": [{"name": "section", "areaM2": 0.01, "inertiaYM4": 8e-6,
@@ -146,6 +146,18 @@ class WorkerTests(unittest.TestCase):
         self.assertAlmostEqual(tip["displacementsMAndRad"][1], expected_deflection, delta=abs(expected_deflection) * 1e-6)
         self.assertAlmostEqual(root["reactionsNAndNm"][1], 1500.0, delta=1e-6)
         self.assertAlmostEqual(root["reactionsNAndNm"][5], 6000.0, delta=1e-5)
+
+    def test_rejects_inconsistent_isotropic_modulus_and_member_length(self):
+        data = plan_fixture()
+        data["materials"][0]["shearModulusPa"] = 70e9
+        with self.assertRaises(WorkerError) as caught:
+            validate_plan(data)
+        self.assertEqual(caught.exception.code, "MATERIAL_SHEAR_MISMATCH")
+        data = plan_fixture()
+        data["members"][0]["lengthM"] = 3.5
+        with self.assertRaises(WorkerError) as caught:
+            validate_plan(data)
+        self.assertEqual(caught.exception.code, "MEMBER_LENGTH_MISMATCH")
 
     def test_json_protocol_returns_structured_errors_and_no_partial_result(self):
         response = handle_request({"protocolVersion": 1, "plan": {"solver": {}}}, lambda: FakeModel())
