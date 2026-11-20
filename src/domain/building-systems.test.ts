@@ -53,5 +53,12 @@ describe("building systems domain", () => {
     expect(validateBuildingSystems(demoBuilding, systems)).toEqual([]);
     expect(calculateBuildingQuantities(demoBuilding, systems).find(row => row.id === "finish:wall-finish")?.quantity).toBe(42);
   });
+  it("rejects finish assignments that point across storeys", () => {
+    const systems: BuildingSystemsModel = {
+      finishMaterials: [{ id:"floor-material", name:"Tile", unit:"m2", coveragePerUnit:1 }],
+      finishes: [{ id:"cross-level-finish", levelId:"ground", surface:"floor", roomId:"u-room-west", materialId:"floor-material" }],
+    };
+    expect(validateBuildingSystems(demoBuilding, systems).map(issue => issue.code)).toContain("FINISH_LEVEL_MISMATCH");
+  });
 
 });
