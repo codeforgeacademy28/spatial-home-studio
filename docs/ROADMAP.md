@@ -944,3 +944,28 @@ E is a separate platform programme, not part of the PyNite worker PR. Existing D
 - [ ] Implement complete, standards-based BOQ with junction/opening deductions, layers, reinforcement, waste, labor/rates, provenance and reviewed measurement rules.
 
 The above checklist deliberately distinguishes repository code from deployment, execution and professional sign-off evidence. Do not mark a release gate complete merely because a script, workflow or test fixture has been authored.
+
+
+## 2026-11-21 — building systems, remote analysis and 3D parity slices
+
+- [x] Add canonical optional roof, ceiling, finish, and MEP component model types.
+- [x] Add deterministic gable/mono-pitch/flat roof area, ceiling polygon area, room floor area, finish consumption and MEP route length takeoffs.
+- [x] Add MEP discipline/kind validation for electrical, water supply, drainage, HVAC and fire component registers.
+- [x] Add sourced-rate BOQ assembly; leave unpriced rates blank and retain measurement basis/provenance.
+- [x] Mount editor authoring for roof footprints, room-derived ceilings, finish quantities, MEP components and quantity CSV.
+- [x] Render supported parametric roof and ceiling surfaces in the 3D view.
+- [x] Persist and validate optional building systems in local project storage.
+- [x] Mount remote structural job submission, polling and cancellation behind `VITE_PYNITE_REMOTE_ENABLED`.
+- [x] Add Node runtime entrypoints for durable solver API, independent worker runner and fail-closed identity/project gateway adapters.
+- [x] Require a digest-pinned Python base image and hash-verified transitive worker dependencies at image build.
+- [x] Author an OpenSeesPy 3D cantilever parity fixture for biaxial bending and torsion.
+- [ ] Execute the new 3D parity and all numerical benchmark suites on available CI capacity.
+- [ ] Configure the base-image digest variable, publish/scan/attest the worker image and deploy on a dedicated isolated worker host.
+- [ ] Configure real identity/project/model-plan adapter modules and same-origin reverse proxy; persist canonical projects before enabling remote analysis.
+- [ ] Execute live PostgreSQL migration and multi-worker tests on a dedicated disposable staging database.
+- [ ] Obtain independent qualified structural engineer review and sign-off.
+- [ ] Complete MEP engineering calculations and applicable standards validation; current component registers/routes are not engineering design.
+- [ ] Complete advanced roof systems, ceiling assemblies, finish-layer specifications and manufacturer-backed catalogues.
+- [ ] Implement IFC schema-backed import/export and robust DWG/CAD exchange with round-trip fixtures.
+- [ ] Complete authoritative BOQ including structural reinforcement, excavation, formwork, openings/junctions, labor/plant, taxes, current source rates and jurisdiction-specific measurement rules.
+
