@@ -434,13 +434,20 @@ export function calculateStructuralQuantitySchedule(
     elementId: string, kind: StructuralElementKind, levelId: string,
     volume: number, materialId?: string,
   ): StructuralQuantityRow => {
+    if (!Number.isFinite(volume) || volume <= 0) {
+      throw new Error(`Structural element ${elementId} produces a non-finite or non-positive geometric volume.`);
+    }
     const material = materialId ? materials.get(materialId) : undefined;
     const densityKgPerM3 = material?.densityKgPerM3 ?? null;
+    const massKg = densityKgPerM3 === null ? null : volume * densityKgPerM3;
+    if (massKg !== null && !Number.isFinite(massKg)) {
+      throw new Error(`Structural element ${elementId} produces a non-finite density-derived mass.`);
+    }
     return {
       elementId, kind, levelId, volume,
       materialId: material?.id ?? null,
       densityKgPerM3,
-      massKg: densityKgPerM3 === null ? null : volume * densityKgPerM3,
+      massKg,
     };
   };
   const rows: StructuralQuantityRow[] = [
@@ -462,6 +469,9 @@ export function calculateStructuralQuantitySchedule(
   const beamVolume = sum("beam");
   const foundationVolume = sum("foundation");
   const knownMassKg = rows.reduce((total, row) => total + (row.massKg ?? 0), 0);
+  if (!Number.isFinite(knownMassKg)) {
+    throw new Error("Structural quantity total mass exceeds the finite numeric range.");
+  }
   const elementsWithoutMaterial = rows.filter(row => row.massKg === null).length;
   return {
     units: "m",
