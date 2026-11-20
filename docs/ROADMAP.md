@@ -694,3 +694,5 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 
 - [x] Revalidate the serialized member rotation against endpoint geometry and authored local-axis roll before passing it to PyNite.
 - [ ] Add real-engine rotated-section benchmarks comparing orthogonal bending stiffness and local/global end-action transformations.
+
+- [x] Author a real-engine 90° rolled-cantilever inertia-swap benchmark; execute and independently review it when CI runner startup is restored.
