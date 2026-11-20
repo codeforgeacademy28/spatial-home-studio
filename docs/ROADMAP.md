@@ -708,3 +708,15 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [x] Author a two-member axial-chain benchmark with an intermediate node, cumulative closed-form displacements, root reaction and member-result identity checks.
 - [ ] Execute the multi-member benchmark and full pinned worker suite on GitHub Actions.
 - [ ] Add multi-member bending-frame oracles, joint equilibrium, arbitrary partial-release cases, and 3D frame benchmarks before claiming general frame validation.
+
+
+### Independent multi-member frame validation (2026-11-20)
+
+- [x] Implement a separate small 2D Euler-Bernoulli frame stiffness assembly/solve in the Python test suite as a reference oracle (not a call into PyNite).
+- [x] Add portal-frame and two-storey/one-bay frame displacement and support-reaction comparisons against the independent oracle.
+- [x] Add partial beam-end rotational release zero-moment regression.
+- [x] Add local member-end force/torsion balance checks and an unrestrained-frame fail-closed case.
+- [ ] Run all real-engine fixtures against the exact pinned PyNite commit and record successful job logs and runtime identity.
+- [ ] Expand to 3D skew frames, multi-bay/multi-storey frames, load-on-member combinations, release permutations, and mesh/refinement convergence checks.
+- [ ] Perform independent second-solver comparison for identical canonical models and reconcile formulation/sign/unit differences.
+- [ ] Obtain qualified structural-engineer review; solver regression is not code compliance or structural design certification.
