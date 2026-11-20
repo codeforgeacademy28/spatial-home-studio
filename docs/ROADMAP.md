@@ -895,3 +895,11 @@ E is a separate platform programme, not part of the PyNite worker PR. Existing D
 - [x] Add SQL-contract tests and wire them into the pinned worker workflow.
 - [ ] Integrate these primitives into the HTTP service dispatcher, cancellation path and lifecycle; until that integration is complete, continue to run only one service instance.
 - [ ] Add real PostgreSQL multi-connection contention, lease-expiry, fencing and crash-recovery tests. Apply migration 003 only after migration 002.
+
+
+### Spatial bending/torsion benchmark expansion (2026-11-20)
+
+- [x] Add a single spatial cantilever fixture applying simultaneous global FY, FZ and MX actions; compare both principal-axis bending deflections, torsional rotation and all six support reactions with closed-form elastic beam equations.
+- [ ] Execute the pinned PyNite test against the immutable runtime and review the numerical output.
+- [ ] Add independent OpenSeesPy 3D frame parity with reconciled local-axis orientation, section inertias, torsional constant, support DOFs and load signs.
+- [ ] Add 3D multi-member frame, partial distributed/point-load and release parity; a single spatial member is not general 3D frame validation.
