@@ -930,6 +930,13 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - No new dependency. Operable sashes, mullions, hardware, manufacturer-backed assemblies and performance/code validation remain outstanding; windows remain conservatively opaque to walkthrough collision.
 
 
+## Unreleased — seeded narrow-gap collision regressions (2026-11-20)
+
+- Added 16 deterministic sub-millimetre gap fixtures at both local and 1,000,000,000-unit translated coordinates.
+- Asserted swept-footprint contact attribution, minimum boundary distance, region-order invariance and valid disjoint-region collection handling.
+- No production geometry behavior or dependency changed; this increment adds regression coverage only.
+- Verification remains pending because the current GitHub Actions runner fails before workflow steps execute.
+
 ## Unreleased — joined-wall collision region-set validation (2026-11-19)
 
 - Added one-time validation of the complete joined-wall region collection before an immutable walkthrough collision snapshot is published.
