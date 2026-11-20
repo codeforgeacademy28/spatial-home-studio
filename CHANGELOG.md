@@ -1086,3 +1086,6 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Expanded finish authoring to floor, wall and ceiling surfaces with room-derived horizontal areas and explicit wall area input.
 
 - Storey duplication now carries roof, ceiling, finish and MEP elements with remapped room references and atomic undo; quantity and pricing aggregation now fails closed on overflow.
+
+
+- Hardened MEP metadata validation by discipline and physical-value semantics; explicit quantities now require units. Added regression coverage. No MEP sizing or compliance claim.
