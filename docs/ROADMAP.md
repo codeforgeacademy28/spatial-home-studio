@@ -1001,3 +1001,11 @@ The above checklist deliberately distinguishes repository code from deployment, 
 - Reject unsupported runtime roof-kind, finish-material unit and MEP quantity-unit values, including malformed persisted JSON that bypasses TypeScript's compile-time unions.
 - Added regression coverage for each invalid enum value.
 - This is schema/data-integrity hardening; it does not add roof typologies, finish assembly design or MEP engineering calculations.
+
+
+### BOQ traceability and first-pass MEP screening (2026-11-21)
+
+- [x] Reject BOQ rows without explicit source-element traceability or with duplicate source IDs.
+- [x] Reject rate entries that reference no generated quantity row.
+- [x] Add transparent first-pass electrical current and circular-pipe mean-velocity calculations with explicit assumptions.
+- [ ] Full BOQ remains incomplete; first-pass MEP arithmetic is not sizing, equipment selection or code compliance.
