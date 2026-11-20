@@ -924,3 +924,8 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Added a real-engine 90° rolled-cantilever benchmark for local-axis bending-inertia orientation; execution remains pending a functioning CI runner.
 
 - Added real-engine closed-form benchmark fixtures for interior member point loading and cantilever torsion; verification is pending CI runner availability.
+
+## Unreleased — inclined PyNite member benchmark
+
+- Added a pinned real-engine 3-4-5 inclined-member axial benchmark with global displacement and support reaction checks against the closed-form axial-bar solution.
+- Execution remains blocked because the current GitHub Actions jobs terminate before runner allocation; no test pass is claimed.
