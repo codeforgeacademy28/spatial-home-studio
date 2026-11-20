@@ -82,7 +82,7 @@ export function createPostgresPyniteExecutionJobStore({ pool } = {}) {
       if (!Number.isSafeInteger(olderThanDays) || olderThanDays < 1 || olderThanDays > 3650) throw new Error("olderThanDays must be between 1 and 3650");
       if (!Number.isSafeInteger(limit) || limit < 1 || limit > 10_000) throw new Error("limit must be between 1 and 10000");
       const result = await pool.query(
-        `WITH expired AS (
+        `WITH expired AS MATERIALIZED (
            SELECT job_id
              FROM pynite_execution_jobs
             WHERE status IN ('completed', 'failed', 'cancelled', 'timed_out')
@@ -90,14 +90,22 @@ export function createPostgresPyniteExecutionJobStore({ pool } = {}) {
             ORDER BY finished_at, job_id
             FOR UPDATE SKIP LOCKED
             LIMIT $2
+         ),
+         deleted_ownership AS (
+           DELETE FROM pynite_analysis_jobs
+            WHERE job_id IN (SELECT job_id FROM expired)
+            RETURNING job_id
+         ),
+         deleted_execution AS (
+           DELETE FROM pynite_execution_jobs AS job
+            USING expired
+            WHERE job.job_id = expired.job_id
+            RETURNING job.job_id
          )
-         DELETE FROM pynite_execution_jobs AS job
-          USING expired
-          WHERE job.job_id = expired.job_id
-         RETURNING job.job_id`,
+         SELECT COUNT(*)::integer AS deleted_count FROM deleted_execution`,
         [olderThanDays, limit],
       );
-      return result.rowCount ?? result.rows?.length ?? 0;
+      return Number(result.rows?.[0]?.deleted_count ?? 0);
     },
 
     async recoverInterrupted() {
