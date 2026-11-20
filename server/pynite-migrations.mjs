@@ -11,7 +11,7 @@ export async function runPyniteMigrations(pool, { directory = migrationDirectory
   const client = await pool.connect();
   const applied = [];
   try {
-    await client.query("SELECT pg_advisory_lock(hashtext($1))", [LOCK_KEY]);
+    await client.query("SELECT pg_advisory_lock(hashtextextended($1, 0))", [LOCK_KEY]);
     await client.query(`CREATE TABLE IF NOT EXISTS spatial_schema_migrations (
       migration_id TEXT PRIMARY KEY,
       checksum_sha256 CHAR(64) NOT NULL,
@@ -39,7 +39,7 @@ export async function runPyniteMigrations(pool, { directory = migrationDirectory
     }
     return { applied, checked: files.length };
   } finally {
-    try { await client.query("SELECT pg_advisory_unlock(hashtext($1))", [LOCK_KEY]); }
+    try { await client.query("SELECT pg_advisory_unlock(hashtextextended($1, 0))", [LOCK_KEY]); }
     finally { client.release(); }
   }
 }
