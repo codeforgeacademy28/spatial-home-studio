@@ -171,6 +171,7 @@ export function validateBuildingSystems(building: BuildingModel, systems: Buildi
     if (![x0, z0, x1, z1, roof.riseM, roof.overhangM].every(Number.isFinite) || x1 <= x0 || z1 <= z0 || roof.riseM < 0 || roof.overhangM < 0) {
       issues.push({ code: "INVALID_ROOF_GEOMETRY", elementId: roof.id, message: "Roof bounds must be ordered and rise/overhang finite and non-negative." });
     }
+    if (!["flat", "mono-pitch", "gable"].includes(roof.kind)) issues.push({ code: "INVALID_ROOF_KIND", elementId: roof.id, message: "Roof kind must be flat, mono-pitch or gable." });
     if (roof.kind === "gable" && !["x", "z"].includes(String(roof.ridgeDirection))) issues.push({ code: "MISSING_OR_INVALID_RIDGE_DIRECTION", elementId: roof.id, message: "Gable roof requires an explicit ridge direction of x or z." });
   }
   for (const ceiling of systems.ceilings ?? []) {
@@ -182,7 +183,7 @@ export function validateBuildingSystems(building: BuildingModel, systems: Buildi
   }
   for (const material of systems.finishMaterials ?? []) {
     register(material.id);
-    if (!material.name.trim() || !finitePositive(material.coveragePerUnit)) issues.push({ code: "INVALID_FINISH_MATERIAL", elementId: material.id, message: "Finish material requires a name and positive coverage per unit." });
+    if (!material.name.trim() || !finitePositive(material.coveragePerUnit) || !["m2", "m3", "kg", "each", "m"].includes(material.unit)) issues.push({ code: "INVALID_FINISH_MATERIAL", elementId: material.id, message: "Finish material requires a name, supported quantity unit and positive coverage per unit." });
   }
   for (const finish of systems.finishes ?? []) {
     register(finish.id);
@@ -208,6 +209,9 @@ export function validateBuildingSystems(building: BuildingModel, systems: Buildi
       issues.push({ code: "INVALID_MEP_COMPONENT", elementId: component.id, message: "MEP component has an invalid level, name or discipline/kind combination." });
     }
     if (component.quantity !== undefined && !finiteNonNegative(component.quantity)) issues.push({ code: "INVALID_MEP_QUANTITY", elementId: component.id, message: "MEP quantity must be finite and non-negative." });
+    if (component.unit !== undefined && !["each", "m", "m2", "m3"].includes(component.unit)) {
+      issues.push({ code: "INVALID_MEP_UNIT", elementId: component.id, message: "MEP quantity unit must be each, m, m2 or m3." });
+    }
     if (component.route) {
       const routedKinds = new Set<MepComponentKind>(["cable", "pipe", "duct", "drain"]);
       if (!routedKinds.has(component.kind) || component.route.length === 0) {
