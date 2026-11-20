@@ -15,6 +15,7 @@ import { BuildingEditHistory, type BuildingEditCommand } from "./domain/editor-c
 import { loadBuildingProject, saveBuildingProject } from "./domain/project-storage";
 import { PlanEditor } from "./editor/PlanEditor";
 import { BuildingSystemsPanel } from "./editor/BuildingSystemsPanel";
+import { RemoteStructuralAnalysisPanel } from "./editor/RemoteStructuralAnalysisPanel";
 import { buildDemoWallVolumeShells } from "./geometry/demo-wall-volume-shells";
 import { calculateRoomAreaSchedule } from "./domain/room-quantities";
 import { roomAreaScheduleToCsv } from "./domain/room-quantities-csv";
@@ -680,6 +681,7 @@ export default function App() {
               </label>
               {analysisOptions.length === 0 && <div className="property-note">No load cases or combinations are authored in this project. Load authoring and combination-factor editing are not yet available in this panel.</div>}
               <button className="export-button" type="button" onClick={runStructuralAnalysis} disabled={!analysisSelectionKey || !analysisOptions.some(option => option.key === analysisSelectionKey)} style={{ width: "100%", justifyContent: "center", opacity: analysisSelectionKey && analysisOptions.some(option => option.key === analysisSelectionKey) ? 1 : 0.55 }}>Run experimental analysis</button>
+              <RemoteStructuralAnalysisPanel projectId={building.id} selection={analysisSelectionKey ? decodeLinearFrameAnalysisSelection(analysisSelectionKey) : null} enabled={import.meta.env.VITE_PYNITE_REMOTE_ENABLED === "true"} />
               {analysisError && <div role="alert" className="property-note" style={{ color: "#9a3d32" }}>{analysisError}</div>}
               {analysisResult && <>
                 <div role="status" className="property-note">Numerical solve completed · {analysisResult.nodeResults.length} nodes · {analysisResult.memberResults.length} members · SI units</div>
