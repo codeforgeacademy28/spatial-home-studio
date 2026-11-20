@@ -114,7 +114,18 @@ def validate_plan(plan: Any) -> dict[str, Any]:
             raise WorkerError("INVALID_MEMBER_NODES", "Member references missing or identical end nodes")
         if member.get("materialName") not in material_ids or member.get("sectionName") not in section_ids:
             raise WorkerError("INVALID_MEMBER_PROPERTY", "Member references a missing material or section")
+        if member.get("sourceKind") not in ("beam", "column"):
+            raise WorkerError("INVALID_MEMBER_KIND", "Member source kind must be beam or column")
+        _finite(member.get("sourceLocalAxisRollRad"), "member.sourceLocalAxisRollRad")
         _finite(member.get("rotationDegrees"), "member.rotationDegrees")
+        for end_name in ("startConnection", "endConnection"):
+            connection = member.get(end_name)
+            if not isinstance(connection, dict) or connection.get("type") not in ("rigid", "pinned"):
+                raise WorkerError("INVALID_MEMBER_CONNECTION", "Member end connection metadata is malformed")
+            _id(connection.get("id"), "member connection ID")
+            explicit = connection.get("explicitReleases")
+            if not isinstance(explicit, dict) or any(type(explicit.get(axis)) is not bool for axis in ("rx", "ry", "rz")):
+                raise WorkerError("INVALID_MEMBER_CONNECTION", "Member end explicit rotational releases must contain rx, ry and rz booleans")
         length = _finite(member.get("lengthM"), "member.lengthM")
         if length <= 0:
             raise WorkerError("INVALID_MEMBER_LENGTH", "Member length must be positive")
@@ -128,6 +139,7 @@ def validate_plan(plan: Any) -> dict[str, Any]:
     if not isinstance(supports, list) or len(supports) > 10000:
         raise WorkerError("INVALID_SUPPORTS", "Supports must be an array within the configured entity limit")
     support_ids: set[str] = set()
+    supported_nodes: set[str] = set()
     for support in supports:
         if not isinstance(support, dict):
             raise WorkerError("INVALID_SUPPORT", "Support entries must be objects")
@@ -137,6 +149,9 @@ def validate_plan(plan: Any) -> dict[str, Any]:
         support_ids.add(sid)
         if support.get("nodeName") not in node_ids:
             raise WorkerError("INVALID_SUPPORT_NODE", "Support references a missing node")
+        if support["nodeName"] in supported_nodes:
+            raise WorkerError("DUPLICATE_NODE_SUPPORT", "PyNite def_support replaces rather than accumulates restraints; provide one combined mask per node")
+        supported_nodes.add(support["nodeName"])
         if support.get("sourceKind") not in ("fixed", "pinned", "roller", "custom"):
             raise WorkerError("INVALID_SUPPORT_KIND", "Support semantic provenance kind is invalid")
         mask = support.get("restraintMask")
@@ -156,6 +171,17 @@ def validate_plan(plan: Any) -> dict[str, Any]:
         flags = release.get("flags")
         if not isinstance(flags, list) or len(flags) != 12 or any(type(flag) is not bool for flag in flags):
             raise WorkerError("INVALID_RELEASE_FLAGS", "Member release flags must contain twelve booleans")
+        if any(flags[index] for index in (0, 1, 2, 6, 7, 8)):
+            raise WorkerError("UNSUPPORTED_TRANSLATIONAL_RELEASE", "This frame adapter supports rotational member-end releases only")
+        member = member_by_id[release["memberName"]]
+        expected_flags = [False, False, False]
+        for end_name in ("startConnection", "endConnection"):
+            connection = member[end_name]
+            explicit = connection["explicitReleases"]
+            pinned = connection["type"] == "pinned"
+            expected_flags.extend([explicit["rx"] or pinned, explicit["ry"] or pinned, explicit["rz"] or pinned])
+        if flags != expected_flags:
+            raise WorkerError("RELEASE_PROVENANCE_MISMATCH", "Member release flags do not match the authored end-connection and explicit-release metadata")
 
     combination = plan.get("loadCombination")
     if not isinstance(combination, dict):
@@ -207,7 +233,7 @@ def validate_plan(plan: Any) -> dict[str, Any]:
                 raise WorkerError("INVALID_MEMBER_DIST_LOAD", "Member distributed load target or direction is invalid")
             start = _finite(load.get("startDistanceM"), "distributed load start")
             end = _finite(load.get("endDistanceM"), "distributed load end")
-            member = next(item for item in members if item["name"] == load["memberName"])
+            member = member_by_id[load["memberName"]]
             if start < 0 or end > member["lengthM"] or end <= start:
                 raise WorkerError("INVALID_MEMBER_DIST_LOAD", "Distributed load interval must be positive and within the member")
             _finite(load.get("startIntensityNPerM"), "distributed load start intensity")
