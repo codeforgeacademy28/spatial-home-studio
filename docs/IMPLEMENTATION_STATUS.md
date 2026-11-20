@@ -1099,3 +1099,21 @@ Remaining limitations: stale detection occurs on status polling (the UI is not y
 - This complements the existing single-axis torsion, rolled-section orientation and skew 3D axial fixtures.
 - The new fixture is authored, not executed. It does not establish general 3D multi-member frame correctness or second-engine parity. OpenSeesPy parity remains planar only; independent 3D parity, distributed/point member loads and 3D release permutations remain open.
 - No benchmark is marked verified until the pinned runtime executes and its numerical output is reviewed.
+
+
+## Distributed PyNite worker and frontend client increment (2026-11-21)
+
+- Added `server/pynite-worker-runner.mjs`, an independent worker loop that polls the PostgreSQL queue, claims jobs with a lease, renews leases, executes the isolated solver adapter and writes terminal results only with the active fencing token. Supports bounded concurrency and unique worker identity.
+- Added an external-worker mode to `createPyniteJobService`. When enabled, the API persists jobs but does not enqueue them in its local in-memory dispatcher. It skips single-process restart recovery and delegates cancellation to the PostgreSQL queue so claim tokens are revoked. Existing local mode remains for compatibility/tests; production multi-replica deployments must set `externalWorkers: true`.
+- Added PostgreSQL queue cancellation and bounded terminal retention pruning (30-day default, bounded batches) with migration 004 index.
+- Added same-origin browser API client for submit/status/cancel. It sends only a project identifier and explicit load-case/combination selection; it contains no service token.
+- Added a non-root worker Dockerfile and a manually triggered GHCR build/Trivy/SBOM/provenance-attestation workflow.
+- Added tests for external-worker API mode, worker lease/fencing behavior, retention SQL contract and browser client request contract.
+
+**Not verified/deployed:** no code was run in this session. The PostgreSQL migrations have not been applied to a live or staging database. No multi-connection contention, crash recovery, retention, image build, vulnerability scan, provenance verification or deployment has been executed. The API gateway identity/project adapters are still injected interfaces; the repository does not identify the real production identity provider, tenant ACL or persistent project backend. The same-origin client is not yet mounted into the editor UI because the current app's projects are browser-local and no same-origin API server is configured.
+
+**Solver release gate:** the combined spatial bending/torsion fixture and prior benchmarks remain authored, not executed. Full independent 3D OpenSeesPy parity and qualified engineer sign-off remain outstanding.
+
+## Broader building-platform scope
+
+MEP (electrical/plumbing/drainage/HVAC/fire), parametric roof/ceiling assemblies, finish assemblies, IFC exchange, robust DWG/DXF import/export and authoritative complete BOQ are not implemented. Existing DXF export and preliminary structural/room/opening quantity schedules do not constitute those complete domains. No construction-ready compliance or cost claim is made.
