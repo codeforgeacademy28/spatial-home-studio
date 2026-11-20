@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { BuildingModel, LevelId } from "../domain/building";
 import {
   buildFloorSlabCollisionModel,
+  queryFloorSlabCapsuleCollision,
   queryFloorSlabCylinderCollision,
 } from "./floor-slab-collision";
 
@@ -237,7 +238,7 @@ describe("rounded capsule floor-slab collision", () => {
   it("uses a reduced rounded-cap footprint at the slab's vertical edge", () => {
     const model = buildFloorSlabCollisionModel(building([square]), "ground", TOLERANCE)!;
     const result = queryFloorSlabCapsuleCollision({
-      start: { plan: { x: -0.18, y: 2 }, footElevation: model.topElevation + 1.7 },
+      start: { plan: { x: -0.18, y: 2 }, footElevation: model.topElevation - 1.9 },
       end: { plan: { x: -0.18, y: 2 }, footElevation: model.topElevation + 1.7 },
       radius: 0.2, height: 1.8,
     }, model, TOLERANCE);
