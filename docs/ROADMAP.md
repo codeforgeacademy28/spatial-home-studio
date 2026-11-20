@@ -860,3 +860,12 @@ E is a separate platform programme, not part of the PyNite worker PR. Existing D
 - [x] On job-status polling, rebuild the authorized canonical plan, compare its SHA-256 with the submitted input hash, cancel queued/running stale jobs and suppress stale results.
 - [ ] Wire the gateway to the live frontend poller and persist job ownership/invalidation across application restarts and multiple instances.
 - [ ] Execute gateway, snapshot, application and worker tests when CI quota is available.
+
+
+### Durable solver job ownership adapter (2026-11-20)
+
+- [x] Remove the gateway process-memory ownership map and require a host-supplied durable job-store adapter.
+- [x] Add a PostgreSQL adapter using parameterized queries for ownership creation/read and persisted stale-state transitions.
+- [x] Add a versioned SQL migration and unit tests for persistence across adapter instances, ownership isolation and database errors.
+- [ ] Apply the migration in the deployment database, configure backups/encryption/retention, and run integration tests against the actual supported PostgreSQL service.
+- [ ] Connect the deployed identity provider, project store and frontend route/poller; add tenant quotas, idempotency and operational audit/monitoring.
