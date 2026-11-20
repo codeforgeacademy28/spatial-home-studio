@@ -60,7 +60,12 @@ export function RemoteStructuralAnalysisPanel({ projectId, selection, enabled = 
       {busy ? "Submitting…" : "Submit remote analysis"}
     </button>
     {job && <div role="status" style={{ fontSize: 11, color: "#536258", marginTop: 7 }}>Job {job.id.slice(0, 8)} · {job.status}
-      {job.status === "completed" && <div>Result received · solver provenance attached · independent approval not implied.</div>}
+      {job.status === "completed" && <>
+        <div>Result received · independent approval not implied.</div>
+        {job.inputSha256 && <div style={{ overflowWrap: "anywhere" }}>Input SHA-256: {job.inputSha256}</div>}
+        {job.result && typeof job.result === "object" && "solver" in job.result && <div>Solver: {String((job.result as { solver?: { id?: string; version?: string; sourceRevision?: string } }).solver?.id ?? "unknown")} {(job.result as { solver?: { version?: string } }).solver?.version ?? ""}</div>}
+        {job.result && typeof job.result === "object" && "provenance" in job.result && <div>Worker provenance recorded · source revision {(job.result as { provenance?: { solver?: { sourceRevision?: string } } }).provenance?.solver?.sourceRevision ?? "not supplied"}</div>}
+      </>}
       {job.error && <div role="alert" style={{ color: "#9a3d32" }}>{job.error.code}: {job.error.message}</div>}
       {job.message && <div>{job.message}</div>}
       {!terminal.has(job.status) && <button type="button" onClick={cancel} style={{ ...{ width: "100%", padding: "6px", marginTop: 6, border: "1px solid #d9c8c4", borderRadius: 5, background: "#fff8f6", color: "#8d4138", fontSize: 11 } }}>Cancel job</button>}
