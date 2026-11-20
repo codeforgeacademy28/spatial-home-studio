@@ -210,10 +210,23 @@ export function queryWallRegionCapsuleCollision(sweep: WallRegionCapsuleSweep, r
   for (const region of regions) { if(ids.has(region.id)) throw new Error("Duplicate wall region ID: "+region.id); ids.add(region.id); validateRegion(region,tolerance); }
   const interpolatePoint=(t:number):Point2=>({x:sweep.start.x+(sweep.end.x-sweep.start.x)*t,y:sweep.start.y+(sweep.end.y-sweep.start.y)*t});
   const interpolateFoot=(t:number)=>sweep.startFootElevation+(sweep.endFootElevation-sweep.startFootElevation)*t;
+  const footDelta=sweep.endFootElevation-sweep.startFootElevation;
+  let overlapStart=0, overlapEnd=1;
+  if(Math.abs(footDelta)<=tolerance.linear){
+    if(sweep.startFootElevation+sweep.height<sweep.regionBaseElevation-tolerance.linear||sweep.startFootElevation>sweep.regionTopElevation+tolerance.linear){overlapStart=1;overlapEnd=0;}
+  }else{
+    const t0=(sweep.regionBaseElevation-sweep.height-sweep.startFootElevation)/footDelta;
+    const t1=(sweep.regionTopElevation-sweep.startFootElevation)/footDelta;
+    overlapStart=Math.max(0,Math.min(t0,t1)); overlapEnd=Math.min(1,Math.max(t0,t1));
+  }
+  const overlapMid=(overlapStart+overlapEnd)/2;
+  const overlapPoint=interpolatePoint(overlapMid);
+  const overlapFoot=interpolateFoot(overlapMid);
+  const overlapGap=capsuleBandGap(overlapFoot,overlapFoot,sweep.radius,sweep.height,sweep.regionBaseElevation,sweep.regionTopElevation);
   const pathDistance=(a:Point2,b:Point2,edge:Segment2)=>Math.hypot(b.x-a.x,b.y-a.y)<=tolerance.linear?pointSegmentDistance(a,edge):segmentDistance({a,b},edge,tolerance);
   const colliding:string[]=[]; let minimumBoundaryDistance=Number.POSITIVE_INFINITY;
   for(const region of regions){
-    let hit=false;
+    let hit=overlapStart<=overlapEnd && overlapGap<=sweep.radius+tolerance.linear && pointInMaterial(overlapPoint,region,tolerance);
     const startGap=capsuleBandGap(sweep.startFootElevation,sweep.startFootElevation,sweep.radius,sweep.height,sweep.regionBaseElevation,sweep.regionTopElevation);
     const endGap=capsuleBandGap(sweep.endFootElevation,sweep.endFootElevation,sweep.radius,sweep.height,sweep.regionBaseElevation,sweep.regionTopElevation);
     if(startGap<=sweep.radius+tolerance.linear&&pointInMaterial(sweep.start,region,tolerance))hit=true;
