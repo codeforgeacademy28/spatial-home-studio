@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 
 const MAX_BODY_BYTES = 16 * 1024;
 
@@ -105,7 +105,7 @@ export function createPyniteApplicationGateway({
           send(response, 502, { error: { code: "SOLVER_SERVICE_PROTOCOL_ERROR", message: "Solver service returned an invalid job receipt" } });
           return;
         }
-        ownedJobs.set(payload.id, { subject: principal.subject, projectId, createdAt: new Date().toISOString() });
+        ownedJobs.set(payload.id, { subject: principal.subject, projectId, selection: body.selection, createdAt: new Date().toISOString(), invalidated: false });
         send(response, 202, { id: payload.id, status: payload.status, inputSha256: payload.inputSha256 });
       } catch (error) {
         const status = error?.statusCode || (error?.name === "AbortError" ? 504 : 502);
@@ -136,6 +136,40 @@ export function createPyniteApplicationGateway({
         const payload = await upstream.json().catch(() => null);
         if (!upstream.ok) {
           send(response, upstream.status, payload?.error ? payload : { error: { code: "SOLVER_SERVICE_ERROR", message: "Solver service request failed" } });
+          return;
+        }
+        if (request.method === "GET" && !ownership.invalidated) {
+          try {
+            const currentEnvelope = await buildAuthorizedPlan(principal, ownership.projectId, ownership.selection);
+            const currentInputSha256 = createHash("sha256").update(JSON.stringify(currentEnvelope)).digest("hex");
+            if (!payload || typeof payload.inputSha256 !== "string" || currentInputSha256 !== payload.inputSha256) {
+              ownership.invalidated = true;
+            }
+          } catch {
+            // If the current authorized model cannot be rebuilt, never expose an old result.
+            ownership.invalidated = true;
+          }
+          if (ownership.invalidated) {
+            if (payload && ["queued", "running"].includes(payload.status)) {
+              try {
+                await fetchImpl(new URL("/v1/jobs/" + id, serviceUrl), {
+                  method: "DELETE",
+                  headers: { authorization: "Bearer " + serviceToken },
+                });
+              } catch {}
+            }
+            send(response, 200, {
+              id,
+              status: "stale",
+              stale: true,
+              result: null,
+              message: "The project analysis inputs changed after this job was submitted. Submit a new analysis to obtain current results.",
+            });
+            return;
+          }
+        }
+        if (request.method === "GET" && ownership.invalidated) {
+          send(response, 200, { id, status: "stale", stale: true, result: null });
           return;
         }
         send(response, upstream.status, payload ?? { error: { code: "SOLVER_SERVICE_PROTOCOL_ERROR", message: "Solver service returned invalid JSON" } });
