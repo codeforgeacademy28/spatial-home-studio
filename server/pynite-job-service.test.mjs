@@ -8,7 +8,7 @@ function createMemoryJobStore() {
       if (!record) throw new Error("missing job");
       Object.assign(record, patch);
     },
-    async get(id) { const record = records.get(id); return record ? structuredClone(record) : null; },
+    async get(id) { const record = records.get(id); if (!record) return null; const { id: jobId, status, createdAt, startedAt, finishedAt, inputSha256, result, error } = record; return { id: jobId, status, createdAt, startedAt, finishedAt, inputSha256, result, error }; },
     async recoverInterrupted() {
       let count = 0;
       for (const record of records.values()) {
