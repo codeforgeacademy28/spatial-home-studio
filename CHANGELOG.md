@@ -955,3 +955,6 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 
 - Added `docs/PYNITE_STRUCTURAL_ENGINEERING_REVIEW.md`, a professional review checklist covering formulation, model assumptions, unit/axis/release mapping, numerical verification, stability, jurisdictional design checks and reviewer sign-off.
 - The checklist is a release gate only; no engineer review, second-maintained-solver comparison, code compliance or construction approval is claimed.
+
+
+- Strengthened the portal-frame member free-body regression to check all three local force sums and all three local moment balances, including end-force lever arms, for nodal-load-only members.
