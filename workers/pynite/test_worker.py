@@ -1,0 +1,138 @@
+import unittest
+
+from worker import (
+    ANALYSIS_COMBINATION,
+    SOURCE_REVISION,
+    WorkerError,
+    execute_plan,
+    handle_request,
+    validate_plan,
+)
+
+
+def plan_fixture():
+    return {
+        "solver": {"id": "PyNiteFEA", "version": "3.2.1", "sourceRevision": SOURCE_REVISION},
+        "sourceAnalysisSelection": {"kind": "load-combination", "id": "ULS"},
+        "units": "SI",
+        "nodes": [
+            {"name": "n0", "xM": 0.0, "yM": 0.0, "zM": 0.0},
+            {"name": "n1", "xM": 4.0, "yM": 0.0, "zM": 0.0},
+        ],
+        "materials": [{"name": "steel", "elasticModulusPa": 200e9, "shearModulusPa": 76.923e9,
+                       "poissonRatio": 0.3, "densityKgPerM3": 7850.0, "rhoNPerM3": 76982.2025,
+                       "source": "fixture", "yieldStrengthPa": 250e6}],
+        "sections": [{"name": "section", "areaM2": 0.01, "inertiaYM4": 8e-6,
+                      "inertiaZM4": 1.2e-5, "torsionalConstantM4": 2e-5, "source": "fixture"}],
+        "members": [{"name": "beam", "iNode": "n0", "jNode": "n1", "materialName": "steel",
+                     "sectionName": "section", "lengthM": 4.0, "rotationDegrees": 0.0}],
+        "supports": [{"supportId": "support-1", "sourceKind": "custom", "nodeName": "n0",
+                      "restraintMask": [True, True, True, True, True, True]}],
+        "releases": [{"memberName": "beam", "flags": [False, False, False, False, False, False,
+                                                        False, False, False, False, False, False]}],
+        "loads": [
+            {"kind": "node-load", "sourceLoadId": "load-1", "sourceLoadCaseId": "LC1",
+             "nodeName": "n1", "direction": "FY", "magnitude": -1000.0, "caseName": "LC1"},
+            {"kind": "member-distributed-load", "sourceLoadId": "load-2", "sourceLoadCaseId": "LC1",
+             "memberName": "beam", "direction": "FZ", "startIntensityNPerM": -100.0,
+             "endIntensityNPerM": -200.0, "startDistanceM": 1.0, "endDistanceM": 3.0, "caseName": "LC1"},
+        ],
+        "loadCombination": {"name": ANALYSIS_COMBINATION, "factors": {"LC1": 1.5}},
+        "analysis": {"method": "FEModel3D.analyze_linear", "log": False,
+                     "checkStability": True, "checkStatics": True, "sparse": True},
+    }
+
+
+class FakeNode:
+    def __init__(self):
+        self.DX = {"__SHS_SELECTED_ANALYSIS__": 0.0}
+        self.DY = {"__SHS_SELECTED_ANALYSIS__": -0.002}
+        self.DZ = {"__SHS_SELECTED_ANALYSIS__": 0.0}
+        self.RX = {"__SHS_SELECTED_ANALYSIS__": 0.0}
+        self.RY = {"__SHS_SELECTED_ANALYSIS__": 0.0}
+        self.RZ = {"__SHS_SELECTED_ANALYSIS__": 0.0}
+        self.RxnFX = {}
+        self.RxnFY = {"__SHS_SELECTED_ANALYSIS__": 1000.0}
+        self.RxnFZ = {}
+        self.RxnMX = {}
+        self.RxnMY = {}
+        self.RxnMZ = {}
+
+
+class FakeMember:
+    def f(self, combo):
+        return [0.0] * 12
+
+    def F(self, combo):
+        return [0.0] * 12
+
+
+class FakeModel:
+    def __init__(self):
+        self.calls = []
+        self.nodes = {"n0": FakeNode(), "n1": FakeNode()}
+        self.members = {"beam": FakeMember()}
+
+    def __getattr__(self, name):
+        if name in ("add_node", "add_material", "add_section", "add_member", "def_support",
+                    "def_releases", "add_node_load", "add_member_pt_load", "add_member_dist_load",
+                    "add_load_combo", "analyze_linear"):
+            def record(*args, **kwargs):
+                self.calls.append((name, args, kwargs))
+            return record
+        raise AttributeError(name)
+
+
+class WorkerTests(unittest.TestCase):
+    def test_builds_model_and_returns_finite_results(self):
+        model = FakeModel()
+        result = execute_plan(plan_fixture(), lambda: model)
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(result["solver"]["sourceRevision"], SOURCE_REVISION)
+        self.assertEqual(result["nodes"][1]["displacementsMAndRad"][1], -0.002)
+        self.assertEqual(result["nodes"][0]["reactionsNAndNm"][1], 1000.0)
+        self.assertEqual(len(result["members"][0]["localEndActionsNAndNm"]), 12)
+        self.assertIn(("analyze_linear", (), {"log": False, "check_stability": True,
+                                               "check_statics": True, "sparse": True}), model.calls)
+
+    def test_passes_explicit_support_mask_and_releases_without_semantic_inference(self):
+        model = FakeModel()
+        execute_plan(plan_fixture(), lambda: model)
+        support = next(call for call in model.calls if call[0] == "def_support")
+        release = next(call for call in model.calls if call[0] == "def_releases")
+        self.assertEqual(support[1], ("n0", True, True, True, True, True, True))
+        self.assertEqual(len(release[1]), 13)
+
+    def test_preserves_weight_density_and_load_combination(self):
+        model = FakeModel()
+        execute_plan(plan_fixture(), lambda: model)
+        material = next(call for call in model.calls if call[0] == "add_material")
+        combo = next(call for call in model.calls if call[0] == "add_load_combo")
+        self.assertEqual(material[1][4], 76982.2025)
+        self.assertEqual(combo[1][1], {"LC1": 1.5})
+
+    def test_rejects_wrong_source_revision_before_model_construction(self):
+        data = plan_fixture()
+        data["solver"]["sourceRevision"] = "not-the-pinned-source"
+        with self.assertRaises(WorkerError) as caught:
+            validate_plan(data)
+        self.assertEqual(caught.exception.code, "SOLVER_PIN_MISMATCH")
+
+    def test_rejects_non_finite_and_out_of_range_member_loads(self):
+        data = plan_fixture()
+        data["loads"][0]["magnitude"] = float("nan")
+        with self.assertRaises(WorkerError):
+            validate_plan(data)
+        data = plan_fixture()
+        data["loads"][1]["endDistanceM"] = 5.0
+        with self.assertRaises(WorkerError):
+            validate_plan(data)
+
+    def test_json_protocol_returns_structured_errors_and_no_partial_result(self):
+        response = handle_request({"protocolVersion": 1, "plan": {"solver": {}}}, lambda: FakeModel())
+        self.assertEqual(response["error"]["code"], "SOLVER_PIN_MISMATCH")
+        self.assertNotIn("result", response)
+
+
+if __name__ == "__main__":
+    unittest.main()
