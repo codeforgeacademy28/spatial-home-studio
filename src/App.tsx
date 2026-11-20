@@ -14,6 +14,7 @@ import { linearFrameAnalysisResultToCsv } from "./domain/linear-frame-analysis-r
 import { BuildingEditHistory, type BuildingEditCommand } from "./domain/editor-commands";
 import { loadBuildingProject, saveBuildingProject } from "./domain/project-storage";
 import { PlanEditor } from "./editor/PlanEditor";
+import { BuildingSystemsPanel } from "./editor/BuildingSystemsPanel";
 import { buildDemoWallVolumeShells } from "./geometry/demo-wall-volume-shells";
 import { calculateRoomAreaSchedule } from "./domain/room-quantities";
 import { roomAreaScheduleToCsv } from "./domain/room-quantities-csv";
@@ -642,6 +643,7 @@ export default function App() {
           <div className="panel-divider"/>
           <div className="properties-head"><div><span className="eyebrow">SELECTION</span><h2>{selectedWallId ? "Wall" : selected}</h2></div><span className="selection-icon"><Box size={15}/></span></div>
           <div className="property-card"><div className="property-label">ELEMENT TYPE</div><div className="property-value">{selectedWallId ? "Wall" : "Architectural element"} <ChevronDown size={14}/></div><div className="property-grid"><div><span>LEVEL</span><strong>{active.name}</strong></div><div><span>STATUS</span><strong className="verified"><Check size={12}/> Concept</strong></div></div><div className="property-note"><Sparkles size={14}/> {selectedWallId ? `Selected wall: ${selectedWallId}` : "Use the 2D Plan tab to create and edit wall geometry."}</div></div>
+          <BuildingSystemsPanel building={building} activeLevelId={activeLevel} onUpdate={next => { setBuilding(next); setHasUnsavedChanges(true); setShowGeometryPreview(false); }} />
           <div className="inspector-footer"><Sun size={15}/><span>Design clarity, built on precision.</span></div>
         </aside>
       </section>
