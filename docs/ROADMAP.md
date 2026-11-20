@@ -856,9 +856,9 @@ E is a separate platform programme, not part of the PyNite worker PR. Existing D
 - [x] Scope job read/cancel to the authenticated subject and project authorization; add cross-user access-denial tests.
 - [x] Add a deterministic structural-analysis snapshot comparator covering geometry, local-axis roll, connectivity/releases, supports, materials, sections, load cases and combinations.
 - [x] Add invalidation tests for changes to each analysis input family.
-- [ ] Wire the gateway to the deployed identity provider, project persistence and frontend route; persist job ownership in the application database.
+- [ ] Wire the gateway to the deployed identity provider, project persistence and frontend route; apply and validate the PostgreSQL ownership migration in the deployment database.
 - [x] On job-status polling, rebuild the authorized canonical plan, compare its SHA-256 with the submitted input hash, cancel queued/running stale jobs and suppress stale results.
-- [ ] Wire the gateway to the live frontend poller and persist job ownership/invalidation across application restarts and multiple instances.
+- [ ] Wire the gateway to the live frontend poller; ownership/invalidation persistence is implemented through the PostgreSQL adapter but deployment/recovery tests remain open.
 - [ ] Execute gateway, snapshot, application and worker tests when CI quota is available.
 
 
