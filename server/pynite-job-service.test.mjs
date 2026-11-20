@@ -233,3 +233,23 @@ test("marks abandoned queued and running jobs failed on service restart", async 
     assert.equal(snapshot.error.code, "WORKER_RESTARTED");
   });
 });
+
+test("external-worker mode persists queued work without dispatching in the API process", async () => {
+  let executed = false;
+  const queue = { async cancel() { return true; } };
+  await withServer({
+    externalWorkers: true,
+    workerQueue: queue,
+    execute: async () => { executed = true; return result; },
+  }, async base => {
+    const created = await request(base, "/v1/jobs", "POST", envelope);
+    assert.equal(created.status, 202);
+    const receipt = await created.json();
+    assert.equal(receipt.status, "queued");
+    const snapshot = await (await request(base, "/v1/jobs/" + receipt.id)).json();
+    assert.equal(snapshot.status, "queued");
+    assert.equal(executed, false);
+    const cancelled = await request(base, "/v1/jobs/" + receipt.id, "DELETE");
+    assert.equal(cancelled.status, 202);
+  });
+});
