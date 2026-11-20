@@ -193,6 +193,44 @@ class WorkerTests(unittest.TestCase):
         self.assertAlmostEqual(root["reactionsNAndNm"][1], -design_line_load * 4.0, delta=1e-5)
         self.assertAlmostEqual(root["reactionsNAndNm"][5], -design_line_load * 4.0**2 / 2.0, delta=1e-4)
 
+    def test_real_pynite_member_point_load_matches_closed_form_tip_deflection(self):
+        try:
+            from Pynite import FEModel3D  # noqa: F401
+        except ImportError:
+            self.skipTest("Pinned PyNite source/runtime is not installed in this test environment")
+        data = plan_fixture()
+        data["loads"] = [{
+            "kind": "member-point-load", "sourceLoadId": "midspan-load", "sourceLoadCaseId": "LC1",
+            "memberName": "beam", "direction": "FY", "magnitudeN": -1000.0,
+            "distanceFromStartM": 2.0, "caseName": "LC1",
+        }]
+        result = execute_plan(data)
+        tip = next(node for node in result["nodes"] if node["nodeId"] == "n1")
+        root = next(node for node in result["nodes"] if node["nodeId"] == "n0")
+        applied_load = 1500.0
+        a, length = 2.0, 4.0
+        expected_deflection = -(applied_load * a**2 * (3.0 * length - a)) / (6.0 * 200e9 * 1.2e-5)
+        self.assertAlmostEqual(tip["displacementsMAndRad"][1], expected_deflection, delta=abs(expected_deflection) * 1e-6)
+        self.assertAlmostEqual(root["reactionsNAndNm"][1], applied_load, delta=1e-5)
+        self.assertAlmostEqual(root["reactionsNAndNm"][5], applied_load * a, delta=1e-4)
+
+    def test_real_pynite_cantilever_torsion_matches_closed_form_rotation(self):
+        try:
+            from Pynite import FEModel3D  # noqa: F401
+        except ImportError:
+            self.skipTest("Pinned PyNite source/runtime is not installed in this test environment")
+        data = plan_fixture()
+        data["loads"] = [{
+            "kind": "node-load", "sourceLoadId": "tip-torque", "sourceLoadCaseId": "LC1",
+            "nodeName": "n1", "direction": "MX", "magnitude": 1000.0, "caseName": "LC1",
+        }]
+        result = execute_plan(data)
+        tip = next(node for node in result["nodes"] if node["nodeId"] == "n1")
+        root = next(node for node in result["nodes"] if node["nodeId"] == "n0")
+        expected_rotation = 1500.0 * 4.0 / (76.92307692307692e9 * 2e-5)
+        self.assertAlmostEqual(tip["displacementsMAndRad"][3], expected_rotation, delta=expected_rotation * 1e-6)
+        self.assertAlmostEqual(root["reactionsNAndNm"][3], -1500.0, delta=1e-5)
+
     def test_real_pynite_authored_roll_swaps_orthogonal_bending_stiffness(self):
         try:
             from Pynite import FEModel3D  # noqa: F401
