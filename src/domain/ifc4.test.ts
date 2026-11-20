@@ -25,6 +25,11 @@ describe("IFC4 exchange", () => {
     const restored = importBuildingFromIfc4(exportBuildingToIfc4(building).text);
     expect(restored).toEqual(building);
   });
+  it("round-trips Unicode and STEP-delimiter-like text safely", () => {
+    const building = { ...demoBuilding, name:"Maison 🏡 ); #777=IFCWALL(" };
+    const restored = importBuildingFromIfc4(exportBuildingToIfc4(building).text);
+    expect(restored.name).toBe(building.name);
+  });
   it("rejects generic IFC files rather than silently inventing canonical geometry", () => {
     expect(() => importBuildingFromIfc4("ISO-10303-21;HEADER;FILE_SCHEMA(('IFC4'));ENDSEC;DATA;ENDSEC;END-ISO-10303-21;")).toThrow(/IfcProject|canonical-model property/);
   });
