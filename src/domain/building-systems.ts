@@ -340,7 +340,13 @@ export function calculateBuildingQuantities(building: BuildingModel, systems: Bu
 export function buildBoq(rows: readonly BuildingQuantityRow[], rates: readonly BoqRate[]): BuildingBoq {
   const rowIds = new Set<string>();
   for (const row of rows) {
-    if (!row.id.trim() || rowIds.has(row.id) || !finiteNonNegative(row.quantity)) {
+    if (!row.id.trim() || rowIds.has(row.id) || !row.item.trim() || !row.basis.trim() ||
+        !finiteNonNegative(row.quantity) ||
+        !["architecture", "structural", "finishes", "mep"].includes(row.discipline) ||
+        !["m", "m2", "m3", "each", "kg"].includes(row.unit) ||
+        !Array.isArray(row.sourceElementIds) || row.sourceElementIds.length === 0 ||
+        row.sourceElementIds.some(id => typeof id !== "string" || !id.trim()) ||
+        new Set(row.sourceElementIds).size !== row.sourceElementIds.length) {
       throw new Error(`Invalid or duplicate BOQ quantity row ${row.id || "(empty ID)"}`);
     }
     rowIds.add(row.id);
@@ -355,6 +361,9 @@ export function buildBoq(rows: readonly BuildingQuantityRow[], rates: readonly B
     }
     if (rateMap.has(rate.itemId)) throw new Error(`Duplicate BOQ rate for ${rate.itemId}`);
     rateMap.set(rate.itemId, rate);
+  }
+  for (const itemId of rateMap.keys()) {
+    if (!rowIds.has(itemId)) throw new Error(`BOQ rate references unknown quantity row ${itemId}`);
   }
   const lines = rows.map(row => {
     const rate = rateMap.get(row.id);
