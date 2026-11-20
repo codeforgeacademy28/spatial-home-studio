@@ -958,3 +958,15 @@ A pinned-engine two-member axial-chain regression now checks displacement accumu
 
 
 - [x] Strengthen the portal-frame member free-body oracle to verify all three local force sums and all three local moment balances, including the end-force lever arm, for nodal-load-only members. Execution remains blocked by runner allocation.
+
+
+### Additional 3D, release, convergence and cross-solver fixtures (2026-11-20)
+
+- [x] Add a spatially skew 3D member benchmark with global axial load components, displacement projection and reaction-vector comparison against closed-form (PL/EA).
+- [x] Add a release permutation regression for start-end, end-end and both-end local (rz) releases on the portal-frame beam.
+- [x] Add 1/2/4/8 element cantilever mesh-refinement fixtures under uniform member loading and compare tip displacement with the Euler-Bernoulli closed-form solution.
+- [x] Add a separate CI job for OpenSeesPy 3.8.0.0, comparing the canonical one-bay portal-frame nodal displacements and support reactions with the pinned PyNite result.
+- [x] Record the OpenSeesPy internal-use vs commercial redistribution boundary and anaStruct GPL alternative assessment in `docs/PYNITE_CROSS_SOLVER_LICENSE_DECISION.md`.
+- [ ] Execute both the pinned PyNite suite and the OpenSeesPy parity job; the Actions runner-start failures have prevented numerical evidence so far.
+- [ ] Extend cross-engine parity to multi-storey, member-load and release cases, and add 3D bending parity. The current 3D skew test is axial-response verification, not full 3D frame parity.
+- [ ] Obtain professional engineering review and written commercial solver licensing clearance before any product/runtime use of OpenSeesPy.
