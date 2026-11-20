@@ -1,0 +1,284 @@
+"""Isolated JSON-line execution adapter for the pinned PyNiteFEA 3.2.1 source.
+
+The worker accepts only the deterministic SI model-plan format emitted by
+src/domain/pynite-fea-3-2-1-model-plan.ts. It intentionally supports first-order
+linear frame analysis only; it is not a design/code-checking engine.
+"""
+from __future__ import annotations
+
+import json
+import math
+import sys
+from typing import Any, Callable
+
+SOLVER_VERSION = "3.2.1"
+SOURCE_REVISION = "88787712a4b0ff2269d266dbef75612e7f8802a9"
+ANALYSIS_COMBINATION = "__SHS_SELECTED_ANALYSIS__"
+NODE_DOF_NAMES = ("DX", "DY", "DZ", "RX", "RY", "RZ")
+REACTION_NAMES = ("RxnFX", "RxnFY", "RxnFZ", "RxnMX", "RxnMY", "RxnMZ")
+RELEASE_NAMES = ("Dxi", "Dyi", "Dzi", "Rxi", "Ryi", "Rzi", "Dxj", "Dyj", "Dzj", "Rxj", "Ryj", "Rzj")
+
+
+class WorkerError(ValueError):
+    def __init__(self, code: str, message: str):
+        super().__init__(message)
+        self.code = code
+
+
+def _finite(value: Any, label: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise WorkerError("INVALID_NUMBER", label + " must be a finite number")
+    return float(value)
+
+
+def _id(value: Any, label: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise WorkerError("INVALID_ID", label + " must be a non-empty string")
+    return value
+
+
+def _unique(items: Any, label: str, name_key: str = "name") -> list[dict[str, Any]]:
+    if not isinstance(items, list):
+        raise WorkerError("INVALID_PLAN", label + " must be an array")
+    seen: set[str] = set()
+    result = []
+    for item in items:
+        if not isinstance(item, dict):
+            raise WorkerError("INVALID_PLAN", label + " entries must be objects")
+        name = _id(item.get(name_key), label + " name")
+        if name in seen:
+            raise WorkerError("DUPLICATE_ID", "Duplicate " + label + " name: " + name)
+        seen.add(name)
+        result.append(item)
+    return result
+
+
+def validate_plan(plan: Any) -> dict[str, Any]:
+    if not isinstance(plan, dict):
+        raise WorkerError("INVALID_PLAN", "Request must contain a model-plan object")
+    solver = plan.get("solver")
+    if not isinstance(solver, dict) or solver.get("id") != "PyNiteFEA" or solver.get("version") != SOLVER_VERSION or solver.get("sourceRevision") != SOURCE_REVISION:
+        raise WorkerError("SOLVER_PIN_MISMATCH", "Worker accepts only PyNiteFEA 3.2.1 at the pinned immutable source revision")
+    if plan.get("units") != "SI" or plan.get("analysis", {}).get("method") != "FEModel3D.analyze_linear":
+        raise WorkerError("UNSUPPORTED_ANALYSIS", "Only the pinned first-order linear SI frame-analysis plan is supported")
+    analysis = plan.get("analysis")
+    if analysis.get("log") is not False or analysis.get("checkStability") is not True or analysis.get("checkStatics") is not True or analysis.get("sparse") is not True:
+        raise WorkerError("UNSAFE_ANALYSIS_OPTIONS", "Stability/statics checks and sparse first-order analysis are mandatory")
+    if plan.get("loadCombination", {}).get("name") != ANALYSIS_COMBINATION:
+        raise WorkerError("INVALID_COMBINATION", "Unexpected internal analysis-combination name")
+
+    nodes = _unique(plan.get("nodes"), "node")
+    materials = _unique(plan.get("materials"), "material")
+    sections = _unique(plan.get("sections"), "section")
+    members = _unique(plan.get("members"), "member")
+    node_ids = {item["name"] for item in nodes}
+    material_ids = {item["name"] for item in materials}
+    section_ids = {item["name"] for item in sections}
+    member_ids = {item["name"] for item in members}
+    if not nodes or not members or not materials or not sections:
+        raise WorkerError("EMPTY_FRAME", "A frame requires nodes, members, materials and sections")
+
+    for node in nodes:
+        for key in ("xM", "yM", "zM"):
+            _finite(node.get(key), "node." + key)
+    for material in materials:
+        for key in ("elasticModulusPa", "shearModulusPa", "poissonRatio", "rhoNPerM3"):
+            _finite(material.get(key), "material." + key)
+        if material["elasticModulusPa"] <= 0 or material["shearModulusPa"] <= 0 or material["rhoNPerM3"] < 0:
+            raise WorkerError("INVALID_MATERIAL", "Material moduli must be positive and weight density non-negative")
+        if material.get("yieldStrengthPa") is not None:
+            _finite(material["yieldStrengthPa"], "material.yieldStrengthPa")
+    for section in sections:
+        for key in ("areaM2", "inertiaYM4", "inertiaZM4", "torsionalConstantM4"):
+            if _finite(section.get(key), "section." + key) <= 0:
+                raise WorkerError("INVALID_SECTION", "Section properties must be strictly positive")
+    for member in members:
+        if member.get("iNode") not in node_ids or member.get("jNode") not in node_ids or member.get("iNode") == member.get("jNode"):
+            raise WorkerError("INVALID_MEMBER_NODES", "Member references missing or identical end nodes")
+        if member.get("materialName") not in material_ids or member.get("sectionName") not in section_ids:
+            raise WorkerError("INVALID_MEMBER_PROPERTY", "Member references a missing material or section")
+        _finite(member.get("rotationDegrees"), "member.rotationDegrees")
+        if member.get("lengthM", 0) <= 0:
+            raise WorkerError("INVALID_MEMBER_LENGTH", "Member length must be positive")
+
+    supports = plan.get("supports")
+    if not isinstance(supports, list):
+        raise WorkerError("INVALID_SUPPORTS", "Supports must be an array")
+    support_ids: set[str] = set()
+    for support in supports:
+        if not isinstance(support, dict):
+            raise WorkerError("INVALID_SUPPORT", "Support entries must be objects")
+        sid = _id(support.get("supportId"), "support ID")
+        if sid in support_ids:
+            raise WorkerError("DUPLICATE_ID", "Duplicate support ID: " + sid)
+        support_ids.add(sid)
+        if support.get("nodeName") not in node_ids:
+            raise WorkerError("INVALID_SUPPORT_NODE", "Support references a missing node")
+        mask = support.get("restraintMask")
+        if not isinstance(mask, list) or len(mask) != 6 or any(type(flag) is not bool for flag in mask):
+            raise WorkerError("INVALID_SUPPORT_MASK", "Support restraint mask must contain six booleans")
+
+    releases = plan.get("releases")
+    if not isinstance(releases, list):
+        raise WorkerError("INVALID_RELEASES", "Releases must be an array")
+    release_members: set[str] = set()
+    for release in releases:
+        if not isinstance(release, dict) or release.get("memberName") not in member_ids:
+            raise WorkerError("INVALID_RELEASE_MEMBER", "Release references a missing member")
+        if release["memberName"] in release_members:
+            raise WorkerError("DUPLICATE_RELEASE", "Member release definition must be unique")
+        release_members.add(release["memberName"])
+        flags = release.get("flags")
+        if not isinstance(flags, list) or len(flags) != 12 or any(type(flag) is not bool for flag in flags):
+            raise WorkerError("INVALID_RELEASE_FLAGS", "Member release flags must contain twelve booleans")
+
+    factors = plan.get("loadCombination", {}).get("factors")
+    if not isinstance(factors, dict) or not factors:
+        raise WorkerError("INVALID_COMBINATION", "Load combination requires at least one case factor")
+    for case, factor in factors.items():
+        _id(case, "load case ID")
+        if _finite(factor, "load combination factor") == 0:
+            raise WorkerError("INVALID_COMBINATION", "Load combination factors must be non-zero")
+
+    loads = plan.get("loads")
+    if not isinstance(loads, list):
+        raise WorkerError("INVALID_LOADS", "Loads must be an array")
+    for load in loads:
+        if not isinstance(load, dict) or load.get("caseName") not in factors:
+            raise WorkerError("INVALID_LOAD_CASE", "Every load must reference a selected load case")
+        kind = load.get("kind")
+        if kind == "node-load":
+            if load.get("nodeName") not in node_ids or load.get("direction") not in ("FX", "FY", "FZ", "MX", "MY", "MZ"):
+                raise WorkerError("INVALID_NODE_LOAD", "Node load target or direction is invalid")
+            _finite(load.get("magnitude"), "node load magnitude")
+        elif kind == "member-point-load":
+            if load.get("memberName") not in member_ids or load.get("direction") not in ("FX", "FY", "FZ"):
+                raise WorkerError("INVALID_MEMBER_POINT_LOAD", "Member point load target or direction is invalid")
+            _finite(load.get("magnitudeN"), "member point load magnitude")
+            distance = _finite(load.get("distanceFromStartM"), "member point load distance")
+            member = next(item for item in members if item["name"] == load["memberName"])
+            if distance < 0 or distance > member["lengthM"]:
+                raise WorkerError("INVALID_MEMBER_POINT_LOAD", "Point load must lie within its member")
+        elif kind == "member-distributed-load":
+            if load.get("memberName") not in member_ids or load.get("direction") not in ("FX", "FY", "FZ"):
+                raise WorkerError("INVALID_MEMBER_DIST_LOAD", "Member distributed load target or direction is invalid")
+            start = _finite(load.get("startDistanceM"), "distributed load start")
+            end = _finite(load.get("endDistanceM"), "distributed load end")
+            member = next(item for item in members if item["name"] == load["memberName"])
+            if start < 0 or end > member["lengthM"] or end <= start:
+                raise WorkerError("INVALID_MEMBER_DIST_LOAD", "Distributed load interval must be positive and within the member")
+            _finite(load.get("startIntensityNPerM"), "distributed load start intensity")
+            _finite(load.get("endIntensityNPerM"), "distributed load end intensity")
+        else:
+            raise WorkerError("UNSUPPORTED_LOAD", "Unknown PyNite load operation: " + str(kind))
+    return plan
+
+
+def _vector(value: Any, label: str, expected: int) -> list[float]:
+    try:
+        values = [float(component) for component in value]
+    except (TypeError, ValueError):
+        raise WorkerError("INVALID_SOLVER_RESULT", label + " is not a numeric vector")
+    if len(values) != expected or not all(math.isfinite(item) for item in values):
+        raise WorkerError("INVALID_SOLVER_RESULT", label + " has invalid dimensions or non-finite values")
+    return values
+
+
+def execute_plan(plan: Any, model_factory: Callable[[], Any] | None = None) -> dict[str, Any]:
+    """Execute one plan. model_factory is injectable solely for deterministic boundary tests."""
+    plan = validate_plan(plan)
+    if model_factory is None:
+        try:
+            from Pynite import FEModel3D
+        except ImportError as error:
+            raise WorkerError("PYNITE_RUNTIME_MISSING", "Pinned PyNiteFEA 3.2.1 runtime is not installed") from error
+        model_factory = FEModel3D
+    model = model_factory()
+
+    for node in plan["nodes"]:
+        model.add_node(node["name"], node["xM"], node["yM"], node["zM"])
+    for material in plan["materials"]:
+        model.add_material(material["name"], material["elasticModulusPa"], material["shearModulusPa"],
+                           material["poissonRatio"], material["rhoNPerM3"], material.get("yieldStrengthPa"))
+    for section in plan["sections"]:
+        model.add_section(section["name"], section["areaM2"], section["inertiaYM4"],
+                          section["inertiaZM4"], section["torsionalConstantM4"])
+    for member in plan["members"]:
+        model.add_member(member["name"], member["iNode"], member["jNode"], member["materialName"],
+                         member["sectionName"], rotation=member["rotationDegrees"])
+    for support in plan["supports"]:
+        model.def_support(support["nodeName"], *support["restraintMask"])
+    for release in plan["releases"]:
+        model.def_releases(release["memberName"], *release["flags"])
+    for load in plan["loads"]:
+        if load["kind"] == "node-load":
+            model.add_node_load(load["nodeName"], load["direction"], load["magnitude"], load["caseName"])
+        elif load["kind"] == "member-point-load":
+            model.add_member_pt_load(load["memberName"], load["direction"], load["magnitudeN"],
+                                     load["distanceFromStartM"], load["caseName"])
+        else:
+            model.add_member_dist_load(load["memberName"], load["direction"], load["startIntensityNPerM"],
+                                       load["endIntensityNPerM"], load["startDistanceM"],
+                                       load["endDistanceM"], load["caseName"])
+    model.add_load_combo(plan["loadCombination"]["name"], dict(plan["loadCombination"]["factors"]))
+    model.analyze_linear(log=False, check_stability=True, check_statics=True, sparse=True)
+
+    combo = plan["loadCombination"]["name"]
+    node_results = []
+    for node in plan["nodes"]:
+        result_node = model.nodes[node["name"]]
+        displacements = [_finite(result_node.__getattribute__(key)[combo], "node displacement") for key in NODE_DOF_NAMES]
+        reactions = []
+        for key in REACTION_NAMES:
+            reactions.append(_finite(getattr(result_node, key).get(combo, 0.0), "support reaction"))
+        node_results.append({"nodeId": node["name"], "displacementsMAndRad": displacements, "reactionsNAndNm": reactions})
+    member_results = []
+    for member in plan["members"]:
+        result_member = model.members[member["name"]]
+        local_end = _vector(result_member.f(combo), "local member end actions", 12)
+        global_end = _vector(result_member.F(combo), "global member end actions", 12)
+        member_results.append({"memberId": member["name"], "localEndActionsNAndNm": local_end, "globalEndActionsNAndNm": global_end})
+
+    return {
+        "status": "completed",
+        "solver": {"id": "PyNiteFEA", "version": SOLVER_VERSION, "sourceRevision": SOURCE_REVISION},
+        "analysis": plan["sourceAnalysisSelection"],
+        "units": "SI",
+        "resultDofOrder": ["ux-m", "uy-m", "uz-m", "rx-rad", "ry-rad", "rz-rad"],
+        "memberEndActionOrder": ["fxi-N", "fyi-N", "fzi-N", "mxi-Nm", "myi-Nm", "mzi-Nm",
+                                 "fxj-N", "fyj-N", "fzj-N", "mxj-Nm", "myj-Nm", "mzj-Nm"],
+        "nodes": node_results,
+        "members": member_results,
+        "verification": {
+            "solverStabilityCheckRequested": True,
+            "solverStaticsCheckRequested": True,
+            "independentBenchmarkVerified": False,
+            "designCodeCheckPerformed": False,
+        },
+    }
+
+
+def handle_request(request: Any, model_factory: Callable[[], Any] | None = None) -> dict[str, Any]:
+    try:
+        if not isinstance(request, dict) or request.get("protocolVersion") != 1:
+            raise WorkerError("PROTOCOL_VERSION_UNSUPPORTED", "Request protocolVersion must equal 1")
+        return {"protocolVersion": 1, "result": execute_plan(request.get("plan"), model_factory)}
+    except WorkerError as error:
+        return {"protocolVersion": 1, "error": {"code": error.code, "message": str(error)}}
+    except Exception as error:  # Solver exceptions fail closed; never return partial results.
+        return {"protocolVersion": 1, "error": {"code": "SOLVER_EXECUTION_FAILED", "message": str(error)}}
+
+
+def main() -> None:
+    for raw in sys.stdin:
+        try:
+            request = json.loads(raw)
+            response = handle_request(request)
+        except Exception as error:
+            response = {"protocolVersion": 1, "error": {"code": "INVALID_JSON", "message": str(error)}}
+        sys.stdout.write(json.dumps(response, allow_nan=False, separators=(",", ":")) + "\n")
+        sys.stdout.flush()
+
+
+if __name__ == "__main__":
+    main()
