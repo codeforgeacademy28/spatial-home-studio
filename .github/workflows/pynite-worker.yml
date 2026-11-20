@@ -8,6 +8,8 @@ on:
       - "workers/pynite/**"
       - ".github/workflows/pynite-worker.yml"
       - "src/domain/pynite-fea-3-2-1-model-plan.ts"
+      - "src/domain/pynite-worker-protocol.ts"
+      - "src/domain/pynite-worker-protocol.test.ts"
       - "docs/PYNITE_FEA_3_2_1_INPUT_MAPPING.md"
   workflow_dispatch:
 
