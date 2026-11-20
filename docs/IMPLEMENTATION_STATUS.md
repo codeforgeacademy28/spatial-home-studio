@@ -934,3 +934,17 @@ These are fail-closed input-contract safeguards. They do not add design checks o
 ### Multi-member axial-chain benchmark (2026-11-20)
 
 A pinned-engine two-member axial-chain regression now checks displacement accumulation across a shared intermediate node, the free-end displacement, support reaction equilibrium in the axial direction, and the presence of both member result records. This is a narrow multi-member oracle; it does not validate general 2D/3D frame connectivity, joint stiffness, arbitrary release combinations, or nonlinear behavior. The test is authored but not executed because Actions runner allocation remains unresolved.
+
+
+### Multi-member bending and stability validation fixtures (2026-11-20)
+
+- [x] Add an independently assembled 2D Euler-Bernoulli frame stiffness oracle in the worker test suite (global assembly, restrained/free DOF solve, and independently recovered support reactions).
+- [x] Add a one-bay, two-column/one-beam portal-frame comparison against that oracle.
+- [x] Add a two-storey, one-bay frame comparison with lateral and vertical nodal actions against the same independent reference formulation.
+- [x] Add a real-engine partial beam-end rotational release regression and require the released local end moment to be zero within tolerance.
+- [x] Add recovered local member-end force and torsion balance assertions for a nodal-load-only portal frame.
+- [x] Add an unrestrained-frame fail-closed regression to exercise the solver stability/error boundary.
+- [ ] Execute the expanded real-engine tests against the immutable PyNite source revision and inspect numerical output/tolerances. The current Actions runner-start problem still prevents a passing execution record.
+- [ ] Extend independent parity to general 3D frame orientations, non-prismatic/offset members, distributed and partial-span loads on multi-member frames, and systematic release combinations.
+- [ ] Compare the same fixtures against a second independently maintained frame solver and document version, formulation, units, sign conventions and numerical tolerances.
+- [ ] Complete qualified structural-engineer review before any production use. These first-order linear benchmarks do not validate member design, code compliance, second-order effects, seismic/wind design or building safety.
