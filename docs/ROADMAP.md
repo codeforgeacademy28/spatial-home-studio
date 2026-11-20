@@ -983,3 +983,6 @@ The above checklist deliberately distinguishes repository code from deployment, 
 - [x] Validate MEP route continuity, non-degenerate segments and metre quantity units; harden BOQ duplicate/overflow checks.
 - [x] Make building-system edits undoable and include roof/ceiling/finish/MEP elements in storey duplication and undo.
 - [x] Expose floor, wall and ceiling finish assignment with room-derived floor/ceiling quantities and explicit wall measurements.
+
+- [x] Include authored roof, ceiling, finish and MEP elements in storey duplication/undo with collision protection.
+- [x] Reject aggregate BOQ subtotal overflow and non-finite routed MEP quantities.
