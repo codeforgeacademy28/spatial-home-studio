@@ -1016,7 +1016,8 @@ The above checklist deliberately distinguishes repository code from deployment, 
 - [x] Emit IFC4 STEP spatial hierarchy, SI units, storeys, walls, hosted openings, doors/windows, spaces and selected proxy products.
 - [x] Preserve source IDs and discipline attributes in IFC property sets; retain canonical model in a project-level extension property for native round-trip.
 - [x] Add hosted opening/door/window void-and-fill relationships.
-- [x] Emit IFC4 swept-solid Body representations and placements for wall prisms, hosted opening voids and door/window fills.\n- [ ] Emit complete interoperable geometry for structural, stair, roof, ceiling, room, MEP and finish components; validate every Body against the IFC4 schema.
+- [x] Emit IFC4 swept-solid Body representations and placements for wall prisms, hosted opening voids and door/window fills.
+- [ ] Emit complete interoperable geometry for structural, stair, roof, ceiling, room, MEP and finish components; validate every Body against the IFC4 schema.
 - [ ] Map structural, MEP, roof, ceiling and finish components to discipline-specific IFC entities, material/layer associations, property sets and quantity sets.
 - [ ] Import arbitrary third-party IFC4 models, including geometry, placements, relationships and units; validate round-trip with independent IFC schema tools and external BIM authoring software.
 - [x] Expand auditable takeoff with wall length/net volume, opening perimeter, stair counts and roof plan measures.
