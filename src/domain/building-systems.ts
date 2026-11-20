@@ -1,0 +1,276 @@
+import type { BuildingModel, RoomBoundaryRegion } from "./building";
+
+export type Vec2 = readonly [number, number];
+export type Vec3 = readonly [number, number, number];
+export type RoofKind = "gable" | "mono-pitch" | "flat";
+export type FinishSurface = "wall" | "floor" | "ceiling";
+export type MepDiscipline = "electrical" | "water-supply" | "drainage" | "hvac" | "fire";
+export type MepComponentKind =
+  | "distribution-board" | "light" | "socket" | "switch" | "cable"
+  | "pump" | "tank" | "valve" | "pipe" | "drain" | "fixture"
+  | "air-handler" | "duct" | "diffuser" | "exhaust-fan"
+  | "detector" | "alarm" | "sprinkler" | "fire-hose" | "extinguisher";
+
+export interface RoofAssembly {
+  id: string;
+  levelId: string;
+  kind: RoofKind;
+  /** Rectangular plan footprint, metres. */
+  bounds: readonly [number, number, number, number];
+  /** Ridge direction for gable roofs: "x" means ridge parallel to X. */
+  ridgeDirection?: "x" | "z";
+  /** Rise from eaves to ridge for gable, or high-to-low rise for mono-pitch, metres. */
+  riseM: number;
+  /** Overhang on each plan edge, metres. */
+  overhangM: number;
+  materialId?: string;
+}
+export interface CeilingAssembly {
+  id: string;
+  levelId: string;
+  /** Horizontal ceiling plan region, square metres derived from polygon rings. */
+  regions: readonly RoomBoundaryRegion[];
+  elevationM: number;
+  materialId?: string;
+}
+export interface FinishAssignment {
+  id: string;
+  levelId: string;
+  surface: FinishSurface;
+  /** Optional room ID; if absent, explicit area is required. */
+  roomId?: string;
+  /** Explicit measured area in m² when not room-derived. */
+  areaM2?: number;
+  materialId: string;
+  coats?: number;
+  wasteFactor?: number;
+}
+export interface FinishMaterial {
+  id: string;
+  name: string;
+  unit: "m2" | "m3" | "kg" | "each" | "m";
+  coveragePerUnit: number;
+  source?: string;
+}
+export interface MepRouteSegment {
+  start: Vec3;
+  end: Vec3;
+}
+export interface MepComponent {
+  id: string;
+  discipline: MepDiscipline;
+  kind: MepComponentKind;
+  levelId: string;
+  name: string;
+  /** Coordinates are model metres; routing is a geometric quantity, not a code check. */
+  route?: readonly MepRouteSegment[];
+  quantity?: number;
+  unit?: "each" | "m" | "m2" | "m3";
+  /** Electrical nameplate metadata; not a load calculation or protection design. */
+  electrical?: { voltageV?: number; powerW?: number; currentA?: number; phases?: 1 | 3 };
+  /** Fluid metadata; not hydraulic sizing or pressure-loss verification. */
+  fluid?: { nominalDiameterMm?: number; flowM3PerS?: number; pressurePa?: number };
+  /** HVAC metadata; not a ventilation or thermal-load calculation. */
+  air?: { flowM3PerS?: number; pressurePa?: number };
+  /** Fire-system metadata; not a fire strategy or statutory compliance result. */
+  fire?: { classification?: string; coverageAreaM2?: number };
+}
+export interface BuildingSystemsModel {
+  roofs?: readonly RoofAssembly[];
+  ceilings?: readonly CeilingAssembly[];
+  finishMaterials?: readonly FinishMaterial[];
+  finishes?: readonly FinishAssignment[];
+  mepComponents?: readonly MepComponent[];
+}
+export interface BuildingSystemIssue {
+  code: string;
+  elementId: string;
+  message: string;
+}
+export interface BuildingQuantityRow {
+  id: string;
+  discipline: "architecture" | "finishes" | "mep";
+  item: string;
+  unit: "m" | "m2" | "m3" | "each" | "kg";
+  quantity: number;
+  basis: string;
+  sourceElementIds: readonly string[];
+  materialId?: string;
+}
+export interface BoqRate {
+  itemId: string;
+  currency: "INR";
+  ratePerUnit: number;
+  sourceName: string;
+  sourceReference: string;
+  observedOn: string;
+}
+export interface BoqLine extends BuildingQuantityRow {
+  ratePerUnit: number | null;
+  amount: number | null;
+  rateSource: string | null;
+}
+export interface BuildingBoq {
+  currency: "INR";
+  lines: readonly BoqLine[];
+  pricedSubtotal: number;
+  unpricedLineCount: number;
+  exclusions: readonly string[];
+}
+
+const EPS = 1e-9;
+const finitePositive = (n: number) => Number.isFinite(n) && n > 0;
+const finiteNonNegative = (n: number) => Number.isFinite(n) && n >= 0;
+const areaOfRing = (ring: readonly Vec2[]) => {
+  let twice = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i], b = ring[(i + 1) % ring.length];
+    twice += a[0] * b[1] - b[0] * a[1];
+  }
+  return Math.abs(twice) / 2;
+};
+export function polygonRegionArea(region: RoomBoundaryRegion): number {
+  return Math.max(0, areaOfRing(region.outer) - region.holes.reduce((sum, hole) => sum + areaOfRing(hole), 0));
+}
+export function roomFloorArea(building: BuildingModel, roomId: string): number {
+  const room = building.rooms.find(item => item.id === roomId);
+  if (!room) throw new Error(`Unknown room ${roomId}`);
+  if (room.regions?.length) return room.regions.reduce((sum, region) => sum + polygonRegionArea(region), 0);
+  if (room.boundary?.length) return areaOfRing(room.boundary);
+  if (room.bounds) return Math.max(0, room.bounds[2] - room.bounds[0]) * Math.max(0, room.bounds[3] - room.bounds[1]);
+  throw new Error(`Room ${roomId} has no measurable floor boundary`);
+}
+export function roofSurfaceArea(roof: RoofAssembly): number {
+  const [x0, z0, x1, z1] = roof.bounds;
+  const width = x1 - x0 + 2 * roof.overhangM;
+  const depth = z1 - z0 + 2 * roof.overhangM;
+  if (!finitePositive(width) || !finitePositive(depth)) throw new Error(`Roof ${roof.id} has invalid footprint`);
+  if (roof.kind === "flat") return width * depth;
+  if (roof.kind === "mono-pitch") return Math.hypot(depth, roof.riseM) * width;
+  const ridgeAlongX = roof.ridgeDirection === "x";
+  const run = (ridgeAlongX ? depth : width) / 2;
+  const ridgeLength = ridgeAlongX ? width : depth;
+  return 2 * ridgeLength * Math.hypot(run, roof.riseM);
+}
+export function validateBuildingSystems(building: BuildingModel, systems: BuildingSystemsModel): BuildingSystemIssue[] {
+  const issues: BuildingSystemIssue[] = [];
+  const levels = new Set(building.levels.map(level => level.id));
+  const rooms = new Set(building.rooms.map(room => room.id));
+  const materials = new Map((systems.finishMaterials ?? []).map(material => [material.id, material]));
+  const ids = new Set<string>();
+  const register = (id: string) => {
+    if (!id.trim() || ids.has(id)) issues.push({ code: "DUPLICATE_OR_EMPTY_ID", elementId: id, message: "System element IDs must be non-empty and unique." });
+    ids.add(id);
+  };
+  for (const roof of systems.roofs ?? []) {
+    register(roof.id);
+    if (!levels.has(roof.levelId)) issues.push({ code: "UNKNOWN_LEVEL", elementId: roof.id, message: "Roof references an unknown level." });
+    const [x0, z0, x1, z1] = roof.bounds;
+    if (![x0, z0, x1, z1, roof.riseM, roof.overhangM].every(Number.isFinite) || x1 <= x0 || z1 <= z0 || roof.riseM < 0 || roof.overhangM < 0) {
+      issues.push({ code: "INVALID_ROOF_GEOMETRY", elementId: roof.id, message: "Roof bounds must be ordered and rise/overhang finite and non-negative." });
+    }
+    if (roof.kind === "gable" && !roof.ridgeDirection) issues.push({ code: "MISSING_RIDGE_DIRECTION", elementId: roof.id, message: "Gable roof requires an explicit ridge direction." });
+  }
+  for (const ceiling of systems.ceilings ?? []) {
+    register(ceiling.id);
+    if (!levels.has(ceiling.levelId) || !Number.isFinite(ceiling.elevationM) || ceiling.regions.length === 0 ||
+        ceiling.regions.some(region => !Number.isFinite(polygonRegionArea(region)) || polygonRegionArea(region) <= EPS)) {
+      issues.push({ code: "INVALID_CEILING", elementId: ceiling.id, message: "Ceiling requires a valid level, finite elevation and positive polygon region area." });
+    }
+  }
+  for (const material of systems.finishMaterials ?? []) {
+    register(material.id);
+    if (!material.name.trim() || !finitePositive(material.coveragePerUnit)) issues.push({ code: "INVALID_FINISH_MATERIAL", elementId: material.id, message: "Finish material requires a name and positive coverage per unit." });
+  }
+  for (const finish of systems.finishes ?? []) {
+    register(finish.id);
+    if (!levels.has(finish.levelId) || !materials.has(finish.materialId)) issues.push({ code: "INVALID_FINISH_REFERENCE", elementId: finish.id, message: "Finish must reference an existing level and finish material." });
+    if (finish.roomId && !rooms.has(finish.roomId)) issues.push({ code: "UNKNOWN_ROOM", elementId: finish.id, message: "Finish references an unknown room." });
+    if (finish.roomId && finish.areaM2 !== undefined) issues.push({ code: "AMBIGUOUS_FINISH_AREA", elementId: finish.id, message: "Specify either room-derived area or explicit area, not both." });
+    if (!finish.roomId && !finitePositive(finish.areaM2 ?? 0)) issues.push({ code: "MISSING_FINISH_AREA", elementId: finish.id, message: "Finish without a room requires positive explicit area." });
+    if (finish.coats !== undefined && !Number.isSafeInteger(finish.coats)) issues.push({ code: "INVALID_FINISH_COATS", elementId: finish.id, message: "Finish coats must be a whole number." });
+    if (finish.wasteFactor !== undefined && !finiteNonNegative(finish.wasteFactor)) issues.push({ code: "INVALID_FINISH_WASTE", elementId: finish.id, message: "Finish waste factor must be finite and non-negative." });
+  }
+  const allowed: Record<MepDiscipline, readonly MepComponentKind[]> = {
+    electrical: ["distribution-board", "light", "socket", "switch", "cable"],
+    "water-supply": ["pump", "tank", "valve", "pipe", "fixture"],
+    drainage: ["pipe", "drain", "fixture"],
+    hvac: ["air-handler", "duct", "diffuser", "exhaust-fan"],
+    fire: ["detector", "alarm", "sprinkler", "fire-hose", "extinguisher"],
+  };
+  for (const component of systems.mepComponents ?? []) {
+    register(component.id);
+    if (!levels.has(component.levelId) || !component.name.trim() || !allowed[component.discipline].includes(component.kind)) {
+      issues.push({ code: "INVALID_MEP_COMPONENT", elementId: component.id, message: "MEP component has an invalid level, name or discipline/kind combination." });
+    }
+    if (component.quantity !== undefined && !finiteNonNegative(component.quantity)) issues.push({ code: "INVALID_MEP_QUANTITY", elementId: component.id, message: "MEP quantity must be finite and non-negative." });
+    if (component.route?.some(segment => [...segment.start, ...segment.end].some(value => !Number.isFinite(value)))) {
+      issues.push({ code: "INVALID_MEP_ROUTE", elementId: component.id, message: "MEP route coordinates must be finite metres." });
+    }
+    for (const [group, values] of [["electrical", component.electrical], ["fluid", component.fluid], ["air", component.air], ["fire", component.fire]] as const) {
+      if (values && Object.values(values).some(value => typeof value === "number" && (!Number.isFinite(value) || value < 0))) {
+        issues.push({ code: "INVALID_MEP_METADATA", elementId: component.id, message: `${group} metadata values must be finite and non-negative.` });
+      }
+    }
+  }
+  return issues;
+}
+export function calculateBuildingQuantities(building: BuildingModel, systems: BuildingSystemsModel = {}): BuildingQuantityRow[] {
+  const issues = validateBuildingSystems(building, systems);
+  if (issues.length) throw new Error(`Cannot calculate quantities: ${issues.map(issue => issue.code + ":" + issue.elementId).join(", ")}`);
+  const rows: BuildingQuantityRow[] = [];
+  const openingsByWall = new Map<string, number>();
+  for (const opening of building.openings) openingsByWall.set(opening.hostWallId, (openingsByWall.get(opening.hostWallId) ?? 0) + opening.width * opening.height);
+  for (const wall of building.walls) {
+    const length = Math.hypot(wall.end[0] - wall.start[0], wall.end[1] - wall.start[1]);
+    const grossArea = length * wall.height;
+    const netArea = Math.max(0, grossArea - Math.min(grossArea, openingsByWall.get(wall.id) ?? 0));
+    rows.push({ id: `wall-area:${wall.id}`, discipline: "architecture", item: wall.role === "external" ? "External wall area" : "Internal wall area", unit: "m2", quantity: netArea, basis: "wall centreline length × height minus hosted opening areas; no junction deduction", sourceElementIds: [wall.id, ...building.openings.filter(o => o.hostWallId === wall.id).map(o => o.id)] });
+    rows.push({ id: `wall-volume:${wall.id}`, discipline: "architecture", item: "Wall gross prism volume", unit: "m3", quantity: length * wall.height * wall.thickness, basis: "wall centreline length × height × thickness; openings not deducted", sourceElementIds: [wall.id] });
+  }
+  for (const room of building.rooms) {
+    const area = roomFloorArea(building, room.id);
+    rows.push({ id: `room-floor:${room.id}`, discipline: "architecture", item: "Room floor finish area", unit: "m2", quantity: area, basis: "polygon area less explicit holes; no skirting, thresholds or slope allowance", sourceElementIds: [room.id] });
+  }
+  for (const roof of systems.roofs ?? []) rows.push({ id: `roof:${roof.id}`, discipline: "architecture", item: `Roof surface area (${roof.kind})`, unit: "m2", quantity: roofSurfaceArea(roof), basis: "parametric sloped surface with plan overhang; no laps, valleys, hips or waste", sourceElementIds: [roof.id], ...(roof.materialId ? { materialId: roof.materialId } : {}) });
+  for (const ceiling of systems.ceilings ?? []) rows.push({ id: `ceiling:${ceiling.id}`, discipline: "architecture", item: "Ceiling plan area", unit: "m2", quantity: ceiling.regions.reduce((sum, region) => sum + polygonRegionArea(region), 0), basis: "horizontal ceiling polygon area less holes", sourceElementIds: [ceiling.id], ...(ceiling.materialId ? { materialId: ceiling.materialId } : {}) });
+  const materialById = new Map((systems.finishMaterials ?? []).map(material => [material.id, material]));
+  for (const finish of systems.finishes ?? []) {
+    const material = materialById.get(finish.materialId)!;
+    const area = finish.roomId ? roomFloorArea(building, finish.roomId) : finish.areaM2!;
+    const coats = finish.surface === "wall" ? (finish.coats ?? 1) : 1;
+    const waste = 1 + (finish.wasteFactor ?? 0);
+    const consumption = area * coats * waste / material.coveragePerUnit;
+    rows.push({ id: `finish:${finish.id}`, discipline: "finishes", item: `${finish.surface} finish — ${material.name}`, unit: material.unit, quantity: consumption, basis: `area × coats × (1 + waste) ÷ coverage; coverage ${material.coveragePerUnit} m²/unit`, sourceElementIds: [finish.id, ...(finish.roomId ? [finish.roomId] : [])], materialId: finish.materialId });
+  }
+  for (const component of systems.mepComponents ?? []) {
+    const routeLength = component.route?.reduce((sum, segment) => sum + Math.hypot(segment.end[0] - segment.start[0], segment.end[1] - segment.start[1], segment.end[2] - segment.start[2]), 0) ?? 0;
+    const unit = component.unit ?? (component.route?.length ? "m" : "each");
+    const quantity = component.quantity ?? (unit === "m" ? routeLength : 1);
+    rows.push({ id: `mep:${component.id}`, discipline: "mep", item: `${component.discipline}: ${component.name}`, unit, quantity, basis: component.quantity !== undefined ? "explicit authored quantity" : component.route?.length ? "3D polyline segment length" : "one component", sourceElementIds: [component.id] });
+  }
+  return rows;
+}
+export function buildBoq(rows: readonly BuildingQuantityRow[], rates: readonly BoqRate[]): BuildingBoq {
+  const rateMap = new Map<string, BoqRate>();
+  for (const rate of rates) {
+    if (!rate.itemId || !finiteNonNegative(rate.ratePerUnit) || !rate.sourceName.trim() || !rate.sourceReference.trim() ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(rate.observedOn) || Number.isNaN(Date.parse(rate.observedOn))) {
+      throw new Error(`Invalid sourced BOQ rate for ${rate.itemId || "(empty item)"}`);
+    }
+    if (rateMap.has(rate.itemId)) throw new Error(`Duplicate BOQ rate for ${rate.itemId}`);
+    rateMap.set(rate.itemId, rate);
+  }
+  const lines = rows.map(row => {
+    const rate = rateMap.get(row.id);
+    const amount = rate ? row.quantity * rate.ratePerUnit : null;
+    return { ...row, ratePerUnit: rate?.ratePerUnit ?? null, amount, rateSource: rate ? `${rate.sourceName} — ${rate.sourceReference} (${rate.observedOn})` : null };
+  });
+  return {
+    currency: "INR",
+    lines,
+    pricedSubtotal: lines.reduce((sum, line) => sum + (line.amount ?? 0), 0),
+    unpricedLineCount: lines.filter(line => line.amount === null).length,
+    exclusions: ["No statutory measurement standard is assumed", "No labor, plant, taxes, escalation or contractor overhead unless separately priced", "No reinforcement, excavation, formwork, junction deductions or waste unless explicitly modelled", "No MEP sizing, code compliance, structural design or fire strategy is implied"],
+  };
+}
