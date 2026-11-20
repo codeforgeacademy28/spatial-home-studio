@@ -929,3 +929,11 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 
 - Added a pinned real-engine 3-4-5 inclined-member axial benchmark with global displacement and support reaction checks against the closed-form axial-bar solution.
 - Execution remains blocked because the current GitHub Actions jobs terminate before runner allocation; no test pass is claimed.
+
+## GitHub Actions runner-start investigation (2026-11-20)
+
+- Confirmed both CI and PyNite workflow definitions create jobs, but the latest jobs terminate before runner assignment: no runner ID/name, no steps, empty step list, and no downloadable job log (GitHub log endpoint returns BlobNotFound).
+- Re-ran failed jobs from the latest head; the new attempts again ended before steps/log creation. This rules out a test-command failure but does not identify the account-side cause.
+- Repository metadata confirms the linked account has admin permission and the repository is private. The public GitHub status API reported all systems operational at 2026-11-20 14:24 UTC; this does not exclude a repository/account-specific Actions provisioning or quota issue.
+- Workflow YAML inspected: both jobs use the valid GitHub-hosted `ubuntu-latest` runner label and contain ordinary checkout/setup/test steps. No YAML edit can repair a job that GitHub fails before assigning a runner.
+- A fresh push-triggered run is being used to distinguish a stale failed-run record from a persistent runner-assignment problem. If it also fails before runner allocation, account Actions usage/billing and GitHub Support investigation are required.
