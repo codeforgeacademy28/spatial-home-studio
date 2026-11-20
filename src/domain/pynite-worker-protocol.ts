@@ -1,5 +1,7 @@
 import {
+  PYNITE_FEA_LICENSE,
   PYNITE_FEA_SOURCE_REVISION,
+  PYNITE_FEA_SOURCE_URL,
   PYNITE_FEA_VERSION,
   type PyNiteFEA321ModelPlan,
 } from "./pynite-fea-3-2-1-model-plan";
@@ -33,6 +35,8 @@ export interface PyNiteWorkerResult {
     id: "PyNiteFEA";
     version: typeof PYNITE_FEA_VERSION;
     sourceRevision: typeof PYNITE_FEA_SOURCE_REVISION;
+    licenseExpression: typeof PYNITE_FEA_LICENSE;
+    sourceUrl: typeof PYNITE_FEA_SOURCE_URL;
   };
   analysis: { kind: "load-case" | "load-combination"; id: string };
   units: "SI";
@@ -73,7 +77,10 @@ function finiteTuple(value: unknown, length: number, label: string): value is re
 /** Build the exact JSON-line envelope accepted by workers/pynite/worker.py. */
 export function createPyNiteWorkerRequest(plan: PyNiteFEA321ModelPlan): PyNiteWorkerRequest {
   if (!plan || plan.solver.id !== "PyNiteFEA" || plan.solver.version !== PYNITE_FEA_VERSION ||
-      plan.solver.sourceRevision !== PYNITE_FEA_SOURCE_REVISION || plan.solver.execution !== "not-executed") {
+      plan.solver.sourceRevision !== PYNITE_FEA_SOURCE_REVISION ||
+      plan.solver.licenseExpression !== PYNITE_FEA_LICENSE ||
+      plan.solver.sourceUrl !== PYNITE_FEA_SOURCE_URL ||
+      plan.solver.execution !== "not-executed") {
     throw new PyNiteWorkerProtocolError("SOLVER_PIN_MISMATCH", "Only the deterministic, pinned PyNite 3.2.1 model plan can be sent to this worker");
   }
   return { protocolVersion: PYNITE_WORKER_PROTOCOL_VERSION, plan };
@@ -98,6 +105,8 @@ export function parsePyNiteWorkerResponse(
   if (result.status !== "completed" || !record(result.solver) ||
       result.solver.id !== "PyNiteFEA" || result.solver.version !== PYNITE_FEA_VERSION ||
       result.solver.sourceRevision !== PYNITE_FEA_SOURCE_REVISION ||
+      result.solver.licenseExpression !== PYNITE_FEA_LICENSE ||
+      result.solver.sourceUrl !== PYNITE_FEA_SOURCE_URL ||
       result.units !== "SI" || !record(result.analysis) ||
       result.analysis.kind !== plan.sourceAnalysisSelection.kind ||
       result.analysis.id !== plan.sourceAnalysisSelection.id) {
