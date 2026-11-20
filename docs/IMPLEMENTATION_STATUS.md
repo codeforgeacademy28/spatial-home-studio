@@ -930,3 +930,7 @@ These are fail-closed input-contract safeguards. They do not add design checks o
 - Added a real-engine closed-form axial benchmark for a 3-4-5 inclined frame member, checking global displacement components and support reaction-vector magnitude/direction under a factor-scaled axial load.
 - This expands the independent-oracle matrix beyond axis-aligned cantilevers and axial bars.
 - The test is authored but not executed: GitHub Actions jobs for the current head fail before runner allocation (`runner_id=0`, empty steps). No Python, TypeScript, audit or build pass is claimed.
+
+### Multi-member axial-chain benchmark (2026-11-20)
+
+A pinned-engine two-member axial-chain regression now checks displacement accumulation across a shared intermediate node, the free-end displacement, support reaction equilibrium in the axial direction, and the presence of both member result records. This is a narrow multi-member oracle; it does not validate general 2D/3D frame connectivity, joint stiffness, arbitrary release combinations, or nonlinear behavior. The test is authored but not executed because Actions runner allocation remains unresolved.
