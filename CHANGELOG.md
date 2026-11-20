@@ -980,3 +980,13 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Reconciled the structural frame input contract checkbox: authored local-X roll and explicit per-end rotational releases are implemented in the canonical model and Structural inspector.
 - Added a workstream-by-workstream status audit to docs/ROADMAP.md, distinguishing partial implementation from complete capabilities and recording remaining release gates for structural analysis, MEP/roof/ceiling/finishes, BOQ, IFC/CAD, catalogues, storey operations and device acceptance.
 - Recorded the monthly GitHub Actions quota deferral. Numerical test execution remains pending; no solver validation or production-readiness claim is made.
+
+
+## Unreleased — authenticated PyNite job service scaffold (2026-11-20)
+
+- Added a standalone authenticated Node.js job API for pinned PyNite model-plan submission, status and cancellation.
+- Added bounded request/response sizes, queue/concurrency, timeout and retained-job count; result provenance includes the canonical solver/source pin and SHA-256 of submitted input.
+- Added digest-pinned Docker execution with network isolation, read-only root, non-root identity, dropped capabilities, no-new-privileges and CPU/memory/PID limits.
+- Added service unit tests and wired them into the pinned worker workflow. Tests and real container lifecycle remain unexecuted due the current Actions quota deferral.
+- Documented missing production controls: durable result storage, tenant authorization, rate limiting, audit/monitoring, attested worker image, frontend integration and result invalidation.
+- Updated the roadmap with the user's exact B–E workstream definitions and evidence-based completion states. Structural design/code checks and qualified engineer approval remain outstanding.
