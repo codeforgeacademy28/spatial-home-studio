@@ -31,7 +31,7 @@ From the repository root, with the pinned PyNite source checkout at `./pynite-so
 PYTHONPATH="$PWD/pynite-source" python -m unittest discover -s workers/pynite -p "test_*.py" -v
 ```
 
-The suite includes fake-engine boundary tests and a real PyNite cantilever closed-form benchmark. The dedicated GitHub Actions workflow runs both.
+The suite includes fake-engine boundary tests and real PyNite cantilever, axial-bar and uniform-load closed-form benchmarks. The dedicated GitHub Actions workflow runs both.
 
 ## Scope and safety
 
