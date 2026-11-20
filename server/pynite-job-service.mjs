@@ -149,18 +149,21 @@ export function createPyniteJobService({
   image,
   execute,
   jobStore,
+  workerQueue,
+  externalWorkers = false,
   limits: overrides = {},
 } = {}) {
   if (typeof token !== "string" || token.length < 32) throw new Error("A server-side bearer token of at least 32 characters is required");
   if (typeof image !== "string" || !/@sha256:[a-f0-9]{64}$/i.test(image)) throw new Error("Solver image must be pinned by an immutable 64-character sha256 digest");
   if (!jobStore || typeof jobStore.create !== "function" || typeof jobStore.update !== "function" || typeof jobStore.get !== "function" || typeof jobStore.recoverInterrupted !== "function") throw new Error("A durable execution jobStore with create, update, get and recoverInterrupted methods is required");
+  if (externalWorkers && (!workerQueue || typeof workerQueue.cancel !== "function")) throw new Error("External worker mode requires the PostgreSQL lease queue with cancellation support");
   const limits = { ...DEFAULT_LIMITS, ...overrides };
   const executor = execute ?? runDocker(image, limits);
   const jobs = new Map();
   const queue = [];
   const maxRetainedJobs = 500;
   let active = 0;
-  const ready = Promise.resolve().then(() => jobStore.recoverInterrupted());
+  const ready = externalWorkers ? Promise.resolve(0) : Promise.resolve().then(() => jobStore.recoverInterrupted());
 
   const startNext = () => {
     while (active < limits.maxConcurrent && queue.length) {
@@ -234,11 +237,11 @@ export function createPyniteJobService({
       try {
         const { value, bytes } = await readJson(request, limits.requestBytes);
         validateEnvelope(value);
-        if (queue.length >= limits.maxQueued && active >= limits.maxConcurrent) {
+        if (!externalWorkers && queue.length >= limits.maxQueued && active >= limits.maxConcurrent) {
           send(response, 429, { error: { code: "QUEUE_FULL", message: "Solver queue is full" } });
           return;
         }
-        while (jobs.size >= maxRetainedJobs) {
+        while (!externalWorkers && jobs.size >= maxRetainedJobs) {
           const oldestTerminal = [...jobs.values()].find(candidate => TERMINAL.has(candidate.status));
           if (!oldestTerminal) {
             send(response, 429, { error: { code: "RETENTION_CAPACITY", message: "All retained job slots are occupied by active jobs" } });
@@ -254,9 +257,11 @@ export function createPyniteJobService({
           controller: new AbortController(),
         };
         try { await jobStore.create(job); } catch (error) { send(response, 503, { error: { code: "JOB_STORE_UNAVAILABLE", message: "Could not durably record the solver job" } }); return; }
-        jobs.set(id, job);
-        queue.push(job);
-        startNext();
+        if (!externalWorkers) {
+          jobs.set(id, job);
+          queue.push(job);
+          startNext();
+        }
         send(response, 202, { id, status: job.status, inputSha256: job.inputSha256 });
       } catch (error) {
         send(response, error.statusCode || 422, { error: { code: "INVALID_JOB", message: String(error.message || "Invalid job") } });
@@ -276,7 +281,10 @@ export function createPyniteJobService({
     }
     if (request.method === "DELETE") {
       const job = jobs.get(match[1]);
-      if (job && (job.status === "queued" || job.status === "running")) {
+      if (externalWorkers) {
+        try { await workerQueue.cancel(match[1]); }
+        catch { send(response, 503, { error: { code: "JOB_STORE_UNAVAILABLE", message: "Could not persist cancellation" } }); return; }
+      } else if (job && (job.status === "queued" || job.status === "running")) {
         job.status = "cancelled";
         job.controller.abort();
         job.finishedAt = new Date().toISOString();
