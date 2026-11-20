@@ -873,3 +873,12 @@ The TypeScript serializer is an input mapping only. It does not invoke PyNite, p
 
 - [ ] Code-bearing head `69ffa07d0440f838d1179f08f90cc1a51c3c1341` run [44537984648](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44537984648) completed with failure before any step; `verify.steps = null`, logs URL absent and log download returned HTTP 404 `BlobNotFound`.
 - [ ] Failed-job rerun also completed with failure and no steps/logs. No dependency install, audit, typecheck, tests or production build ran; the 35 focused cases remain unverified.
+
+
+## PyNite support/material provenance increment (2026-11-20)
+
+- [x] Preserve canonical support ID and semantic support kind alongside the exact six-DOF restraint mask; the future worker must use the mask and must not infer restraints from the kind label.
+- [x] Preserve optional compressive and tensile material strengths in the audit envelope; PyNite's pinned Material API accepts optional yield strength only, so compression/tension strengths remain metadata and no strength check is implied.
+- [x] Add a regression for deterministic support provenance ordering and optional material-strength retention; focused serializer suite now contains 36 authored cases.
+- [ ] Execute typecheck, full tests, dependency audit and production build. Latest PR #134 runner retry still fails before exposing any step; this new PR must obtain an actual successful run.
+- [ ] Implement the isolated pinned-source PyNite worker and compare real solver outputs with independent axial/beam/frame oracles.
