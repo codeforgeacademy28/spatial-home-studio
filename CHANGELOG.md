@@ -922,3 +922,5 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Recompute and validate PyNite member rotation from geometry and authored local-axis roll, including vertical-member basis handling; add tampering and vertical-axis regression cases.
 
 - Added a real-engine 90° rolled-cantilever benchmark for local-axis bending-inertia orientation; execution remains pending a functioning CI runner.
+
+- Added real-engine closed-form benchmark fixtures for interior member point loading and cantilever torsion; verification is pending CI runner availability.
