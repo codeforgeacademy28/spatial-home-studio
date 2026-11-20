@@ -63,3 +63,10 @@ This checklist accompanies the experimental PyNiteFEA 3.2.1 reference worker. It
 - No output may be represented as structurally safe, code-compliant, construction-ready or professionally approved.
 
 **Release gate:** keep the worker experimental and PR #139 draft until a successful pinned-runtime test run, independent second-solver comparison, and documented qualified-engineer review are complete.
+
+
+## Additional spatial benchmark added (2026-11-20)
+
+- [ ] Execute the combined spatial cantilever fixture with global FY/FZ/MX actions; review both principal bending responses, torsional twist and all support reactions against closed-form values.
+- [ ] Independently reproduce the same 3D fixture in OpenSeesPy or another appropriately licensed independent engine. Reconcile local-axis orientation, torsional formulation, section properties, DOF restraints, load signs and numerical tolerances before comparison.
+- [ ] Extend beyond the single-member fixture to spatial multi-member frames, member point/distributed loads, end releases and joint equilibrium.
