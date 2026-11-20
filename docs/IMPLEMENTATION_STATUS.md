@@ -842,6 +842,12 @@ Added `validateWallRegionCollection` as a one-time validation at the immutable w
 **Final PR verification follow-up:** PR #133's pull-request-triggered run [#44455133176](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44455133176) failed before steps on attempt 1 (job `135328223289`) and again after rerunning failed jobs on attempt 2 (job `135328548246`). Both job records expose `steps: null` and no log URL. The attempt-1 job-log download returned HTTP 404 `BlobNotFound`. The PR remains draft; no repository code check has executed for this increment.
 
 
+## Narrow-gap collision regression follow-up — 2026-11-20
+
+Added a deterministic seeded metamorphic regression with 16 narrow-gap layouts. Each fixture is evaluated in both local and 1,000,000,000-unit translated coordinates and with region input order reversed. The assertions cover collision presence, exact region attribution, minimum boundary distance and acceptance of the non-overlapping region collection. These tests exercise the existing collision kernel; no production behavior or dependency changed.
+
+**Verification status:** authored but not executed in this environment. GitHub Actions has repeatedly failed before the first workflow step, so this regression must remain unverified until dependency installation, typecheck, Vitest and production build actually run.
+
 ## Numerical conditioning follow-up — 2026-11-20
 
 - [x] Evaluate signed ring area relative to a ring-local origin to avoid catastrophic cancellation from large absolute coordinates.
