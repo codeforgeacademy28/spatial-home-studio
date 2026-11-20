@@ -117,6 +117,15 @@ describe("building systems domain", () => {
     expect(invalidValues.map(issue => issue.code)).toContain("INVALID_MEP_PHASE_COUNT");
     expect(invalidValues.map(issue => issue.code)).toContain("MISSING_MEP_QUANTITY_UNIT");
   });
+  it("requires traceable BOQ source elements and rejects orphaned rates", () => {
+    const row = calculateBuildingQuantities(demoBuilding)[0];
+    expect(() => buildBoq([{ ...row, sourceElementIds:[] }], [])).toThrow(/Invalid or duplicate BOQ quantity row/);
+    expect(() => buildBoq([{ ...row, sourceElementIds:[row.sourceElementIds[0], row.sourceElementIds[0]] }], [])).toThrow(/Invalid or duplicate BOQ quantity row/);
+    expect(() => buildBoq([row], [{
+      itemId:"not-a-quantity-row", currency:"INR", ratePerUnit:10,
+      sourceName:"User supplied schedule", sourceReference:"Rate sheet rev A", observedOn:"2026-11-21",
+    }])).toThrow(/unknown quantity row/);
+  });
   it("rejects duplicate or invalid BOQ quantity rows and overflowing priced totals", () => {
     const row = calculateBuildingQuantities(demoBuilding)[0];
     expect(() => buildBoq([row, row], [])).toThrow(/duplicate BOQ quantity row/);
