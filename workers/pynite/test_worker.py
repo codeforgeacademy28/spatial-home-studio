@@ -215,6 +215,18 @@ class WorkerTests(unittest.TestCase):
         with self.assertRaises(WorkerError):
             _reject_json_constant("NaN")
 
+    def test_recomputes_member_axis_rotation_from_geometry_and_authored_roll(self):
+        data = plan_fixture()
+        data["members"][0]["rotationDegrees"] = 10.0
+        with self.assertRaises(WorkerError) as caught:
+            validate_plan(data)
+        self.assertEqual(caught.exception.code, "MEMBER_ROTATION_PROVENANCE_MISMATCH")
+        data = plan_fixture()
+        data["nodes"][1] = {"name": "n1", "xM": 0.0, "yM": 4.0, "zM": 0.0}
+        data["members"][0]["rotationDegrees"] = 90.0
+        data["members"][0]["lengthM"] = 4.0
+        validate_plan(data)
+
     def test_rejects_duplicate_support_nodes_that_would_overwrite_masks(self):
         data = plan_fixture()
         data["supports"].append({
