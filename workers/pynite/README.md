@@ -55,3 +55,14 @@ The real-engine test suite also contains a rolled cantilever parity check: rotat
 Additional real-engine analytical cases now cover a member point load at an interior location (cantilever tip deflection and root reactions) and cantilever torsion (tip twist and root torque), alongside the previous point-at-node, axial, uniform-distributed and rolled-inertia cases. All remain authored tests pending execution on the pinned runtime.## Additional real-engine coverage
 
 A real-engine inclined-member axial benchmark now exercises a 3-4-5 member with a global load resolved along its axis. It checks both global displacement components and the support reaction vector against the closed-form axial-bar solution. Like the other real-engine cases, it is authored but not verified until the pinned CI runner executes it.
+
+
+## Authenticated backend job-service scaffold
+
+A standalone Node.js HTTP service now exists at `server/pynite-job-service.mjs`. It accepts the typed JSON-lines envelope over an authenticated server-to-server API, queues bounded jobs, enforces a timeout, supports status/cancellation, and records the immutable input SHA-256 plus solver/source provenance alongside each completed result.
+
+The default executor launches one container per job with no network, read-only root filesystem, non-root UID, dropped Linux capabilities, no-new-privileges, and Docker memory/CPU/PID limits. The service refuses a worker image reference without an immutable `@sha256:` digest. The API token must remain server-side; never put it in browser code or a Vite `VITE_*` variable.
+
+This is an integration scaffold, not a production deployment: job state is in-memory and is lost on restart; there is no durable database/object-store retention, tenant identity/authorization model, rate limiter, frontend client, deployment manifest, container image build/reproducibility attestation, or operational monitoring yet. Bind behind a private reverse proxy or service mesh and complete those controls before exposing it to users. Do not mount a host Docker socket into an untrusted application container or expose this service directly to the public internet.
+
+The service tests are in `server/pynite-job-service.test.mjs` and use Node's built-in test runner. They have been authored but not executed in this quota period.
