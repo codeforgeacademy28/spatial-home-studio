@@ -85,6 +85,19 @@ export function createPostgresPyniteWorkerQueue({ pool } = {}) {
       return result.rowCount === 1;
     },
 
+    async cancel(jobId) {
+      const result = await pool.query(
+        `UPDATE pynite_execution_jobs
+            SET status = 'cancelled', finished_at = NOW(), updated_at = NOW(),
+                claimed_by = NULL, claim_token = NULL, lease_expires_at = NULL,
+                result = NULL, error = NULL
+          WHERE job_id = $1 AND status IN ('queued', 'running')
+         RETURNING job_id`,
+        [jobId],
+      );
+      return result.rowCount === 1;
+    },
+
     async failExpiredLeases() {
       const result = await pool.query(
         `UPDATE pynite_execution_jobs
