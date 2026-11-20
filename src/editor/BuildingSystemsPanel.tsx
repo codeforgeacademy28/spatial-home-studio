@@ -19,7 +19,7 @@ const styles = {
 export function BuildingSystemsPanel({ building, activeLevelId, onUpdate }: {
   building: BuildingModel;
   activeLevelId: string;
-  onUpdate: (next: BuildingModel) => void;
+  onUpdate: (next: BuildingModel) => boolean | void;
 }) {
   const systems = building.systems ?? {};
   const [roofKind, setRoofKind] = useState<RoofKind>("gable");
@@ -41,8 +41,8 @@ export function BuildingSystemsPanel({ building, activeLevelId, onUpdate }: {
   }, [building, systems]);
 
   function update(patch: Partial<NonNullable<BuildingModel["systems"]>>) {
-    onUpdate({ ...building, systems: { ...systems, ...patch } });
-    setMessage("Saved to this project");
+    const accepted = onUpdate({ ...building, systems: { ...systems, ...patch } });
+    setMessage(accepted === false ? "Edit rejected; review the editor validation message." : "Saved to this project");
   }
   function addRoof() {
     const walls = building.walls.filter(wall => wall.levelId === activeLevelId);
