@@ -184,6 +184,27 @@ class WorkerTests(unittest.TestCase):
         self.assertAlmostEqual(root["reactionsNAndNm"][1], -design_line_load * 4.0, delta=1e-5)
         self.assertAlmostEqual(root["reactionsNAndNm"][5], -design_line_load * 4.0**2 / 2.0, delta=1e-4)
 
+    def test_allows_expanded_vector_components_and_rejects_duplicate_component_operations(self):
+        data = plan_fixture()
+        data["loads"] = [
+            {"kind": "node-load", "sourceLoadId": "vector", "sourceLoadCaseId": "LC1",
+             "nodeName": "n1", "direction": "FX", "magnitude": 100.0, "caseName": "LC1"},
+            {"kind": "node-load", "sourceLoadId": "vector", "sourceLoadCaseId": "LC1",
+             "nodeName": "n1", "direction": "FY", "magnitude": 200.0, "caseName": "LC1"},
+        ]
+        validate_plan(data)
+        data["loads"].append(dict(data["loads"][0]))
+        with self.assertRaises(WorkerError) as caught:
+            validate_plan(data)
+        self.assertEqual(caught.exception.code, "DUPLICATE_LOAD_OPERATION")
+
+    def test_rejects_malformed_combination_with_structured_error(self):
+        data = plan_fixture()
+        data["loadCombination"] = None
+        response = handle_request({"protocolVersion": 1, "plan": data}, lambda: FakeModel())
+        self.assertEqual(response["error"]["code"], "INVALID_COMBINATION")
+        self.assertNotIn("result", response)
+
     def test_rejects_inconsistent_isotropic_modulus_and_member_length(self):
         data = plan_fixture()
         data["materials"][0]["shearModulusPa"] = 70e9
