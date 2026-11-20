@@ -56,11 +56,11 @@ def validate_plan(plan: Any) -> dict[str, Any]:
     if not isinstance(plan, dict):
         raise WorkerError("INVALID_PLAN", "Request must contain a model-plan object")
     solver = plan.get("solver")
-    if not isinstance(solver, dict) or solver.get("id") != "PyNiteFEA" or solver.get("version") != SOLVER_VERSION or solver.get("sourceRevision") != SOURCE_REVISION:
-        raise WorkerError("SOLVER_PIN_MISMATCH", "Worker accepts only PyNiteFEA 3.2.1 at the pinned immutable source revision")
-    if plan.get("units") != "SI" or plan.get("analysis", {}).get("method") != "FEModel3D.analyze_linear":
-        raise WorkerError("UNSUPPORTED_ANALYSIS", "Only the pinned first-order linear SI frame-analysis plan is supported")
+    if not isinstance(solver, dict) or solver.get("id") != "PyNiteFEA" or solver.get("version") != SOLVER_VERSION or solver.get("sourceRevision") != SOURCE_REVISION or solver.get("licenseExpression") != "MIT" or solver.get("execution") != "not-executed":
+        raise WorkerError("SOLVER_PIN_MISMATCH", "Worker accepts only the not-yet-executed PyNiteFEA 3.2.1 MIT plan at the pinned immutable source revision")
     analysis = plan.get("analysis")
+    if plan.get("units") != "SI" or not isinstance(analysis, dict) or analysis.get("method") != "FEModel3D.analyze_linear":
+        raise WorkerError("UNSUPPORTED_ANALYSIS", "Only the pinned first-order linear SI frame-analysis plan is supported")
     if analysis.get("log") is not False or analysis.get("checkStability") is not True or analysis.get("checkStatics") is not True or analysis.get("sparse") is not True:
         raise WorkerError("UNSAFE_ANALYSIS_OPTIONS", "Stability/statics checks and sparse first-order analysis are mandatory")
     if plan.get("loadCombination", {}).get("name") != ANALYSIS_COMBINATION:
@@ -122,8 +122,8 @@ def validate_plan(plan: Any) -> dict[str, Any]:
             raise WorkerError("MEMBER_LENGTH_MISMATCH", "Serialized member length does not match its endpoint coordinates")
 
     supports = plan.get("supports")
-    if not isinstance(supports, list):
-        raise WorkerError("INVALID_SUPPORTS", "Supports must be an array")
+    if not isinstance(supports, list) or len(supports) > 10000:
+        raise WorkerError("INVALID_SUPPORTS", "Supports must be an array within the configured entity limit")
     support_ids: set[str] = set()
     for support in supports:
         if not isinstance(support, dict):
@@ -134,6 +134,8 @@ def validate_plan(plan: Any) -> dict[str, Any]:
         support_ids.add(sid)
         if support.get("nodeName") not in node_ids:
             raise WorkerError("INVALID_SUPPORT_NODE", "Support references a missing node")
+        if support.get("sourceKind") not in ("fixed", "pinned", "roller", "custom"):
+            raise WorkerError("INVALID_SUPPORT_KIND", "Support semantic provenance kind is invalid")
         mask = support.get("restraintMask")
         if not isinstance(mask, list) or len(mask) != 6 or any(type(flag) is not bool for flag in mask):
             raise WorkerError("INVALID_SUPPORT_MASK", "Support restraint mask must contain six booleans")
@@ -152,13 +154,18 @@ def validate_plan(plan: Any) -> dict[str, Any]:
         if not isinstance(flags, list) or len(flags) != 12 or any(type(flag) is not bool for flag in flags):
             raise WorkerError("INVALID_RELEASE_FLAGS", "Member release flags must contain twelve booleans")
 
-    factors = plan.get("loadCombination", {}).get("factors")
+    combination = plan.get("loadCombination")
+    if not isinstance(combination, dict):
+        raise WorkerError("INVALID_COMBINATION", "Load combination definition is missing")
+    factors = combination.get("factors")
     if not isinstance(factors, dict) or not factors:
         raise WorkerError("INVALID_COMBINATION", "Load combination requires at least one case factor")
     for case, factor in factors.items():
         _id(case, "load case ID")
         if _finite(factor, "load combination factor") == 0:
             raise WorkerError("INVALID_COMBINATION", "Load combination factors must be non-zero")
+    if selection["kind"] == "load-case" and (set(factors) != {selection["id"]} or factors[selection["id"]] != 1):
+        raise WorkerError("ANALYSIS_SELECTION_MISMATCH", "Selected load-case plans must contain exactly that case with factor 1")
 
     loads = plan.get("loads")
     if not isinstance(loads, list):
