@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS pynite_execution_jobs (
   result JSONB,
   error JSONB,
   CHECK ((status = 'completed') = (result IS NOT NULL)),
-  CHECK ((status = 'failed') = (error IS NOT NULL))
+  CHECK ((status IN ('failed', 'timed_out')) = (error IS NOT NULL))
 );
 
 CREATE INDEX IF NOT EXISTS pynite_execution_jobs_status_created_idx
