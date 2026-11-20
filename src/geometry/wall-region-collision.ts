@@ -242,7 +242,7 @@ export function queryWallRegionCapsuleCollision(sweep: WallRegionCapsuleSweep, r
         const maxRadius=maximumCapsuleRadiusOverBand(fa,fb,sweep.radius,sweep.height,sweep.regionBaseElevation,sweep.regionTopElevation);
         const distance=pathDistance(a,b,edge);
         if(distance>maxRadius+tolerance.linear)return false;
-        if(Math.hypot(b.x-a.x,b.y-a.y)<=tolerance.linear||depth>=48)return true;
+        if(Math.max(Math.hypot(b.x-a.x,b.y-a.y),Math.abs(fb-fa))<=tolerance.linear||depth>=48)return true;
         const mid=(t0+t1)/2; return visit(t0,mid,depth+1)||visit(mid,t1,depth+1);
       };
       if(!hit&&visit(0,1,0))hit=true;
