@@ -978,3 +978,8 @@ The above checklist deliberately distinguishes repository code from deployment, 
 - [x] Render MEP route geometry in 3D by discipline and preserve non-planar route LINE elevations in DXF import/export.
 - [x] Expand preliminary BOQ with opening counts/areas, stair opening areas and structural member volumes/density-derived masses.
 - [x] Reject wall-finish quantity inference from room floor area and cross-storey finish assignments.
+
+
+- [x] Validate MEP route continuity, non-degenerate segments and metre quantity units; harden BOQ duplicate/overflow checks.
+- [x] Make building-system edits undoable and include roof/ceiling/finish/MEP elements in storey duplication and undo.
+- [x] Expose floor, wall and ceiling finish assignment with room-derived floor/ceiling quantities and explicit wall measurements.
