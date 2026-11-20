@@ -1,3 +1,31 @@
+function createMemoryJobStore() {
+  const records = new Map();
+  return {
+    records,
+    async create(job) { records.set(job.id, { ...job, status: "queued", result: null, error: null }); },
+    async update(id, patch) {
+      const record = records.get(id);
+      if (!record) throw new Error("missing job");
+      Object.assign(record, patch);
+    },
+    async get(id) { const record = records.get(id); return record ? structuredClone(record) : null; },
+    async recoverInterrupted() {
+      let count = 0;
+      for (const record of records.values()) {
+        if (record.status === "queued" || record.status === "running") {
+          Object.assign(record, {
+            status: "failed",
+            error: { code: "WORKER_RESTARTED", message: "Resubmit after worker restart" },
+            finishedAt: new Date().toISOString(),
+          });
+          count += 1;
+        }
+      }
+      return count;
+    },
+  };
+}
+
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createPyniteJobService } from "./pynite-job-service.mjs";
@@ -23,7 +51,7 @@ const result = {
 };
 
 async function withServer(options, run) {
-  const server = createPyniteJobService({ token: TOKEN, image: IMAGE, ...options });
+  const server = createPyniteJobService({ token: TOKEN, image: IMAGE, jobStore: options.jobStore || createMemoryJobStore(), ...options });
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   const address = server.address();
   try { await run("http://127.0.0.1:" + address.port); }
@@ -163,5 +191,45 @@ test("applies queue backpressure when active and queued capacity are exhausted",
     assert.equal(second.status, 202);
     const third = await request(base, "/v1/jobs", "POST", envelope);
     assert.equal(third.status, 429);
+  });
+});
+
+
+test("requires durable job storage instead of silently falling back to process memory", () => {
+  assert.throws(() => createPyniteJobService({ token: TOKEN, image: IMAGE, execute: async () => result }), /durable execution jobStore/);
+});
+
+test("persists terminal solver results and provenance in the job store", async () => {
+  const jobStore = createMemoryJobStore();
+  await withServer({ jobStore, execute: async () => result }, async base => {
+    const created = await request(base, "/v1/jobs", "POST", envelope);
+    const { id } = await created.json();
+    for (let i = 0; i < 30; i += 1) {
+      const snapshot = await (await request(base, "/v1/jobs/" + id)).json();
+      if (snapshot.status === "completed") {
+        const stored = await jobStore.get(id);
+        assert.equal(stored.status, "completed");
+        assert.equal(stored.result.provenance.inputSha256, stored.inputSha256);
+        return;
+      }
+      await new Promise(resolve => setTimeout(resolve, 5));
+    }
+    assert.fail("durable job did not complete");
+  });
+});
+
+test("marks abandoned queued and running jobs failed on service restart", async () => {
+  const jobStore = createMemoryJobStore();
+  const createdAt = new Date().toISOString();
+  await jobStore.create({
+    id: "6d9f7c62-a7d5-4fd0-98e4-1c81b8eaf6e0",
+    createdAt,
+    inputSha256: "a".repeat(64),
+    envelope,
+  });
+  await withServer({ jobStore, execute: async () => result }, async base => {
+    const snapshot = await (await request(base, "/v1/jobs/6d9f7c62-a7d5-4fd0-98e4-1c81b8eaf6e0")).json();
+    assert.equal(snapshot.status, "failed");
+    assert.equal(snapshot.error.code, "WORKER_RESTARTED");
   });
 });
