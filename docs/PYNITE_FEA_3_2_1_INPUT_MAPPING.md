@@ -267,3 +267,5 @@ The Python adapter validates source member kind, authored local-axis roll, both 
 These safeguards validate consistency between serialized source intent and the PyNite API mapping. They do not independently verify the finite-element formulation or structural adequacy.
 
 The worker independently recomputes the expected `rotationDegrees` from each member's endpoint coordinates and `sourceLocalAxisRollRad`, mirroring the pinned upstream `Member3D.T()` basis selection. It rejects mismatched orientation metadata before constructing the FE model. This is a consistency guard, not a substitute for real-engine rolled/inclined-member benchmarks.
+
+The worker's real-engine benchmark suite now includes a 90° rolled-cantilever check. For a global-Y tip load on a horizontal member, rotating the authored local section axes by 90° should swap the governing bending inertia; the expected displacement ratio is derived from the section's orthogonal second moments of area. This is an authored regression, not a verified result until it executes on the pinned source/runtime.
