@@ -27,7 +27,7 @@ The container runtime host and Docker daemon are part of the trusted computing b
 
 ## Current limits — not production complete
 
-- Job queue and results are process-memory only; restart loses them. Add durable transactional job state and encrypted object storage with retention/deletion policy.
+- Execution job envelopes, lifecycle state, errors, solver results and provenance are now persisted through the injected PostgreSQL jobStore (server/pynite-execution-job-store.mjs; migration 002_pynite_execution_jobs.sql). The service refuses to start without this durable adapter; it has no process-memory fallback. The in-memory dispatcher remains single-process. On service restart, abandoned queued/running records are marked failed with WORKER_RESTARTED and must be resubmitted; automatic queue recovery/retry and multi-worker claiming are not implemented. Deploy exactly one worker-service instance until a lease/claim protocol is added. Add encrypted result/object storage, retention/deletion and backup policy before production.
 - The service token is a service credential, not end-user authentication or tenant authorization. Add a trusted gateway that validates user identity, project access, quotas and audit identity.
 - The frontend is not connected. Add a backend-owned client that submits only canonical plans and validates results with `parsePyNiteWorkerResponse` before exposing them to UI state.
 - Add idempotency keys, per-tenant rate limits, queue backpressure metrics, structured audit logs, tracing, health/readiness endpoints and operational alerts.
@@ -67,3 +67,13 @@ When the application gateway receives a status poll, it rebuilds the current can
 ### Durable application job ownership
 
 The gateway refuses to start without a job-store adapter; there is no process-local ownership fallback. `createPostgresPyniteJobStore({ pool })` uses parameterized PostgreSQL queries for job creation, ownership lookup and stale-state persistence. Apply `server/migrations/001_pynite_analysis_jobs.sql` before deployment and inject a shared, appropriately permissioned pool. Database availability failures fail closed rather than exposing solver results. The application must still configure backups, encryption at rest, retention/deletion policy, tenant quotas and operational monitoring.
+
+
+### Durable execution records increment (2026-11-20)
+
+- Added server/pynite-execution-job-store.mjs and migration 002_pynite_execution_jobs.sql to persist the canonical input envelope, SHA-256, queued/running/terminal status, timestamps, structured errors, solver result and provenance in PostgreSQL JSONB.
+- The worker service refuses to start without an injected durable store, writes the record before acknowledging HTTP 202, persists lifecycle transitions/results, reads status from durable storage and reports database failures without pretending the operation succeeded.
+- On startup, abandoned queued/running jobs are closed as WORKER_RESTARTED failures and must be resubmitted; the service does not silently replay potentially stale analyses.
+- Added service-level persistence/restart tests and PostgreSQL adapter query-contract tests; workflow path filters and test command include the new files.
+- Explicit limits: the dispatch queue remains in-process and is not a durable multi-worker queue. Run exactly one worker-service instance; multi-instance claiming/leases, safe retries/idempotency, DB integration tests against a real PostgreSQL server, retention/deletion, encryption/backups, monitoring and deployment wiring remain open. The host must inject a PostgreSQL-backed store; no database credentials or client are embedded.
+- These tests are authored but not executed because Actions quota is still deferred. No live database or worker deployment is claimed.
