@@ -869,3 +869,11 @@ E is a separate platform programme, not part of the PyNite worker PR. Existing D
 - [x] Add a versioned SQL migration and unit tests for persistence across adapter instances, ownership isolation and database errors.
 - [ ] Apply the migration in the deployment database, configure backups/encryption/retention, and run integration tests against the actual supported PostgreSQL service.
 - [ ] Connect the deployed identity provider, project store and frontend route/poller; add tenant quotas, idempotency and operational audit/monitoring.
+
+
+### Preliminary material-aware structural quantities (2026-11-20)
+
+- [x] Extend the deterministic structural prism schedule with explicitly assigned material ID, density and density-derived mass per member/foundation.
+- [x] Report known material mass separately from elements without an assigned material; never infer missing material or density.
+- [x] Extend stable CSV export and regression coverage for quoted IDs, assigned/unassigned materials and aggregate totals.
+- [ ] Reconcile junction overlaps, openings, reinforcement, concrete grades, waste factors, excavation, finishes and measured BOQ rules before calling this an authoritative construction estimate.
