@@ -10,6 +10,8 @@ on:
       - "server/pynite-job-service.test.mjs"
       - "server/pynite-execution-job-store.mjs"
       - "server/pynite-execution-job-store.test.mjs"
+      - "server/pynite-worker-queue.mjs"
+      - "server/pynite-worker-queue.test.mjs"
       - "server/pynite-application-gateway.mjs"
       - "server/pynite-application-gateway.test.mjs"
       - "server/pynite-job-store.mjs"
@@ -29,8 +31,11 @@ on:
       - "src/editor/StructuralDataPanel.tsx"
       - "docs/PYNITE_FEA_3_2_1_INPUT_MAPPING.md"
       - "docs/PYNITE_BACKEND_JOB_SERVICE.md"
+      - "docs/PYNITE_WORKER_QUEUE.md"
+      - "docs/PYNITE_STRUCTURAL_ENGINEERING_REVIEW.md"
       - "docs/ROADMAP.md"
       - "docs/IMPLEMENTATION_STATUS.md"
+      - "CHANGELOG.md"
   workflow_dispatch:
 
 permissions:
@@ -74,8 +79,8 @@ jobs:
         run: npm test -- --reporter=dot
       - name: Build production application
         run: npm run build
-      - name: Test authenticated solver job service and application gateway
-        run: node --test server/pynite-job-service.test.mjs server/pynite-application-gateway.test.mjs server/pynite-job-store.test.mjs server/pynite-execution-job-store.test.mjs
+      - name: Test backend persistence, gateway and distributed queue contracts
+        run: node --test server/pynite-job-service.test.mjs server/pynite-application-gateway.test.mjs server/pynite-job-store.test.mjs server/pynite-execution-job-store.test.mjs server/pynite-worker-queue.test.mjs
       - name: Run worker boundary and analytical benchmark tests
         env:
           PYTHONPATH: ${{ github.workspace }}/pynite-source
