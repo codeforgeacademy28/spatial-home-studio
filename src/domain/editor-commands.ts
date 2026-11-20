@@ -3,11 +3,14 @@ import type { BuildingModel, Level, RoomSpace, StairConnection, Wall, WallConstr
 import { validateStructuralModel, type StructuralModel } from "./structural-model";
 import { solveWallConstraints } from "./wall-constraints";
 import { validateRoomBoundaryCoverage } from "../geometry/room-coverage";
+import { validateBuildingSystems, type BuildingSystemsModel } from "./building-systems";
 
 export type BuildingEditCommand =
   | { type: "wall.add"; wall: Wall; index?: number }
   | { type: "wall.update"; wallId: string; patch: Partial<Omit<Wall, "id">> }
   | { type: "wall.remove"; wallId: string }
+  | { type: "systems.set"; model: BuildingSystemsModel }
+  | { type: "systems.clear" }
   | { type: "structural.set"; model: StructuralModel }
   | { type: "structural.clear" }
   | { type: "wallConstraint.add"; constraint: WallConstraint; index?: number }
@@ -75,6 +78,26 @@ function cloneStairPatch(patch: Partial<Omit<StairConnection, "id">>): Partial<O
   };
 }
 
+function cloneBuildingSystems(model: BuildingSystemsModel): BuildingSystemsModel {
+  return {
+    ...(model.roofs ? { roofs: model.roofs.map(item => ({ ...item, bounds: [...item.bounds] as [number, number, number, number] })) } : {}),
+    ...(model.ceilings ? { ceilings: model.ceilings.map(item => ({ ...item, regions: item.regions.map(region => ({
+      outer: region.outer.map(point => [point[0], point[1]] as const),
+      holes: region.holes.map(hole => hole.map(point => [point[0], point[1]] as const)),
+    })) })) } : {}),
+    ...(model.finishMaterials ? { finishMaterials: model.finishMaterials.map(item => ({ ...item })) } : {}),
+    ...(model.finishes ? { finishes: model.finishes.map(item => ({ ...item })) } : {}),
+    ...(model.mepComponents ? { mepComponents: model.mepComponents.map(item => ({
+      ...item,
+      ...(item.route ? { route: item.route.map(segment => ({ start: [...segment.start] as [number, number, number], end: [...segment.end] as [number, number, number] })) } : {}),
+      ...(item.electrical ? { electrical: { ...item.electrical } } : {}),
+      ...(item.fluid ? { fluid: { ...item.fluid } } : {}),
+      ...(item.air ? { air: { ...item.air } } : {}),
+      ...(item.fire ? { fire: { ...item.fire } } : {}),
+    })) } : {}),
+  };
+}
+
 function cloneStructuralModel(model: StructuralModel): StructuralModel {
   return {
     columns: model.columns.map(item => ({ ...item, center: [...item.center] as [number, number] })),
@@ -110,6 +133,10 @@ function insertAt<T>(items: readonly T[], item: T, index?: number): T[] {
 
 function cloneCommand(command: BuildingEditCommand): BuildingEditCommand {
   switch (command.type) {
+    case "systems.set":
+      return { ...command, model: cloneBuildingSystems(command.model) };
+    case "systems.clear":
+      return { ...command };
     case "structural.set":
       return { ...command, model: cloneStructuralModel(command.model) };
     case "structural.clear":
@@ -347,6 +374,17 @@ export function applyBuildingEdit(
   command: BuildingEditCommand,
 ): BuildingEditResult {
   switch (command.type) {
+    case "systems.set": {
+      const model = cloneBuildingSystems(command.model);
+      const issues = validateBuildingSystems(building, model);
+      if (issues.length) throw new Error(issues.map(issue => `${issue.code}: ${issue.message}`).join("; "));
+      const previous = building.systems;
+      return { building: { ...building, systems: model }, inverse: previous ? { type: "systems.set", model: cloneBuildingSystems(previous) } : { type: "systems.clear" } };
+    }
+    case "systems.clear": {
+      if (!building.systems) throw new Error("No building systems model exists to clear");
+      return { building: { ...building, systems: undefined }, inverse: { type: "systems.set", model: cloneBuildingSystems(building.systems) } };
+    }
     case "structural.set": {
       const model = cloneStructuralModel(command.model);
       validateStructural(model, building);
@@ -753,7 +791,11 @@ export function applyBuildingEdit(
       if ((level.floorRegions?.length ?? 0) > 0 ||
           building.walls.some(wall => wall.levelId === level.id) ||
           building.rooms.some(room => room.levelId === level.id) ||
-          building.stairs.some(stair => stair.fromLevelId === level.id || stair.toLevelId === level.id)) {
+          building.stairs.some(stair => stair.fromLevelId === level.id || stair.toLevelId === level.id) ||
+          (building.systems?.roofs ?? []).some(item => item.levelId === level.id) ||
+          (building.systems?.ceilings ?? []).some(item => item.levelId === level.id) ||
+          (building.systems?.finishes ?? []).some(item => item.levelId === level.id) ||
+          (building.systems?.mepComponents ?? []).some(item => item.levelId === level.id)) {
         throw new Error(`Cannot remove storey ${level.id} while building elements reference it`);
       }
       return {
