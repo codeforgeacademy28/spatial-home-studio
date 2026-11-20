@@ -889,3 +889,17 @@ The TypeScript serializer is an input mapping only. It does not invoke PyNite, p
 - [x] Verify reversing canonical support input order produces an identical serialized plan.
 - [x] Verify changing a support's semantic label changes provenance only and never rewrites its explicit six-DOF restraint mask.
 - [ ] Execute focused/full Vitest, typecheck, dependency audit and production build; CI runner-start failures remain unresolved.
+
+
+## PyNite reference execution worker (2026-11-20)
+
+- [x] Add an isolated JSON-lines Python worker pinned to PyNiteFEA 3.2.1 source revision `88787712a4b0ff2269d266dbef75612e7f8802a9`.
+- [x] Map the deterministic SI model plan into nodes, materials (including weight-density conversion already performed by the serializer), sections, members, explicit supports, twelve-DOF release vectors, nodal/member loads and a selected load combination.
+- [x] Enforce solver revision, SI units, analysis options, finite numeric values, unique identities, valid references and member-load extents before invoking the engine.
+- [x] Run first-order `FEModel3D.analyze_linear` with stability and statics checks enabled; return node displacements/reactions and local/global member end actions with finite-result checks.
+- [x] Add typed TypeScript JSON protocol construction and untrusted-response validation bound to the submitted plan IDs and provenance.
+- [x] Add Python boundary tests with a fake engine and a real PyNite cantilever closed-form parity test, plus a dedicated pinned-source CI workflow.
+- [ ] Execute the new worker CI successfully. Existing Actions runner-start failures have prevented verification in prior PRs; no tests are claimed passing until this workflow completes.
+- [ ] Connect the worker to a secured backend/job service; the browser application does not spawn Python or execute this worker directly.
+- [ ] Independently validate axial, shear, bending, torsion, releases, local-axis orientation, multi-member frames, reaction equilibrium and convergence/stability against trusted analytical or independently implemented reference fixtures.
+- [ ] Implement separate member capacity/design checks, applicable Indian/local code validation and qualified professional review. PyNite first-order linear analysis is not a building-code design approval.
