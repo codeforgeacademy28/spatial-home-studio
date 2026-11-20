@@ -1023,3 +1023,11 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - On status polling, the gateway now recomputes the authorized model-plan SHA-256; changed or unavailable model inputs cause queued/running work to be cancelled and all old result payloads to be suppressed as stale.
 - Added deterministic structural-model snapshot comparison tests across geometry, releases, supports, material/section properties, loads and combinations.
 - Frontend polling and durable multi-instance job ownership are still outstanding; tests remain authored and unexecuted pending CI capacity.
+
+
+## Unreleased — PostgreSQL worker queue lease foundation (2026-11-20)
+
+- Added a schema migration for worker claims, lease expiry, fencing tokens and attempt tracking.
+- Added atomic PostgreSQL queue primitives using `FOR UPDATE SKIP LOCKED`, token-fenced lease renewal and terminal writes, plus explicit expired-lease failure handling.
+- Added SQL-contract tests and included them in the pinned PyNite workflow.
+- The current service dispatcher is not yet integrated with these primitives; the service remains single-instance only. No live PostgreSQL test or deployment is claimed.
