@@ -25,7 +25,10 @@ def plan_fixture():
         "sections": [{"name": "section", "areaM2": 0.01, "inertiaYM4": 8e-6,
                       "inertiaZM4": 1.2e-5, "torsionalConstantM4": 2e-5, "source": "fixture"}],
         "members": [{"name": "beam", "iNode": "n0", "jNode": "n1", "materialName": "steel",
-                     "sectionName": "section", "lengthM": 4.0, "rotationDegrees": 0.0}],
+                     "sectionName": "section", "lengthM": 4.0, "rotationDegrees": 0.0,
+                     "sourceKind": "beam", "sourceLocalAxisRollRad": 0.0,
+                     "startConnection": {"id": "c0", "type": "rigid", "explicitReleases": {"rx": False, "ry": False, "rz": False}},
+                     "endConnection": {"id": "c1", "type": "rigid", "explicitReleases": {"rx": False, "ry": False, "rz": False}}}],
         "supports": [{"supportId": "support-1", "sourceKind": "custom", "nodeName": "n0",
                       "restraintMask": [True, True, True, True, True, True]}],
         "releases": [{"memberName": "beam", "flags": [False, False, False, False, False, False,
@@ -204,6 +207,28 @@ class WorkerTests(unittest.TestCase):
         response = handle_request({"protocolVersion": 1, "plan": data}, lambda: FakeModel())
         self.assertEqual(response["error"]["code"], "INVALID_COMBINATION")
         self.assertNotIn("result", response)
+
+    def test_rejects_duplicate_support_nodes_that_would_overwrite_masks(self):
+        data = plan_fixture()
+        data["supports"].append({
+            "supportId": "support-2", "sourceKind": "custom", "nodeName": "n0",
+            "restraintMask": [False, True, False, False, False, False],
+        })
+        with self.assertRaises(WorkerError) as caught:
+            validate_plan(data)
+        self.assertEqual(caught.exception.code, "DUPLICATE_NODE_SUPPORT")
+
+    def test_release_mask_must_match_connection_provenance_and_rotation_only(self):
+        data = plan_fixture()
+        data["releases"][0]["flags"][3] = True
+        with self.assertRaises(WorkerError) as caught:
+            validate_plan(data)
+        self.assertEqual(caught.exception.code, "RELEASE_PROVENANCE_MISMATCH")
+        data = plan_fixture()
+        data["releases"][0]["flags"][0] = True
+        with self.assertRaises(WorkerError) as caught:
+            validate_plan(data)
+        self.assertEqual(caught.exception.code, "UNSUPPORTED_TRANSLATIONAL_RELEASE")
 
     def test_rejects_inconsistent_isotropic_modulus_and_member_length(self):
         data = plan_fixture()
