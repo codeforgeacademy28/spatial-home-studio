@@ -28,6 +28,8 @@ export function BuildingSystemsPanel({ building, activeLevelId, onUpdate }: {
   const [discipline, setDiscipline] = useState<MepDiscipline>("electrical");
   const [componentKind, setComponentKind] = useState<MepComponentKind>("light");
   const [componentName, setComponentName] = useState("Lighting point");
+  const [routeStart, setRouteStart] = useState<[string, string, string]>(["0", "0", "0"]);
+  const [routeEnd, setRouteEnd] = useState<[string, string, string]>(["3", "0", "0"]);
   const [finishName, setFinishName] = useState("Floor finish");
   const [finishArea, setFinishArea] = useState("20");
   const [finishCoverage, setFinishCoverage] = useState("1");
@@ -72,9 +74,16 @@ export function BuildingSystemsPanel({ building, activeLevelId, onUpdate }: {
   }
   function addMep() {
     if (!componentName.trim()) { setMessage("Enter a component name."); return; }
+    const routed = ["cable", "pipe", "duct", "drain"].includes(componentKind);
+    const start = routeStart.map(Number), end = routeEnd.map(Number);
+    if (routed && (![...start, ...end].every(Number.isFinite) || Math.hypot(end[0] - start[0], end[1] - start[1], end[2] - start[2]) <= 1e-9)) {
+      setMessage("Route components require distinct finite start/end XYZ coordinates in metres."); return;
+    }
     update({ mepComponents: [...(systems.mepComponents ?? []), {
       id: `mep-${crypto.randomUUID()}`, discipline, kind: componentKind, levelId: activeLevelId,
-      name: componentName.trim(), quantity: 1, unit: "each",
+      name: componentName.trim(),
+      ...(routed ? { route: [{ start: start as [number, number, number], end: end as [number, number, number] }], unit: "m" as const }
+        : { quantity: 1, unit: "each" as const }),
     }] });
   }
   function exportQuantities() {
@@ -114,6 +123,11 @@ export function BuildingSystemsPanel({ building, activeLevelId, onUpdate }: {
       <label style={styles.label}>Discipline<select style={styles.input} value={discipline} onChange={event => { const next = event.target.value as MepDiscipline; setDiscipline(next); setComponentKind(disciplines[next][0]); }}><option value="electrical">Electrical</option><option value="water-supply">Water supply</option><option value="drainage">Drainage</option><option value="hvac">HVAC</option><option value="fire">Fire systems</option></select></label>
       <label style={styles.label}>Component type<select style={styles.input} value={componentKind} onChange={event => setComponentKind(event.target.value as MepComponentKind)}>{disciplines[discipline].map(kind => <option key={kind} value={kind}>{kind}</option>)}</select></label>
       <label style={styles.label}>Component name<input style={styles.input} value={componentName} onChange={event => setComponentName(event.target.value)} /></label>
+      {["cable", "pipe", "duct", "drain"].includes(componentKind) && <div style={{ display: "grid", gap: 6 }}>
+        <div style={{ fontSize: 10, color: "#69756b" }}>Route coordinates · model metres (geometric length only)</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 5 }}>{routeStart.map((value,index) => <label key={"start-"+index} style={styles.label}>Start {"XYZ"[index]}<input style={styles.input} type="number" value={value} onChange={event => setRouteStart(current => current.map((item,i) => i === index ? event.target.value : item) as [string,string,string])} /></label>)}</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 5 }}>{routeEnd.map((value,index) => <label key={"end-"+index} style={styles.label}>End {"XYZ"[index]}<input style={styles.input} type="number" value={value} onChange={event => setRouteEnd(current => current.map((item,i) => i === index ? event.target.value : item) as [string,string,string])} /></label>)}</div>
+      </div>}
       <button type="button" style={styles.button} onClick={addMep}>Add MEP component</button>
     </div>
     <div style={{ borderTop: "1px solid #edf0eb", marginTop: 10, paddingTop: 9 }}>
