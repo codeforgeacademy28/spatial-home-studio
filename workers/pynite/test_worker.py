@@ -565,10 +565,17 @@ class FrameValidationTests(unittest.TestCase):
                                ["displacementsMAndRad"][1]), 0.0)
         # With nodal-only loading, each member's recovered local end forces
         # must balance; the torsional end moments must also be self-equilibrated.
+        plan_members = {member["name"]: member for member in plan["members"]}
         for member in result["members"]:
             actions = member["localEndActionsNAndNm"]
+            source = plan_members[member["memberId"]]
+            length = source["lengthM"]
             for start_index, end_index in ((0, 6), (1, 7), (2, 8), (3, 9)):
                 self.assertAlmostEqual(actions[start_index] + actions[end_index], 0.0, delta=1e-4)
+            # Sum moments about the member start, including the end-force
+            # lever arm r x F_j in the local coordinate system.
+            self.assertAlmostEqual(actions[4] + actions[10] - length * actions[8], 0.0, delta=1e-4)
+            self.assertAlmostEqual(actions[5] + actions[11] + length * actions[7], 0.0, delta=1e-4)
 
     def test_real_pynite_two_storey_frame_matches_independent_2d_stiffness_reference(self):
         self._require_pynite()
