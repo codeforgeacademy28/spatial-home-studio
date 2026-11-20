@@ -629,11 +629,11 @@ class FrameValidationTests(unittest.TestCase):
         axial_load = 1500.0
         plan["loads"] = [
             {"kind": "node-load", "sourceLoadId": "spatial-x", "sourceLoadCaseId": "LC1",
-             "nodeName": "tip", "direction": "FX", "magnitude": axial_load * direction[0], "caseName": "LC1"},
+             "nodeName": "tip", "direction": "FX", "magnitude": 1000.0 * direction[0], "caseName": "LC1"},
             {"kind": "node-load", "sourceLoadId": "spatial-y", "sourceLoadCaseId": "LC1",
-             "nodeName": "tip", "direction": "FY", "magnitude": axial_load * direction[1], "caseName": "LC1"},
+             "nodeName": "tip", "direction": "FY", "magnitude": 1000.0 * direction[1], "caseName": "LC1"},
             {"kind": "node-load", "sourceLoadId": "spatial-z", "sourceLoadCaseId": "LC1",
-             "nodeName": "tip", "direction": "FZ", "magnitude": axial_load * direction[2], "caseName": "LC1"},
+             "nodeName": "tip", "direction": "FZ", "magnitude": 1000.0 * direction[2], "caseName": "LC1"},
         ]
         result = execute_plan(plan)
         tip = next(node for node in result["nodes"] if node["nodeId"] == "tip")
@@ -695,6 +695,10 @@ class FrameValidationTests(unittest.TestCase):
                     member.update({
                         "name": member_name, "iNode": f"n{index}", "jNode": f"n{index + 1}",
                         "lengthM": segment, "rotationDegrees": 0.0,
+                        "startConnection": {"id": f"{member_name}-start", "type": "rigid",
+                                            "explicitReleases": {"rx": False, "ry": False, "rz": False}},
+                        "endConnection": {"id": f"{member_name}-end", "type": "rigid",
+                                          "explicitReleases": {"rx": False, "ry": False, "rz": False}},
                     })
                     plan["members"].append(member)
                     plan["releases"].append({"memberName": member_name, "flags": [False] * 12})
