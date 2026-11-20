@@ -130,7 +130,7 @@ test("rejects malformed JSON without scheduling solver work", async () => {
 
 test("times out a worker that does not finish before its execution deadline", async () => {
   await withServer({
-    timeoutMs: 25,
+    limits: { timeoutMs: 25 },
     execute: (_payload, { signal }) => new Promise(resolve => {
       signal.addEventListener("abort", () => resolve(result), { once: true });
     }),
@@ -150,8 +150,7 @@ test("applies queue backpressure when active and queued capacity are exhausted",
   let started;
   const ready = new Promise(resolve => { started = resolve; });
   await withServer({
-    timeoutMs: 40,
-    limits: { maxConcurrent: 1, maxQueued: 1 },
+    limits: { timeoutMs: 40, maxConcurrent: 1, maxQueued: 1 },
     execute: (_payload, { signal }) => new Promise(resolve => {
       started();
       signal.addEventListener("abort", () => resolve(result), { once: true });
