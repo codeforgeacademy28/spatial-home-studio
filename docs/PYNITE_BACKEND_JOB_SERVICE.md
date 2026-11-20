@@ -57,3 +57,8 @@ This command is documented but has not been executed in the current quota period
 - Added tests for unauthenticated requests, project authorization, trusted plan construction, server-only credentials and cross-user job access.
 
 This is an adapter seam, not yet wired to a real identity provider, project persistence layer, or frontend route. The host must supply those adapters and persist job ownership in its database before multi-instance/production deployment. The current ownership map is process-memory only. The service token remains server-only.
+
+
+### Stale model result suppression
+
+When the application gateway receives a status poll, it rebuilds the current canonical plan from the authorized project and hashes the exact JSON envelope. If the current hash differs from the submitted `inputSha256`, it marks the job stale, cancels queued/running work, and never returns the old result. If project model reconstruction fails, the gateway fails closed and suppresses the result. This is a poll-time guard; the frontend poller is not wired yet, and the gateway's ownership/invalidation map must be persisted before multi-instance deployment.
