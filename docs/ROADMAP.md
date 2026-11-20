@@ -355,7 +355,7 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [x] Generate provisional deterministic right-handed local axes and 3D element lengths.
 - [x] Reject disconnected nodal loads and unsupported pinned/semi-rigid joint assumptions.
 - [x] Document coordinate, units, local-axis and unsupported-semantics contract with regression tests.
-- [ ] Add user-controlled local-axis roll and per-axis member-end releases.
+- [x] Add user-controlled local-axis roll and per-axis member-end releases (canonical member roll and explicit per-end rotational release flags are persisted and mapped into the deterministic frame input and PyNite plan).
 - [ ] Verify exact solver adapter mapping against closed-form and independent reference benchmarks before invoking a solver.
 - [ ] Implement mechanism/rank checks, equilibrium residuals and result recovery; complete qualified engineering review.
 
@@ -747,7 +747,7 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 
 ### Verification blocker update (2026-11-20)
 
-- Latest retry of PyNite workflow #140 (including the OpenSeesPy parity job) and CI #2228 failed before runner allocation. Resolve GitHub Actions runner provisioning/account limits before treating any authored numerical test as verified.
+- Latest PyNite workflow #140 (including the OpenSeesPy parity job) and CI #2228 did not execute workflow steps. The repository owner believes the monthly GitHub Actions quota is exhausted; defer further runs until the next quota period. Authored numerical tests remain unverified until they execute and their outputs are reviewed.
 
 
 ### OpenSeesPy cross-engine parity expansion (2026-11-20)
@@ -760,3 +760,21 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [ ] Complete qualified structural-engineer review; analytical/cross-solver tests are not code compliance or construction approval.
 
 **Quota handling:** Monthly Actions quota exhaustion is the repository owner's current explanation for the runner blockage. Avoid further retries until the next quota period; keep all numerical checks explicitly pending.
+
+
+## Complete-platform workstream status audit (2026-11-20)
+
+This status is intentionally granular: a workstream is not complete merely because a schema, prototype, or test fixture exists. Checkboxes above are marked complete only where implementation evidence is present in this branch; execution-dependent verification remains open.
+
+| Workstream | Status | Remaining release gates |
+|---|---|---|
+| A. 3D member-end releases and local axes | **Partially implemented** | Explicit local roll and per-end rotational releases are persisted and mapped; legacy migration coverage, visible local-axis triad, complete release-combination verification and engineering review remain. |
+| B. Structural solver and verification | **Prototype/worker implemented; not verified** | Pinned PyNite worker and model plan exist; execute after Actions quota resets, review numerical results, extend full 3D bending/torsion and member-load parity, secure backend execution, and obtain qualified review. Not production-approved. |
+| C. Roof, ceiling, finishes and MEP | **Not complete** | Canonical parametric domains, connectivity, validation, editor workflows and coordinated quantities remain to be implemented. |
+| D. Construction quantities and BOQ | **Partially implemented** | Wall, room, structural-prism and opening schedules exist; unioned-solid quantities, finish/layer/waste/lintel/reinforcement rules, authoritative BOQ assumptions and review/export workflows remain. |
+| E. IFC/CAD exchange | **Partially implemented** | Metric DXF subset import/export exists; IFC4 adapters, broader CAD interoperability, semantic round trips and receiving-application validation remain. |
+| F. Manufacturer catalogues/shared libraries | **Not complete** | Reviewed manufacturer-backed records, immutable releases, project pinning, shared permissions, audit and conflict-safe versioning remain. |
+| G. Storey lifecycle and coordinated propagation | **Partially implemented** | Architectural duplication, structural propagation and selected bulk reassignment exist; structural topology duplication, preview-first UI, stair policy and MEP/finish propagation remain. |
+| H. Browser/device acceptance | **Not complete** | Automated browser E2E and recorded desktop/mobile/tablet acceptance remain. Actions verification is deferred until quota resets. |
+
+**Quota policy:** do not spend additional GitHub Actions runs during the current exhausted monthly quota. After reset, run the pinned worker, OpenSeesPy parity and full application checks; record exact commit, runtime, logs and numerical residuals. Do not convert authored tests into completed verification checkboxes before then.
