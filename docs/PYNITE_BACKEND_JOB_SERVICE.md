@@ -44,3 +44,16 @@ node --test server/pynite-job-service.test.mjs
 ```
 
 This command is documented but has not been executed in the current quota period. The service does not make PyNite numerical output verified, safe for design, or code compliant. Keep the PR draft until the test suite, real container lifecycle, numerical benchmark matrix and professional review gates are complete.
+
+
+## Same-origin application gateway
+
+`server/pynite-application-gateway.mjs` adds the next server boundary between the authenticated web application and the private solver service.
+
+- The host application injects its identity resolver, project-level authorization policy and canonical model-plan builder.
+- The browser submits only an explicit load-case/load-combination selection and project route; a client-supplied plan is ignored.
+- The gateway loads/builds the plan from trusted project state, then forwards it with the server-held service credential.
+- Job receipts are associated with the authenticated subject and project. Read/cancel operations require ownership plus fresh project permission; inaccessible jobs return 404.
+- Added tests for unauthenticated requests, project authorization, trusted plan construction, server-only credentials and cross-user job access.
+
+This is an adapter seam, not yet wired to a real identity provider, project persistence layer, or frontend route. The host must supply those adapters and persist job ownership in its database before multi-instance/production deployment. The current ownership map is process-memory only. The service token remains server-only.
