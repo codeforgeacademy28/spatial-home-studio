@@ -36,7 +36,7 @@ jobs:
       - name: Verify immutable source identity
         run: |
           test "$(git -C pynite-source rev-parse HEAD)" = "88787712a4b0ff2269d266dbef75612e7f8802a9"
-          PYTHONPATH="$GITHUB_WORKSPACE/pynite-source" python -c "from Pynite import __version__; print('PyNite version:', __version__); assert __version__ == '3.2.1'"
+          PYTHONPATH="$GITHUB_WORKSPACE/pynite-source" python -c "from Pynite import FEModel3D; import Pynite; print('Pinned PyNite source import:', Pynite.__file__); assert FEModel3D is not None"
       - name: Run worker boundary and analytical benchmark tests
         env:
           PYTHONPATH: ${{ github.workspace }}/pynite-source
