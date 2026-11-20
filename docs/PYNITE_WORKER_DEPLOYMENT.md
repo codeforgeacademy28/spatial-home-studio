@@ -77,3 +77,22 @@ The opt-in integration suite is `server/pynite-postgres.integration.test.mjs`. I
 ## Frontend feature flag
 
 The remote job panel is mounted in the editor but disabled by default. Set `VITE_PYNITE_REMOTE_ENABLED=true` in the frontend build environment only after the same-origin gateway route, server-side session adapter, project ACL adapter and trusted persisted-model plan builder are deployed. The UI polls with exponential backoff and a finite deadline; it does not expose service credentials.
+
+
+## Dedicated Linux host deployment units
+
+Systemd unit templates are provided under `deploy/systemd/` for the API, worker and gateway. They are not enabled automatically and require a dedicated host plus an operator-managed reverse proxy.
+
+1. Install the repository at `/opt/spatial-home-studio`, install Node.js 22, PostgreSQL client dependencies and Docker Engine on the dedicated worker host. From the repository root run `npm install --omit=dev`.
+2. Configure and verify the immutable image workflow first. Pull the exact image digest on the worker host: `docker pull "$PYNITE_WORKER_IMAGE"`. Do not use a mutable tag in environment files.
+3. Create a restricted OS service account `shs-pynite` for API/gateway and a separate `shs-pynite-worker` account for the worker. The worker account must access the Docker socket to launch isolated solver containers. **Membership in the Docker group is effectively root on that host.** Keep this machine dedicated, restrict SSH/admin access, and do not run untrusted workloads or store unrelated production secrets there.
+4. Create root-owned mode-0600 environment files:
+   - `/etc/spatial-home-studio/pynite-api.env`: `DATABASE_URL`, `PYNITE_SERVICE_TOKEN`, `PYNITE_WORKER_IMAGE`, `PORT=8081`.
+   - `/etc/spatial-home-studio/pynite-worker.env`: `DATABASE_URL`, `PYNITE_WORKER_IMAGE`, optional `PYNITE_WORKER_CONCURRENCY`, `PYNITE_WORKER_LEASE_MS`, `PYNITE_WORKER_HEARTBEAT_MS`, `PYNITE_WORKER_TIMEOUT_MS`, `PYNITE_WORKER_POLL_MS`, and solver memory/CPU/PID limits.
+   - `/etc/spatial-home-studio/pynite-gateway.env`: `DATABASE_URL`, `PYNITE_SERVICE_TOKEN`, `PYNITE_SERVICE_URL=https://<private-api-host>`, `PYNITE_IDENTITY_ADAPTER_MODULE=file:///etc/spatial-home-studio/adapters/identity.mjs`, `PYNITE_PROJECT_ADAPTER_MODULE=file:///etc/spatial-home-studio/adapters/projects.mjs`, `PYNITE_MODEL_PLAN_ADAPTER_MODULE=file:///etc/spatial-home-studio/adapters/model-plan.mjs`, and `PORT=8080`.
+5. Implement the three adapter modules using the actual host session, project ACL and persisted project model. The gateway refuses to start if exports are absent. The model-plan adapter must reconstruct the canonical model from trusted server state, never from browser-supplied geometry.
+6. Place a TLS reverse proxy in front of the API/gateway. The gateway requires HTTPS for non-loopback solver API URLs. Expose only the same-origin application routes publicly; keep the solver API private and restrict it to the gateway network identity.
+7. Install the three systemd units, reload systemd, then start API, worker and gateway. Configure database backups, migration review, TLS renewal, queue/lease monitoring, rate limits, log retention and incident alerts before production traffic.
+8. Enable `VITE_PYNITE_REMOTE_ENABLED=true` only in the frontend build after the same-origin proxy and real adapters have been acceptance-tested.
+
+The worker's Docker socket requirement is a deliberate trust boundary, not a Kubernetes deployment recipe. Do not mount `/var/run/docker.sock` into a shared app pod. A cluster deployment must implement a separate per-job sandbox executor and RBAC-scoped workload API first. No systemd service has been installed or started by this repository change.
