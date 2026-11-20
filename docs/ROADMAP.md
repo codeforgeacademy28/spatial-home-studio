@@ -886,3 +886,12 @@ E is a separate platform programme, not part of the PyNite worker PR. Existing D
 - [ ] Apply migration 002_pynite_execution_jobs.sql in a real deployment and test PostgreSQL transactions, failure recovery, retention and deletion.
 - [ ] Add encrypted result storage, backup/restore, tenant quotas, rate limits, audit/metrics/tracing and health/readiness monitoring.
 - [ ] Connect the injected PostgreSQL adapter, identity/project gateway and frontend polling route in the actual application deployment.
+
+### PostgreSQL worker queue lease primitives (2026-11-20)
+
+- [x] Add migration 003 for worker identity, random claim fencing token, lease expiry and attempt count.
+- [x] Add atomic ordered claim using PostgreSQL `FOR UPDATE SKIP LOCKED`, token-fenced lease renewal and terminal result/error writes.
+- [x] Add expired-lease handling that fails closed instead of blindly replaying a job whose execution outcome may be unknown.
+- [x] Add SQL-contract tests and wire them into the pinned worker workflow.
+- [ ] Integrate these primitives into the HTTP service dispatcher, cancellation path and lifecycle; until that integration is complete, continue to run only one service instance.
+- [ ] Add real PostgreSQL multi-connection contention, lease-expiry, fencing and crash-recovery tests. Apply migration 003 only after migration 002.
