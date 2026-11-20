@@ -105,3 +105,64 @@ test("supports cancellation of a running job", async () => {
     assert.equal((await cancelled.json()).status, "cancelled");
   });
 });
+
+
+test("rejects oversized request bodies before creating a job", async () => {
+  await withServer({
+    execute: async () => result,
+    limits: { requestBytes: 32 },
+  }, async base => {
+    const response = await request(base, "/v1/jobs", "POST", envelope);
+    assert.equal(response.status, 413);
+  });
+});
+
+test("rejects malformed JSON without scheduling solver work", async () => {
+  await withServer({ execute: async () => result }, async base => {
+    const response = await fetch(base + "/v1/jobs", {
+      method: "POST",
+      headers: { authorization: "Bearer " + TOKEN, "content-type": "application/json" },
+      body: "{invalid",
+    });
+    assert.equal(response.status, 400);
+  });
+});
+
+test("times out a worker that does not finish before its execution deadline", async () => {
+  await withServer({
+    timeoutMs: 25,
+    execute: (_payload, { signal }) => new Promise(resolve => {
+      signal.addEventListener("abort", () => resolve(result), { once: true });
+    }),
+  }, async base => {
+    const created = await request(base, "/v1/jobs", "POST", envelope);
+    const { id } = await created.json();
+    for (let i = 0; i < 30; i += 1) {
+      const snapshot = await (await request(base, "/v1/jobs/" + id)).json();
+      if (snapshot.status === "timed_out") return;
+      await new Promise(resolve => setTimeout(resolve, 5));
+    }
+    assert.fail("job did not enter timed_out state");
+  });
+});
+
+test("applies queue backpressure when active and queued capacity are exhausted", async () => {
+  let started;
+  const ready = new Promise(resolve => { started = resolve; });
+  await withServer({
+    timeoutMs: 40,
+    limits: { maxConcurrent: 1, maxQueued: 1 },
+    execute: (_payload, { signal }) => new Promise(resolve => {
+      started();
+      signal.addEventListener("abort", () => resolve(result), { once: true });
+    }),
+  }, async base => {
+    const first = await request(base, "/v1/jobs", "POST", envelope);
+    assert.equal(first.status, 202);
+    await ready;
+    const second = await request(base, "/v1/jobs", "POST", envelope);
+    assert.equal(second.status, 202);
+    const third = await request(base, "/v1/jobs", "POST", envelope);
+    assert.equal(third.status, 429);
+  });
+});
