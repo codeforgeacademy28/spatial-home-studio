@@ -200,7 +200,8 @@ export function validateBuildingSystems(building: BuildingModel, systems: Buildi
   };
   for (const component of systems.mepComponents ?? []) {
     register(component.id);
-    if (!levels.has(component.levelId) || !component.name.trim() || !allowed[component.discipline].includes(component.kind)) {
+    const allowedKinds = allowed[component.discipline];
+    if (!levels.has(component.levelId) || !component.name.trim() || !allowedKinds || !allowedKinds.includes(component.kind)) {
       issues.push({ code: "INVALID_MEP_COMPONENT", elementId: component.id, message: "MEP component has an invalid level, name or discipline/kind combination." });
     }
     if (component.quantity !== undefined && !finiteNonNegative(component.quantity)) issues.push({ code: "INVALID_MEP_QUANTITY", elementId: component.id, message: "MEP quantity must be finite and non-negative." });
