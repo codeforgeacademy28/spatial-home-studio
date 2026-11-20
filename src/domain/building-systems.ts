@@ -191,7 +191,7 @@ export function validateBuildingSystems(building: BuildingModel, systems: Buildi
     if (finish.roomId && roomById.get(finish.roomId)?.levelId !== finish.levelId) issues.push({ code: "FINISH_LEVEL_MISMATCH", elementId: finish.id, message: "Room-derived finish and room must belong to the same storey." });
     if (finish.roomId && finish.areaM2 !== undefined && finish.surface !== "wall") issues.push({ code: "AMBIGUOUS_FINISH_AREA", elementId: finish.id, message: "Specify either room-derived area or explicit area, not both." });
     if ((!finish.roomId || finish.surface === "wall") && !finitePositive(finish.areaM2 ?? 0)) issues.push({ code: "MISSING_FINISH_AREA", elementId: finish.id, message: "This finish requires a positive explicit measured area; wall area is never inferred from room floor area." });
-    if (finish.coats !== undefined && !Number.isSafeInteger(finish.coats)) issues.push({ code: "INVALID_FINISH_COATS", elementId: finish.id, message: "Finish coats must be a whole number." });
+    if (finish.coats !== undefined && (!Number.isSafeInteger(finish.coats) || finish.coats < 1)) issues.push({ code: "INVALID_FINISH_COATS", elementId: finish.id, message: "Finish coats must be a whole number." });
     if (finish.wasteFactor !== undefined && !finiteNonNegative(finish.wasteFactor)) issues.push({ code: "INVALID_FINISH_WASTE", elementId: finish.id, message: "Finish waste factor must be finite and non-negative." });
   }
   const allowed: Record<MepDiscipline, readonly MepComponentKind[]> = {
@@ -208,8 +208,32 @@ export function validateBuildingSystems(building: BuildingModel, systems: Buildi
       issues.push({ code: "INVALID_MEP_COMPONENT", elementId: component.id, message: "MEP component has an invalid level, name or discipline/kind combination." });
     }
     if (component.quantity !== undefined && !finiteNonNegative(component.quantity)) issues.push({ code: "INVALID_MEP_QUANTITY", elementId: component.id, message: "MEP quantity must be finite and non-negative." });
-    if (component.route?.some(segment => [...segment.start, ...segment.end].some(value => !Number.isFinite(value)))) {
-      issues.push({ code: "INVALID_MEP_ROUTE", elementId: component.id, message: "MEP route coordinates must be finite metres." });
+    if (component.route) {
+      const routedKinds = new Set<MepComponentKind>(["cable", "pipe", "duct", "drain"]);
+      if (!routedKinds.has(component.kind) || component.route.length === 0) {
+        issues.push({ code: "INVALID_MEP_ROUTE_KIND", elementId: component.id, message: "Only cable, pipe, duct and drain components may carry a non-empty route." });
+      }
+      let previousEnd: Vec3 | undefined;
+      for (const segment of component.route) {
+        const coordinates = [...segment.start, ...segment.end];
+        if (!coordinates.every(Number.isFinite)) {
+          issues.push({ code: "INVALID_MEP_ROUTE", elementId: component.id, message: "MEP route coordinates must be finite metres." });
+          break;
+        }
+        const length = Math.hypot(segment.end[0] - segment.start[0], segment.end[1] - segment.start[1], segment.end[2] - segment.start[2]);
+        if (!Number.isFinite(length) || length <= EPS) {
+          issues.push({ code: "DEGENERATE_MEP_ROUTE_SEGMENT", elementId: component.id, message: "Every MEP route segment must have a finite, non-zero 3D length." });
+          break;
+        }
+        if (previousEnd && Math.hypot(previousEnd[0] - segment.start[0], previousEnd[1] - segment.start[1], previousEnd[2] - segment.start[2]) > 1e-6) {
+          issues.push({ code: "DISCONNECTED_MEP_ROUTE", elementId: component.id, message: "MEP route segments must form one continuous ordered path within 1 micrometre." });
+          break;
+        }
+        previousEnd = segment.end;
+      }
+      if (component.unit !== undefined && component.unit !== "m") {
+        issues.push({ code: "MEP_ROUTE_UNIT_MISMATCH", elementId: component.id, message: "Routed MEP components must use metres as their quantity unit." });
+      }
     }
     for (const [group, values] of [["electrical", component.electrical], ["fluid", component.fluid], ["air", component.air], ["fire", component.fire]] as const) {
       if (values && Object.values(values).some(value => typeof value === "number" && (!Number.isFinite(value) || value < 0))) {
@@ -275,6 +299,13 @@ export function calculateBuildingQuantities(building: BuildingModel, systems: Bu
   return rows;
 }
 export function buildBoq(rows: readonly BuildingQuantityRow[], rates: readonly BoqRate[]): BuildingBoq {
+  const rowIds = new Set<string>();
+  for (const row of rows) {
+    if (!row.id.trim() || rowIds.has(row.id) || !finiteNonNegative(row.quantity)) {
+      throw new Error(`Invalid or duplicate BOQ quantity row ${row.id || "(empty ID)"}`);
+    }
+    rowIds.add(row.id);
+  }
   const rateMap = new Map<string, BoqRate>();
   for (const rate of rates) {
     if (!rate.itemId || !finiteNonNegative(rate.ratePerUnit) || !rate.sourceName.trim() || !rate.sourceReference.trim() ||
@@ -288,6 +319,7 @@ export function buildBoq(rows: readonly BuildingQuantityRow[], rates: readonly B
   }
   const lines = rows.map(row => {
     const rate = rateMap.get(row.id);
+    if (rate && !Number.isFinite(row.quantity * rate.ratePerUnit)) throw new Error(`BOQ line amount overflows for ${row.id}`);
     const amount = rate ? row.quantity * rate.ratePerUnit : null;
     return { ...row, ratePerUnit: rate?.ratePerUnit ?? null, amount, rateSource: rate ? `${rate.sourceName} — ${rate.sourceReference} (${rate.observedOn})` : null };
   });
