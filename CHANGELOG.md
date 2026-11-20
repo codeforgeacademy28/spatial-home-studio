@@ -966,3 +966,10 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Added a separate OpenSeesPy 3.8.0.0 CI job to compare one-bay portal-frame displacements and support reactions against PyNite.
 - Added `docs/PYNITE_CROSS_SOLVER_LICENSE_DECISION.md` to record engine selection, provenance and licensing boundaries. OpenSeesPy remains CI-only; commercial product or cloud deployment requires separate licensing permission.
 - These new tests are authored but not numerically verified until GitHub Actions runners execute them.
+
+
+## Unreleased — expanded OpenSeesPy parity fixtures (2026-11-20)
+
+- Refactored the isolated cross-engine test harness to clean up OpenSees global model state with a `finally` block even when solver calls or assertions fail.
+- Added a two-storey portal-frame displacement and support-reaction comparison alongside the one-bay portal fixture.
+- The new fixture is authored but not executed. Monthly GitHub Actions quota exhaustion is the current suspected CI blocker; workflow execution is deferred until quota resets. No test, parity, audit, typecheck or build pass is claimed.
