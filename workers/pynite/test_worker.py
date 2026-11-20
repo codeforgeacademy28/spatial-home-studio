@@ -173,6 +173,34 @@ class WorkerTests(unittest.TestCase):
         self.assertAlmostEqual(tip["displacementsMAndRad"][0], expected_extension, delta=expected_extension * 1e-6)
         self.assertAlmostEqual(root["reactionsNAndNm"][0], -1500.0, delta=1e-6)
 
+    def test_real_pynite_inclined_member_matches_closed_form_axial_extension_and_global_reactions(self):
+        try:
+            from Pynite import FEModel3D  # noqa: F401
+        except ImportError:
+            self.skipTest("Pinned PyNite source/runtime is not installed in this test environment")
+        data = plan_fixture()
+        # A 3-4-5 member exercises a non-axis-aligned global-to-local transform.
+        data["nodes"][1] = {"name": "n1", "xM": 3.0, "yM": 4.0, "zM": 0.0}
+        data["members"][0]["lengthM"] = 5.0
+        data["loads"] = [
+            {"kind": "node-load", "sourceLoadId": "inclined-axial-load-x", "sourceLoadCaseId": "LC1",
+             "nodeName": "n1", "direction": "FX", "magnitude": 600.0, "caseName": "LC1"},
+            {"kind": "node-load", "sourceLoadId": "inclined-axial-load-y", "sourceLoadCaseId": "LC1",
+             "nodeName": "n1", "direction": "FY", "magnitude": 800.0, "caseName": "LC1"},
+        ]
+        result = execute_plan(data)
+        tip = next(node for node in result["nodes"] if node["nodeId"] == "n1")
+        root = next(node for node in result["nodes"] if node["nodeId"] == "n0")
+        expected_extension = 1500.0 * 5.0 / (200e9 * 0.01)
+        self.assertAlmostEqual(tip["displacementsMAndRad"][0], 0.6 * expected_extension,
+                               delta=expected_extension * 1e-6)
+        self.assertAlmostEqual(tip["displacementsMAndRad"][1], 0.8 * expected_extension,
+                               delta=expected_extension * 1e-6)
+        self.assertAlmostEqual(root["reactionsNAndNm"][0], -900.0, delta=1e-5)
+        self.assertAlmostEqual(root["reactionsNAndNm"][1], -1200.0, delta=1e-5)
+        self.assertAlmostEqual(math.hypot(root["reactionsNAndNm"][0], root["reactionsNAndNm"][1]),
+                               1500.0, delta=1e-5)
+
     def test_real_pynite_uniform_member_load_matches_closed_form_cantilever(self):
         try:
             from Pynite import FEModel3D  # noqa: F401
