@@ -13,6 +13,7 @@ from typing import Any, Callable
 
 SOLVER_VERSION = "3.2.1"
 SOURCE_REVISION = "88787712a4b0ff2269d266dbef75612e7f8802a9"
+SOURCE_URL = "https://github.com/JWock82/Pynite/tree/88787712a4b0ff2269d266dbef75612e7f8802a9"
 ANALYSIS_COMBINATION = "__SHS_SELECTED_ANALYSIS__"
 NODE_DOF_NAMES = ("DX", "DY", "DZ", "RX", "RY", "RZ")
 REACTION_NAMES = ("RxnFX", "RxnFY", "RxnFZ", "RxnMX", "RxnMY", "RxnMZ")
@@ -56,7 +57,7 @@ def validate_plan(plan: Any) -> dict[str, Any]:
     if not isinstance(plan, dict):
         raise WorkerError("INVALID_PLAN", "Request must contain a model-plan object")
     solver = plan.get("solver")
-    if not isinstance(solver, dict) or solver.get("id") != "PyNiteFEA" or solver.get("version") != SOLVER_VERSION or solver.get("sourceRevision") != SOURCE_REVISION or solver.get("licenseExpression") != "MIT" or solver.get("execution") != "not-executed":
+    if not isinstance(solver, dict) or solver.get("id") != "PyNiteFEA" or solver.get("version") != SOLVER_VERSION or solver.get("sourceRevision") != SOURCE_REVISION or solver.get("licenseExpression") != "MIT" or solver.get("sourceUrl") != SOURCE_URL or solver.get("execution") != "not-executed":
         raise WorkerError("SOLVER_PIN_MISMATCH", "Worker accepts only the not-yet-executed PyNiteFEA 3.2.1 MIT plan at the pinned immutable source revision")
     analysis = plan.get("analysis")
     if plan.get("units") != "SI" or not isinstance(analysis, dict) or analysis.get("method") != "FEModel3D.analyze_linear":
