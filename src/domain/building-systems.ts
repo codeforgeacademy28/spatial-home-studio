@@ -1,4 +1,5 @@
 import type { BuildingModel, RoomBoundaryRegion } from "./building";
+import { calculateStructuralQuantitySchedule } from "./structural-model";
 
 export type Vec2 = readonly [number, number];
 export type Vec3 = readonly [number, number, number];
@@ -234,6 +235,25 @@ export function calculateBuildingQuantities(building: BuildingModel, systems: Bu
   for (const room of building.rooms) {
     const area = roomFloorArea(building, room.id);
     rows.push({ id: `room-floor:${room.id}`, discipline: "architecture", item: "Room floor finish area", unit: "m2", quantity: area, basis: "polygon area less explicit holes; no skirting, thresholds or slope allowance", sourceElementIds: [room.id] });
+  }
+
+  for (const opening of building.openings) {
+    rows.push({ id: `opening-count:${opening.id}`, discipline: "architecture", item: `${opening.kind} opening count`, unit: "each", quantity: 1, basis: "one validated hosted opening instance", sourceElementIds: [opening.id, opening.hostWallId] });
+    rows.push({ id: `opening-area:${opening.id}`, discipline: "architecture", item: `${opening.kind} opening area`, unit: "m2", quantity: opening.width * opening.height, basis: "hosted opening width × height; no reveal or frame allowance", sourceElementIds: [opening.id, opening.hostWallId] });
+  }
+  for (const stair of building.stairs) {
+    const flightCount = stair.flights?.length ?? 1;
+    const risers = stair.flights?.reduce((sum, flight) => sum + flight.riserCount, 0) ?? stair.riserCount;
+    const [minX, minZ, maxX, maxZ] = stair.openingBounds;
+    rows.push({ id: `stair-count:${stair.id}`, discipline: "architecture", item: "Stair connection count", unit: "each", quantity: 1, basis: `${flightCount} flight(s), ${risers} authored risers; no structural design`, sourceElementIds: [stair.id] });
+    rows.push({ id: `stair-opening:${stair.id}`, discipline: "architecture", item: "Stair floor opening area", unit: "m2", quantity: Math.max(0, maxX - minX) * Math.max(0, maxZ - minZ), basis: "axis-aligned stair opening bounds area", sourceElementIds: [stair.id] });
+  }
+  if (building.structural) {
+    const structural = calculateStructuralQuantitySchedule(building.structural, building.levels);
+    for (const row of structural.rows) {
+      rows.push({ id: `structural-volume:${row.elementId}`, discipline: "architecture", item: `Structural ${row.kind} geometric volume`, unit: "m3", quantity: row.volume, basis: "deterministic primitive prism volume; no junction/opening deductions", sourceElementIds: [row.elementId], ...(row.materialId ? { materialId: row.materialId } : {}) });
+      if (row.massKg !== null) rows.push({ id: `structural-mass:${row.elementId}`, discipline: "architecture", item: `Structural ${row.kind} density-derived mass`, unit: "kg", quantity: row.massKg, basis: "geometric volume × explicitly assigned material density", sourceElementIds: [row.elementId], ...(row.materialId ? { materialId: row.materialId } : {}) });
+    }
   }
   for (const roof of systems.roofs ?? []) rows.push({ id: `roof:${roof.id}`, discipline: "architecture", item: `Roof surface area (${roof.kind})`, unit: "m2", quantity: roofSurfaceArea(roof), basis: "parametric sloped surface with plan overhang; no laps, valleys, hips or waste", sourceElementIds: [roof.id], ...(roof.materialId ? { materialId: roof.materialId } : {}) });
   for (const ceiling of systems.ceilings ?? []) rows.push({ id: `ceiling:${ceiling.id}`, discipline: "architecture", item: "Ceiling plan area", unit: "m2", quantity: ceiling.regions.reduce((sum, region) => sum + polygonRegionArea(region), 0), basis: "horizontal ceiling polygon area less holes", sourceElementIds: [ceiling.id], ...(ceiling.materialId ? { materialId: ceiling.materialId } : {}) });
