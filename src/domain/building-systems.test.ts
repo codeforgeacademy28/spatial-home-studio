@@ -61,5 +61,12 @@ describe("building systems domain", () => {
     };
     expect(validateBuildingSystems(demoBuilding, systems).map(issue => issue.code)).toContain("FINISH_LEVEL_MISMATCH");
   });
+  it("includes hosted openings and stair connection takeoff with explicit bases", () => {
+    const rows = calculateBuildingQuantities(demoBuilding);
+    expect(rows.find(row => row.id === "opening-count:g-door-main")?.quantity).toBe(1);
+    expect(rows.find(row => row.id === "opening-area:g-door-main")?.quantity).toBeCloseTo(0.9 * 2.1);
+    expect(rows.find(row => row.id === "stair-count:g-stair-main")?.quantity).toBe(1);
+    expect(rows.find(row => row.id === "stair-opening:g-stair-main")?.quantity).toBeCloseTo(2.3 * 3.5);
+  });
 
 });
