@@ -64,7 +64,13 @@ export function createPyniteApplicationGateway({ serviceUrl, serviceToken, resol
         const payload = await upstream.json().catch(() => null);
         if (!upstream.ok) { send(response, upstream.status, payload?.error ? payload : { error: { code: "SOLVER_SERVICE_REJECTED", message: "Solver service rejected the job" } }); return; }
         if (!payload || typeof payload.id !== "string") { send(response, 502, { error: { code: "SOLVER_SERVICE_PROTOCOL_ERROR", message: "Solver service returned an invalid job receipt" } }); return; }
-        await jobStore.create({ id: payload.id, subject: principal.subject, projectId, selection: body.selection, createdAt: new Date().toISOString() });
+        try {
+          await jobStore.create({ id: payload.id, subject: principal.subject, projectId, selection: body.selection, createdAt: new Date().toISOString() });
+        } catch (storeError) {
+          // Do not leave an accepted solver job running without durable ownership metadata.
+          try { await fetchImpl(new URL("/v1/jobs/" + payload.id, serviceUrl), { method: "DELETE", headers: { authorization: "Bearer " + serviceToken } }); } catch {}
+          throw storeError;
+        }
         send(response, 202, { id: payload.id, status: payload.status, inputSha256: payload.inputSha256 });
       } catch (error) {
         const status = error?.statusCode || (error?.name === "AbortError" ? 504 : 502);
