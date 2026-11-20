@@ -176,7 +176,8 @@ def validate_plan(plan: Any) -> dict[str, Any]:
 
 def _vector(value: Any, label: str, expected: int) -> list[float]:
     try:
-        values = [float(component) for component in value]
+        flattened = value.reshape(-1).tolist() if hasattr(value, "reshape") else list(value)
+        values = [float(component) for component in flattened]
     except (TypeError, ValueError):
         raise WorkerError("INVALID_SOLVER_RESULT", label + " is not a numeric vector")
     if len(values) != expected or not all(math.isfinite(item) for item in values):
