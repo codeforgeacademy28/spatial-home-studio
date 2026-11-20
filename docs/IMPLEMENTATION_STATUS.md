@@ -1083,3 +1083,11 @@ Remaining limitations: stale detection occurs on status polling (the UI is not y
 - Added adapter query-contract tests and service persistence/restart/timeout assertions; included the new adapter and tests in the worker workflow.
 - The dispatcher and queue are still process-local. This increment is durable job-record/result storage, not a durable multi-worker queue: deployment must use one worker instance until database-backed claims/leases exist. Automatic retries/idempotency, real PostgreSQL integration/recovery tests, retention/deletion, encryption/backups, observability, deployment wiring and frontend integration remain incomplete.
 - Tests are authored but unexecuted while Actions quota is deferred. The migration has not been applied to a live database; no production deployment is claimed.
+
+## PostgreSQL distributed queue lease primitives (2026-11-20)
+
+- Added migration `003_pynite_worker_queue_leases.sql` with persisted worker identity, fencing token, lease expiry and attempt counter.
+- Added `server/pynite-worker-queue.mjs`: atomic `SKIP LOCKED` claims, bounded lease durations, token-fenced renewals and terminal writes, and explicit failure for expired leases.
+- Added SQL-contract tests and wired them into the PyNite workflow.
+- **Integration is not complete:** the HTTP service still uses its process-local dispatcher and has not yet been switched to the queue primitives. Do not scale beyond one worker-service instance. The next change must connect claim/heartbeat/fenced completion and cancellation to the service lifecycle.
+- No live PostgreSQL contention/recovery test, migration deployment, benchmark execution or Actions pass is claimed. Apply migration 003 only after migration 002 and after the service integration has been reviewed.
