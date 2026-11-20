@@ -300,6 +300,24 @@ describe("building edit commands", () => {
     const redone = history.redo();
     expect(redone.walls.find(item => item.id === wall.id)?.height).toBe(2.5);
   });
+  it("persists building systems through undo and redo and protects referenced storeys", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    const model = { roofs: [{ id:"command-roof", levelId:"first", kind:"gable" as const, ridgeDirection:"x" as const, bounds:[0,0,8,6] as const, riseM:2, overhangM:0.3 }] };
+    history.execute({ type:"systems.set", model });
+    expect(history.snapshot.systems?.roofs).toEqual(model.roofs);
+    expect(() => applyBuildingEdit(history.snapshot, { type:"level.remove", levelId:"first" })).toThrow(/building elements reference it/);
+    history.undo();
+    expect(history.snapshot.systems).toBeUndefined();
+    history.redo();
+    expect(history.snapshot.systems?.roofs).toEqual(model.roofs);
+  });
+
+  it("rejects building-system IDs that collide with existing model elements", () => {
+    expect(() => applyBuildingEdit(demoBuilding, { type:"systems.set", model: {
+      mepComponents: [{ id:"g-ext-1", discipline:"electrical", kind:"light", levelId:"ground", name:"Collision" }],
+    } })).toThrow(/conflicts with an existing building element/);
+  });
+
 });
 
 
