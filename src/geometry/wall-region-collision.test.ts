@@ -75,6 +75,18 @@ describe("validateWallRegionCollection", () => {
   });
 });
 
+  it("validates disjoint wall regions after large coordinate translation", () => {
+    const offset = 1_000_000_000;
+    expect(() => validateWallRegionCollection([
+      rectangleRegion("west", offset, -offset, offset + 1, -offset + 1),
+      rectangleRegion("east", offset + 1, -offset, offset + 2, -offset + 1),
+    ], tolerance)).not.toThrow();
+    expect(() => validateWallRegionCollection([
+      rectangleRegion("first", offset, -offset, offset + 2, -offset + 2),
+      rectangleRegion("overlap", offset + 1, -offset, offset + 3, -offset + 2),
+    ], tolerance)).toThrow(/positive-area overlap/);
+  });
+
 describe("queryWallRegionCollision", () => {
   it("blocks a swept footprint at an L-mitre without extending the wall to infinity", () => {
     const regions = buildRegions([
@@ -137,4 +149,16 @@ describe("queryWallRegionCollision", () => {
       start: { x: 0, y: 0 }, end: { x: 1, y: 1 }, radius: 0.1,
     }, malformed, tolerance)).toThrow(/counter-clockwise/);
   });
+  it("keeps swept-disc boundary distance stable in a large coordinate frame", () => {
+    const offset = 1_000_000_000;
+    const region = rectangleRegion("translated", offset, -offset, offset + 2, -offset + 2);
+    const result = queryWallRegionCollision({
+      start: { x: offset - 0.05, y: -offset + 1 },
+      end: { x: offset - 0.05, y: -offset + 1 },
+      radius: 0.1,
+    }, [region], tolerance);
+    expect(result.collides).toBe(true);
+    expect(result.minimumBoundaryDistance).toBeCloseTo(0.05, 6);
+  });
+
 });
