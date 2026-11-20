@@ -12,6 +12,7 @@ describe("IFC4 exchange", () => {
     expect(exported.text).toContain("=IFCWALL(");
     expect(exported.text).toContain("=IFCEXTRUDEDAREASOLID(");
     expect(exported.text).toContain("=IFCPRODUCTDEFINITIONSHAPE(");
+    expect(exported.text).toContain("=IFCRECTANGLEPROFILEDEF(");
     expect(exported.text).toContain("=IFCDOOR(");
     expect(exported.text).toContain("=IFCWINDOW(");
     expect(exported.text).toContain("Pset_SpatialHomeStudio_CanonicalModel");
