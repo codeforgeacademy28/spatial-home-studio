@@ -720,3 +720,11 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - [ ] Expand to 3D skew frames, multi-bay/multi-storey frames, load-on-member combinations, release permutations, and mesh/refinement convergence checks.
 - [ ] Perform independent second-solver comparison for identical canonical models and reconcile formulation/sign/unit differences.
 - [ ] Obtain qualified structural-engineer review; solver regression is not code compliance or structural design certification.
+
+
+### Structural solver release gate — professional verification
+
+- [x] Add a structural-engineering review checklist at `docs/PYNITE_STRUCTURAL_ENGINEERING_REVIEW.md`.
+- [ ] Run the full pinned worker suite and resolve every numerical discrepancy.
+- [ ] Compare identical canonical models with a second independently maintained solver and retain reproducible provenance/results.
+- [ ] Obtain qualified structural-engineer review and documented limited-scope sign-off before any real-project use.
