@@ -792,3 +792,54 @@ This status is intentionally granular: a workstream is not complete merely becau
 - [ ] Complete threat modelling, penetration testing and deployment review before production exposure.
 
 The current service is an integration scaffold only: its job queue/results are in-memory, no worker image has been built/attested, and no frontend connection exists. Do not expose it directly to the public internet or put its bearer token in browser code.
+
+
+## User-defined workstreams B–E — explicit completion audit (2026-11-20)
+
+This section uses the user's exact B–E definitions. It supersedes any ambiguity caused by the earlier A–H grouping. “Authored” means code/tests exist; it does not mean they ran or passed.
+
+### B. Structural solver validation
+
+- [x] Cantilever point-load, axial-bar, uniform distributed-load, interior point-load, torsion, rolled-section orientation, inclined-member and two-member axial-chain benchmark fixtures are authored.
+- [x] Multi-member bending-frame reference fixtures, one-bay portal and two-storey frame comparisons, partial rotational-release checks, member-end force/moment equilibrium checks, and unstable-frame fail-closed fixture are authored.
+- [x] A separate 2D Euler-Bernoulli stiffness oracle and CI-only OpenSeesPy one-bay/two-storey comparisons are present.
+- [ ] Execute all real-engine benchmarks and record outputs against the exact pinned runtime; GitHub Actions quota deferral remains in effect.
+- [ ] Add matched OpenSeesPy member point/distributed load and release parity, broader near-mechanism/ill-conditioning coverage, and full 3D bending/torsion parity.
+- [ ] Obtain qualified structural-engineer review and documented sign-off.
+
+### C. Production solver integration
+
+- [x] Add authenticated backend job API scaffold with submission, status, cancellation, bounded queue/concurrency/body size, timeout and immutable input/solver provenance.
+- [x] Add isolated container execution policy requiring an immutable image digest and applying network/read-only/non-root/capability/resource limits.
+- [x] Add service tests and wire them into the pinned worker workflow (execution pending quota).
+- [ ] Build and attest the worker OCI image and test actual Docker/container runtime resource enforcement, timeout and cancellation.
+- [ ] Replace in-memory job/result state with durable storage and retention/deletion controls.
+- [ ] Add end-user/tenant authorization, per-tenant quotas, idempotency, durable audit, monitoring and recovery.
+- [ ] Connect the frontend through a trusted application backend and parse results with the typed protocol.
+- [ ] Invalidate/cancel stale jobs and results whenever geometry, loads, supports, releases, materials or sections change.
+
+### D. Structural engineering capabilities
+
+- [ ] Implement independently verified member capacity/strength checks.
+- [ ] Implement deflection/serviceability checks with explicit limits and combinations.
+- [ ] Implement buckling and validated second-order/P-Delta analysis.
+- [ ] Implement seismic and wind actions/design workflows using applicable jurisdictional provisions.
+- [ ] Implement material-specific design checks with traceable assumptions and edition-specific standards.
+- [ ] Validate applicable Indian Standards and local authority requirements, including versioned clauses and load combinations.
+- [ ] Independently verify each calculation path and obtain qualified structural-engineer review.
+
+No structural design or code-compliance calculations are claimed by the current first-order PyNite solver. These items remain unchecked rather than being approximated with unverified formulas.
+
+### E. Architectural and construction platform
+
+- [ ] Complete structural authoring/editing UI and coordinated model lifecycle.
+- [ ] Complete MEP domains, routing/connectivity, clash and system validation, and editing workflows.
+- [ ] Complete parametric roof and ceiling systems.
+- [ ] Complete architectural finish assemblies, material selection and layer-aware geometry.
+- [ ] Complete authoritative construction quantities, BOQ assumptions, estimation and review/export workflows.
+- [ ] Complete IFC4 and broader CAD import/export, semantic round trips, unit/provenance validation and receiving-application acceptance.
+- [ ] Complete manufacturer-backed component catalogues and versioned/shared libraries.
+- [ ] Complete multi-storey coordination/propagation across architectural, structural, MEP and finish systems.
+- [ ] Complete browser/device E2E, performance, accessibility and desktop/mobile/tablet acceptance.
+
+E is a separate platform programme, not part of the PyNite worker PR. Existing DXF, room/wall/opening schedules, structural data and selected storey operations are partial foundations only; they do not satisfy the complete-platform requirements.
