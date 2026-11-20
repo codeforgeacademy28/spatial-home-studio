@@ -1091,3 +1091,11 @@ Remaining limitations: stale detection occurs on status polling (the UI is not y
 - Added SQL-contract tests and wired them into the PyNite workflow.
 - **Integration is not complete:** the HTTP service still uses its process-local dispatcher and has not yet been switched to the queue primitives. Do not scale beyond one worker-service instance. The next change must connect claim/heartbeat/fenced completion and cancellation to the service lifecycle.
 - No live PostgreSQL contention/recovery test, migration deployment, benchmark execution or Actions pass is claimed. Apply migration 003 only after migration 002 and after the service integration has been reviewed.
+
+
+## Spatial bending and torsion benchmark expansion (2026-11-20)
+
+- Added a pinned-engine analytical fixture for a spatial cantilever under simultaneous global FY, FZ and MX actions. It checks both orthogonal bending deflections (using the corresponding section inertias), twist (GJ), and all six root reaction components against closed-form equations.
+- This complements the existing single-axis torsion, rolled-section orientation and skew 3D axial fixtures.
+- The new fixture is authored, not executed. It does not establish general 3D multi-member frame correctness or second-engine parity. OpenSeesPy parity remains planar only; independent 3D parity, distributed/point member loads and 3D release permutations remain open.
+- No benchmark is marked verified until the pinned runtime executes and its numerical output is reviewed.
