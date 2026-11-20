@@ -84,7 +84,7 @@ The older scaffold notes above describe the initial implementation and are super
 - `server/pynite-gateway.mjs` starts the application gateway only when real server-side identity, project-authorization and trusted model-plan modules are configured.
 - `server/pynite-migrations.mjs` and `server/migrate.mjs` provide ordered, checksum-protected database migration application.
 - `src/editor/RemoteStructuralAnalysisPanel.tsx` is mounted in the editor behind `VITE_PYNITE_REMOTE_ENABLED=true`. It submits, polls and cancels through the same-origin API; remote project authorization remains server-side.
-- The worker image build requires the repository variable `PYNITE_PYTHON_BASE_IMAGE` to contain an immutable Python 3.11 slim Bookworm image digest. The build generates a transitive hash lock and installs using `--require-hashes`.
+- The worker image workflow requires the `python_base_image` dispatch input to contain an immutable Python 3.11 slim Bookworm image digest. The build generates a transitive hash lock and installs using `--require-hashes`.
 
 The worker launches solver containers through a local Docker daemon. Use a dedicated worker host; Docker socket access is effectively host-root. A Kubernetes deployment must replace the executor with a per-job sandbox/Job API and a narrowly scoped service account. Do not mount the host Docker socket into a shared application pod.
 
