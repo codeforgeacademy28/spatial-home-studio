@@ -949,3 +949,9 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Added a partial beam-end rotational release regression that checks the released end moment, plus local member-end force/torsion balance assertions.
 - Added an unrestrained-frame fail-closed test for the solver stability/error boundary.
 - These benchmarks are authored but not executed. GitHub Actions runner allocation remains unresolved; no PyNite numerical parity, test pass or production solver validation is claimed.
+
+
+## Unreleased — structural engineering review gate (2026-11-20)
+
+- Added `docs/PYNITE_STRUCTURAL_ENGINEERING_REVIEW.md`, a professional review checklist covering formulation, model assumptions, unit/axis/release mapping, numerical verification, stability, jurisdictional design checks and reviewer sign-off.
+- The checklist is a release gate only; no engineer review, second-maintained-solver comparison, code compliance or construction approval is claimed.
