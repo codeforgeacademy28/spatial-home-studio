@@ -193,8 +193,9 @@ function stepReferences(input: string): number[] {
       if (quoted && input[i + 1] === "'") { i++; continue; }
       quoted = !quoted;
     } else if (!quoted && input[i] === "#") {
-      const match = /^#(\\d+)/.exec(input.slice(i));
-      if (match) { references.push(Number(match[1])); i += match[0].length - 1; }
+      let end = i + 1;
+      while (end < input.length && input.charCodeAt(end) >= 48 && input.charCodeAt(end) <= 57) end++;
+      if (end > i + 1) { references.push(Number(input.slice(i + 1, end))); i = end - 1; }
     }
   }
   return references;
