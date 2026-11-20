@@ -378,6 +378,14 @@ export function applyBuildingEdit(
       const model = cloneBuildingSystems(command.model);
       const issues = validateBuildingSystems(building, model);
       if (issues.length) throw new Error(issues.map(issue => `${issue.code}: ${issue.message}`).join("; "));
+      const existingIds = new Set([
+        ...building.walls, ...building.openings, ...building.rooms, ...building.stairs,
+        ...(building.structural ? [...building.structural.columns, ...building.structural.beams, ...building.structural.foundations] : []),
+        ...(building.structural?.nodes ?? []),
+      ].map(item => item.id));
+      const systemItems = [...(model.roofs ?? []), ...(model.ceilings ?? []), ...(model.finishMaterials ?? []), ...(model.finishes ?? []), ...(model.mepComponents ?? [])];
+      const collision = systemItems.find(item => existingIds.has(item.id));
+      if (collision) throw new Error(`Building system element ID ${collision.id} conflicts with an existing building element`);
       const previous = building.systems;
       return { building: { ...building, systems: model }, inverse: previous ? { type: "systems.set", model: cloneBuildingSystems(previous) } : { type: "systems.clear" } };
     }
