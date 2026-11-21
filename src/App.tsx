@@ -262,7 +262,7 @@ function HouseScene({
       <StructuralMesh building={building} visibleLevelIds={levels.map(level => level.id)} />
       <Grid position={[5, -0.12, 4]} args={[30, 30]} cellSize={1} cellThickness={0.5} cellColor="#c5c9c0" sectionSize={5} sectionThickness={1} sectionColor="#aeb8ac" fadeDistance={30} infiniteGrid />
       <Environment preset="city" />
-      {walkthrough ? <WalkthroughControls levelId={activeLevel} onLevelChange={onLevelChange} onRoomChange={onRoomChange} /> : <OrbitControls makeDefault target={[5, 1.7, 4]} minDistance={5} maxDistance={28} maxPolarAngle={Math.PI / 2.05} />}
+      {walkthrough ? <WalkthroughControls building={building} levelId={activeLevel} onLevelChange={onLevelChange} onRoomChange={onRoomChange} /> : <OrbitControls makeDefault target={[5, 1.7, 4]} minDistance={5} maxDistance={28} maxPolarAngle={Math.PI / 2.05} />}
     </>
   );
 }
@@ -296,7 +296,14 @@ export default function App() {
   const [showGeometryPreview, setShowGeometryPreview] = useState(false);
   const [saveStatus, setSaveStatus] = useState(initialProject.status === "restored" ? "Restored saved project" : initialProject.status === "invalid" ? "Saved project could not be restored" : initialProject.status === "unavailable" ? "Local storage unavailable" : "Demo model");
   const autosaveAllowed = initialProject.status !== "invalid";
-  const shellsByLevel = useMemo(() => buildDemoWallVolumeShells(), []);
+  // The closed-shell preview helper is intentionally a starter-model fixture.
+  // Never reuse those demo faces for a restored or edited project in walkthrough.
+  const shellsByLevel = useMemo(
+    () => building === demoBuilding
+      ? buildDemoWallVolumeShells()
+      : {} as Record<LevelId, WallUnifiedBoundaryShell>,
+    [building],
+  );
   const active = useMemo(() => building.levels.find((l) => l.id === activeLevel) ?? building.levels[0]!, [building.levels, activeLevel]);
   const activeRoomName = building.rooms.find(room => room.id === activeRoomId)?.name ?? "Outside";
   const activeLevelHasStructuralGeometry = Boolean(building.structural && (
