@@ -1,0 +1,227 @@
+import type { BuildingModel, Level, Wall } from "./building";
+
+interface StepEntity { type: string; args: string[] }
+function splitArgs(input: string): string[] {
+  const result: string[] = [];
+  let depth = 0, quoted = false, current = "";
+  for (let i = 0; i < input.length; i++) {
+    const ch = input[i];
+    if (ch === "'") {
+      if (quoted && input[i + 1] === "'") { current += "''"; i++; continue; }
+      quoted = !quoted;
+    }
+    if (!quoted) {
+      if (ch === "(") depth++;
+      else if (ch === ")") depth--;
+      else if (ch === "," && depth === 0) { result.push(current.trim()); current = ""; continue; }
+    }
+    current += ch;
+  }
+  if (quoted || depth !== 0) throw new Error("Malformed IFC STEP argument list");
+  if (current.trim()) result.push(current.trim());
+  return result;
+}
+function parseEntities(text: string): Map<number, StepEntity> {
+  const records = new Map<number, StepEntity>();
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === "'") {
+      if (quoted && text[i + 1] === "'") { i++; continue; }
+      quoted = !quoted; continue;
+    }
+    if (quoted || text[i] !== "#") continue;
+    let end = i + 1;
+    while (/[0-9]/.test(text[end] ?? "")) end++;
+    if (end === i + 1) continue;
+    let start = end;
+    while (/\s/.test(text[start] ?? "")) start++;
+    if (text[start++] !== "=") continue;
+    while (/\s/.test(text[start] ?? "")) start++;
+    const type = /^[A-Z0-9_]+/.exec(text.slice(start))?.[0];
+    if (!type) continue;
+    start += type.length;
+    while (/\s/.test(text[start] ?? "")) start++;
+    if (text[start] !== "(") continue;
+    const id = Number(text.slice(i + 1, end));
+    if (!Number.isSafeInteger(id) || id <= 0 || records.has(id)) throw new Error("Invalid or duplicate IFC entity ID");
+    let depth = 1, inString = false, finish = start + 1;
+    for (; finish < text.length && depth; finish++) {
+      const ch = text[finish];
+      if (ch === "'") {
+        if (inString && text[finish + 1] === "'") { finish++; continue; }
+        inString = !inString;
+      } else if (!inString) {
+        if (ch === "(") depth++;
+        if (ch === ")") depth--;
+      }
+    }
+    if (depth || inString) throw new Error("Unterminated IFC entity");
+    let terminator = finish;
+    while (/\s/.test(text[terminator] ?? "")) terminator++;
+    if (text[terminator] !== ";") throw new Error("IFC entity missing terminator");
+    records.set(id, { type, args: splitArgs(text.slice(start + 1, finish - 1)) });
+    i = terminator;
+  }
+  return records;
+}
+function ref(value: string | undefined): number | null {
+  const match = /^#(\d+)$/.exec(value ?? "");
+  return match ? Number(match[1]) : null;
+}
+function listRefs(value: string | undefined): number[] {
+  return [...(value ?? "").matchAll(/#(\d+)/g)].map(match => Number(match[1]));
+}
+function stepString(value: string | undefined): string {
+  if (!value || value === "$" || value === "*") return "";
+  if (!value.startsWith("'") || !value.endsWith("'")) return "";
+  return value.slice(1, -1).replace(/''/g, "'");
+}
+function number(value: string | undefined): number | null {
+  if (!value || value === "$" || value === "*") return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+function tuple(value: string | undefined): number[] | null {
+  if (!value?.startsWith("(") || !value.endsWith(")")) return null;
+  const values = value.slice(1, -1).split(",").map(part => Number(part.trim()));
+  return values.length >= 2 && values.every(Number.isFinite) ? values : null;
+}
+function point(records: Map<number, StepEntity>, id: number | null): number[] | null {
+  if (!id) return null;
+  const entity = records.get(id);
+  return entity?.type === "IFCCARTESIANPOINT" ? tuple(entity.args[0]) : null;
+}
+function direction(records: Map<number, StepEntity>, id: number | null): number[] | null {
+  if (!id) return null;
+  const entity = records.get(id);
+  return entity?.type === "IFCDIRECTION" ? tuple(entity.args[0]) : null;
+}
+function axisPlacement(records: Map<number, StepEntity>, id: number | null) {
+  if (!id) return { origin: [0, 0, 0], x: [1, 0, 0], z: [0, 0, 1] };
+  const entity = records.get(id);
+  if (!entity || entity.type !== "IFCAXIS2PLACEMENT3D") return null;
+  const origin = point(records, ref(entity.args[0]));
+  const z = direction(records, ref(entity.args[1])) ?? [0, 0, 1];
+  const x = direction(records, ref(entity.args[2])) ?? [1, 0, 0];
+  if (!origin || origin.length < 3 || z.length < 3 || x.length < 3) return null;
+  return { origin, x, z };
+}
+function productOrigin(records: Map<number, StepEntity>, placementId: number | null) {
+  if (!placementId) return { origin: [0, 0, 0], x: [1, 0, 0], z: [0, 0, 1] };
+  const local = records.get(placementId);
+  if (!local || local.type !== "IFCLOCALPLACEMENT") return null;
+  const parent = ref(local.args[0]);
+  const relative = axisPlacement(records, ref(local.args[1]));
+  if (!relative) return null;
+  if (parent) {
+    const parentPlacement = productOrigin(records, parent);
+    if (!parentPlacement) return null;
+    const [px, py, pz] = parentPlacement.origin, [rx, ry, rz] = relative.origin;
+    const x = parentPlacement.x;
+    const z = parentPlacement.z;
+    return {
+      origin: [px + x[0] * rx + z[0] * rz, py + x[1] * rx + z[1] * rz, pz + x[2] * rx + z[2] * rz],
+      x: parentPlacement.x, z: parentPlacement.z,
+    };
+  }
+  return relative;
+}
+function extrudedRectangle(records: Map<number, StepEntity>, product: StepEntity) {
+  const shapeId = ref(product.args[6]);
+  const shape = shapeId ? records.get(shapeId) : undefined;
+  if (shape?.type !== "IFCPRODUCTDEFINITIONSHAPE") return null;
+  for (const representationId of listRefs(shape.args[2])) {
+    const representation = records.get(representationId);
+    if (representation?.type !== "IFCSHAPEREPRESENTATION" || stepString(representation.args[1]).toLowerCase() !== "body") continue;
+    for (const solidId of listRefs(representation.args[3])) {
+      const solid = records.get(solidId);
+      if (solid?.type !== "IFCEXTRUDEDAREASOLID") continue;
+      const profileId = ref(solid.args[0]), profile = profileId ? records.get(profileId) : undefined;
+      if (profile?.type !== "IFCRECTANGLEPROFILEDEF") continue;
+      const length = number(profile.args[4]), thickness = number(profile.args[5]), height = number(solid.args[3]);
+      if (!length || !thickness || !height || length <= 0 || thickness <= 0 || height <= 0) continue;
+      const objectPlacement = productOrigin(records, ref(product.args[5]));
+      const solidPlacement = axisPlacement(records, ref(solid.args[1]));
+      const profilePlacementId = ref(profile.args[3]);
+      const profilePlacement = profilePlacementId ? records.get(profilePlacementId) : undefined;
+      const profileOffset = profilePlacement?.type === "IFCAXIS2PLACEMENT2D" ? point(records, ref(profilePlacement.args[0])) : [0, 0];
+      if (!objectPlacement || !solidPlacement || !profileOffset || profileOffset.length < 2) continue;
+      const xAxis = objectPlacement.x;
+      const origin = objectPlacement.origin.map((v, i) => v + xAxis[i] * (solidPlacement.origin[0] + profileOffset[0]) + objectPlacement.z[i] * (solidPlacement.origin[2] ?? 0));
+      const start = [origin[0] - xAxis[0] * length / 2, origin[1] - xAxis[1] * length / 2];
+      const end = [origin[0] + xAxis[0] * length / 2, origin[1] + xAxis[1] * length / 2];
+      return { start, end, thickness, height, baseElevation: origin[2] };
+    }
+  }
+  return null;
+}
+
+export interface GenericIfc4ImportResult {
+  building: BuildingModel;
+  warnings: readonly string[];
+  imported: { storeys: number; walls: number };
+}
+
+/**
+ * Conservative generic IFC4 import. It imports storeys and rectangular IfcWall
+ * swept solids only; unsupported geometry is reported, never approximated silently.
+ * Units other than metres are rejected until a fully general unit conversion path exists.
+ */
+export function importGenericIfc4(text: string): GenericIfc4ImportResult {
+  if (text.length > 50_000_000) throw new Error("IFC file exceeds the 50 MB import limit");
+  if (!text.startsWith("ISO-10303-21;") || !text.includes("FILE_SCHEMA(('IFC4'))") || !text.includes("END-ISO-10303-21;")) {
+    throw new Error("Expected a complete IFC4 STEP file");
+  }
+  const records = parseEntities(text);
+  const projects = [...records.entries()].filter(([, entity]) => entity.type === "IFCPROJECT");
+  if (projects.length !== 1) throw new Error("Generic IFC import requires exactly one IfcProject");
+  const project = projects[0][1];
+  const unitAssignment = [...records.values()].find(entity => entity.type === "IFCUNITASSIGNMENT");
+  const unitRefs = listRefs(unitAssignment?.args[0]);
+  const units = unitRefs.map(id => records.get(id)).filter(Boolean);
+  if (!units.some(entity => entity?.type === "IFCSIUNIT" && entity.args[1] === ".LENGTHUNIT." && entity.args[3] === ".METRE.")) {
+    throw new Error("Generic IFC import currently requires SI metre project units");
+  }
+  const projectName = stepString(project.args[2]) || "Imported IFC4 project";
+  const warnings: string[] = [];
+  const storeyEntities = [...records.entries()].filter(([, entity]) => entity.type === "IFCBUILDINGSTOREY");
+  const levels: Level[] = storeyEntities.map(([id, entity], index) => {
+    const globalId = stepString(entity.args[0]);
+    const levelId = "ifc-level-" + (globalId || id);
+    const elevation = number(entity.args[9]) ?? 0;
+    return { id: levelId, name: stepString(entity.args[2]) || "Storey " + (index + 1), elevation, floorToFloor: 3 };
+  });
+  if (!levels.length) levels.push({ id: "ifc-level-0", name: "Imported storey", elevation: 0, floorToFloor: 3 });
+  const storeyByEntity = new Map<number, Level>();
+  storeyEntities.forEach(([id], index) => storeyByEntity.set(id, levels[index]));
+  const containingStorey = new Map<number, string>();
+  for (const entity of records.values()) {
+    if (entity.type !== "IFCRELCONTAINEDINSPATIALSTRUCTURE") continue;
+    const storeyRef = ref(entity.args[5]), storey = storeyRef ? storeyByEntity.get(storeyRef) : undefined;
+    if (storey) for (const productRef of listRefs(entity.args[4])) containingStorey.set(productRef, storey.id);
+  }
+  const walls: Wall[] = [];
+  for (const [id, entity] of records) {
+    if (entity.type !== "IFCWALL" && entity.type !== "IFCWALLSTANDARDCASE") continue;
+    const geometry = extrudedRectangle(records, entity);
+    if (!geometry) { warnings.push("Wall " + id + " was skipped: only rectangular IFC Body swept solids are currently supported."); continue; }
+    const levelId = containingStorey.get(id) ?? levels[0].id;
+    const role = (stepString(entity.args[4]) + " " + stepString(entity.args[8])).toLowerCase().includes("external") ? "external" : "internal";
+    walls.push({
+      id: "ifc-wall-" + (stepString(entity.args[0]) || id),
+      levelId, start: geometry.start as [number, number], end: geometry.end as [number, number],
+      thickness: geometry.thickness, height: geometry.height, role,
+    });
+  }
+  if (!walls.length) warnings.push("No supported rectangular IfcWall Body geometry was imported.");
+  const all = walls.flatMap(wall => [wall.start, wall.end]);
+  const minX = Math.min(0, ...all.map(p => p[0])), minZ = Math.min(0, ...all.map(p => p[1]));
+  const maxX = Math.max(1, ...all.map(p => p[0])), maxZ = Math.max(1, ...all.map(p => p[1]));
+  const id = "ifc-project-" + (stepString(project.args[0]) || "imported");
+  const building: BuildingModel = {
+    id, name: projectName, units: "m", levels, walls, openings: [], stairs: [], rooms: [],
+    siteBounds: [minX, minZ, maxX, maxZ],
+  };
+  warnings.push("Generic import currently excludes openings/fills, spaces, stairs, structural members, roofs, ceilings, finishes and MEP. Unsupported entities are not silently converted.");
+  return { building, warnings, imported: { storeys: storeyEntities.length, walls: walls.length } };
+}
