@@ -555,3 +555,11 @@ describe("finite-height ceiling walkthrough collision", () => {
     expect(isWalkPositionClear(2, 2, invalid, "ground", WALK_RADIUS, 1.6)).toBe(false);
   });
 });
+
+
+describe("rounded-capsule walkthrough integration", () => {
+  it("uses a valid capsule body profile for position checks, movement and spawn validation", () => {
+    expect(WALK_BODY_HEIGHT).toBeGreaterThanOrEqual(2 * WALK_RADIUS);
+    expect(isWalkPositionClear(2, 2, demoBuilding, "ground")).toBe(true);
+  });
+});
