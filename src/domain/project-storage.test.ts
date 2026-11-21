@@ -100,3 +100,30 @@ describe("persisted structural model", () => {
     expect(() => decodeBuildingProject(encodeBuildingProject(missingLevel))).toThrow(/UNKNOWN_LEVEL/);
   });
 });
+
+
+describe("persisted parametric storey slab thickness", () => {
+  it("round-trips explicit thickness while preserving legacy projects without the field", () => {
+    const building = {
+      ...demoBuilding,
+      levels: demoBuilding.levels.map((level, index) =>
+        index === 0 ? { ...level, slabThickness: 0.24 } : level,
+      ),
+    };
+    expect(decodeBuildingProject(encodeBuildingProject(building)).levels[0].slabThickness).toBe(0.24);
+    expect(decodeBuildingProject(encodeBuildingProject(demoBuilding)).levels[0].slabThickness).toBeUndefined();
+  });
+
+  it("rejects zero, negative, null and non-finite persisted slab thickness", () => {
+    for (const slabThickness of [0, -0.1, null, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const building = {
+        ...demoBuilding,
+        levels: demoBuilding.levels.map((level, index) =>
+          index === 0 ? { ...level, slabThickness } : level,
+        ),
+      };
+      const raw = JSON.stringify({ schemaVersion: 1, savedAt: "2026-11-13T00:00:00.000Z", building });
+      expect(() => decodeBuildingProject(raw)).toThrow(/slab thickness/);
+    }
+  });
+});
