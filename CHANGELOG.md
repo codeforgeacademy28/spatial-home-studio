@@ -1189,3 +1189,5 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - IFC4 exports attach `EngineeringStatus`, `EngineeringDisclaimer` and `GeometryDisclaimer` to product property sets. Generic IFC imports add an explicit preliminary-validation warning.
 - Structural data, remote analysis and building-systems panels display the same status before use/export.
 - Added regression assertions for disclaimer metadata in IFC, BOQ, structural quantity and analysis exports. Full execution remains blocked while GitHub Actions allocates no runner.
+
+- Extended the same mandatory status/disclaimer metadata to room-area and hosted-opening CSV schedules and added preliminary engineering/geometry comments to DXF provenance. IFC4 now carries both machine-readable `PRELIMINARY_NOT_VALIDATED` and human-readable `PRELIMINARY_NOT_FOR_CONSTRUCTION` labels on product property sets.
