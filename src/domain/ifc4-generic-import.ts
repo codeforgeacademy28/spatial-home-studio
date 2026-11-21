@@ -541,7 +541,12 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
       start:flights[0].start, end:flights[flights.length-1].end, width,
       riserCount:totalRisers, treadDepth, riserHeight, headroom,
       flights, landings,
-      openingBounds:[stairBox.min[0],stairBox.min[1],stairBox.max[0],stairBox.max[1]],
+      openingBounds:[
+        Math.min(stairBox.min[0],...landings.map(item=>item.center[0]-item.width/2)),
+        Math.min(stairBox.min[1],...landings.map(item=>item.center[1]-item.depth/2)),
+        Math.max(stairBox.max[0],...landings.map(item=>item.center[0]+item.width/2)),
+        Math.max(stairBox.max[1],...landings.map(item=>item.center[1]+item.depth/2)),
+      ],
     });
   }
 
