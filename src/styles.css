@@ -55,3 +55,6 @@
 
 
 .plan-inspector select{width:100%;height:31px;border:1px solid #e0e7de;border-radius:5px;padding:0 8px;background:#fbfcfa;color:#46564a;font:500 10px 'DM Sans'}.plan-tool:disabled,.plan-delete:disabled{opacity:.4;cursor:not-allowed}
+
+
+.storey-card{display:flex;flex-direction:column;gap:8px}.storey-card .property-note{margin-top:4px}.storey-card .plan-delete:disabled{opacity:.45;cursor:not-allowed}

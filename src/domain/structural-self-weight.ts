@@ -89,6 +89,16 @@ export function generateStructuralSelfWeightLoadCase(
   if (existing && existing.category !== "dead") {
     add("SELF_WEIGHT_CASE_CATEGORY_CONFLICT", existing.id, "The reserved generated self-weight load case ID is already used by a non-dead load case.");
   }
+  // The generated case may also contain manually authored dead loads. Preserve
+  // those; only replace records in the reserved generated-ID namespace.
+  for (const load of existing?.loads ?? []) {
+    if (load.id.startsWith("self-weight:") &&
+        (load.targetKind !== "member" || load.kind !== "distributed-force" ||
+          load.id !== `self-weight:${load.targetId}`)) {
+      add("SELF_WEIGHT_RESERVED_LOAD_ID_CONFLICT", load.id,
+        "Loads in the self-weight ID namespace must be generated member distributed-force records; rename this user-authored load before refreshing self-weight.");
+    }
+  }
   if (issues.length) {
     const unique = new Map(issues.map(issue => [`${issue.code}:${issue.elementId}:${issue.message}`, issue]));
     return {
@@ -126,11 +136,12 @@ export function generateStructuralSelfWeightLoadCase(
     };
   }
 
+  const preservedUserLoads = (existing?.loads ?? []).filter(load => !load.id.startsWith("self-weight:"));
   const loadCase: StructuralLoadCase = {
     id: loadCaseId,
     name: loadCaseName,
     category: "dead",
-    loads,
+    loads: [...preservedUserLoads, ...loads].sort((a, b) => a.id.localeCompare(b.id)),
   };
   const loadCases = [
     ...(model.loadCases ?? []).filter(item => item.id !== loadCaseId),

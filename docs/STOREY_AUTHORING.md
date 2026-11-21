@@ -1,0 +1,27 @@
+# Storey authoring contract
+
+**Status:** basic storey lifecycle and elevation editing are implemented in the project explorer. Storey duplication, coordinated element reassignment, persistence across devices and browser/device acceptance remain outstanding.
+
+## Workflow
+
+- Use **Add a level** in the project explorer to create a storey above the highest declared storey datum plus its floor-to-floor metadata.
+- Select a storey in the project explorer to make it active.
+- Edit its name, absolute base elevation and floor-to-floor metadata in **Storey properties**.
+- Delete a storey only after its walls, rooms, explicit floor regions, structural elements/nodes and connected stairs have been removed or reassigned. The editor does not silently cascade-delete references.
+- All accepted changes use the canonical immutable building edit command and shared in-session undo/redo history.
+
+## Deterministic validation
+
+- Storey IDs and names must be non-empty; elevation and floor-to-floor values must be finite; floor-to-floor height must be positive.
+- Storey elevation datums must be separated by more than 1e-6 m.
+- Every existing stair is revalidated against candidate storey elevations before an elevation edit is committed. Stair direction and declared total riser rise must remain valid.
+- A failed command leaves the building snapshot and undo/redo history unchanged.
+- Removing a storey referenced by walls, rooms, explicit floor regions, stairs, structural members or structural nodes is rejected by the domain command; the UI disables removal while those references exist.
+
+## Explicit limitations
+
+- Floor-to-floor metadata does not automatically move neighboring storeys. Each absolute elevation remains explicit.
+- Moving a storey datum does not automatically resize walls, regenerate structural elements, alter plan coordinates or infer missing geometry.
+- There is no storey duplication, level reordering, bulk reassignment, cloud persistence or cross-device history.
+- Stair geometry validation is a model-consistency check only. It is not a jurisdictional stair, fire-egress, accessibility or structural compliance result.
+- Browser/device interaction and visual acceptance remain outstanding. Construction use requires applicable sourced standards and qualified professional review.
