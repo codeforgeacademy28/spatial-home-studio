@@ -125,6 +125,39 @@ describe("buildWallOpeningVolume", () => {
     expect(result.layers[0].regions.regions.some(region => region.sourceWallIds.includes("crossing"))).toBe(true);
   });
 
+
+  it("clips an opening across two graph-split host panels while retaining the crossing wall", () => {
+    const host: WallElement = {
+      id: "host", storeyId: "ground", start: [-2, 0], end: [2, 0], thickness: 0.2, height: 3,
+    };
+    const crossing: WallElement = {
+      id: "crossing", storeyId: "ground", start: [0, -2], end: [0, 2], thickness: 0.2, height: 3,
+    };
+    const baselines: WallBaseline[] = [
+      { id: "host", a: { x: -2, y: 0 }, b: { x: 2, y: 0 } },
+      { id: "crossing", a: { x: 0, y: -2 }, b: { x: 0, y: 2 } },
+    ];
+    const walls = [host, crossing];
+    const network = buildWallNetwork(baselines, tolerance);
+    const offsets = buildWallOffsetPanels(network, walls);
+    const regions = unionWallOffsetPanels(offsets.panels, tolerance);
+    const openingAcrossSplit: HostedOpening = {
+      id: "split-door", kind: "door", hostWallId: "host",
+      offset: 1.25, width: 1.5, sillHeight: 0, height: 2.1,
+    };
+    const hostPanels = offsets.panels.filter(panel => panel.wallId === "host");
+    expect(hostPanels).toHaveLength(2);
+    const result = buildWallOpeningVolume(
+      regions, walls, [openingAcrossSplit], 0, 3, tolerance, offsets.panels,
+    );
+    // The 0.30 m² opening overlaps the crossing wall by 0.04 m².
+    expect(result.removedVolume).toBeCloseTo(0.546, 6);
+    expect(result.remainingVolume).toBeCloseTo(4.134, 6);
+    expect(result.layers[0].regions.regions.reduce((sum, region) => sum + region.area, 0))
+      .toBeCloseTo(1.3, 6);
+    expect(result.layers[0].regions.regions.some(region => region.sourceWallIds.includes("crossing"))).toBe(true);
+  });
+
   it("returns an empty volume result for an empty region set with no openings", () => {
     expect(buildWallOpeningVolume({ regions: [], sourcePanelCount: 0 }, [], [], 0, 3, tolerance))
       .toEqual({ layers: [], baseVolume: 0, removedVolume: 0, remainingVolume: 0 });
