@@ -20,10 +20,11 @@
 ## Initial state
 
 - [x] Create `master` from `main`.
-- [ ] Inventory all open PRs and their base/head dependencies.
+- [x] Inventory open PR stack heads and base/head dependencies (initial inventory identified a primary 1763-commit lineage and a separate 168-commit capsule/roof/ceiling lineage; continue auditing omitted and superseded branches).
 - [ ] Inventory closed-unmerged PRs and determine whether their work is superseded, still required or intentionally dropped.
 - [ ] Build dependency-aware integration order.
-- [ ] Integrate each logical PR increment into `master`.
+- [x] Integrate primary accumulated lineage through integration PR #142 (`feature/generic-ifc-geometry-import` → `master`), merge commit `f2e254758ef8c01b3c560cc25d38bceca7f89ac2`; original PR #141 and source branch remain open/unchanged.
+- [ ] Integrate parallel capsule/roof/ceiling lineage; integration PR #143 is open/draft and currently reports merge conflicts (`mergeable: false`). Resolve overlapping changes in 9 files before merging.
 - [ ] Compare integrated tree against every source PR to detect omissions.
 - [ ] Run focused and full regression suites.
 - [ ] Reconcile `README.md`, implementation status, roadmap, changelog and future scope.
@@ -33,10 +34,10 @@
 
 | PR | Original head branch | Original base branch | Integration status | Notes |
 |---|---|---|---|---|
-| #141 | `feature/generic-ifc-geometry-import` | `feature/ifc-discipline-import-boq-takeoffs` | Pending | Top of IFC/BOQ stack |
+| #141 | `feature/generic-ifc-geometry-import` | `feature/ifc-discipline-import-boq-takeoffs` | Integrated via #142 | Source PR #141 remains open/draft; integration PR #142 merged into master.
 | #140 | `feature/ifc-discipline-import-boq-takeoffs` | `feature/pynite-reference-worker` | Pending | IFC/BOQ |
 | #139 | `feature/pynite-reference-worker` | `feature/pynite-support-and-material-provenance` | Pending | PyNite worker |
-| #138 | `feature/integrate-rounded-capsule-walkthrough` | `feature/rounded-capsule-walkthrough-sweep` | Pending | Walkthrough integration |
+| #138 | `feature/integrate-rounded-capsule-walkthrough` | `feature/rounded-capsule-walkthrough-sweep` | Blocked on conflict resolution | Integration PR #143 to master; 9 overlapping files require deliberate merge.
 | #137 | `feature/rounded-capsule-walkthrough-sweep` | `feature/parametric-ceiling-solid-clearance` | Pending | Collision primitive |
 | #136 | `feature/pynite-support-and-material-provenance` | `feature/pynite-source-provenance-envelope` | Pending | PyNite provenance |
 | #135 | `feature/local-origin-robust-geometry` | `feature/validate-wall-collision-region-sets` | Pending | Geometry conditioning |
@@ -133,6 +134,11 @@
 | #39 | `feature/building-edit-command-history` | `feature/nested-room-ring-normalization` | Pending | Edit history |
 | #38 | `feature/nested-room-ring-normalization` | `feature/walkthrough-joined-wall-collision` | Pending | Ring normalization |
 | #37 | `feature/walkthrough-joined-wall-collision` | `feature/room-boundary-coverage` | Pending | Walkthrough collision |
+
+## Integration PRs
+
+- [PR #142 — primary feature stack into master](https://github.com/codeforgeacademy28/spatial-home-studio/pull/142): merged; merge commit `f2e254758ef8c01b3c560cc25d38bceca7f89ac2`.
+- [PR #143 — capsule/roof/ceiling stack into master](https://github.com/codeforgeacademy28/spatial-home-studio/pull/143): open draft; merge conflicts remain. Overlapping files: `CHANGELOG.md`, `docs/IMPLEMENTATION_STATUS.md`, `docs/ROADMAP.md`, `src/App.tsx`, `src/domain/building.ts`, `src/domain/editor-commands.test.ts`, `src/domain/editor-commands.ts`, `src/domain/project-storage.test.ts`, `src/domain/project-storage.ts`.
 
 ## Excluded/closed-unmerged candidates to audit separately
 
