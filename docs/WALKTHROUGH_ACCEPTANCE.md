@@ -197,3 +197,16 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [ ] Verify ceiling service voids and courtyards remain traversable at their boundaries.
 - [ ] Record browser/device, commit SHA and test date before promoting the stack.
 - This is geometric body clearance, not a statutory headroom, fire, acoustic, thermal, accessibility or building-code check.
+
+
+## Parametric ceiling service openings
+
+- [ ] Add a 0.3 m service opening and confirm the deterministic candidate is wholly inside ceiling material.
+- [ ] Edit opening centre, width, depth and rotation; confirm the 3D visible void and walkthrough collision use identical boundaries.
+- [ ] Walk through the opening only when the complete controller footprint clears it; confirm movement is blocked immediately outside the cutout.
+- [ ] Confirm a body wider than the opening cannot pass even when its centre is inside the opening.
+- [ ] Confirm openings in courtyard holes, outside the ceiling footprint, with non-positive dimensions or overlapping another opening are rejected atomically.
+- [ ] Confirm edge-adjacent openings are accepted and remain separate only where boolean material preserves the boundary.
+- [ ] Undo/redo opening edits, save/restore the project and duplicate a storey; confirm nested opening IDs remain unique and geometry is unchanged.
+- [ ] Confirm invalid opening geometry produces the ceiling diagnostic and fails closed rather than rendering/colliding against the uncut source footprint.
+- [ ] Record browser/device, commit SHA and test date. Geometric cutouts do not validate ducts, pipes, sleeves, fire-stopping, structural impact or code compliance.

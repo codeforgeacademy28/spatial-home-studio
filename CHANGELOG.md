@@ -910,3 +910,12 @@ GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-h
 - Added geometry-specific PyNite member rotation mapping to reconcile its vertical/near-vertical local-axis fallback with canonical rolled axes.
 - Added focused tests for axis reconstruction, support/release ordering, load conversion, unit boundaries and deterministic output.
 - The plan explicitly records `execution: not-executed`; independent Python runner, artifact environment, result mapping and cross-solver verification remain outstanding.
+
+
+## Unreleased — parametric ceiling service openings (2026-11-17)
+
+- Added stable-ID rectangular ceiling service penetrations with editable plan centre, width, depth and rotation.
+- Added one deterministic boolean material builder shared by ceiling rendering and finite-height walkthrough collision; openings outside ceiling material or overlapping another opening are rejected.
+- Added immutable command/history integration, local persistence validation and nested opening-ID remapping during storey duplication.
+- Added regression fixtures for rotated opening area/collision, invalid containment/overlap, command history, duplication and project round-trip.
+- Reused existing polyclip-ts and Three.js geometry pipeline; no new dependency. MEP routing, sleeves/fire-stopping and code compliance are not implemented.
