@@ -358,3 +358,9 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [ ] Add user-controlled local-axis roll and per-axis member-end releases.
 - [ ] Verify exact solver adapter mapping against closed-form and independent reference benchmarks before invoking a solver.
 - [ ] Implement mechanism/rank checks, equilibrium residuals and result recovery; complete qualified engineering review.
+
+
+- [x] Integrate nested-ring normalization into automatic wall-topology room extraction, including valid shared edges between adjacent faces and strict rejection of non-manifold point contacts.
+- [x] Check extracted rooms against explicitly authored `Level.floorRegions` and expose coverage diagnostics.
+- [x] Resolve authored rooms per storey, with topology fallback for other storeys when room authoring is partial.
+- [ ] Add semantic room/courtyard assignment controls to the editor; generated topology labels remain placeholders.

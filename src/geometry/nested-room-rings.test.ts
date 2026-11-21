@@ -52,3 +52,33 @@ describe("buildRegionsFromNestedRings", () => {
     ], tolerance)).toThrow(/not simple/);
   });
 });
+
+
+describe("shared room-boundary validation", () => {
+  it("allows adjacent faces sharing an edge only when their interiors are opposite", () => {
+    const regions = buildRegionsFromNestedRings([
+      ring("west", 0, 0, 5, 5),
+      ring("east", 5, 0, 10, 5),
+    ], tolerance, { allowSharedBoundaries: true });
+    expect(regions).toHaveLength(2);
+    expect(regions.map(region => region.sourceOuterRingId)).toEqual(["east", "west"]);
+    expect(regions.every(region => region.holes.length === 0)).toBe(true);
+  });
+
+  it("rejects point-only contacts, same-side duplicates and nested rings touching their parent", () => {
+    expect(() => buildRegionsFromNestedRings([
+      ring("south-west", 0, 0, 2, 2),
+      ring("north-east", 2, 2, 4, 4),
+    ], tolerance, { allowSharedBoundaries: true })).toThrow(/intersect or touch/);
+
+    expect(() => buildRegionsFromNestedRings([
+      ring("first", 0, 0, 2, 2),
+      ring("duplicate", 0, 0, 2, 2),
+    ], tolerance, { allowSharedBoundaries: true })).toThrow(/intersect or touch/);
+
+    expect(() => buildRegionsFromNestedRings([
+      ring("outer", 0, 0, 10, 10),
+      ring("nested-touching-hole", 0, 3, 4, 7),
+    ], tolerance, { allowSharedBoundaries: true })).toThrow(/intersect or touch/);
+  });
+});
