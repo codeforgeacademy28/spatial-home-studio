@@ -146,3 +146,12 @@ Reference equations:
 - Fixed support moment magnitude: M = Pa = 1,200 N·m.
 
 The independent oracle validates a finite normalized position in [0, 1]. Solver regression compares tip translation/rotation, support shear/moment, recovered local member start moment, and global force/moment equilibrium. This is a single straight cantilever fixture, not arbitrary point-load placement in multi-member or rotated frames.
+
+
+## Member end-action free-body equilibrium cross-check (2026-11-13)
+
+Every successful frame fixture now checks each member independently in its local coordinate system. For each member, the solver adds recovered start/end resisting actions to the consistent equivalent nodal load vector and computes local force residual components and local moment residual components about the member start, including the end-force lever arm.
+
+The analysis-level equilibrium result records maximum member force/moment residuals and requires every member check to pass in addition to existing free-DOF and global force/moment checks. The audit CSV includes the same per-member residual vectors and aggregate maxima.
+
+Regression assertions exercise axial-bar, cantilever, partial/varying distributed-load, member point-load, simply-supported, released-end and rolled-axis cases. This checks member action recovery and equivalent-load consistency across those fixtures. It is not independent cross-solver verification; the external reference-engine gate remains open.
