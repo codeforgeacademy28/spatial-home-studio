@@ -589,3 +589,13 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [ ] Wire the validated 3D wall-solid query into the first-person controller and invalidate/rebuild its snapshot on canonical model changes.
 - [ ] Add rounded capsule end-cap collision and explicit floor/slab/ceiling, stair-edge, handrail and overhead-solid queries.
 - [ ] Complete browser/device walkthrough acceptance and large-model performance profiling.
+
+
+## Walkthrough finite-height controller integration (2026-11-13)
+
+- [x] Build and cache the validated stitched wall-solid model per immutable building snapshot/storey.
+- [x] Use the active editable building snapshot for walkthrough room resolution, spawn selection and collision.
+- [x] Test continuous finite-height cylinder sweeps against every storey with walls, including adjacent-storey wall bands during stair traversal.
+- [x] Add regression coverage for raised door sills, vertical sweeps, cross-storey wall collision and immutable-snapshot cache invalidation.
+- [ ] Add rounded capsule end-caps, slab/floor/ceiling, stair-edge, handrail and overhead-solid collision.
+- [ ] Complete desktop/mobile browser acceptance and large-model collision-cache performance profiling.
