@@ -141,7 +141,7 @@ export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult 
     const placementRef = body && body.placement > 0 ? "#" + body.placement : "$";
     const id = add(type, stepText(ifcGuid(building.id + ":" + key)) + ",$," + stepText(name) + ",$," +
       stepText("SpatialHomeStudio:" + key.split(":")[0]) + "," + placementRef + "," +
-      (body ? "#" + body.representation : "$") + ",$," + suffix);
+      (body && body.representation > 0 ? "#" + body.representation : "$") + ",$," + suffix);
     contain(levelId, id);
     addProperties(key, id, values);
     return id;
@@ -156,9 +156,9 @@ export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult 
     const solid=add("IFCEXTRUDEDAREASOLID","#"+profile+",#"+a3+",#"+vz+","+length.toExponential()),shape=add("IFCSHAPEREPRESENTATION","#2,'Body','SweptSolid',(#"+solid+")");
     return {placement,representation:add("IFCPRODUCTDEFINITIONSHAPE","$,$,(#"+shape+")")};
   };
-  const addPolylineBody=(route:readonly {start:readonly [number,number,number];end:readonly [number,number,number]}[])=>{
+  const addPointPlacement=(position:readonly [number,number,number])=>{\n    if(!position.every(Number.isFinite))throw new Error("Invalid IFC product placement");\n    const point=add("IFCCARTESIANPOINT","("+position.map(value=>value.toExponential()).join(",")+")");\n    const z=add("IFCDIRECTION","(0.,0.,1.)"),x=add("IFCDIRECTION","(1.,0.,0.)");\n    const axis=add("IFCAXIS2PLACEMENT3D","#"+point+",#"+z+",#"+x);\n    return add("IFCLOCALPLACEMENT","$,#"+axis);\n  };\n  const addPolylineBody=(route:readonly {start:readonly [number,number,number];end:readonly [number,number,number]}[])=>{
     if(!route.length)throw new Error("Empty IFC route");
-    const coords:number[][]=[route[0].start as number[]];for(const s of route){if(![...s.start,...s.end].every(Number.isFinite))throw new Error("Invalid IFC route");coords.push(s.end as number[]);}
+    const toIfc=(p:readonly [number,number,number])=>[p[0],p[2],p[1]];\n    const coords:number[][]=[toIfc(route[0].start)];for(const s of route){if(![...s.start,...s.end].every(Number.isFinite))throw new Error("Invalid IFC route");coords.push(toIfc(s.end));}
     const ids=coords.map(p=>add("IFCCARTESIANPOINT","("+p.map(v=>v.toExponential()).join(",")+")")),line=add("IFCPOLYLINE","("+ids.map(v=>"#"+v).join(",")+")"),shape=add("IFCSHAPEREPRESENTATION","#2,'Body','Curve3D',(#"+line+")");
     return {placement:0,representation:add("IFCPRODUCTDEFINITIONSHAPE","$,$,(#"+shape+")")};
   };
@@ -270,7 +270,7 @@ export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult 
   for(const item of building.systems?.roofs??[]){const level=building.levels.find(l=>l.id===item.levelId);if(!level)throw new Error("Unknown roof level "+item.id);const [x0,z0,x1,z1]=item.bounds,r=item.riseM,o=item.overhangM;if(![x0,z0,x1,z1,r,o].every(Number.isFinite)||x1<=x0||z1<=z0||r<0||o<0)throw new Error("Invalid roof "+item.id);const xa=x0-o,xb=x1+o,za=z0-o,zb=z1+o,b=item.baseElevationM??(level.elevation+level.floorToFloor);let v:number[][],faces:number[][];if(item.kind==="flat"){v=[[xa,za,b],[xb,za,b],[xb,zb,b],[xa,zb,b]];faces=[[1,2,3],[1,3,4]];}else if(item.kind==="mono-pitch"){v=[[xa,za,b+r],[xb,za,b+r],[xb,zb,b],[xa,zb,b]];faces=[[1,2,3],[1,3,4]];}else if(item.ridgeDirection==="x"){v=[[xa,za,b],[xb,za,b],[xb,zb,b],[xa,zb,b],[xa,(za+zb)/2,b+r],[xb,(za+zb)/2,b+r]];faces=[[1,2,6],[1,6,5],[5,6,3],[5,3,4]];}else{v=[[xa,za,b],[xb,za,b],[xb,zb,b],[xa,zb,b],[(xa+xb)/2,za,b+r],[(xa+xb)/2,zb,b+r]];faces=[[1,2,5],[2,3,6],[2,6,5],[5,6,4]];}const pts=add("IFCCARTESIANPOINTLIST3D","("+v.map(p=>"("+p.map(n=>n.toExponential()).join(",")+")").join(",")+")"),mesh=add("IFCTRIANGULATEDFACESET","#"+pts+",$,.F.,("+faces.map(face=>"("+face.join(",")+")").join(",")+")"),shape=add("IFCSHAPEREPRESENTATION","#2,'Body','Tessellation',(#"+mesh+")"),body={placement:0,representation:add("IFCPRODUCTDEFINITIONSHAPE","$,$,(#"+shape+")")};addProduct("IFCROOF","roof:"+item.id,item.id,item.levelId,{SourceId:item.id,RoofKind:item.kind,MaterialId:item.materialId??"",RiseM:r,OverhangM:o},body);}
   for(const item of building.systems?.ceilings??[])addProduct("IFCCOVERING","ceiling:"+item.id,item.id,item.levelId,{SourceId:item.id,CoveringType:"CEILING",ElevationM:item.elevationM,MaterialId:item.materialId??""});
   for(const item of building.systems?.mepComponents??[]){
-    const body=item.route?.length?addPolylineBody(item.route):undefined;
+    const body=item.route?.length?addPolylineBody(item.route):item.position?{placement:addPointPlacement([item.position[0],item.position[2],item.position[1]]),representation:0}:undefined;
     const entityByKind:Record<string,string>={"cable":"IFCCABLESEGMENT","pipe":"IFCPIPESEGMENT","drain":"IFCPIPESEGMENT","duct":"IFCDUCTSEGMENT","distribution-board":"IFCELECTRICDISTRIBUTIONBOARD","light":"IFCLIGHTFIXTURE","socket":"IFCOUTLET","switch":"IFCSWITCHINGDEVICE","pump":"IFCPUMP","tank":"IFCTANK","valve":"IFCVALVE","fixture":"IFCSANITARYTERMINAL","air-handler":"IFCUNITARYEQUIPMENT","diffuser":"IFCAIRTERMINAL","exhaust-fan":"IFCFAN","detector":"IFCSENSOR","alarm":"IFCALARM","sprinkler":"IFCFIRESUPPRESSIONTERMINAL","fire-hose":"IFCFIRESUPPRESSIONTERMINAL","extinguisher":"IFCFIRESUPPRESSIONTERMINAL"};
     const type=entityByKind[item.kind]??"IFCBUILDINGELEMENTPROXY";
     if(["IFCCABLESEGMENT","IFCPIPESEGMENT","IFCDUCTSEGMENT"].includes(type)&&!body)throw new Error("Missing MEP route "+item.id);
