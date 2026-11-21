@@ -169,3 +169,11 @@ GitHub Actions PR run 42836585563 passed on commit 3df4b75f61d03492b5e0bb1efe348
 - Reference model: 4 m beam, E = 200 GPa, Iz = 1.2e-5 m^4 and 2 kN/m downward global-Y load. The beam runs along global +X with local +y along global +Y and local +z along global +Z.
 - Comparison tolerance is max(1e-7 in the result unit, 1e-8 times the reference magnitude); simple-support end moments use an absolute 1e-7 N·m tolerance.
 - These are analytical beam-reference comparisons, not cross-solver validation. The 3D frame solver remains experimental; independent reference-engine comparison and qualified engineering review remain release gates.
+
+
+## Simply supported midspan point-load reference integration (2026-11-11)
+
+- Added a two-member, three-node simply supported beam fixture with an explicit 2 kN downward global-Y nodal point load at the shared centre node.
+- The solver is compared against the separate closed-form oracle for both 1 kN support reactions, 2 kN·m midspan bending moment and the 4 m beam's midspan displacement (SI units).
+- The centre displacement is an actual solved DOF because the beam is split into two members at midspan; moment is checked from both adjacent member-end actions. The support reaction sum is checked against the applied point load.
+- This exercises shared-node stiffness assembly and point-load transfer across adjacent elements. It does not validate arbitrary multi-member frames.
