@@ -504,8 +504,9 @@ These items are not marked complete by the documentation audit. Preserve explici
 
 - [x] Add an experimental deterministic 3D Euler-Bernoulli frame solver with explicit node/member topology, material/section properties, support restraints, local axes/releases, nodal actions and uniform member line loads.
 - [x] Add closed-form axial, cantilever, simply-supported, column, local-axis and release regression fixtures; reject singular reduced stiffness and report reactions/member-end actions and equilibrium residuals.
-- [ ] Independently compare identical models/results against Awatif or another reviewed reference solver and a wider accredited benchmark suite; add proper condition estimation and larger sparse-system support.
+- [ ] Independently compare identical models/results against Awatif or another reviewed reference solver and a wider accredited benchmark suite; add larger sparse-system support.
 - [ ] Add second-order, buckling, dynamic, shell/plate, semi-rigid/spring, load-combination and local-code design capabilities with qualified engineering review.
 
-- [x] Add a bounded, diagonally equilibrated Hager 1-norm conditioning estimate and explicit warning metadata to the experimental frame solver (diagnostic only; not a stability certificate).
-- [ ] Validate conditioning estimates against matrices with known spectra and independently compare frame responses with a second solver.
+- [x] Add a computed, diagonally equilibrated inverse 1-norm condition diagnostic to the experimental frame solver (not a stability certificate).
+- [x] Validate condition estimates against known-spectrum matrices with exact 1-norm condition numbers (3 and 19), including singular/malformed inputs.
+- [ ] Independently compare frame responses with a second solver.

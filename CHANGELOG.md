@@ -672,3 +672,9 @@
 ## Unreleased — frame conditioning diagnostics
 
 - Added a deterministic Hager 1-norm inverse estimate on diagonally equilibrated reduced frame stiffness, including unresolved/high-conditioning warning metadata and focused regression coverage. This remains a diagnostic estimate, not a certified condition number or stability assessment.
+
+
+## Unreleased — verified frame conditioning benchmarks
+
+- Replaced the bounded Hager iteration (which can materially underestimate some small-matrix condition numbers) with a computed inverse 1-norm using all inverse columns from one LU factorization of the diagonally equilibrated reduced stiffness matrix.
+- Added known-spectrum regression fixtures with exact equilibrated 1-norm condition numbers 3 and 19, plus malformed and singular matrix handling. The value remains a floating-point diagnostic, not a stability certificate.

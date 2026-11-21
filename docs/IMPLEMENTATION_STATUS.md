@@ -544,5 +544,5 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 
 ## Follow-on frame conditioning diagnostics (2026-11-10)
 
-- Added a deterministic Hager inverse 1-norm estimate for the diagonally equilibrated reduced stiffness matrix and a warning for unresolved or high (>= 1e10) estimates.
-- The estimate is explicitly diagnostic only: it is not a rigorous bound, certified condition number, stability certificate or solver acceptance gate. The axial-bar regression now asserts a finite estimate and method identity. CI for this increment is pending.
+- Replaced the bounded Hager inverse-norm iteration with a computed inverse 1-norm using every column from one LU factorization of the diagonally equilibrated reduced stiffness matrix.
+- Added known-spectrum 2x2 tests with exact condition numbers 3 and 19, plus malformed and singular matrix tests. The result remains a floating-point diagnostic, not a stability certificate.
