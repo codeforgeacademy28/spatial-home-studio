@@ -257,3 +257,11 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [ ] Add dedicated structural selection state, drag repositioning, endpoint/face snapping and property-inspector focus.
 - [ ] Add explicit structural nodes, member connectivity graph, end releases and support-condition entities.
 - [ ] Add material libraries, section catalogues and load-case/combinations with provenance and units.
+
+
+## Structural interaction
+
+- [x] 2D placement of columns, beams and isolated foundation envelopes.
+- [x] Structural element selection, whole-member drag translation, coordinate/dimension inspector and delete.
+- [ ] Grid/node/face/endpoint snapping, rotation handles and connected-member propagation.
+- [ ] Explicit nodes, member connectivity graph, connection types, releases and support conditions.
