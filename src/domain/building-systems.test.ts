@@ -98,6 +98,26 @@ describe("building systems domain", () => {
     }] };
     expect(validateBuildingSystems(demoBuilding,invalid).map(issue=>issue.code)).toContain("INVALID_REINFORCEMENT_BAR_SCHEDULE");
   });
+  it("measures excavation with explicitly authored working space and side batter", () => {
+    const systems: BuildingSystemsModel = {
+      excavations:[{
+        id:"battered-cut", levelId:"ground", bounds:[0,0,2,3],
+        topElevationM:0, bottomElevationM:-2, sourceElementIds:["foundation-a"],
+        workingSpaceM:0.2, sideSlopeHorizontalToVertical:0.5,
+      }],
+    };
+    const building={...demoBuilding,structural:{
+      columns:[],beams:[],foundations:[{
+        id:"foundation-a",levelId:"ground",kind:"isolated" as const,
+        center:[1,1] as const,width:0.6,depth:0.6,thickness:0.3,baseElevation:-0.3,
+      }],
+    }};
+    expect(validateBuildingSystems(building,systems)).toEqual([]);
+    const row=calculateBuildingQuantities(building,systems).find(item=>item.id==="earthwork-excavation:battered-cut")!;
+    expect(row.quantity).toBeCloseTo(30.5866666667);
+    expect(row.basis).toContain("working space 0.2 m per side");
+    expect(row.basis).toContain("side slope 0.5H:1V");
+  });
   it("rejects construction takeoffs without source traceability", () => {
     const takeoff = {id:"earth-invalid",category:"earthwork" as const,item:"Excavation",unit:"m3" as const,quantity:4,basis:"Measured",sourceElementIds:["missing"],sourceReference:"Survey"};
     expect(validateBuildingSystems(demoBuilding,{constructionTakeoffs:[takeoff]}).map(issue=>issue.code)).toContain("INVALID_CONSTRUCTION_TAKEOFF");
