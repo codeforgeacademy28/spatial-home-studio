@@ -83,6 +83,7 @@ export function openingScheduleToCsv(schedule: OpeningSchedule): string {
   const header = ["opening_id", "kind", "storey_id", "host_wall_id", "width_m", "height_m", "sill_height_m", "head_height_m", "opening_area_m2", "area_basis"];
   const rows = [
     ["REPORT_STATUS", ENGINEERING_STATUS].map(csvCell).join(","),
+    ["REPORT_LABEL", "PRELIMINARY_NOT_FOR_CONSTRUCTION"].map(csvCell).join(","),
     ["ENGINEERING_DISCLAIMER", ENGINEERING_DISCLAIMER].map(csvCell).join(","),
     ["GEOMETRY_DISCLAIMER", GEOMETRY_DISCLAIMER].map(csvCell).join(","),
     ...schedule.rows.map(row => [
