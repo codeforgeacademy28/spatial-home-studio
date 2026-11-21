@@ -737,6 +737,31 @@ describe("parametric ceiling authoring commands", () => {
     expect(history.undo().ceilings?.[0]).toEqual(ceiling);
   });
 
+  it("preserves parametric service openings through immutable edits and undo/redo", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    const opening = {
+      id: "ceiling-opening-main",
+      name: "Duct penetration",
+      center: [6, 3] as const,
+      width: 0.6,
+      depth: 0.4,
+      rotationRad: Math.PI / 4,
+    };
+    history.execute({ type: "ceiling.add", ceiling: { ...ceiling, openings: [opening] } });
+    expect(history.snapshot.ceilings?.[0].openings).toEqual([opening]);
+    expect(history.snapshot.ceilings?.[0].openings?.[0].center).not.toBe(opening.center);
+
+    const resized = { ...opening, width: 0.8 };
+    history.execute({ type: "ceiling.update", ceilingId: ceiling.id, patch: { openings: [resized] } });
+    expect(history.snapshot.ceilings?.[0].openings).toEqual([resized]);
+    expect(history.undo().ceilings?.[0].openings).toEqual([opening]);
+    expect(history.redo().ceilings?.[0].openings).toEqual([resized]);
+
+    history.execute({ type: "ceiling.update", ceilingId: ceiling.id, patch: { openings: [] } });
+    expect(history.snapshot.ceilings?.[0].openings).toEqual([]);
+    expect(history.undo().ceilings?.[0].openings).toEqual([resized]);
+  });
+
   it("rejects invalid ceiling dimensions, regions, references and cross-element IDs atomically", () => {
     const history = new BuildingEditHistory(demoBuilding);
     for (const invalid of [
@@ -754,6 +779,26 @@ describe("parametric ceiling authoring commands", () => {
     }
     expect(history.snapshot).toBe(demoBuilding);
     expect(history.canUndo).toBe(false);
+  });
+
+  it("remaps nested service-opening IDs when duplicating a storey", () => {
+    const opening = {
+      id: "ceiling-opening-main", name: "Service opening",
+      center: [6, 3] as const, width: 0.6, depth: 0.4, rotationRad: 0,
+    };
+    const sourceCeiling = { ...ceiling, openings: [opening] };
+    const history = new BuildingEditHistory({ ...demoBuilding, ceilings: [sourceCeiling] });
+    history.execute({
+      type: "level.duplicate",
+      sourceLevelId: "ground",
+      duplicateLevel: { id: "ground-copy", name: "Ground copy", elevation: 6.2, floorToFloor: 3.2 },
+      idPrefix: "copy-",
+    });
+    expect(history.snapshot.ceilings?.[1].openings).toEqual([
+      { ...opening, id: "copy-ceiling-opening-main" },
+    ]);
+    expect(history.undo().ceilings).toEqual([sourceCeiling]);
+    expect(history.redo().ceilings?.[1].openings?.[0].id).toBe("copy-ceiling-opening-main");
   });
 
   it("duplicates ceiling regions with remapped IDs and protects storey deletion", () => {
