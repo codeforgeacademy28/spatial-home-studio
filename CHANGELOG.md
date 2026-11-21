@@ -707,3 +707,10 @@
 - Added linear axial and cubic Euler-Bernoulli Hermite consistent nodal actions, including local-axis transformation and member-end release condensation.
 - Added a cantilever interior point-force closed-form deflection benchmark, support-reaction/equilibrium assertions and invalid-position regression tests.
 - Added Structural Data panel controls to choose member point force versus distributed force and enter the normalized point position.
+
+
+## Unreleased — linearly varying member distributed loads
+
+- Added optional global XYZ end-intensity components to member distributed forces, preserving constant-intensity behavior when omitted.
+- Added three-point Gauss-Legendre consistent-load integration, exact for the supported linear intensity profile multiplied by cubic Euler-Bernoulli interpolation.
+- Added Structural Data panel controls for start/end intensity, finite-value validation, model/DTO regressions and an analytical cantilever response/equilibrium benchmark.

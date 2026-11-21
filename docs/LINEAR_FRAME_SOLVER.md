@@ -23,7 +23,7 @@ Reviewed 2026-11-10:
 - Global axes are X = plan X, Y = elevation, Z = plan Z; coordinates are metres.
 - Six global DOFs per node: translations in metres and rotations in radians.
 - Explicit material/section properties only: E in Pa, Poisson ratio dimensionless, A in m², Iy/Iz/J in m⁴. No section/material defaults are inferred from drawn width/depth.
-- Converts global member point forces (N) at an explicit normalized member position and constant-intensity distributed forces (N/m) over validated start/end ratios into local consistent nodal actions using linear axial and cubic Euler-Bernoulli Hermite interpolation; two-point Gauss-Legendre integration exactly integrates the distributed-load interpolation. Nodal forces use N and nodal moments use N·m.
+- Converts global member point forces (N) at an explicit normalized member position and linearly varying distributed-force intensities (N/m) over validated start/end ratios into local consistent nodal actions using linear axial and cubic Euler-Bernoulli Hermite interpolation; three-point Gauss-Legendre integration exactly integrates the degree-four load/interpolation product. An omitted end intensity means constant intensity. Nodal forces use N and nodal moments use N·m.
 - Builds a right-handed local member triad with deterministic vertical-member fallback and user roll about local +X.
 - Implements 3D Euler-Bernoulli axial, torsional and biaxial bending stiffness, explicit local rx/ry/rz end releases, and static condensation for released bending rotations.
 - Applies six-DOF support restraints, estimates the 1-norm condition of a diagonally equilibrated reduced stiffness matrix using one LU factorization and all inverse columns to compute the floating-point inverse 1-norm, solves the reduced dense system using scaled partial-pivot Gaussian elimination, recovers support reactions and local member-end actions, and checks free-DOF and global force/moment residuals.
@@ -63,7 +63,7 @@ GitHub Actions run 42825438436 passed on commit af749294a02d7ed1316e9d2f18aeabf4
 
 - Linear first-order static analysis only; no geometric/material nonlinearity, P-Delta, buckling, dynamic/modal, seismic response spectrum, staged construction, temperature, settlement, spring supports or shell/plate elements.
 - Straight prismatic two-node Euler-Bernoulli members only; shear deformation is neglected.
-- Global member point forces at one normalized position and constant-intensity line loads over a full or partial member span are supported. Trapezoidal/variable, thermal member loads and member-applied couples remain unsupported.
+- Global member point forces at one normalized position and linearly varying member line loads over a full or partial member span are supported. Nonlinear/higher-order load distributions, thermal member loads and member-applied couples remain unsupported.
 - One load case per solve; load combinations are not assembled here.
 - Semi-rigid joints and rotational spring stiffness are unsupported and rejected.
 - Foundations/soil and foundation flexibility are not included in the frame stiffness model.
@@ -112,3 +112,11 @@ GitHub Actions run 42828679753 completed successfully on commit f087585f87e7e557
 - Assembles consistent local nodal actions using the linear axial interpolation and cubic Euler-Bernoulli Hermite bending functions; the member load passes through the same end-release condensation and action-recovery path as distributed loads.
 - Rejects missing/out-of-range point positions, point-force interval metadata, distributed-load point positions, member-applied moments and distributed forces targeting nodes.
 - Added a cantilever interior point-force closed-form tip-deflection benchmark, reaction/equilibrium assertions and invalid-position tests. This remains a first-order linear frame formulation and is not an independent solver validation.
+
+
+## Linearly varying member distributed loads (2026-11-10)
+
+- `StructuralLoad.components` defines the global XYZ line-load intensity at the start of the loaded interval; optional `endComponents` defines intensity at the end. Both use N/m. Omitted `endComponents` preserves uniform-load behavior.
+- Uses three-point Gauss-Legendre integration of linearly interpolated intensity times the cubic Euler-Bernoulli Hermite functions. The product is degree four, so this quadrature is exact up to floating-point roundoff for the supported linear intensity profile and partial interval.
+- Adds a cantilever full-span linearly varying transverse-load analytical deflection benchmark, reaction/equilibrium assertions, canonical-model validation and DTO-preservation tests.
+- The Structural Data panel exposes a start/end intensity editor. This is a load-input authoring control, not code-compliant load generation; manual browser/device acceptance remains outstanding.
