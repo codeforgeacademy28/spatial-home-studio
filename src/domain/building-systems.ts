@@ -81,6 +81,7 @@ export interface SlabAssembly {
   levelId: string;
   /** Axis-aligned rectangular slab footprint in plan metres. */
   bounds: readonly [number, number, number, number];
+  /** Bottom-face elevation in model metres. */
   elevationM: number;
   thicknessM: number;
   materialId?: string;
