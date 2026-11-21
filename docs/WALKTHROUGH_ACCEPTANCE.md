@@ -210,3 +210,16 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [ ] Undo/redo opening edits, save/restore the project and duplicate a storey; confirm nested opening IDs remain unique and geometry is unchanged.
 - [ ] Confirm invalid opening geometry produces the ceiling diagnostic and fails closed rather than rendering/colliding against the uncut source footprint.
 - [ ] Record browser/device, commit SHA and test date. Geometric cutouts do not validate ducts, pipes, sleeves, fire-stopping, structural impact or code compliance.
+
+
+## Parametric hosted door leaves — acceptance checklist
+
+- [ ] Add a new door from a selected wall; confirm it receives a closed leaf whose thickness does not exceed the host wall.
+- [ ] Confirm the 2D plan leaf line and 3D leaf panel use the same hinge, swing direction and angle.
+- [ ] Test both hinge sides and both signed swing directions at 0, 45, 90 and 180 degrees.
+- [ ] Confirm a closed leaf blocks continuous body sweeps through the hosted opening.
+- [ ] Confirm an open leaf clears the doorway where its actual panel is out of the path, while blocking a sweep that intersects the panel.
+- [ ] Confirm a legacy door without leaf metadata remains a void and a window with door-leaf metadata is rejected.
+- [ ] Confirm invalid angle, non-positive thickness and thickness exceeding the host wall are rejected atomically.
+- [ ] Undo/redo hinge, swing, angle and thickness changes; save/restore; confirm nested leaf settings are unchanged.
+- [ ] Record browser/device, commit SHA and test date. This is geometric panel collision only; frames, thresholds, latching, fire ratings, egress and code compliance remain outside this increment.

@@ -4,6 +4,7 @@ import { Canvas } from "@react-three/fiber";
 import { Environment, Grid, OrbitControls, Text } from "@react-three/drei";
 import { ArrowDownToLine, Box, Check, ChevronDown, CircleHelp, Eye, FileText, Layers3, Lightbulb, Maximize2, MousePointer2, Plus, Ruler, Settings2, Share2, Sofa, Sparkles, Sun, Undo2, Redo2, PanelsTopLeft, ZoomIn } from "lucide-react";
 import { demoBuilding, wallPrism, type BuildingModel, type CeilingOpening, type CeilingSurface, type Level, type LevelId, type RoofSurface, type Wall } from "./domain/building";
+import { deriveDoorLeafPlanPose } from "./domain/door-leaf";
 import type { StructuralBeam, StructuralColumn, StructuralFoundation, StructuralModel } from "./domain/structural-model";
 import { calculateStructuralQuantitySchedule } from "./domain/structural-model";
 import { structuralQuantityScheduleToCsv } from "./domain/structural-quantities-csv";
@@ -67,12 +68,25 @@ function WallMesh({ wall, elevation, openings }: { wall: Wall; elevation: number
   useEffect(() => () => geometry.dispose(), [geometry]);
   const external = wall.role === "external";
   return (
-    <mesh geometry={geometry} position={[wall.start[0], elevation, wall.start[1]]} rotation={[0, p.angleY, 0]} castShadow receiveShadow>
-      <meshStandardMaterial color={external ? "#e5e0d4" : "#b8c2b6"} roughness={0.82} />
-    </mesh>
+    <group position={[wall.start[0], elevation, wall.start[1]]} rotation={[0, p.angleY, 0]}>
+      <mesh geometry={geometry} castShadow receiveShadow>
+        <meshStandardMaterial color={external ? "#e5e0d4" : "#b8c2b6"} roughness={0.82} />
+      </mesh>
+      {openings.filter(opening => opening.kind === "door" && opening.doorLeaf).map(opening => {
+        const leaf = opening.doorLeaf!;
+        const pose = deriveDoorLeafPlanPose(wall, opening);
+        return <group key={opening.id + ":leaf"} position={[pose.hingeOffset, opening.sillHeight, 0]}>
+          <group rotation={[0, pose.angleRad, 0]}>
+            <mesh position={[pose.directionSign * opening.width / 2, opening.height / 2, 0]} castShadow receiveShadow>
+              <boxGeometry args={[opening.width, opening.height, leaf.thickness]} />
+              <meshStandardMaterial color="#8b684c" roughness={0.72} />
+            </mesh>
+          </group>
+        </group>;
+      })}
+    </group>
   );
 }
-
 function FloorSlab({ building, levelId, elevation }: { building: BuildingModel; levelId: LevelId; elevation: number }) {
   const slab = useMemo(() => {
     try {

@@ -272,6 +272,34 @@ describe("building edit commands", () => {
     expect(history.redo().openings.some(item => item.id === opening.id)).toBe(true);
   });
 
+  it("deep-clones parametric door-leaf edits and validates swing limits atomically", () => {
+    const openingId = "g-door-main";
+    const history = new BuildingEditHistory(demoBuilding);
+    const first = { hingeSide: "start" as const, swingDirection: "positive" as const, openAngleDegrees: 0, thickness: 0.04 };
+    history.execute({ type: "opening.update", openingId, patch: { doorLeaf: first } });
+    const saved = history.snapshot.openings.find(item => item.id === openingId)!.doorLeaf!;
+    expect(saved).toEqual(first);
+    expect(saved).not.toBe(first);
+
+    const opened = { ...first, openAngleDegrees: 90 };
+    history.execute({ type: "opening.update", openingId, patch: { doorLeaf: opened } });
+    expect(history.undo().openings.find(item => item.id === openingId)?.doorLeaf).toEqual(first);
+    expect(history.redo().openings.find(item => item.id === openingId)?.doorLeaf).toEqual(opened);
+
+    const beforeInvalid = history.snapshot;
+    expect(() => history.execute({
+      type: "opening.update",
+      openingId,
+      patch: { doorLeaf: { ...opened, openAngleDegrees: 181 } },
+    })).toThrow(/Door leaf/);
+    expect(history.snapshot).toBe(beforeInvalid);
+    expect(() => history.execute({
+      type: "opening.update",
+      openingId: "g-window-north",
+      patch: { doorLeaf: first },
+    })).toThrow(/Door leaf/);
+  });
+
   it("rejects host-wall edits that would invalidate an existing opening", () => {
     const history = new BuildingEditHistory(demoBuilding);
     expect(() => history.execute({

@@ -928,3 +928,13 @@ GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-h
 - Corrected material density mapping: canonical kg/m³ is retained and PyNite weight density is derived as N/m³ using standard gravity 9.80665 m/s².
 - Required exact canonical unit-key and six-entry DOF-order sets; reject malformed node entries and canonicalize all release semantics. A 3D pinned connection maps to rx/ry/rz releases; explicit partial releases on rigid ends remain supported; semi-rigid/unknown connections are rejected.
 - Added focused negative-path and conversion regression cases. CI runner failures occurred before any job steps; tests/typecheck/build are not claimed passing. No external PyNite worker is installed or executed.
+
+
+## Unreleased — parametric door leaves and swing collision (2026-11-18)
+
+- Added optional hosted door-leaf parameters for hinge side, signed swing direction, open angle and physical thickness.
+- Added deterministic world-space oriented leaf solids, 2D plan leaf display, 3D panel rendering and continuous walkthrough collision against the existing GJK convex-solid kernel.
+- Added immutable nested edit cloning, atomic validation and backward-compatible local persistence for legacy openings.
+- New plan-editor doors receive a closed physical leaf; legacy doors remain voids until a leaf is explicitly enabled.
+- Added regression tests for closed/open collision, hinge/swing orientation, persistence, undo/redo and invalid metadata.
+- No new dependency. Door frames, hardware, thresholds, fire/acoustic ratings and statutory egress compliance remain unimplemented.

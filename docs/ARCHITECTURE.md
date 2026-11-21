@@ -512,3 +512,14 @@ The controller's fixed finite-height vertical body is used as a geometric cleara
 Both `CeilingMesh` and `buildCeilingSolidCollisionModel` consume that exact normalized plan result. The renderer therefore does not independently approximate a cutout, and walkthrough collision cannot disagree with the visible opening. Domain edits are immutable `ceiling.update` snapshots; nested opening IDs are validated globally and remapped during storey duplication. Local project decoding validates the same boolean result before accepting persisted geometry. No dependency was added.
 
 This increment models only rectangular geometric penetrations. It does not route services, specify sleeves/fire-stopping, validate fire/acoustic/structural performance, or establish code compliance. Arbitrary polygonal openings and pointer-driven drawing remain future work.
+
+
+## Parametric hosted door leaves (2026-11-18)
+
+A hosted door opening may optionally carry a `DoorLeafSpec` with hinge side (start/end), signed swing direction in the host wall's local vertical-axis convention, open angle in degrees (0 closed, 180 reversed), and positive leaf thickness. Legacy openings without this optional field remain traversable voids; windows cannot carry a door leaf.
+
+`buildDoorLeafCollisionModels` derives an immutable world-space oriented box from the host wall baseline, storey elevation, opening dimensions and hinge/swing parameters. The same local-axis convention drives the 3D leaf mesh and 2D plan leaf line. Walkthrough collision sweeps the existing finite-height controller cylinder continuously against the oriented convex leaf via the project GJK support-mapping kernel. Wall material remains boolean-subtracted at the hosted opening, while the authored leaf is tested as a separate solid.
+
+Door-leaf geometry is cached by immutable `BuildingModel` identity. Opening commands deep-clone nested leaf settings; validation, local persistence decoding and IDs reject invalid hinge/swing values, angles outside 0–180 degrees, non-positive thickness, thickness greater than the host wall, and leaf metadata on windows. No dependency was added.
+
+This is a geometric leaf panel only. Frames, hinges/hardware, thresholds, latching, door-frame tolerances, acoustic/fire ratings, egress widths and jurisdictional door compliance remain unimplemented and must not be inferred.
