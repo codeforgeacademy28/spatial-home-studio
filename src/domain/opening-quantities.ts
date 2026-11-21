@@ -82,9 +82,9 @@ function csvCell(value: string | number): string {
 export function openingScheduleToCsv(schedule: OpeningSchedule): string {
   const header = ["opening_id", "kind", "storey_id", "host_wall_id", "width_m", "height_m", "sill_height_m", "head_height_m", "opening_area_m2", "area_basis"];
   const rows = [
-    ["REPORT_STATUS", ENGINEERING_STATUS],
-    ["ENGINEERING_DISCLAIMER", ENGINEERING_DISCLAIMER],
-    ["GEOMETRY_DISCLAIMER", GEOMETRY_DISCLAIMER],
+    ["REPORT_STATUS", ENGINEERING_STATUS].map(csvCell).join(","),
+    ["ENGINEERING_DISCLAIMER", ENGINEERING_DISCLAIMER].map(csvCell).join(","),
+    ["GEOMETRY_DISCLAIMER", GEOMETRY_DISCLAIMER].map(csvCell).join(","),
     ...schedule.rows.map(row => [
     row.openingId, row.kind, row.storeyId, row.hostWallId,
     row.widthM.toFixed(3), row.heightM.toFixed(3), row.sillHeightM.toFixed(3),
