@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createStructuralAnalysisClient, type StructuralAnalysisJob, type StructuralAnalysisSelection } from "../domain/structural-analysis-client";
+import { ENGINEERING_DISCLAIMER, ENGINEERING_STATUS_LABEL } from "../domain/engineering-status";
 
 const client = createStructuralAnalysisClient();
 const terminal = new Set(["completed", "failed", "cancelled", "timed_out", "stale"]);
