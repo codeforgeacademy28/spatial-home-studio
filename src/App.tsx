@@ -125,10 +125,23 @@ function MepRouteMesh({ component }: { component: MepComponent }) {
   return <group>{segments.map((segment, index) => <mesh key={component.id + "-" + index} position={segment.position} quaternion={segment.quaternion} castShadow>
     <cylinderGeometry args={[0.025, 0.025, segment.length, 8]} />
     <meshStandardMaterial color={color} roughness={0.6} metalness={0.1} />
-  </mesh>)}</group>;
+  </mesh>)}
+    {component.position ? <mesh position={component.position} castShadow>
+      <sphereGeometry args={[0.08,12,8]} />
+      <meshStandardMaterial color={color} roughness={0.55} metalness={0.15} />
+    </mesh> : null}
+  </group>;
 }
 
-function SlabMesh({ slab }: { slab: SlabAssembly }) {\n  const [x0,z0,x1,z1]=slab.bounds;\n  return <mesh position={[(x0+x1)/2,slab.elevationM+slab.thicknessM/2,(z0+z1)/2]} castShadow receiveShadow>\n    <boxGeometry args={[x1-x0,slab.thicknessM,z1-z0]} />\n    <meshStandardMaterial color="#9b9a91" roughness={0.9} />\n  </mesh>;\n}\n\nfunction RoofMesh({ roof, elevation }: { roof: RoofAssembly; elevation: number }) {
+function SlabMesh({ slab }: { slab: SlabAssembly }) {
+  const [x0,z0,x1,z1]=slab.bounds;
+  return <mesh position={[(x0+x1)/2,slab.elevationM+slab.thicknessM/2,(z0+z1)/2]} castShadow receiveShadow>
+    <boxGeometry args={[x1-x0,slab.thicknessM,z1-z0]} />
+    <meshStandardMaterial color="#9b9a91" roughness={0.9} />
+  </mesh>;
+}
+
+function RoofMesh({ roof, elevation }: { roof: RoofAssembly; elevation: number }) {
   const geometry = useMemo(() => {
     const [x0, z0, x1, z1] = roof.bounds;
     const overhang = roof.overhangM;
