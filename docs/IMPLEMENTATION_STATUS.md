@@ -1221,3 +1221,14 @@ MEP (electrical/plumbing/drainage/HVAC/fire), parametric roof/ceiling assemblies
 - The exported model is still a partial IFC4 exchange: many products remain proxy-only or carry no Body representation; generic third-party IFC import and independent schema validation are not implemented.
 - Editor now exposes IFC4 semantic-preview export and the full auditable preliminary BOQ CSV.
 - Regression tests assert swept-solid entities, Unicode/delimiter round-trip, relationship integrity and BOQ export. Tests have not been executed.
+
+
+## IFC4 discipline geometry, generic import bridge and construction BOQ (2026-11-21)
+
+- Extended IFC4 output with schema-semantic IfcColumn, IfcBeam, IfcFooting, IfcSlab, IfcStair, IfcStairFlight, IfcRoof, IfcCovering and routed IfcCableSegment/IfcPipeSegment/IfcDuctSegment products.
+- Added swept-solid prism Body geometry for structural columns, beams, foundations and rectangular slabs; roof surface tessellation for flat, mono-pitch and gable roofs; stair-flight tread-top/riser surface tessellation; and routed MEP Curve3D polylines. Geometry omissions and assumptions are surfaced in exporter warnings.
+- Added rectangular SlabAssembly geometry with plan-area and geometric-volume BOQ rows. Existing structural foundations now also produce footprint/perimeter rows.
+- Added explicit source-referenced ConstructionTakeoff rows for reinforcement, formwork and earthworks. These values are user-measured inputs, not inferred engineering quantities. Validation requires a supported unit/category, measurement basis, source reference and known source element IDs.
+- Added optional IfcOpenShell tooling: a generic IFC-to-neutral-mesh-manifest importer retaining IFC classes, GlobalIds, storey, inherited property sets and world-coordinate tessellation; and a schema/EXPRESS validation plus write/re-open round-trip script.
+- Generic manifest import is not yet integrated into the editable Spatial Home Studio BuildingModel. The bridge deliberately preserves arbitrary external IFC products rather than fabricating native parametric walls/rooms/structure.
+- External validation scripts and TypeScript regression tests are authored but unexecuted. No schema validation, third-party BIM round-trip or geometry-engine import is claimed. Engineering outputs remain preliminary and not for construction.
