@@ -18,6 +18,10 @@ describe("structural quantity CSV", () => {
     expect(csv).toContain("beam-1,beam,ground,0.500,,,");
     expect(csv).toContain("TOTAL,all,,0.770,,,648.000");
     expect(csv).toContain("UNASSIGNED_MATERIAL,,,,,,1");
+    expect(csv).toContain("PRELIMINARY_NOT_VALIDATED");
+    expect(csv).toContain("PRELIMINARY_NOT_FOR_CONSTRUCTION");
+    expect(csv).toContain("not construction-certified");
+    expect(csv).toContain("geometry_disclaimer");
     expect(schedule.totals.knownMassKg).toBeCloseTo(648);
     expect(schedule.totals.elementsWithoutMaterial).toBe(1);
     expect(csv.endsWith("\r\n")).toBe(true);

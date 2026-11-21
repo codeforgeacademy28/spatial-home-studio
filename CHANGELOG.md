@@ -1133,3 +1133,61 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Added regression coverage for duplicate MEP GlobalIds and traceable slab/foundation/reinforcement/formwork/earthwork takeoffs.
 - BOQ remains preliminary: slab/foundation primitive volumes are deterministic geometry quantities; reinforcement, formwork and earthwork remain explicit source-referenced measured takeoffs, never inferred from unsupported assumptions.
 - **Verification not run in this increment.** Existing Actions runner/quota issue remains; no TypeScript tests, build, IfcOpenShell EXPRESS validation or external BIM round-trip is claimed as passing.
+
+
+## Generic IFC geometry-to-native conversion (2026-11-21)
+
+- Generic IFC4 import now converts supported rectangular-profile swept solids into native walls, columns, beams, foundations and axis-aligned slabs, preserving transformed axes, dimensions, rotation and base elevation.
+- Triangulated roof surfaces map to native flat, mono-pitch or symmetric-gable roof assemblies when the geometry is representable by the native parametric schema.
+- Aggregated tessellated stair flights and landing meshes map into native stair connections when riser/run metadata reconciles and explicit headroom metadata is supplied; no clearance is fabricated.
+- Routed IFC polyline cable/pipe/duct products and recognized MEP device classes map to native MEP components, retaining available discipline and physical properties.
+- Added an exporter-to-generic-import regression test spanning structural members, slab, stairs, roof and routed MEP. Generic third-party geometry coverage and IfcOpenShell external round-trip execution remain pending CI/interoperability validation.
+- All imported geometry and quantities remain preliminary; unsupported profiles/representations are reported rather than silently approximated.
+
+
+## IFC geometry fidelity and automated preliminary takeoffs (2026-11-21)
+
+- Native MEP route coordinates are now converted between viewer Y-up and IFC Z-up conventions; device insertion points round-trip through IFC product placements and render as location markers.
+- IFC beam profile placement preserves the native member reference-line elevation and local-axis roll; generic import recovers both from the swept profile orientation.
+- Native roof assemblies now support an explicit absolute base elevation so generic IFC roof meshes retain their world height instead of being snapped to a storey top.
+- Added visible slab prism rendering in the 3D model and aligned mono-pitch roof high-edge orientation with IFC export.
+- BOQ now derives column side, beam three-face, slab soffit/edge and foundation side formwork from authored geometry. Explicit surveyed vertical-sided excavation prisms generate auditable earthwork volume rows. Reinforcement remains measured bar-schedule input, never an assumed ratio.
+- Added tests for external-style IFC4 column/roof/MEP imports, MEP coordinate/device placement round-trip, beam/roof elevations and deterministic formwork/excavation quantities. CI execution and independent IfcOpenShell external round-trip remain pending.
+
+- Added a dedicated GitHub Actions interoperability workflow that fetches the independent AC20-FZK-Haus IFC4 reference sample at runtime and runs IfcOpenShell validation plus geometry/semantic round-trip checks. This job is authored but has not yet completed successfully.
+
+- Extended the generic beam mapping regression to verify a non-zero local-axis roll survives IFC export/import.
+
+- Hardened the independent IfcOpenShell validator to recognize case-insensitive ERROR severity labels and reject empty geometry signatures, preventing a false-positive round-trip pass when no products are tessellated.
+
+- BOQ adds two-face wall formwork after hosted opening deductions; beam three-face formwork is only auto-derived for unrolled rectangular sections, leaving rolled members to explicit measured takeoffs.
+
+
+## Independent IFC interoperability and measured construction quantities (2026-11-21)
+
+- Generic IFC4 import now maps rectangular wall voids through `IfcRelVoidsElement`, identifies door/window fills through `IfcRelFillsElement`, and rejects openings that do not fit their mapped host wall.
+- Direct `IfcMaterial` associations are preserved on imported columns, beams, footings, slabs and roofs. Material layer/profile sets, styles and unrepresented material semantics remain unsupported.
+- Roof and stair mesh extraction now accepts validated indexed `IfcPolygonalFaceSet` geometry in addition to `IfcTriangulatedFaceSet`; unsupported/malformed face sets are skipped rather than reduced to guessed boxes.
+- Reinforcement BOQ now accepts explicit BBS rows with bar mark, diameter, straight length, bend count, separate bend allowance, bar count, specified mass per metre and source reference. It emits auditable bar count, total cut length and mass rows; no steel quantity is inferred from concrete ratios.
+- Wall opening reveal formwork is measured from host thickness and opening dimensions (two jambs plus head; sill excluded), in addition to net two-face wall formwork after opening deductions.
+- Added an independent IFC geometry comparator for GlobalId/class/world-bounds checks with configurable tolerance, plus regression tests for tolerance, missing products, unexpected products and semantic class changes.
+- Generic IFC import regression fixtures now include a wall opening/door fill, direct material association and indexed polygonal roof geometry.
+- All new IFC geometry and BOQ outputs remain preliminary; unsupported topology, slab/roof voids, mapped representations, non-rectangular profiles and construction-specific assumptions are not silently approximated.
+- CI execution remains required before any test or interoperability pass is claimed.
+
+- Excavation takeoffs now accept explicit working-space allowance per side and horizontal-to-vertical side batter, with prismoidal volume integration for linearly varying rectangular sections; defaults remain zero allowance/vertical sides and exclude shoring, swell, haulage and groundwater control.
+- Added regression coverage for battered excavation volumes and rejection of invalid BBS inputs; GitHub Actions execution is still blocked before job steps and no test pass is claimed.
+
+- IFC4 export now emits grouped `IfcMaterial` entities and `IfcRelAssociatesMaterial` relationships for native products with assigned material IDs; generic import restores those direct associations on supported structural, slab and roof objects. Existing SHS property values remain for loss-aware native round-trip.
+- Added exporter/importer material-association assertions to the IFC4 regression test.
+
+## Engineering status enforcement (2026-11-21)
+
+- Added a canonical `PRELIMINARY_NOT_VALIDATED` engineering status and shared engineering/geometry disclaimers.
+- A persistent project-level warning explains that geometry, engineering calculations and quantities are not construction-certified and do not establish structural adequacy, safety or statutory/code compliance.
+- Structural quantity CSV, full BOQ CSV and linear-frame analysis CSV include explicit preliminary status and disclaimer metadata.
+- IFC4 exports attach `EngineeringStatus`, `EngineeringDisclaimer` and `GeometryDisclaimer` to product property sets. Generic IFC imports add an explicit preliminary-validation warning.
+- Structural data, remote analysis and building-systems panels display the same status before use/export.
+- Added regression assertions for disclaimer metadata in IFC, BOQ, structural quantity and analysis exports. Full execution remains blocked while GitHub Actions allocates no runner.
+
+- Extended the same mandatory status/disclaimer metadata to room-area and hosted-opening CSV schedules and added preliminary engineering/geometry comments to DXF provenance. IFC4 now carries both machine-readable `PRELIMINARY_NOT_VALIDATED` and human-readable `PRELIMINARY_NOT_FOR_CONSTRUCTION` labels on product property sets.

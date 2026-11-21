@@ -1,4 +1,5 @@
 import type { BuildingBoq } from "./building-systems";
+import { ENGINEERING_DISCLAIMER, ENGINEERING_STATUS, GEOMETRY_DISCLAIMER } from "./engineering-status";
 
 function csvCell(value: string): string {
   const first = value[0];
@@ -12,7 +13,10 @@ function csvCell(value: string): string {
 /** Auditable preliminary BOQ CSV. Every line retains basis, source IDs and rate provenance. */
 export function buildingBoqToCsv(boq: BuildingBoq): string {
   const rows = [
-    ["report_status", "PRELIMINARY_NOT_FOR_CONSTRUCTION"],
+    ["report_status", ENGINEERING_STATUS],
+    ["report_label", "PRELIMINARY_NOT_FOR_CONSTRUCTION"],
+    ["engineering_disclaimer", ENGINEERING_DISCLAIMER],
+    ["geometry_disclaimer", GEOMETRY_DISCLAIMER],
     ["currency", boq.currency],
     ["priced_subtotal", String(boq.pricedSubtotal)],
     ["unpriced_line_count", String(boq.unpricedLineCount)],

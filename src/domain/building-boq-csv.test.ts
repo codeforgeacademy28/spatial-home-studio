@@ -12,6 +12,9 @@ describe("auditable preliminary BOQ CSV", () => {
     }]);
     const csv = buildingBoqToCsv(boq);
     expect(csv).toContain("PRELIMINARY_NOT_FOR_CONSTRUCTION");
+    expect(csv).toContain("PRELIMINARY_NOT_VALIDATED");
+    expect(csv).toContain("not construction-certified");
+    expect(csv).toContain("geometry_disclaimer");
     expect(csv).toContain("measurement_basis");
     expect(csv).toContain(quantities[0].sourceElementIds[0]);
     expect(csv).toContain("Rate sheet A");

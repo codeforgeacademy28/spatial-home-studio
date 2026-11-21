@@ -17,6 +17,10 @@ describe("IFC4 exchange", () => {
     expect(exported.text).toContain("=IFCDOOR(");
     expect(exported.text).toContain("=IFCWINDOW(");
     expect(exported.text).toContain("Pset_SpatialHomeStudio_CanonicalModel");
+    expect(exported.text).toContain("EngineeringStatus");
+    expect(exported.text).toContain("PRELIMINARY_NOT_VALIDATED");
+    expect(exported.text).toContain("PRELIMINARY_NOT_FOR_CONSTRUCTION");
+    expect(exported.text).toContain("GeometryDisclaimer");
     expect(exported.warnings.some(item => item.includes("Body representations"))).toBe(true);
     expect(exported.warnings.some(item => item.includes("Generic IFC4 import is now available"))).toBe(true);
   });
@@ -37,14 +41,14 @@ describe("IFC4 exchange", () => {
     const building = {
       ...demoBuilding,
       structural: {
-        columns: [{ id:"c-1", levelId:"ground", center:[1,1] as const, width:0.3, depth:0.4, height:3, baseElevation:0 }],
-        beams: [{ id:"b-1", levelId:"ground", start:[1,1] as const, end:[5,1] as const, width:0.25, depth:0.45, baseElevation:2.8 }],
+        columns: [{ id:"c-1", levelId:"ground", center:[1,1] as const, width:0.3, depth:0.4, height:3, baseElevation:0, materialId:"C30 concrete" }],
+        beams: [{ id:"b-1", levelId:"ground", start:[1,1] as const, end:[5,1] as const, width:0.25, depth:0.45, baseElevation:2.8, localAxisRollRadians:0.2 }],
         foundations: [{ id:"f-1", levelId:"ground", kind:"isolated" as const, center:[1,1] as const, width:1.5, depth:1.5, thickness:0.45, baseElevation:-0.45 }],
       },
       systems: {
-        slabs: [{id:"slab-1",levelId:"ground",bounds:[0,0,8,6] as const,elevationM:-0.2,thicknessM:0.2}],
-        roofs: [{ id:"r-1", levelId:"first", kind:"gable" as const, ridgeDirection:"x" as const, bounds:[0,0,8,6] as const, riseM:2, overhangM:0.3 }],
-        mepComponents: [{ id:"cable-1", discipline:"electrical" as const, kind:"cable" as const, levelId:"ground", name:"Lighting circuit", route:[{start:[0,0,2] as const,end:[2,0,2] as const}] }],
+        slabs: [{id:"slab-1",levelId:"ground",bounds:[0,0,8,6] as const,elevationM:-0.2,thicknessM:0.2,materialId:"RCC" }],
+        roofs: [{ id:"r-1", levelId:"first", kind:"gable" as const, ridgeDirection:"x" as const, bounds:[0,0,8,6] as const, riseM:2, overhangM:0.3, materialId:"Roof tile" }],
+        mepComponents: [{ id:"cable-1", discipline:"electrical" as const, kind:"cable" as const, levelId:"ground", name:"Lighting circuit", route:[{start:[0,1,2] as const,end:[2,3,4] as const}] }],
       },
     };
     const exported = exportBuildingToIfc4(building);
@@ -52,12 +56,27 @@ describe("IFC4 exchange", () => {
       expect(exported.text).toContain("=" + entity + "(");
     }
     expect(exported.warnings.some(warning => warning.includes("Stair flights emit"))).toBe(true);
+    expect(exported.text).toContain("=IFCMATERIAL(");
+    expect(exported.text).toContain("=IFCRELASSOCIATESMATERIAL(");
+    const imported = importGenericIfc4(exported.text);
+    expect(imported.imported).toMatchObject({columns:1,beams:1,foundations:1,slabs:1,stairs:1,roofs:1,mepComponents:1});
+    expect(imported.building.structural?.columns[0]).toMatchObject({center:[1,1],width:0.3,depth:0.4,height:3});
+    expect(imported.building.structural?.columns[0].materialId).toBe("ifc-material:C30 concrete");
+    expect(imported.building.structural?.beams[0]).toMatchObject({start:[1,1],end:[5,1],width:0.25,depth:0.45,baseElevation:2.8,localAxisRollRadians:0.2});
+    expect(imported.building.structural?.foundations[0]).toMatchObject({center:[1,1],width:1.5,depth:1.5,thickness:0.45});
+    expect(imported.building.systems?.slabs?.[0]).toMatchObject({bounds:[0,0,8,6],elevationM:-0.2,thicknessM:0.2});
+    expect(imported.building.systems?.slabs?.[0].materialId).toBe("ifc-material:RCC");
+    expect(imported.building.systems?.roofs?.[0]).toMatchObject({kind:"gable",ridgeDirection:"x",riseM:2,baseElevationM:6.2});
+    expect(imported.building.systems?.roofs?.[0].materialId).toBe("ifc-material:Roof tile");
+    expect(imported.building.stairs[0].flights).toHaveLength(2);
+    expect(imported.building.stairs[0].landings).toHaveLength(1);
+    expect(imported.building.systems?.mepComponents?.[0]).toMatchObject({discipline:"electrical",kind:"cable",route:[{start:[0,1,2],end:[2,3,4]}]});
   });
   it("maps MEP device kinds to discipline-specific IFC entities and retains source properties", () => {
     const building = {
       ...demoBuilding,
       systems: { mepComponents: [
-        { id:"pump-1", discipline:"water-supply" as const, kind:"pump" as const, levelId:"ground", name:"Booster pump" },
+        { id:"pump-1", discipline:"water-supply" as const, kind:"pump" as const, levelId:"ground", name:"Booster pump", position:[1.2,1.8,2.4] as const },
         { id:"valve-1", discipline:"water-supply" as const, kind:"valve" as const, levelId:"ground", name:"Isolation valve" },
         { id:"diffuser-1", discipline:"hvac" as const, kind:"diffuser" as const, levelId:"ground", name:"Supply diffuser" },
         { id:"sensor-1", discipline:"fire" as const, kind:"detector" as const, levelId:"ground", name:"Smoke detector" },
@@ -71,6 +90,8 @@ describe("IFC4 exchange", () => {
     }
     expect(exported.text).toContain("ComponentKind");
     expect(exported.text).toContain("Discipline");
+    const imported = importGenericIfc4(exported.text);
+    expect(imported.building.systems?.mepComponents?.find(component => component.id === "ifc-mep-pump-1")?.position).toEqual([1.2,1.8,2.4]);
   });
   it("imports generic IFC4 storeys and rectangular wall swept solids without the SHS payload", () => {
     const fixture = [
@@ -80,7 +101,7 @@ describe("IFC4 exchange", () => {
       "#2=IFCGEOMETRICREPRESENTATIONCONTEXT($,'Model',3,1.E-5,#17,#18);",
       "#3=IFCUNITASSIGNMENT((#4));", "#4=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);",
       "#5=IFCBUILDINGSTOREY('1123456789012345678901',$,'Ground',$,$,$,$,$,.ELEMENT.,0.);",
-      "#6=IFCRELCONTAINEDINSPATIALSTRUCTURE('2123456789012345678901',$,$,$,(#7),#5);",
+      "#6=IFCRELCONTAINEDINSPATIALSTRUCTURE('2123456789012345678901',$,$,$,(#7,#22,#32,#37),#5);",
       "#7=IFCWALL('3123456789012345678901',$,'External wall',$,'EXTERNAL',$,#8,$,.NOTDEFINED.);",
       "#8=IFCPRODUCTDEFINITIONSHAPE($,$,(#9));",
       "#9=IFCSHAPEREPRESENTATION(#2,'Body','SweptSolid',(#10));",
@@ -91,16 +112,56 @@ describe("IFC4 exchange", () => {
       "#16=IFCCARTESIANPOINT((2.,3.,0.));", "#17=IFCAXIS2PLACEMENT3D(#19,#20,#21);",
       "#18=IFCDIRECTION((0.,1.,0.));", "#19=IFCCARTESIANPOINT((0.,0.,0.));",
       "#20=IFCDIRECTION((0.,0.,1.));", "#21=IFCDIRECTION((1.,0.,0.));",
+      "#22=IFCCOLUMN('4123456789012345678901',$,'External column',$,$,$,#23,$,.COLUMN.);",
+      "#23=IFCPRODUCTDEFINITIONSHAPE($,$,(#24));",
+      "#24=IFCSHAPEREPRESENTATION(#2,'Body','SweptSolid',(#25));",
+      "#25=IFCEXTRUDEDAREASOLID(#26,#29,#30,3.);",
+      "#26=IFCRECTANGLEPROFILEDEF(.AREA.,$,#27,0.3,0.4);",
+      "#27=IFCAXIS2PLACEMENT2D(#28,$);",
+      "#28=IFCCARTESIANPOINT((0.,0.));",
+      "#29=IFCAXIS2PLACEMENT3D(#31,$,$);",
+      "#30=IFCDIRECTION((0.,0.,1.));",
+      "#31=IFCCARTESIANPOINT((1.,1.,0.));",
+      "#32=IFCROOF('5123456789012345678901',$,'External flat roof',$,$,$,#33,$,.NOTDEFINED.);",
+      "#33=IFCPRODUCTDEFINITIONSHAPE($,$,(#34));",
+      "#34=IFCSHAPEREPRESENTATION(#2,'Body','Tessellation',(#35));",
+      "#35=IFCPOLYGONALFACESET(#36,$,(#57),$);",
+      "#57=IFCINDEXEDPOLYGONALFACE((1,2,3,4));",
+      "#36=IFCCARTESIANPOINTLIST3D(((0.,0.,3.),(4.,0.,3.),(4.,4.,3.),(0.,4.,3.)));",
+      "#37=IFCPUMP('6123456789012345678901',$,'External pump',$,$,$,$,$,.NOTDEFINED.);",
+      "#42=IFCOPENINGELEMENT('7123456789012345678901',$,'Door void',$,$,$,#43,$,.OPENING.);",
+      "#43=IFCPRODUCTDEFINITIONSHAPE($,$,(#44));",
+      "#44=IFCSHAPEREPRESENTATION(#2,'Body','SweptSolid',(#45));",
+      "#45=IFCEXTRUDEDAREASOLID(#46,#50,#15,2.1);",
+      "#46=IFCRECTANGLEPROFILEDEF(.AREA.,$,#47,1.,0.2);",
+      "#47=IFCAXIS2PLACEMENT2D(#48,$);",
+      "#48=IFCCARTESIANPOINT((0.,0.));",
+      "#50=IFCAXIS2PLACEMENT3D(#51,$,$);",
+      "#51=IFCCARTESIANPOINT((2.,3.,0.));",
+      "#52=IFCRELVOIDSELEMENT('8123456789012345678901',$,$,$,#7,#42);",
+      "#53=IFCRELFILLSELEMENT('9123456789012345678901',$,$,$,#42,#54);",
+      "#54=IFCDOOR('A123456789012345678901',$,'External door',$,$,$,$,$,$,.DOOR.);",
+      "#55=IFCRELASSOCIATESMATERIAL('B123456789012345678901',$,$,$,(#22),#56);",
+      "#56=IFCMATERIAL('C30 concrete',$,$);",
       "ENDSEC;", "END-ISO-10303-21;",
     ].join("\n");
     const imported = importGenericIfc4(fixture);
-    expect(imported.imported).toEqual({ storeys: 1, walls: 1 });
+    expect(imported.imported).toMatchObject({ storeys: 1, walls: 1, openings:1, columns:1, beams:0, foundations:0, slabs:0, stairs:0, roofs:1, mepComponents:1 });
+    expect(imported.building.structural?.columns[0]).toMatchObject({center:[1,1],width:0.3,depth:0.4,height:3});
+    expect(imported.building.systems?.roofs?.[0]).toMatchObject({kind:"flat",bounds:[0,0,4,4],baseElevationM:3});
+    expect(imported.building.systems?.mepComponents?.[0]).toMatchObject({discipline:"water-supply",kind:"pump",name:"External pump"});
+    expect(imported.building.openings).toEqual([expect.objectContaining({kind:"door",hostWallId:imported.building.walls[0].id,offset:2,width:1,sillHeight:0,height:2.1})]);
+    expect(imported.warnings.some(warning => warning.includes("PRELIMINARY_NOT_VALIDATED"))).toBe(true);
+    expect(imported.building.structural?.columns[0].materialId).toBe("ifc-material:C30 concrete");
     expect(imported.building.name).toBe("External IFC project");
     expect(imported.building.levels[0].name).toBe("Ground");
     expect(imported.building.walls[0]).toMatchObject({
       start: [0, 3], end: [4, 3], thickness: 0.2, height: 3, role: "external",
     });
-    expect(imported.warnings.some(warning => warning.includes("excludes openings"))).toBe(true);
+    expect(imported.warnings.some(warning => warning.includes("supports hosted rectangular void openings"))).toBe(true);
+    const invalidOpening = importGenericIfc4(fixture.replace("#51=IFCCARTESIANPOINT((2.,3.,0.));", "#51=IFCCARTESIANPOINT((5.,3.,0.));"));
+    expect(invalidOpening.building.openings).toHaveLength(0);
+    expect(invalidOpening.warnings.some(warning => warning.includes("does not fit the host wall"))).toBe(true);
   });
   it("rejects generic IFC files with non-metre units rather than silently mis-scaling geometry", () => {
     const exported = exportBuildingToIfc4(demoBuilding).text.replace(".METRE.", ".MILLI.,$");

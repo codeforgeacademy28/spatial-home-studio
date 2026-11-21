@@ -30,3 +30,19 @@ The bridge extracts IFC product identity, class, name, storey, inherited propert
 ## Verification status
 
 These scripts are authored but have not yet been run against an exported project or a third-party IFC sample. Do not treat the current IFC exporter as schema-validated until this external check passes.
+
+
+## Independent external IFC4 check
+
+The repository workflow `.github/workflows/ifc-interoperability.yml` downloads the third-party `AC20-FZK-Haus.ifc` IFC4 reference model at CI runtime, installs IfcOpenShell, and runs `validate_ifc4.py` to check schema/basic validation and write/reopen identity, semantic-class and world-coordinate geometry-bound preservation. The model is not committed or redistributed. The workflow is currently authored; its first successful run is required before claiming external validation.
+
+
+## Independent geometry comparison
+
+Compare an independently authored IFC model with a candidate IFC export/import round-trip:
+
+```bash
+python scripts/ifc/compare_ifc_geometry.py reference.ifc candidate.ifc --tolerance-m 0.0001
+```
+
+The comparison requires matching geometric GlobalIds and IFC classes and checks each product's world-coordinate bounding box within the requested metre tolerance. Missing/unexpected products, semantic class changes, empty geometry, or bounds outside tolerance fail the command. This is a regression benchmark, not a topology, clash, material, or engineering validation.

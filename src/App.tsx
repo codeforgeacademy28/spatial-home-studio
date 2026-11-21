@@ -5,9 +5,10 @@ import { Environment, Grid, OrbitControls, Text } from "@react-three/drei";
 import { ArrowDownToLine, Box, Check, ChevronDown, CircleHelp, Eye, FileText, Layers3, Lightbulb, Maximize2, MousePointer2, Plus, Ruler, Settings2, Share2, Sofa, Sparkles, Sun, Undo2, Redo2, PanelsTopLeft, ZoomIn } from "lucide-react";
 import { demoBuilding, wallPrism, type BuildingModel, type Level, type LevelId, type Wall } from "./domain/building";
 import type { StructuralBeam, StructuralColumn, StructuralFoundation, StructuralModel } from "./domain/structural-model";
-import type { CeilingAssembly, MepComponent, RoofAssembly } from "./domain/building-systems";
+import type { CeilingAssembly, MepComponent, RoofAssembly, SlabAssembly } from "./domain/building-systems";
 import { calculateStructuralQuantitySchedule } from "./domain/structural-model";
 import { structuralQuantityScheduleToCsv } from "./domain/structural-quantities-csv";
+import { ENGINEERING_DISCLAIMER, ENGINEERING_STATUS_LABEL, GEOMETRY_DISCLAIMER } from "./domain/engineering-status";
 import { diagnoseStructuralConnectivity } from "./domain/structural-connectivity";
 import { solveLinearStaticFrame, type LinearFrameAnalysisResult } from "./domain/linear-static-frame-solver";
 import { decodeLinearFrameAnalysisSelection, encodeLinearFrameAnalysisSelection } from "./domain/linear-frame-analysis-selection";
@@ -125,7 +126,20 @@ function MepRouteMesh({ component }: { component: MepComponent }) {
   return <group>{segments.map((segment, index) => <mesh key={component.id + "-" + index} position={segment.position} quaternion={segment.quaternion} castShadow>
     <cylinderGeometry args={[0.025, 0.025, segment.length, 8]} />
     <meshStandardMaterial color={color} roughness={0.6} metalness={0.1} />
-  </mesh>)}</group>;
+  </mesh>)}
+    {component.position ? <mesh position={component.position} castShadow>
+      <sphereGeometry args={[0.08,12,8]} />
+      <meshStandardMaterial color={color} roughness={0.55} metalness={0.15} />
+    </mesh> : null}
+  </group>;
+}
+
+function SlabMesh({ slab }: { slab: SlabAssembly }) {
+  const [x0,z0,x1,z1]=slab.bounds;
+  return <mesh position={[(x0+x1)/2,slab.elevationM+slab.thicknessM/2,(z0+z1)/2]} castShadow receiveShadow>
+    <boxGeometry args={[x1-x0,slab.thicknessM,z1-z0]} />
+    <meshStandardMaterial color="#9b9a91" roughness={0.9} />
+  </mesh>;
 }
 
 function RoofMesh({ roof, elevation }: { roof: RoofAssembly; elevation: number }) {
@@ -141,7 +155,7 @@ function RoofMesh({ roof, elevation }: { roof: RoofAssembly; elevation: number }
       indices.push(offset, offset + 1, offset + 2, offset, offset + 2, offset + 3);
     };
     if (roof.kind === "flat") quad([[xa, 0, za], [xb, 0, za], [xb, 0, zb], [xa, 0, zb]]);
-    else if (roof.kind === "mono-pitch") quad([[xa, 0, za], [xb, 0, za], [xb, roof.riseM, zb], [xa, roof.riseM, zb]]);
+    else if (roof.kind === "mono-pitch") quad([[xa, roof.riseM, za], [xb, roof.riseM, za], [xb, 0, zb], [xa, 0, zb]]);
     else if (roof.ridgeDirection === "x") {
       const mid = (za + zb) / 2;
       quad([[xa, 0, za], [xb, 0, za], [xb, roof.riseM, mid], [xa, roof.riseM, mid]]);
@@ -341,11 +355,12 @@ function HouseScene({
       </group>
       <StairMesh building={building} />
       <StructuralMesh building={building} visibleLevelIds={levels.map(level => level.id)} />
+      {(building.systems?.slabs ?? []).filter(slab => levels.some(level => level.id === slab.levelId)).map(slab => <SlabMesh key={slab.id} slab={slab} />)}
       {(building.systems?.ceilings ?? []).filter(ceiling => levels.some(level => level.id === ceiling.levelId)).map(ceiling => <CeilingMesh key={ceiling.id} ceiling={ceiling} />)}
       {(building.systems?.mepComponents ?? []).filter(component => levels.some(level => level.id === component.levelId)).map(component => <MepRouteMesh key={component.id} component={component} />)}
       {(building.systems?.roofs ?? []).filter(roof => levels.some(level => level.id === roof.levelId)).map(roof => {
         const level = building.levels.find(item => item.id === roof.levelId)!;
-        return <RoofMesh key={roof.id} roof={roof} elevation={level.elevation + level.floorToFloor} />;
+        return <RoofMesh key={roof.id} roof={roof} elevation={roof.baseElevationM ?? level.elevation + level.floorToFloor} />;
       })}
       <Grid position={[5, -0.12, 4]} args={[30, 30]} cellSize={1} cellThickness={0.5} cellColor="#c5c9c0" sectionSize={5} sectionThickness={1} sectionColor="#aeb8ac" fadeDistance={30} infiniteGrid />
       <Environment preset="city" />
@@ -613,6 +628,7 @@ export default function App() {
         <div className="project-title"><span className="crumb">Projects</span><span className="slash">/</span><strong>Courtyard House</strong><ChevronDown size={14} /></div>
         <div className="top-actions"><span className="save-state"><span className="save-dot" /> {hasUnsavedChanges ? "Saving locally…" : saveStatus}</span><button className="icon-button" title="Undo" disabled={!history.canUndo} onClick={undoEdit}><Undo2 size={17}/></button><button className="icon-button" title="Redo" disabled={!history.canRedo} onClick={redoEdit}><Redo2 size={17}/></button><button className="share-button"><Share2 size={15}/> Share</button><button className="export-button" onClick={exportRoomSchedule} title="Export geometric room area schedule as CSV"><ArrowDownToLine size={15}/> Room schedule CSV</button><button className="export-button" onClick={exportOpeningSchedule} title="Export hosted door and window schedule as CSV"><ArrowDownToLine size={15}/> Opening schedule CSV</button><button className="export-button" onClick={exportPlanDxf} title="Export metric 2D plan geometry as DXF"><ArrowDownToLine size={15}/> Plan DXF</button><div className="avatar">M</div></div>
       </header>
+      <aside role="note" aria-label="Project engineering and geometry status" style={{ padding: "7px 14px", background: "#fff8e9", borderBottom: "1px solid #ead8b7", color: "#79552b", fontSize: 10, lineHeight: 1.45 }}><strong>{ENGINEERING_STATUS_LABEL}.</strong> {ENGINEERING_DISCLAIMER} {GEOMETRY_DISCLAIMER}</aside>
 
       <section className="workspace">
         <aside className="left-rail">
@@ -637,7 +653,7 @@ export default function App() {
             </Canvas>}
             {editError && <div className="editor-error" role="alert">{editError}</div>}
             {viewMode === "plan" && <div className="plan-edit-note">Edits are validated and autosaved to this browser on this device. Cloud sync and cross-device project history are not yet connected.</div>}
-            {showGeometryPreview && <div className="geometry-warning">EXPERIMENTAL CLOSED WALL SHELL · NOT CONSTRUCTION CERTIFIED</div>}
+            {showGeometryPreview && <div className="geometry-warning" role="note" aria-label="Preliminary geometry status">PRELIMINARY GEOMETRY · NOT FOR CONSTRUCTION<div>{GEOMETRY_DISCLAIMER}</div></div>}
             {viewMode === "walkthrough" && <div className="walkthrough-hud"><strong>WALKTHROUGH PREVIEW · {activeRoomName.toUpperCase()}</strong><span>Click the model to look around · WASD / arrows or touch pad to move · drag the right pad to look · Esc releases mouse</span><small>All storeys and real door openings shown · walls block movement · use the switchback stair to change floors · mobile touch controls enabled</small></div>}
             <div className="view-compass"><span>N</span><div className="compass-ring"><div className="compass-needle"/></div></div>
             <div className="canvas-zoom"><button><Plus size={15}/></button><button><ZoomIn size={15}/></button></div>
@@ -744,7 +760,7 @@ export default function App() {
                 <div className="property-label">MEMBER END ACTIONS · LOCAL N / N·m</div>
                 {analysisResult.memberResults.slice(0, 8).map(member => <div key={member.memberId} className="property-note">{member.memberId}: start [{member.localStartAction.map(value => value.toPrecision(3)).join(", ")}] · end [{member.localEndAction.map(value => value.toPrecision(3)).join(", ")}]</div>)}
                 {analysisResult.loadFactors.length > 0 && <div className="property-note">Applied factors: {analysisResult.loadFactors.map(item => `${item.loadCaseId} × ${item.factor}`).join("; ")}</div>}
-                <div className="property-note" style={{ color: "#9a6427" }}>Experimental first-order linear-elastic results only. Stability is not certified. This output is not a design check, safety approval or code-compliance result; qualified structural-engineer review is mandatory.</div>
+                <div className="property-note" role="note" style={{ color: "#9a6427" }}><strong>{ENGINEERING_STATUS_LABEL}</strong><div>Experimental first-order linear-elastic results only. Stability is not certified. This output is not a design check, safety approval or code-compliance result; qualified structural-engineer review is mandatory.</div><div>{ENGINEERING_DISCLAIMER}</div></div>
               </>}
             </div>
             <button className="export-button" onClick={exportStructuralSchedule} style={{ width: "100%", justifyContent: "center" }}>Export structural quantities CSV</button>

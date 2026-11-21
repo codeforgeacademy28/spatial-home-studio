@@ -22,6 +22,8 @@ export interface RoofAssembly {
   ridgeDirection?: "x" | "z";
   /** Rise from eaves to ridge for gable, or high-to-low rise for mono-pitch, metres. */
   riseM: number;
+  /** Absolute bottom/eaves elevation in model metres; omitted means level elevation + floor-to-floor height. */
+  baseElevationM?: number;
   /** Overhang on each plan edge, metres. */
   overhangM: number;
   materialId?: string;
@@ -65,6 +67,8 @@ export interface MepComponent {
   name: string;
   /** Coordinates are model metres; routing is a geometric quantity, not a code check. */
   route?: readonly MepRouteSegment[];
+  /** Optional equipment insertion point in native viewer coordinates [X, elevation, plan-Z], metres. */
+  position?: Vec3;
   quantity?: number;
   unit?: "each" | "m" | "m2" | "m3";
   /** Electrical nameplate metadata; not a load calculation or protection design. */
@@ -86,6 +90,20 @@ export interface SlabAssembly {
   thicknessM: number;
   materialId?: string;
 }
+export interface ExcavationAssembly {
+  id: string;
+  levelId: string;
+  /** Explicit surveyed bottom plan bounds in metres, before optional working-space and side-slope allowances. */
+  bounds: readonly [number, number, number, number];
+  topElevationM: number;
+  bottomElevationM: number;
+  /** Optional horizontal working-space allowance on each side, metres. */
+  workingSpaceM?: number;
+  /** Optional side batter ratio: horizontal expansion per 1 m vertical depth. Zero means vertical sides. */
+  sideSlopeHorizontalToVertical?: number;
+  /** Existing model elements whose excavation the measured prism serves. */
+  sourceElementIds: readonly string[];
+}
 export interface ConstructionTakeoff {
   id: string;
   category: "reinforcement" | "formwork" | "earthwork";
@@ -97,9 +115,27 @@ export interface ConstructionTakeoff {
   sourceElementIds: readonly string[];
   sourceReference: string;
 }
+/** One explicit bar-bending-schedule row. No bar count, length, bend allowance or steel density is inferred. */
+export interface ReinforcementBarSchedule {
+  id: string;
+  sourceElementId: string;
+  barMark: string;
+  diameterMm: number;
+  /** Straight/cut length before the separately authored bend allowance, metres per bar. */
+  straightLengthM: number;
+  bendCount: number;
+  /** Total additional length for all bends in one bar, metres; explicitly supplied from the BBS. */
+  bendAllowanceM: number;
+  quantity: number;
+  /** Explicit mass per metre from the adopted bar schedule/material specification (kg/m). */
+  massPerMkg: number;
+  sourceReference: string;
+}
 export interface BuildingSystemsModel {
   slabs?: readonly SlabAssembly[];
+  reinforcementBarSchedules?: readonly ReinforcementBarSchedule[];
   constructionTakeoffs?: readonly ConstructionTakeoff[];
+  excavations?: readonly ExcavationAssembly[];
   roofs?: readonly RoofAssembly[];
   ceilings?: readonly CeilingAssembly[];
   finishMaterials?: readonly FinishMaterial[];
@@ -201,6 +237,38 @@ export function validateBuildingSystems(building: BuildingModel, systems: Buildi
     ...(systems.slabs??[]).map(x=>x.id),...(systems.roofs??[]).map(x=>x.id),...(systems.ceilings??[]).map(x=>x.id),
     ...(systems.mepComponents??[]).map(x=>x.id),...(systems.finishes??[]).map(x=>x.id),
   ]);
+  for(const excavation of systems.excavations??[]){
+    register(excavation.id);
+    const [x0,z0,x1,z1]=excavation.bounds;
+    if(!levels.has(excavation.levelId)||![x0,z0,x1,z1,excavation.topElevationM,excavation.bottomElevationM].every(Number.isFinite)||
+      x1<=x0||z1<=z0||excavation.topElevationM<=excavation.bottomElevationM||
+      (excavation.workingSpaceM!==undefined&&!finiteNonNegative(excavation.workingSpaceM))||
+      (excavation.sideSlopeHorizontalToVertical!==undefined&&!finiteNonNegative(excavation.sideSlopeHorizontalToVertical))||
+      !Array.isArray(excavation.sourceElementIds)||excavation.sourceElementIds.length===0||
+      excavation.sourceElementIds.some(id=>!knownSourceIds.has(id))||
+      new Set(excavation.sourceElementIds).size!==excavation.sourceElementIds.length){
+      issues.push({code:"INVALID_EXCAVATION_GEOMETRY",elementId:excavation.id,message:"Excavation requires a valid level, ordered plan bounds, positive explicit cut depth and unique existing source element IDs."});
+    }
+    knownSourceIds.add(excavation.id);
+  }
+  for (const bar of systems.reinforcementBarSchedules ?? []) {
+    register(bar.id);
+    if (!bar.barMark.trim() || !bar.sourceReference.trim() ||
+      !knownSourceIds.has(bar.sourceElementId) ||
+      !finitePositive(bar.diameterMm) || !finitePositive(bar.straightLengthM) ||
+      !Number.isSafeInteger(bar.bendCount) || bar.bendCount < 0 ||
+      !finiteNonNegative(bar.bendAllowanceM) ||
+      !Number.isSafeInteger(bar.quantity) || bar.quantity < 1 ||
+      !finitePositive(bar.massPerMkg)) {
+      issues.push({ code: "INVALID_REINFORCEMENT_BAR_SCHEDULE", elementId: bar.id,
+        message: "BBS row requires an existing source element, bar mark, positive diameter/straight length/mass per metre, whole positive count, explicit non-negative bend count/allowance and source reference." });
+    }
+    const totalLength = bar.quantity * (bar.straightLengthM + bar.bendAllowanceM);
+    const totalMass = totalLength * bar.massPerMkg;
+    if (!Number.isFinite(totalLength) || !Number.isFinite(totalMass)) {
+      issues.push({ code: "REINFORCEMENT_QUANTITY_OVERFLOW", elementId: bar.id, message: "BBS length or mass exceeds the supported numeric range." });
+    }
+  }
   for(const takeoff of systems.constructionTakeoffs??[]){
     register(takeoff.id);
     if(!takeoff.item.trim()||!takeoff.basis.trim()||!takeoff.sourceReference.trim()||!finiteNonNegative(takeoff.quantity)||
@@ -214,7 +282,7 @@ export function validateBuildingSystems(building: BuildingModel, systems: Buildi
     register(roof.id);
     if (!levels.has(roof.levelId)) issues.push({ code: "UNKNOWN_LEVEL", elementId: roof.id, message: "Roof references an unknown level." });
     const [x0, z0, x1, z1] = roof.bounds;
-    if (![x0, z0, x1, z1, roof.riseM, roof.overhangM].every(Number.isFinite) || x1 <= x0 || z1 <= z0 || roof.riseM < 0 || roof.overhangM < 0) {
+    if (![x0, z0, x1, z1, roof.riseM, roof.overhangM, ...(roof.baseElevationM === undefined ? [] : [roof.baseElevationM])].every(Number.isFinite) || x1 <= x0 || z1 <= z0 || roof.riseM < 0 || roof.overhangM < 0) {
       issues.push({ code: "INVALID_ROOF_GEOMETRY", elementId: roof.id, message: "Roof bounds must be ordered and rise/overhang finite and non-negative." });
     }
     if (!["flat", "mono-pitch", "gable"].includes(roof.kind)) issues.push({ code: "INVALID_ROOF_KIND", elementId: roof.id, message: "Roof kind must be flat, mono-pitch or gable." });
@@ -254,6 +322,7 @@ export function validateBuildingSystems(building: BuildingModel, systems: Buildi
     if (!levels.has(component.levelId) || !component.name.trim() || !allowedKinds || !allowedKinds.includes(component.kind)) {
       issues.push({ code: "INVALID_MEP_COMPONENT", elementId: component.id, message: "MEP component has an invalid level, name or discipline/kind combination." });
     }
+    if (component.position && (component.position.length !== 3 || !component.position.every(Number.isFinite))) issues.push({ code: "INVALID_MEP_POSITION", elementId: component.id, message: "MEP insertion position must contain three finite model-metre coordinates." });
     if (component.quantity !== undefined && !finiteNonNegative(component.quantity)) issues.push({ code: "INVALID_MEP_QUANTITY", elementId: component.id, message: "MEP quantity must be finite and non-negative." });
     if (component.unit !== undefined && !["each", "m", "m2", "m3"].includes(component.unit)) {
       issues.push({ code: "INVALID_MEP_UNIT", elementId: component.id, message: "MEP quantity unit must be each, m, m2 or m3." });
@@ -342,6 +411,16 @@ export function calculateBuildingQuantities(building: BuildingModel, systems: Bu
     rows.push({ id: `wall-length:${wall.id}`, discipline: "architecture", item: wall.role === "external" ? "External wall centreline length" : "Internal wall centreline length", unit: "m", quantity: length, basis: "plan centreline Euclidean length; no junction adjustment", sourceElementIds: [wall.id] });
     const openingArea = building.openings.filter(opening => opening.hostWallId === wall.id).reduce((sum, opening) => sum + opening.width * opening.height, 0);
     rows.push({ id: `wall-net-volume:${wall.id}`, discipline: "architecture", item: "Wall net prism volume after hosted openings", unit: "m3", quantity: Math.max(0, length * wall.height - Math.min(length * wall.height, openingArea)) * wall.thickness, basis: "gross wall prism less rectangular hosted opening area × wall thickness; no junction or reveal deductions", sourceElementIds: [wall.id, ...building.openings.filter(opening => opening.hostWallId === wall.id).map(opening => opening.id)] });
+    rows.push({ id: `formwork-wall-faces:${wall.id}`, discipline: "structural", item: "Wall two-face formwork area", unit: "m2", quantity: netArea * 2, basis: "two wall faces × net wall area after hosted rectangular openings; excludes reveals, returns, junctions and temporary works", sourceElementIds: [wall.id, ...building.openings.filter(opening => opening.hostWallId === wall.id).map(opening => opening.id)] });
+    for (const opening of building.openings.filter(item => item.hostWallId === wall.id)) {
+      rows.push({
+        id: `formwork-wall-opening-reveal:${opening.id}`, discipline: "structural",
+        item: "Wall opening reveal formwork area", unit: "m2",
+        quantity: (2 * opening.height + opening.width) * wall.thickness,
+        basis: "two jambs + head reveal contact area = (2 × opening height + opening width) × host wall thickness; sill face excluded",
+        sourceElementIds: [wall.id, opening.id],
+      });
+    }
   }
   for (const room of building.rooms) {
     const area = roomFloorArea(building, room.id);
@@ -368,12 +447,26 @@ export function calculateBuildingQuantities(building: BuildingModel, systems: Bu
       rows.push({ id: `structural-volume:${row.elementId}`, discipline: "structural", item: `Structural ${row.kind} geometric volume`, unit: "m3", quantity: row.volume, basis: "deterministic primitive prism volume; no junction/opening deductions", sourceElementIds: [row.elementId], ...(row.materialId ? { materialId: row.materialId } : {}) });
       if (row.massKg !== null) rows.push({ id: `structural-mass:${row.elementId}`, discipline: "structural", item: `Structural ${row.kind} density-derived mass`, unit: "kg", quantity: row.massKg, basis: "geometric volume × explicitly assigned material density", sourceElementIds: [row.elementId], ...(row.materialId ? { materialId: row.materialId } : {}) });
     }
+    for(const column of building.structural.columns){
+      const area=2*(column.width+column.depth)*column.height;
+      rows.push({id:`formwork-column:${column.id}`,discipline:"structural",item:"Column side formwork area",unit:"m2",quantity:area,basis:"rectangular prism perimeter × height; all four sides assumed shuttered, base/top excluded",sourceElementIds:[column.id]});
+    }
+    for(const beam of building.structural.beams){
+      const length=Math.hypot(beam.end[0]-beam.start[0],beam.end[1]-beam.start[1]);
+      if (Math.abs(beam.localAxisRollRadians ?? 0) <= EPS) {
+        const area=length*(2*beam.depth+beam.width);
+        rows.push({id:`formwork-beam:${beam.id}`,discipline:"structural",item:"Beam three-face formwork area",unit:"m2",quantity:area,basis:"unrolled rectangular prism length × (two vertical sides + soffit width); top face excluded; rolled sections require explicit measured takeoff",sourceElementIds:[beam.id]});
+      }
+    }
   }
   for(const slab of systems.slabs??[]){
     const [x0,z0,x1,z1]=slab.bounds,area=(x1-x0)*(z1-z0),volume=area*slab.thicknessM;
     if(!Number.isFinite(area)||!Number.isFinite(volume))throw new Error(`Slab quantity overflows for ${slab.id}`);
     rows.push({id:`slab-area:${slab.id}`,discipline:"structural",item:"Slab plan area",unit:"m2",quantity:area,basis:"rectangular plan footprint; no openings, edge rebates or slope allowance",sourceElementIds:[slab.id],...(slab.materialId?{materialId:slab.materialId}:{})});
     rows.push({id:`slab-volume:${slab.id}`,discipline:"structural",item:"Slab geometric concrete volume",unit:"m3",quantity:volume,basis:"rectangular plan area × authored slab thickness; no openings, beams, drops or waste deduction",sourceElementIds:[slab.id],...(slab.materialId?{materialId:slab.materialId}:{})});
+    const perimeter=2*((x1-x0)+(z1-z0));
+    rows.push({id:`formwork-slab-soffit:${slab.id}`,discipline:"structural",item:"Slab soffit formwork area",unit:"m2",quantity:area,basis:"rectangular slab plan area; assumes full soffit shuttering, no openings deducted",sourceElementIds:[slab.id]});
+    rows.push({id:`formwork-slab-edge:${slab.id}`,discipline:"structural",item:"Slab edge formwork area",unit:"m2",quantity:perimeter*slab.thicknessM,basis:"rectangular perimeter × slab thickness; all exposed edges assumed shuttered",sourceElementIds:[slab.id]});
   }
   if(building.structural) for(const foundation of building.structural.foundations){
     const area=foundation.width*foundation.depth;
@@ -383,6 +476,28 @@ export function calculateBuildingQuantities(building: BuildingModel, systems: Bu
     const volume=area*foundation.thickness;
     if(!Number.isFinite(volume))throw new Error(`Foundation volume overflows for ${foundation.id}`);
     rows.push({id:`foundation-volume:${foundation.id}`,discipline:"structural",item:"Foundation geometric volume",unit:"m3",quantity:volume,basis:"authored rectangular plan area × foundation thickness; excludes blinding, pedestals, steps, reinforcement, excavation and waste",sourceElementIds:[foundation.id],...(foundation.materialId?{materialId:foundation.materialId}:{})});
+    rows.push({id:`formwork-foundation-sides:${foundation.id}`,discipline:"structural",item:"Foundation side formwork area",unit:"m2",quantity:2*(foundation.width+foundation.depth)*foundation.thickness,basis:"rectangular footing perimeter × thickness; top/bottom contact faces excluded",sourceElementIds:[foundation.id]});
+  }
+  for(const excavation of systems.excavations??[]){
+    const [x0,z0,x1,z1]=excavation.bounds;
+    const depth=excavation.topElevationM-excavation.bottomElevationM;
+    const workingSpace=excavation.workingSpaceM??0;
+    const sideSlope=excavation.sideSlopeHorizontalToVertical??0;
+    const bottomWidth=(x1-x0)+2*workingSpace, bottomDepth=(z1-z0)+2*workingSpace;
+    const topWidth=bottomWidth+2*sideSlope*depth, topDepth=bottomDepth+2*sideSlope*depth;
+    const middleWidth=(bottomWidth+topWidth)/2, middleDepth=(bottomDepth+topDepth)/2;
+    const bottomArea=bottomWidth*bottomDepth, middleArea=middleWidth*middleDepth, topArea=topWidth*topDepth;
+    const volume=depth*(bottomArea+4*middleArea+topArea)/6;
+    if(!Number.isFinite(volume))throw new Error("Excavation quantity overflows for "+excavation.id);
+    rows.push({id:"earthwork-excavation:"+excavation.id,discipline:"architecture",item:"Excavation volume with explicit working space and side batter",unit:"m3",quantity:volume,basis:`bottom surveyed bounds × cut depth; working space ${workingSpace} m per side; side slope ${sideSlope}H:1V; linear side batter integrated by prismoidal formula; no shoring, swell or disposal allowance`,sourceElementIds:[excavation.id,...excavation.sourceElementIds]});
+  }
+  for (const bar of systems.reinforcementBarSchedules ?? []) {
+    const totalLength = bar.quantity * (bar.straightLengthM + bar.bendAllowanceM);
+    const totalMass = totalLength * bar.massPerMkg;
+    const basis = `BBS ${bar.barMark}: ${bar.quantity} bars × (${bar.straightLengthM} m straight + ${bar.bendAllowanceM} m explicit bend allowance/bar); Ø${bar.diameterMm} mm; ${bar.bendCount} bends/bar; explicit mass ${bar.massPerMkg} kg/m; source ${bar.sourceReference}`;
+    rows.push({ id: `rebar-length:${bar.id}`, discipline: "structural", item: `Reinforcement cut length — ${bar.barMark}`, unit: "m", quantity: totalLength, basis, sourceElementIds: [bar.sourceElementId, bar.id] });
+    rows.push({ id: `rebar-count:${bar.id}`, discipline: "structural", item: `Reinforcement bar count — ${bar.barMark}`, unit: "each", quantity: bar.quantity, basis, sourceElementIds: [bar.sourceElementId, bar.id] });
+    rows.push({ id: `rebar-weight:${bar.id}`, discipline: "structural", item: `Reinforcement mass — ${bar.barMark} Ø${bar.diameterMm} mm`, unit: "kg", quantity: totalMass, basis, sourceElementIds: [bar.sourceElementId, bar.id] });
   }
   for(const takeoff of systems.constructionTakeoffs??[]){
     rows.push({id:`construction:${takeoff.id}`,discipline:takeoff.category==="earthwork"?"architecture":"structural",item:takeoff.item,unit:takeoff.unit,quantity:takeoff.quantity,basis:takeoff.basis+"; user-supplied measured takeoff; source "+takeoff.sourceReference,sourceElementIds:takeoff.sourceElementIds});

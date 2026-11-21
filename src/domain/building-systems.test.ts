@@ -31,11 +31,27 @@ describe("building systems domain", () => {
     const wall = rows.find(row => row.id === "wall-area:g-ext-1")!;
     expect(wall.quantity).toBeCloseTo(10 * 3 - 0.9 * 2.1);
     expect(rows.find(row => row.id === "wall-volume:g-ext-1")?.quantity).toBeCloseTo(10 * 3 * 0.2);
+    expect(rows.find(row => row.id === "formwork-wall-faces:g-ext-1")?.quantity).toBeCloseTo(2 * (10 * 3 - 0.9 * 2.1));
+    expect(rows.find(row => row.id === "formwork-wall-opening-reveal:g-door-main")?.quantity).toBeCloseTo((2 * 2.1 + 0.9) * 0.2);
+  });
+  it("does not infer three-face formwork for rolled beam sections", () => {
+    const building = { ...demoBuilding, structural: {
+      columns:[],
+      beams:[{id:"rolled-beam",levelId:"ground",start:[1,1] as const,end:[5,1] as const,width:0.25,depth:0.45,baseElevation:2.8,localAxisRollRadians:0.2}],
+      foundations:[],
+    } };
+    const rows = calculateBuildingQuantities(building);
+    expect(rows.some(row=>row.id==="formwork-beam:rolled-beam")).toBe(false);
   });
   it("adds slab, foundation and explicitly measured reinforcement/formwork/earthwork rows", () => {
-    const building = { ...demoBuilding, structural: { columns:[], beams:[], foundations:[{id:"foundation-a",levelId:"ground",kind:"isolated" as const,center:[2,2] as const,width:1.5,depth:1.5,thickness:0.4,baseElevation:-0.4}] } };
+    const building = { ...demoBuilding, structural: {
+      columns:[{id:"column-a",levelId:"ground",center:[1,1] as const,width:0.3,depth:0.4,height:3,baseElevation:0}],
+      beams:[{id:"beam-a",levelId:"ground",start:[1,1] as const,end:[5,1] as const,width:0.25,depth:0.45,baseElevation:2.8}],
+      foundations:[{id:"foundation-a",levelId:"ground",kind:"isolated" as const,center:[2,2] as const,width:1.5,depth:1.5,thickness:0.4,baseElevation:-0.4}],
+    } };
     const systems: BuildingSystemsModel = {
       slabs:[{id:"slab-a",levelId:"ground",bounds:[0,0,5,4],elevationM:0,thicknessM:0.15,materialId:"concrete"}],
+      excavations:[{id:"excavation-a",levelId:"ground",bounds:[0,0,3,3],topElevationM:0,bottomElevationM:-1.5,sourceElementIds:["foundation-a"]}],
       constructionTakeoffs:[
         {id:"rebar-a",category:"reinforcement",item:"Slab reinforcement",unit:"kg",quantity:240,basis:"Approved bar bending schedule quantity",sourceElementIds:["slab-a"],sourceReference:"BBS-01 rev B"},
         {id:"formwork-a",category:"formwork",item:"Slab edge formwork",unit:"m2",quantity:2.7,basis:"Measured shutter contact area",sourceElementIds:["slab-a"],sourceReference:"Takeoff sheet T-04"},
@@ -48,10 +64,59 @@ describe("building systems domain", () => {
     expect(rows.find(row=>row.id==="slab-volume:slab-a")?.quantity).toBeCloseTo(3);
     expect(rows.find(row=>row.id==="foundation-footprint:foundation-a")?.quantity).toBe(2.25);
     expect(rows.find(row=>row.id==="foundation-volume:foundation-a")?.quantity).toBeCloseTo(0.9);
+    expect(rows.find(row=>row.id==="formwork-slab-soffit:slab-a")?.quantity).toBe(20);
+    expect(rows.find(row=>row.id==="formwork-slab-edge:slab-a")?.quantity).toBeCloseTo(2.7);
+    expect(rows.find(row=>row.id==="formwork-foundation-sides:foundation-a")?.quantity).toBeCloseTo(2.4);
+    expect(rows.find(row=>row.id==="formwork-column:column-a")?.quantity).toBeCloseTo(4.2);
+    expect(rows.find(row=>row.id==="formwork-beam:beam-a")?.quantity).toBeCloseTo(4.6);
+    expect(rows.find(row=>row.id==="earthwork-excavation:excavation-a")?.quantity).toBeCloseTo(13.5);
     expect(rows.find(row=>row.id==="foundation-perimeter:foundation-a")?.quantity).toBe(6);
     expect(rows.find(row=>row.id==="construction:rebar-a")?.quantity).toBe(240);
     expect(rows.find(row=>row.id==="construction:formwork-a")?.unit).toBe("m2");
     expect(rows.find(row=>row.id==="construction:earth-a")?.basis).toContain("Survey S-02");
+  });
+  it("derives reinforcement quantities only from explicit BBS dimensions, bends, count and mass", () => {
+    const systems: BuildingSystemsModel = {
+      reinforcementBarSchedules: [{
+        id:"bbs-main-bottom", sourceElementId:"g-ext-1", barMark:"B1",
+        diameterMm:12, straightLengthM:5.4, bendCount:2, bendAllowanceM:0.18,
+        quantity:20, massPerMkg:0.888, sourceReference:"BBS-S01 Rev C",
+      }],
+    };
+    expect(validateBuildingSystems(demoBuilding, systems)).toEqual([]);
+    const rows=calculateBuildingQuantities(demoBuilding,systems);
+    expect(rows.find(row=>row.id==="rebar-length:bbs-main-bottom")?.quantity).toBeCloseTo(111.6);
+    expect(rows.find(row=>row.id==="rebar-count:bbs-main-bottom")?.quantity).toBe(20);
+    expect(rows.find(row=>row.id==="rebar-weight:bbs-main-bottom")?.quantity).toBeCloseTo(99.1008);
+    expect(rows.find(row=>row.id==="rebar-weight:bbs-main-bottom")?.basis).toContain("BBS-S01 Rev C");
+  });
+  it("rejects incomplete or unsupported reinforcement bar schedules", () => {
+    const invalid: BuildingSystemsModel = { reinforcementBarSchedules: [{
+      id:"bbs-invalid", sourceElementId:"missing", barMark:"", diameterMm:0,
+      straightLengthM:0, bendCount:1.5, bendAllowanceM:-0.1, quantity:0,
+      massPerMkg:0, sourceReference:"",
+    }] };
+    expect(validateBuildingSystems(demoBuilding,invalid).map(issue=>issue.code)).toContain("INVALID_REINFORCEMENT_BAR_SCHEDULE");
+  });
+  it("measures excavation with explicitly authored working space and side batter", () => {
+    const systems: BuildingSystemsModel = {
+      excavations:[{
+        id:"battered-cut", levelId:"ground", bounds:[0,0,2,3],
+        topElevationM:0, bottomElevationM:-2, sourceElementIds:["foundation-a"],
+        workingSpaceM:0.2, sideSlopeHorizontalToVertical:0.5,
+      }],
+    };
+    const building={...demoBuilding,structural:{
+      columns:[],beams:[],foundations:[{
+        id:"foundation-a",levelId:"ground",kind:"isolated" as const,
+        center:[1,1] as const,width:0.6,depth:0.6,thickness:0.3,baseElevation:-0.3,
+      }],
+    }};
+    expect(validateBuildingSystems(building,systems)).toEqual([]);
+    const row=calculateBuildingQuantities(building,systems).find(item=>item.id==="earthwork-excavation:battered-cut")!;
+    expect(row.quantity).toBeCloseTo(30.5866666667);
+    expect(row.basis).toContain("working space 0.2 m per side");
+    expect(row.basis).toContain("side slope 0.5H:1V");
   });
   it("rejects construction takeoffs without source traceability", () => {
     const takeoff = {id:"earth-invalid",category:"earthwork" as const,item:"Excavation",unit:"m3" as const,quantity:4,basis:"Measured",sourceElementIds:["missing"],sourceReference:"Survey"};

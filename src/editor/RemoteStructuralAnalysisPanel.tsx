@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createStructuralAnalysisClient, type StructuralAnalysisJob, type StructuralAnalysisSelection } from "../domain/structural-analysis-client";
+import { ENGINEERING_DISCLAIMER, ENGINEERING_STATUS_LABEL } from "../domain/engineering-status";
 
 const client = createStructuralAnalysisClient();
 const terminal = new Set(["completed", "failed", "cancelled", "timed_out", "stale"]);
@@ -55,7 +56,7 @@ export function RemoteStructuralAnalysisPanel({ projectId, selection, enabled = 
   }
   return <div style={{ border: "1px solid #dce3da", borderRadius: 6, padding: 9, marginTop: 9 }}>
     <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: ".06em", color: "#536258" }}>REMOTE DURABLE ANALYSIS</div>
-    <div style={{ fontSize: 10, color: "#69756b", lineHeight: 1.45, margin: "5px 0 8px" }}>Uses the same-origin authenticated project gateway. The server must authorize this project and rebuild the solver plan from persisted canonical data.</div>
+    <div style={{ fontSize: 10, color: "#69756b", lineHeight: 1.45, margin: "5px 0 8px" }}>Uses the same-origin authenticated project gateway. The server must authorize this project and rebuild the solver plan from persisted canonical data.</div><div role="note" style={{ fontSize: 10, color: "#805326", lineHeight: 1.5, padding: 8, border: "1px solid #e8d7b8", borderRadius: 5, background: "#fffaf1" }}><strong>{ENGINEERING_STATUS_LABEL}</strong><div>{ENGINEERING_DISCLAIMER}</div></div>
     <button type="button" disabled={!enabled || !selection || busy || (job !== null && !terminal.has(job.status))} onClick={submit} style={{ width: "100%", padding: "7px 8px", border: "1px solid #cbd6ca", borderRadius: 5, background: "#f4f7f2", color: "#29382f", fontSize: 11, opacity: !enabled || !selection || busy ? .5 : 1 }}>
       {busy ? "Submitting…" : "Submit remote analysis"}
     </button>

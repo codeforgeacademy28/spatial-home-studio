@@ -4,6 +4,7 @@ import { buildBoq, calculateBuildingQuantities, type MepComponentKind, type MepD
 import { buildingBoqToCsv } from "../domain/building-boq-csv";
 import { exportBuildingToIfc4 } from "../domain/ifc4";
 import { importGenericIfc4 } from "../domain/ifc4-generic-import";
+import { ENGINEERING_DISCLAIMER, ENGINEERING_STATUS_LABEL, GEOMETRY_DISCLAIMER } from "../domain/engineering-status";
 
 const disciplines: Record<MepDiscipline, readonly MepComponentKind[]> = {
   electrical: ["distribution-board", "light", "socket", "switch", "cable"],
@@ -220,7 +221,7 @@ export function BuildingSystemsPanel({ building, activeLevelId, onUpdate, onImpo
         <button type="button" style={styles.button} onClick={() => importInput.current?.click()}>Import generic IFC4 (storeys + walls)</button>
         <input ref={importInput} type="file" accept=".ifc,application/step" style={{ display: "none" }} onChange={event => { importIfcFile(event.currentTarget.files?.[0]); event.currentTarget.value = ""; }} />
       </>}
-      <div style={{ fontSize: 10, lineHeight: 1.45, color: "#9a6427", marginTop: 7 }}>Concept quantities only. No statutory measurement rules, MEP sizing, code compliance, fire strategy, labor, reinforcement or professional approval are implied. Validate geometry and rates independently.</div>
+      <div role="note" aria-label="Preliminary engineering and geometry disclaimer" style={{ fontSize: 10, lineHeight: 1.5, color: "#8a5427", marginTop: 7, padding: 8, border: "1px solid #e8d7b8", borderRadius: 5, background: "#fffaf1" }}><strong>{ENGINEERING_STATUS_LABEL}</strong><div>{ENGINEERING_DISCLAIMER}</div><div style={{ marginTop: 4 }}>{GEOMETRY_DISCLAIMER}</div><div style={{ marginTop: 4 }}>Quantities are measurement aids, not certified BOQ or cost estimates. No statutory measurement rules, MEP sizing, fire strategy, labor, reinforcement design or professional approval is implied.</div></div>
     </div>
     {message && <div role="status" style={{ fontSize: 10, color: "#536258", marginTop: 8 }}>{message}</div>}
   </section>;

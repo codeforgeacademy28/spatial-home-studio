@@ -1,4 +1,5 @@
 import type { BuildingModel, RoomBoundaryRegion, RoomSpace } from "./building";
+import { ENGINEERING_DISCLAIMER, ENGINEERING_STATUS, GEOMETRY_DISCLAIMER } from "./engineering-status";
 
 export interface DxfExportOptions {
   /** Decimal places used for metric coordinates. Defaults to 6. */
@@ -197,6 +198,9 @@ export function buildingPlanToDxf(building: BuildingModel, options: DxfExportOpt
     "999", "Coordinate units: metres; plan X/Z mapped to DXF X/Y",
     "999", `Coordinate precision: ${precision} decimal places; tolerance: ${tolerance} m`,
     "999", "Walls exported as centrelines; openings as host-baseline markers; roofs/ceilings as outlines; MEP routes as 3D lines; no BIM semantics or structural certification",
+    "999", `Engineering status: ${ENGINEERING_STATUS}; not for construction`,
+    "999", safeToken(ENGINEERING_DISCLAIMER),
+    "999", safeToken(GEOMETRY_DISCLAIMER),
   ];
   return [...header, ...tables, "0", "SECTION", "2", "ENTITIES", ...provenance, ...entities, "0", "ENDSEC", "0", "EOF", ""].join("\n");
 }

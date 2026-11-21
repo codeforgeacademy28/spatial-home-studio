@@ -45,6 +45,29 @@ def geometry_signature(model) -> dict[str, list[float]]:
     return signature
 
 
+def compare_geometry(reference: dict[str, list[float]], candidate: dict[str, list[float]], tolerance_m: float = 1e-4) -> dict:
+    reference_ids, candidate_ids = set(reference), set(candidate)
+    common = sorted(reference_ids & candidate_ids)
+    differences = []
+    max_delta = 0.0
+    for global_id in common:
+        deltas = [abs(a - b) for a, b in zip(reference[global_id], candidate[global_id])]
+        delta = max(deltas, default=0.0)
+        max_delta = max(max_delta, delta)
+        if delta > tolerance_m:
+            differences.append({"globalId": global_id, "maxAbsoluteDeltaM": delta,
+                                "referenceBoundsM": reference[global_id], "candidateBoundsM": candidate[global_id]})
+    return {
+        "matchedProductCount": len(common),
+        "missingFromCandidate": sorted(reference_ids - candidate_ids),
+        "unexpectedInCandidate": sorted(candidate_ids - reference_ids),
+        "maxAbsoluteBoundsDeltaM": max_delta,
+        "toleranceM": tolerance_m,
+        "differences": differences,
+        "passed": bool(reference) and bool(candidate) and reference_ids == candidate_ids and not differences,
+    }
+
+
 def snapshot(model) -> dict:
     products = model.by_type("IfcProduct")
     roots = [entity for entity in model.by_type("IfcRoot") if getattr(entity, "GlobalId", None)]
@@ -61,12 +84,12 @@ def validate(path: Path, express_rules: bool) -> dict:
     model = ifcopenshell.open(str(path))
     basic = ifcopenshell.validate.json_logger()
     ifcopenshell.validate.validate(model, basic)
-    errors = [entry for entry in basic.statements if entry.get("level") == "ERROR"]
+    errors = [entry for entry in basic.statements if str(entry.get("level", "")).upper() == "ERROR"]
     express_errors: list[dict] = []
     if express_rules and not errors:
         express = ifcopenshell.validate.json_logger()
         ifcopenshell.validate.validate(model, express, express_rules=True)
-        express_errors = [entry for entry in express.statements if entry.get("level") == "ERROR"]
+        express_errors = [entry for entry in express.statements if str(entry.get("level", "")).upper() == "ERROR"]
 
     before = snapshot(model)
     with tempfile.TemporaryDirectory(prefix="shs-ifc-roundtrip-") as directory:
@@ -82,7 +105,8 @@ def validate(path: Path, express_rules: bool) -> dict:
     )
     geometry_before = before["geometryBoundsByGlobalId"]
     geometry_after = after["geometryBoundsByGlobalId"]
-    geometry_ok = geometry_before == geometry_after
+    geometry_comparison = compare_geometry(geometry_before, geometry_after)
+    geometry_ok = geometry_comparison["passed"]
     return {
         "schema": model.schema,
         "basicValidationErrors": errors,
@@ -91,7 +115,10 @@ def validate(path: Path, express_rules: bool) -> dict:
             "before": before,
             "after": after,
             "identityAndSemanticsPassed": identity_ok,
+            "geometryProductCountBefore": len(geometry_before),
+            "geometryProductCountAfter": len(geometry_after),
             "geometryBoundsPassed": geometry_ok,
+            "geometryComparison": geometry_comparison,
             "passed": identity_ok and geometry_ok,
         },
         "passed": model.schema == "IFC4" and not errors and not express_errors and identity_ok and geometry_ok,

@@ -1,4 +1,5 @@
 import type { RoomAreaSchedule } from "./room-quantities";
+import { ENGINEERING_DISCLAIMER, ENGINEERING_STATUS, GEOMETRY_DISCLAIMER } from "./engineering-status";
 
 function csvCell(value: string | number): string {
   const text = String(value);
@@ -8,6 +9,11 @@ function csvCell(value: string | number): string {
 /** Serialize a geometric room-area schedule as stable UTF-8-compatible CSV text. */
 export function roomAreaScheduleToCsv(schedule: RoomAreaSchedule): string {
   const lines = [
+    ["REPORT STATUS", ENGINEERING_STATUS],
+    ["REPORT LABEL", "PRELIMINARY_NOT_FOR_CONSTRUCTION"],
+    ["ENGINEERING DISCLAIMER", ENGINEERING_DISCLAIMER],
+    ["GEOMETRY DISCLAIMER", GEOMETRY_DISCLAIMER],
+    [],
     ["Room ID", "Room", "Storey ID", "Regions", "Courtyard holes", "Net floor area (m²)", "Boundary perimeter (m)"],
     ...schedule.rows.map(row => [
       row.roomId, row.roomName, row.levelId, row.regionCount, row.holeCount,
