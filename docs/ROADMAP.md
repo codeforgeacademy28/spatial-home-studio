@@ -616,3 +616,13 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [x] Add storey-relative single-plane roof objects with explicit polygon regions/holes, rise gradients, normal thickness, positive-area overlap rejection, persistence, immutable history and 3D rendering.
 - [ ] Add plan-pointer roof-footprint editing, gable/hip/multi-plane assemblies, ridges/valleys, roof openings, fascia/soffit and ceiling/finish assemblies.
 - [ ] Add roof drainage/gutter geometry, deterministic roof quantities, collision and structural load-transfer models; validate wind/snow/waterproofing and local requirements only through sourced standards and qualified review.
+
+
+## Structural member-action equilibrium verification (2026-11-13)
+
+- [x] Add local per-member force and moment free-body residuals from recovered end actions plus the consistent equivalent nodal load vector.
+- [x] Include member residual maxima in the analysis-level equilibrium gate and deterministic audit CSV.
+- [x] Cover analytical beam/bar, member-load, release and local-axis fixtures with member-action balance assertions.
+- [ ] Add an independently executed, artifact-hash-verified reference solver and compare reactions/member actions on rotated and multi-member models.
+- [ ] Validate exact support/release/DOF/load mapping before enabling any external engine.
+- [ ] Complete browser/device acceptance and qualified professional review.
