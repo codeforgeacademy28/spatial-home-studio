@@ -804,3 +804,14 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - Reconciles PyNite's geometry-dependent default local axes—including near-vertical members—with canonical axes and user roll by deriving the exact member rotation in degrees.
 - Adds focused regression tests for horizontal/diagonal/vertical/near-vertical axes, load mapping, release/support order, units, material conversion and deterministic sorting.
 - The plan is explicitly `not-executed`; no PyNite package is installed or invoked. Independent Python worker, source-built pinned environment, result mapping and cross-solver verification remain outstanding.
+
+
+## Parametric ceiling service openings (2026-11-17)
+
+- Added stable-ID rectangular ceiling openings with centre, width, depth and plan rotation; optional collection preserves legacy projects.
+- Added one canonical `buildCeilingPlanRegions` boolean-material pipeline. It validates source topology, full containment and opening non-overlap, then subtracts the opening union.
+- Updated ceiling rendering and finite-height collision to consume the same normalized post-cutout regions.
+- Added inspector controls, immutable update/undo/redo integration, local persistence validation and nested opening-ID remapping on storey duplication.
+- Regression tests are authored for rotated opening area/collision, outside and overlapping openings, command history, duplication and persistence.
+- No new dependency; existing `polyclip-ts` and Three.js geometry are reused.
+- Arbitrary polygonal/pointer-drawn openings, service routing, sleeves/fire-stopping, non-planar ceiling assemblies, browser/device acceptance and professional code review remain outstanding.
