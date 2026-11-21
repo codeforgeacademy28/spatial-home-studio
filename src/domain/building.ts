@@ -17,6 +17,8 @@ export interface Level {
   slabThickness?: number;
   /** Explicit usable floor domain for room-coverage validation; never inferred from wall centrelines. */
   floorRegions?: readonly RoomBoundaryRegion[];
+  /** Explicit semantic mapping for nested wall-topology rings; fingerprints invalidate mappings when source boundaries change. */
+  roomTopologyAssignments?: readonly RoomTopologyAssignment[];
 }
 
 export interface WallConstraint {
@@ -120,6 +122,13 @@ export interface CeilingSurface {
   openings?: readonly CeilingOpening[];
   elevationOffset: number;
   thickness: number;
+}
+
+export interface RoomTopologyAssignment {
+  sourceRingId: string;
+  sourceFingerprint: string;
+  roomId: string;
+  name: string;
 }
 
 export interface RoomSpace {

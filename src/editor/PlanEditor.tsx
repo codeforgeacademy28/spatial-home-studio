@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type MouseEvent, type PointerEvent } from "react";
-import type { BuildingModel, LevelId, RoomBoundaryRegion, RoomSpace, StairConnection, Wall, WallConstraint } from "../domain/building";
+import type { BuildingModel, Level, LevelId, RoomBoundaryRegion, RoomSpace, RoomTopologyAssignment, StairConnection, Wall, WallConstraint } from "../domain/building";
 import type { HostedOpening } from "../domain/schema";
 import { deriveDoorLeafPlanPose } from "../domain/door-leaf";
 import { createDefaultWindowAssemblySpec, deriveWindowAssemblyPlanOutline } from "../domain/window-assembly";
@@ -10,7 +10,7 @@ import { blueprintPixelToPlan, blueprintSvgMatrix, calibrateBlueprintScale, type
 import { splitLongestStairFlight, turnStairFlightAtLanding } from "./stair-authoring";
 import { appendFloorRegion, appendFloorRegionHole, removeFloorRegion, removeFloorRegionHole } from "./floor-region-editing";
 import type { RoomCoverageReport } from "../geometry/room-coverage";
-import { validateLevelRoomCoverage } from "../domain/room-extraction";
+import { extractRoomsFromWallTopology, validateLevelRoomCoverage, type RoomTopologyCandidate } from "../domain/room-extraction";
 
 type ToolMode = "select" | "wall" | "calibrate" | "floor-boundary" | "floor-region" | "floor-hole" | "room" | "stair" | "structural-column" | "structural-beam" | "structural-foundation";
 
@@ -30,6 +30,7 @@ interface PlanEditorProps {
   onOpeningUpdate: (openingId: string, patch: Partial<Omit<HostedOpening, "id">>) => void;
   onOpeningRemove: (openingId: string) => void;
   onFloorBoundaryUpdate: (levelId: LevelId, regions: readonly RoomBoundaryRegion[]) => boolean;
+  onLevelUpdate: (levelId: LevelId, patch: Partial<Omit<Level, "id">>) => boolean;
   onRoomAdd: (room: RoomSpace) => boolean;
   onRoomUpdate: (roomId: string, patch: Partial<Omit<RoomSpace, "id">>) => boolean;
   onRoomRemove: (roomId: string) => boolean;
@@ -44,12 +45,14 @@ function formatMetres(value: number): string {
 }
 
 export function PlanEditor({
-  building, activeLevelId, selectedWallId, selectedOpeningId, onSelectWall, onSelectOpening, onWallAdd, onWallUpdate, onWallRemove, onWallConstraintAdd, onWallConstraintRemove, onOpeningAdd, onOpeningUpdate, onOpeningRemove, onFloorBoundaryUpdate, onRoomAdd, onRoomUpdate, onRoomRemove, onStairAdd, onStairUpdate, onStairRemove, onStructuralUpdate,
+  building, activeLevelId, selectedWallId, selectedOpeningId, onSelectWall, onSelectOpening, onWallAdd, onWallUpdate, onWallRemove, onWallConstraintAdd, onWallConstraintRemove, onOpeningAdd, onOpeningUpdate, onOpeningRemove, onFloorBoundaryUpdate, onLevelUpdate, onRoomAdd, onRoomUpdate, onRoomRemove, onStairAdd, onStairUpdate, onStairRemove, onStructuralUpdate,
 }: PlanEditorProps) {
   const [mode, setMode] = useState<ToolMode>("select");
   const [firstPoint, setFirstPoint] = useState<PlanPoint | null>(null);
   const [drawPoints, setDrawPoints] = useState<PlanPoint[]>([]);
   const [roomName, setRoomName] = useState("New room");
+  const [topologyTargets, setTopologyTargets] = useState<Record<string, string>>({});
+  const [topologyNames, setTopologyNames] = useState<Record<string, string>>({});
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
   const [selectedFloorRegionIndex, setSelectedFloorRegionIndex] = useState(0);
   const [selectedStairId, setSelectedStairId] = useState<string | null>(null);
@@ -84,6 +87,19 @@ export function PlanEditor({
   const selectedOpening = building.openings.find(opening => opening.id === selectedOpeningId && building.walls.find(wall => wall.id === opening.hostWallId)?.levelId === activeLevelId) ?? null;
   const selectedRoom = building.rooms.find(room => room.id === selectedRoomId && room.levelId === activeLevelId) ?? null;
   const activeLevel = building.levels.find(level => level.id === activeLevelId);
+  const roomTopology = useMemo(() => {
+    if (!activeLevel) return null;
+    try {
+      return extractRoomsFromWallTopology(building, activeLevelId, { linear: 1e-7, area: 1e-8 });
+    } catch (cause) {
+      return { error: cause instanceof Error ? cause.message : "Room topology extraction failed." } as const;
+    }
+  }, [building, activeLevelId]);
+  const authoredLevelRooms = building.rooms.filter(room => room.levelId === activeLevelId);
+  const displayedRooms = authoredLevelRooms.length > 0
+    ? authoredLevelRooms
+    : roomTopology && !("error" in roomTopology) ? roomTopology.rooms : [];
+  const topologyRoomOptions = roomTopology && !("error" in roomTopology) ? roomTopology.rooms : [];
   const selectedStair = building.stairs.find(stair => stair.id === selectedStairId && (stair.fromLevelId === activeLevelId || stair.toLevelId === activeLevelId)) ?? null;
   const higherLevels = building.levels.filter(level => level.elevation > (activeLevel?.elevation ?? 0));
   const stairTargetLevel = higherLevels.find(level => level.id === stairToLevelId) ?? higherLevels[0];
@@ -93,6 +109,8 @@ export function PlanEditor({
     source: "authored" | "topology";
     valid: boolean;
     topologyIssues: readonly string[];
+    semanticAssignmentsRequired: readonly string[];
+    staleAssignmentRingIds: readonly string[];
   } | { error: string } | null>(() => {
     if (floorRegions.length === 0) return null;
     try {
@@ -103,6 +121,8 @@ export function PlanEditor({
         source: result.source,
         valid: result.valid ?? result.coverage.valid,
         topologyIssues: result.topologyIssues.map(issue => issue.message),
+        semanticAssignmentsRequired: result.semanticAssignmentsRequired,
+        staleAssignmentRingIds: result.staleAssignmentRingIds,
       };
     } catch (cause) {
       return { error: cause instanceof Error ? cause.message : "Coverage validation failed." };
@@ -110,6 +130,47 @@ export function PlanEditor({
   }, [building, floorRegions, activeLevelId]);
   const width = maxX - minX;
   const depth = maxZ - minZ;
+
+  function assignTopologyCandidate(candidate: RoomTopologyCandidate) {
+    if (!activeLevel) return;
+    try {
+      const selectedTargetId = topologyTargets[candidate.sourceOuterRingId] ?? "__new__";
+      const existingRoom = topologyRoomOptions.find(room => room.id === selectedTargetId);
+      const reusePrevious = candidate.assignment?.roomId === selectedTargetId;
+      const roomId = selectedTargetId === "__new__"
+        ? "topology:" + activeLevelId + ":" + crypto.randomUUID()
+        : selectedTargetId;
+      const name = selectedTargetId === "__new__"
+        ? (topologyNames[candidate.sourceOuterRingId]?.trim() || "Room " + (topologyRoomOptions.length + 1))
+        : existingRoom?.name ?? (reusePrevious ? candidate.assignment!.name : "");
+      if (!name.trim()) throw new Error("A semantic room name is required.");
+      const assignment: RoomTopologyAssignment = {
+        sourceRingId: candidate.sourceOuterRingId,
+        sourceFingerprint: candidate.sourceFingerprint,
+        roomId,
+        name,
+      };
+      const next = [
+        ...(activeLevel.roomTopologyAssignments ?? []).filter(item => item.sourceRingId !== candidate.sourceOuterRingId),
+        assignment,
+      ];
+      if (!onLevelUpdate(activeLevelId, { roomTopologyAssignments: next })) {
+        throw new Error("Room-topology assignment was rejected by the building model.");
+      }
+      setError(null);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to assign nested room boundary.");
+    }
+  }
+
+  function clearStaleTopologyAssignments() {
+    if (!activeLevel || !roomTopology || "error" in roomTopology) return;
+    const stale = new Set(roomTopology.staleAssignmentRingIds);
+    const next = (activeLevel.roomTopologyAssignments ?? []).filter(item => !stale.has(item.sourceRingId));
+    if (!onLevelUpdate(activeLevelId, { roomTopologyAssignments: next })) {
+      setError("Stale room-topology assignments could not be cleared.");
+    } else setError(null);
+  }
 
   useEffect(() => () => { if (blueprintUrl) URL.revokeObjectURL(blueprintUrl); }, [blueprintUrl]);
 
@@ -513,14 +574,14 @@ export function PlanEditor({
             const path = rings.map(ring => ring.map((point, pointIndex) => `${pointIndex === 0 ? "M" : "L"} ${point[0]} ${point[1]}`).join(" ") + " Z").join(" ");
             return <path key={`floor-boundary-${index}`} d={path} fill={index === selectedFloorRegionIndex ? "#dce9ef" : "none"} fillOpacity="0.18" fillRule="evenodd" stroke={index === selectedFloorRegionIndex ? "#477b9b" : "#7d9db5"} strokeWidth={index === selectedFloorRegionIndex ? "0.065" : "0.045"} strokeDasharray="0.18 0.1" onClick={event => { if (mode === "select") { event.stopPropagation(); setSelectedFloorRegionIndex(index); setSelectedRoomId(null); onSelectWall(null); onSelectOpening(null); } }} style={{ cursor: "pointer" }} />
           })}
-          {building.rooms.filter(room => room.levelId === activeLevelId).map(room => {
+          {displayedRooms.map(room => {
             const regions = room.regions ?? (room.boundary ? [{ outer: room.boundary, holes: [] }] : []);
             const selected = room.id === selectedRoomId;
             const paths = regions.map(region => [region.outer, ...region.holes].map(ring => ring.map((point, i) => `${i === 0 ? "M" : "L"} ${point[0]} ${point[1]}`).join(" ") + " Z").join(" ")).join(" ");
             const firstRegion = regions[0];
             const center = firstRegion?.outer.reduce((sum, point) => [sum[0] + point[0] / firstRegion.outer.length, sum[1] + point[1] / firstRegion.outer.length], [0, 0] as [number, number]) ?? [0, 0];
             return <g key={room.id}>
-              <path d={paths} fill="#eaf1e8" fillOpacity={selected ? 0.72 : 0.42} fillRule="evenodd" stroke={selected ? "#2f7650" : "#b8c9b7"} strokeDasharray="0.08 0.08" strokeWidth={selected ? "0.045" : "0.025"} onClick={event => { if (mode === "select") { event.stopPropagation(); setSelectedRoomId(room.id); onSelectWall(null); onSelectOpening(null); } }} style={{ cursor: "pointer" }} />
+              <path d={paths} fill="#eaf1e8" fillOpacity={selected ? 0.72 : 0.42} fillRule="evenodd" stroke={selected ? "#2f7650" : "#b8c9b7"} strokeDasharray="0.08 0.08" strokeWidth={selected ? "0.045" : "0.025"} onClick={event => { if (mode === "select") { event.stopPropagation(); if (building.rooms.some(item => item.id === room.id)) { setSelectedRoomId(room.id); onSelectWall(null); onSelectOpening(null); } } }} style={{ cursor: mode === "select" && building.rooms.some(item => item.id === room.id) ? "pointer" : "default" }} />
               <text x={center[0]} y={center[1]} textAnchor="middle" fontSize="0.2" fill="#526456" pointerEvents="none">{room.name}</text>
             </g>;
           })}
@@ -849,8 +910,37 @@ export function PlanEditor({
                     <span>Target {floorCoverage.report.targetArea.toFixed(2)} m² · Assigned {floorCoverage.report.assignedUnionArea.toFixed(2)} m²</span>
                     {floorCoverage.report.issues.map(issue => <span key={issue.code}>{issue.message}: {issue.area.toFixed(2)} m²</span>)}
                     {floorCoverage.topologyIssues.map((message, index) => <span key={`topology-${index}`}>{message}</span>)}
+                    {floorCoverage.semanticAssignmentsRequired.map(ringId => <span key={`assignment-${ringId}`}>Semantic room assignment required: {ringId}</span>)}
+                    {floorCoverage.staleAssignmentRingIds.map(ringId => <span key={`stale-${ringId}`}>Stale topology assignment: {ringId}</span>)}
                   </div>)}
             </>}
+            {authoredLevelRooms.length === 0 && roomTopology && !("error" in roomTopology) &&
+              (roomTopology.candidates.some(candidate => candidate.status !== "current") || roomTopology.staleAssignmentRingIds.length > 0) &&
+              <div className="plan-floor-coverage" role="region" aria-label="Nested room semantic assignments">
+                <strong>Nested room boundaries need semantic assignment</strong>
+                <span>Ring nesting is geometric only. Assign each outer region to a room or group disjoint regions into one room; no courtyard-versus-room intent is guessed.</span>
+                {roomTopology.candidates.filter(candidate => candidate.status !== "current").map(candidate => {
+                  const targetId = topologyTargets[candidate.sourceOuterRingId] ?? "__new__";
+                  const previousOptionMissing = candidate.assignment && !topologyRoomOptions.some(room => room.id === candidate.assignment!.roomId);
+                  return <div className="plan-floor-region-row" key={candidate.sourceOuterRingId} style={{ display: "grid", gridTemplateColumns: "1fr", gap: 6 }}>
+                    <strong>{candidate.sourceOuterRingId}</strong>
+                    <span>{candidate.region.holes.length} nested void boundary/boundaries · {candidate.status === "stale" ? "Previous assignment is stale; review the changed ring." : "Unassigned boundary."}</span>
+                    <label>Assign to
+                      <select aria-label={`Semantic room for boundary ${candidate.sourceOuterRingId}`} value={targetId} onChange={event => setTopologyTargets(current => ({ ...current, [candidate.sourceOuterRingId]: event.currentTarget.value }))}>
+                        <option value="__new__">Create a new semantic room</option>
+                        {topologyRoomOptions.map(room => <option key={room.id} value={room.id}>{room.name}</option>)}
+                        {previousOptionMissing && <option value={candidate.assignment!.roomId}>Reuse previous room · {candidate.assignment!.name}</option>}
+                      </select>
+                    </label>
+                    {targetId === "__new__" && <label>New room name
+                      <input aria-label={`New semantic room name for ${candidate.sourceOuterRingId}`} value={topologyNames[candidate.sourceOuterRingId] ?? "Room " + (topologyRoomOptions.length + 1)} onChange={event => setTopologyNames(current => ({ ...current, [candidate.sourceOuterRingId]: event.currentTarget.value }))} />
+                    </label>}
+                    <button type="button" onClick={() => assignTopologyCandidate(candidate)}>Assign boundary</button>
+                  </div>;
+                })}
+                {roomTopology.staleAssignmentRingIds.length > 0 && <button type="button" className="plan-delete" onClick={clearStaleTopologyAssignments}>Clear stale assignments</button>}
+              </div>}
+            {roomTopology && "error" in roomTopology && <p className="plan-error" role="status">Room topology unavailable: {roomTopology.error}</p>}
           </>
         )}
         <StructuralDataPanel building={building} selectedMember={selectedStructural} selectedNodeId={selectedStructuralNodeId} onUpdate={onStructuralUpdate} />

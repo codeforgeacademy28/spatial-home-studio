@@ -47,7 +47,11 @@ function cloneWall(wall: Wall): Wall {
 }
 
 function cloneLevel(level: Level): Level {
-  return { ...level, ...(level.floorRegions ? { floorRegions: level.floorRegions.map(region => ({ outer: region.outer.map(point => [point[0], point[1]] as const), holes: region.holes.map(hole => hole.map(point => [point[0], point[1]] as const)) })) } : {}) };
+  return {
+    ...level,
+    ...(level.floorRegions ? { floorRegions: level.floorRegions.map(region => ({ outer: region.outer.map(point => [point[0], point[1]] as const), holes: region.holes.map(hole => hole.map(point => [point[0], point[1]] as const)) })) } : {}),
+    ...(level.roomTopologyAssignments ? { roomTopologyAssignments: level.roomTopologyAssignments.map(assignment => ({ ...assignment })) } : {}),
+  };
 }
 
 function cloneRoof(roof: RoofSurface): RoofSurface {
@@ -107,7 +111,11 @@ function cloneRoomPatch(patch: Partial<Omit<RoomSpace, "id">>): Partial<Omit<Roo
 }
 
 function cloneLevelPatch(patch: Partial<Omit<Level, "id">>): Partial<Omit<Level, "id">> {
-  return { ...patch, ...(patch.floorRegions ? { floorRegions: patch.floorRegions.map(region => ({ outer: region.outer.map(point => [point[0], point[1]] as const), holes: region.holes.map(hole => hole.map(point => [point[0], point[1]] as const)) })) } : {}) };
+  return {
+    ...patch,
+    ...(patch.floorRegions ? { floorRegions: patch.floorRegions.map(region => ({ outer: region.outer.map(point => [point[0], point[1]] as const), holes: region.holes.map(hole => hole.map(point => [point[0], point[1]] as const)) })) } : {}),
+    ...(patch.roomTopologyAssignments ? { roomTopologyAssignments: patch.roomTopologyAssignments.map(assignment => ({ ...assignment })) } : {}),
+  };
 }
 
 function cloneStair(stair: StairConnection): StairConnection {
@@ -257,6 +265,24 @@ function validateLevel(level: Level): void {
       level.floorToFloor <= 0 ||
       (level.slabThickness !== undefined && (!Number.isFinite(level.slabThickness) || level.slabThickness <= 0))) {
     throw new Error("Storey requires a stable ID/name, finite elevation, positive floor-to-floor height and positive optional slab thickness");
+  }
+  if (level.roomTopologyAssignments !== undefined) {
+    if (!Array.isArray(level.roomTopologyAssignments)) throw new Error("Storey room-topology assignments must be an array");
+    const ringIds = new Set<string>();
+    const namesByRoomId = new Map<string, string>();
+    for (const assignment of level.roomTopologyAssignments) {
+      if (!assignment.sourceRingId.trim() || !assignment.roomId.trim() || !assignment.name.trim() ||
+          typeof assignment.sourceFingerprint !== "string" || !assignment.sourceFingerprint.startsWith("ring-v1:")) {
+        throw new Error("Room-topology assignment requires source ring ID, ring-v1 fingerprint, semantic room ID and name");
+      }
+      if (ringIds.has(assignment.sourceRingId)) throw new Error("Duplicate room-topology source ring ID: " + assignment.sourceRingId);
+      ringIds.add(assignment.sourceRingId);
+      const existingName = namesByRoomId.get(assignment.roomId);
+      if (existingName !== undefined && existingName !== assignment.name) {
+        throw new Error("Conflicting names assigned to semantic room " + assignment.roomId);
+      }
+      namesByRoomId.set(assignment.roomId, assignment.name);
+    }
   }
 }
 
@@ -691,6 +717,7 @@ export function applyBuildingEdit(
             floorToFloor: current.floorToFloor,
             slabThickness: current.slabThickness,
             floorRegions: current.floorRegions ? cloneLevel(current).floorRegions : undefined,
+            roomTopologyAssignments: current.roomTopologyAssignments ? cloneLevel(current).roomTopologyAssignments : undefined,
           },
           ...(building.structural ? { structuralSnapshot: cloneStructuralModel(building.structural) } : {}),
         },
@@ -704,7 +731,8 @@ export function applyBuildingEdit(
         [...building.structural.columns, ...building.structural.beams, ...building.structural.foundations].some(item => item.levelId === source.id) ||
         (building.structural.nodes ?? []).some(node => node.levelId === source.id)
       )) throw new Error("Storey duplication is blocked while structural members or nodes belong to the source storey; duplicate its connected frame topology as a reviewed operation first");
-      const duplicateLevel = cloneLevel(command.duplicateLevel);
+      // Source ring IDs depend on wall topology; duplicated walls receive new IDs.
+      const duplicateLevel = cloneLevel({ ...command.duplicateLevel, roomTopologyAssignments: undefined });
       validateLevel(duplicateLevel);
       validateLevelElevation(duplicateLevel, building.levels);
       if (building.levels.some(level => level.id === duplicateLevel.id)) throw new Error(`Duplicate storey ID: ${duplicateLevel.id}`);

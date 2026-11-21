@@ -79,17 +79,15 @@ The collision query remains exact only for the stated vertical-cylinder body and
 
 ## Room topology and navigation
 
-`extractRoomsFromWallTopology` builds the deterministic planar wall graph for a storey and converts bounded simple faces into candidate room spaces. `resolveRoomSpaces` preserves authored room spaces as authoritative and uses topology-derived spaces only when no authored spaces are supplied. The room graph connects spaces through hosted door openings and represents exterior/unknown space for the walkthrough HUD.
+The wall-network extractor builds a deterministic planar graph for each storey, normalizes bounded faces and returns nested boundary candidates. Non-nested simple faces may receive generic placeholder names. If any nested ring exists, geometry alone is not allowed to decide courtyard-versus-room meaning: every even-depth outer region needs a current, explicit per-storey semantic assignment. Unassigned regions remain uncovered and make topology extraction invalid; stale assignments are rejected rather than applied.
 
-Current extraction supports bounded simple polygon faces only. It does not yet derive holes, nested rings or multiple disjoint regions for a single semantic room, and it does not compensate centreline faces for wall thickness. Room names/classification remain authored or generic; this navigation graph is not a fire-egress or code-compliance validator.
-
+The plan editor supports assigning each candidate to a new semantic room or grouping it with an existing topology-derived room. Authored RoomSpace records remain authoritative on a storey; topology-derived rooms are used only when that storey has no authored room records. The room graph connects resolved spaces through hosted door openings and represents exterior/unknown space for the walkthrough HUD. This is geometric navigation, not a fire-egress or code-compliance validator.
 
 ## Nested boundary ring normalization
 
-`buildRegionsFromNestedRings` builds a parent/child containment hierarchy from simple rings and applies even-odd fill: even-depth rings become polygon outers, their direct odd-depth children become holes, and depth-two islands become separate polygon regions. Input winding is normalized and disjoint outer regions are retained deterministically. Intersecting/touching rings and invalid rings are rejected.
+The nested-ring normalizer builds a deterministic parent/child containment hierarchy from simple rings. Even-depth rings become polygon outers, direct odd-depth children become holes, and depth-two islands become separate regions. Shared edges are accepted only for adjacent faces with opposite interior sides; crossings, point-only contacts and touching nested rings remain invalid.
 
-This utility does not infer semantic intent for nested spaces. A nested loop may represent a courtyard void or an independently assigned room; that decision belongs to the canonical room model and must not be guessed from ring depth alone. The current wall-network room extractor still emits bounded simple faces and does not yet use this normalizer.
-
+A normalized ring fingerprint is invariant to cyclic start vertex and winding, but retains the exact vertex sequence. Changes to coordinates or segmentation deliberately invalidate the assignment so a prior courtyard/room decision cannot silently transfer to altered geometry.
 
 ## Building edit commands and history
 
@@ -100,10 +98,9 @@ The initial plan editor now issues wall add/update/remove commands through this 
 
 ## Canonical room multipolygons
 
-The canonical `RoomSpace` now optionally carries `regions`: each region has one outer ring and zero or more hole rings. A semantic room can therefore occupy disjoint polygon regions and exclude courtyards/voids without collapsing them into a bounding box. The legacy single `boundary` and `bounds` fields remain supported for existing fixtures; when `regions` is supplied it takes precedence.
+Canonical RoomSpace records support multiple disjoint polygon regions and explicit hole rings. A semantic room can occupy disconnected regions and exclude courtyards/voids without collapsing them into a bounding box. Legacy single-boundary and rectangular-bounds fields remain supported; explicit regions take precedence.
 
-Room graph point queries test region outers and exclude hole interiors and hole boundaries. This makes navigation lookup respect explicit courtyard voids. The model deliberately does not infer semantic ownership from ring nesting: a caller must explicitly assign normalized rings to a room or mark them as a separate room. Wall-network extraction still emits bounded simple faces and is not yet connected to the nested-ring normalizer or per-storey coverage target.
-
+The room graph tests region outers and excludes hole interiors and hole boundaries. Nested topology-derived regions are grouped only through current RoomTopologyAssignment records on the owning Level. Multiple disjoint outer regions may share one semantic room ID; nested islands require their own assignment.
 
 ## Storey-level room coverage integration
 
@@ -114,10 +111,11 @@ The target still needs to be authored from an approved floor/slab design. The ed
 
 ## Semantic assignment of nested room rings
 
-`assignNestedBoundaryRingsToRooms` adapts `buildRegionsFromNestedRings` output into canonical `RoomSpace.regions`. Every even-depth outer ring (including nested islands) requires an explicit assignment to a semantic room ID/name. Multiple disjoint outer rings may be assigned to the same room and become multiple regions; direct odd-depth child rings remain holes of their parent region. Missing assignments and conflicting names for one room ID are rejected. This preserves user intent rather than guessing that every nested ring is a courtyard or a room.
+Each Level may persist roomTopologyAssignments containing a source ring ID, canonical ring-v1 fingerprint, semantic room ID and display name. The extractor returns candidates with source outer/hole IDs and normalized region geometry. The plan editor can create a new room or group the candidate into an existing topology-derived room. Direct odd-depth children remain holes; depth-two islands are independent candidates.
 
-The adapter accepts rings supplied by an upstream extractor or editor. Automatic derivation of nested rings from wall-solid topology and the editor assignment UI remain future work.
+When source geometry changes, the fingerprint no longer matches and the mapping is excluded from extracted rooms until reviewed. Assignments whose source rings disappear are also reported and can be cleared. Assignment records participate in immutable level edits, undo/redo and local project persistence. Storey duplication clears them because duplicated walls receive new IDs.
 
+The pure assignNestedBoundaryRingsToRooms adapter remains available for callers that already hold ring sets. Neither adapter nor editor claims regulatory room classification or fire-egress compliance.
 
 ## Open-source BIM, CAD and interoperability boundaries
 

@@ -1,3 +1,12 @@
+## Unreleased — explicit nested room semantic assignment (2026-11-21)
+
+- Added per-storey, fingerprinted semantic assignments for nested wall-topology rings.
+- Prevented automatic courtyard-versus-room inference from ring depth alone.
+- Added plan-editor assignment/grouping controls, stale assignment diagnostics and cleanup.
+- Preserved assignments through immutable level history and local project storage; storey duplication clears source-topology mappings.
+- Added regressions for nested islands, disjoint semantic rooms, fingerprint invariance and stale boundary changes.
+- Verification remains pending because the parent GitHub Actions job fails before exposing steps/logs; no checks are claimed as passed.
+
 ## Unreleased — translated acute-junction geometry regressions (2026-11-20)
 
 - Added deterministic angle-sweep fixtures for 2°, 5°, 10°, 30°, 150°, 175° and 178° wall junctions, checking bounded miter fallback, finite coordinates, translation invariance at a 1,000,000,000-unit origin, and input-order determinism.

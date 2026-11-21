@@ -130,12 +130,12 @@ describe("integrated nested room topology and per-storey coverage", () => {
     expect(result.rooms.every(room => room.regions?.[0].holes.length === 0)).toBe(true);
   });
 
-  it("derives a courtyard hole from nested wall loops and checks the explicit floor domain", () => {
+  it("does not infer courtyard semantics from nested wall loops; an explicit assignment is required", () => {
     const rectangleWalls = (prefix: string, left: number, bottom: number, right: number, top: number) => {
       const points = [[left, bottom], [right, bottom], [right, top], [left, top]] as const;
       return points.map((start, index) => ({
         ...demoBuilding.walls[0],
-        id: `${prefix}-${index + 1}`,
+        id: prefix + "-" + (index + 1),
         levelId: "ground",
         start,
         end: points[(index + 1) % points.length],
@@ -156,14 +156,33 @@ describe("integrated nested room topology and per-storey coverage", () => {
       stairs: [],
       openings: [],
     };
-    const result = extractRoomsFromWallTopology(building, "ground");
-    expect(result.valid).toBe(true);
-    expect(result.rooms).toHaveLength(1);
-    expect(result.rooms[0].regions?.[0].holes).toHaveLength(1);
-    expect(result.coverage?.targetArea).toBeCloseTo(84);
-    expect(result.coverage?.uncoveredArea).toBeCloseTo(0);
-  });
+    const unresolved = extractRoomsFromWallTopology(building, "ground");
+    expect(unresolved.valid).toBe(false);
+    expect(unresolved.rooms).toEqual([]);
+    expect(unresolved.candidates).toHaveLength(1);
+    expect(unresolved.semanticAssignmentsRequired).toEqual([unresolved.candidates[0].sourceOuterRingId]);
+    expect(unresolved.coverage?.uncoveredArea).toBeCloseTo(16);
 
+    const candidate = unresolved.candidates[0];
+    const assignedBuilding = {
+      ...building,
+      levels: building.levels.map(level => level.id === "ground" ? {
+        ...level,
+        roomTopologyAssignments: [{
+          sourceRingId: candidate.sourceOuterRingId,
+          sourceFingerprint: candidate.sourceFingerprint,
+          roomId: "courtyard-house",
+          name: "Courtyard house",
+        }],
+      } : level),
+    };
+    const assigned = extractRoomsFromWallTopology(assignedBuilding, "ground");
+    expect(assigned.valid).toBe(true);
+    expect(assigned.rooms).toHaveLength(1);
+    expect(assigned.rooms[0].regions?.[0].holes).toHaveLength(1);
+    expect(assigned.coverage?.targetArea).toBeCloseTo(84);
+    expect(assigned.coverage?.uncoveredArea).toBeCloseTo(0);
+  });
   it("derives rooms independently on storeys without authored spaces", () => {
     const partial = { ...demoBuilding, rooms: [demoBuilding.rooms[0]] };
     const rooms = resolveRoomSpaces(partial);
@@ -206,5 +225,118 @@ describe("integrated nested room topology and per-storey coverage", () => {
     expect(result.valid).toBe(true);
     expect(result.rooms).toHaveLength(2);
     expect(result.coverage?.uncoveredArea).toBeCloseTo(0);
+  });
+});
+
+describe("explicit nested room-topology assignments", () => {
+  const rectangleWalls = (prefix: string, left: number, bottom: number, right: number, top: number) => {
+    const points = [[left, bottom], [right, bottom], [right, top], [left, top]] as const;
+    return points.map((start, index) => ({
+      ...demoBuilding.walls[0],
+      id: prefix + "-" + (index + 1),
+      levelId: "ground",
+      start,
+      end: points[(index + 1) % points.length],
+    }));
+  };
+
+  it("requires separate assignments for a nested island and preserves it as an independent room", () => {
+    const target = [
+      { outer: [[0, 0], [10, 0], [10, 10], [0, 10]] as const, holes: [[[3, 3], [3, 7], [7, 7], [7, 3]] as const] },
+      { outer: [[4, 4], [6, 4], [6, 6], [4, 6]] as const, holes: [] },
+    ];
+    const building = {
+      ...demoBuilding,
+      levels: [{ ...demoBuilding.levels[0], floorRegions: target }],
+      walls: [
+        ...rectangleWalls("outer", 0, 0, 10, 10),
+        ...rectangleWalls("courtyard", 3, 3, 7, 7),
+        ...rectangleWalls("island", 4, 4, 6, 6),
+      ],
+      rooms: [], stairs: [], openings: [],
+    };
+    const unresolved = extractRoomsFromWallTopology(building, "ground");
+    expect(unresolved.candidates).toHaveLength(2);
+    expect(unresolved.semanticAssignmentsRequired).toHaveLength(2);
+    const assignments = unresolved.candidates.map((candidate, index) => ({
+      sourceRingId: candidate.sourceOuterRingId,
+      sourceFingerprint: candidate.sourceFingerprint,
+      roomId: index === 0 ? "main-house" : "island-room",
+      name: index === 0 ? "Main house" : "Island room",
+    }));
+    const assignedBuilding = {
+      ...building,
+      levels: building.levels.map(level => level.id === "ground" ? { ...level, roomTopologyAssignments: assignments } : level),
+    };
+    const assigned = extractRoomsFromWallTopology(assignedBuilding, "ground");
+    expect(assigned.valid).toBe(true);
+    expect(assigned.rooms.map(room => room.id)).toEqual(["island-room", "main-house"]);
+    expect(assigned.rooms.find(room => room.id === "main-house")?.regions?.[0].holes).toHaveLength(1);
+    expect(assigned.rooms.find(room => room.id === "island-room")?.regions?.[0].holes).toHaveLength(0);
+    expect(assigned.coverage?.uncoveredArea).toBeCloseTo(0);
+  });
+
+  it("groups disjoint nested outer regions into one semantic room", () => {
+    const target = [
+      { outer: [[0, 0], [10, 0], [10, 10], [0, 10]] as const, holes: [[[3, 3], [3, 7], [7, 7], [7, 3]] as const] },
+      { outer: [[20, 0], [24, 0], [24, 4], [20, 4]] as const, holes: [[[21, 1], [21, 3], [23, 3], [23, 1]] as const] },
+    ];
+    const building = {
+      ...demoBuilding,
+      levels: [{ ...demoBuilding.levels[0], floorRegions: target }],
+      walls: [
+        ...rectangleWalls("outer-a", 0, 0, 10, 10),
+        ...rectangleWalls("courtyard-a", 3, 3, 7, 7),
+        ...rectangleWalls("outer-b", 20, 0, 24, 4),
+        ...rectangleWalls("courtyard-b", 21, 1, 23, 3),
+      ],
+      rooms: [], stairs: [], openings: [],
+    };
+    const unresolved = extractRoomsFromWallTopology(building, "ground");
+    expect(unresolved.candidates).toHaveLength(2);
+    const assignments = unresolved.candidates.map(candidate => ({
+      sourceRingId: candidate.sourceOuterRingId,
+      sourceFingerprint: candidate.sourceFingerprint,
+      roomId: "combined-suite",
+      name: "Combined suite",
+    }));
+    const assigned = extractRoomsFromWallTopology({
+      ...building,
+      levels: building.levels.map(level => ({ ...level, roomTopologyAssignments: assignments })),
+    }, "ground");
+    expect(assigned.valid).toBe(true);
+    expect(assigned.rooms).toHaveLength(1);
+    expect(assigned.rooms[0].regions).toHaveLength(2);
+    expect(assigned.coverage?.uncoveredArea).toBeCloseTo(0);
+  });
+
+  it("invalidates an assignment when the exact source ring changes", () => {
+    const target = [{
+      outer: [[0, 0], [10, 0], [10, 10], [0, 10]] as const,
+      holes: [[[3, 3], [3, 7], [7, 7], [7, 3]] as const],
+    }];
+    const original = {
+      ...demoBuilding,
+      levels: [{ ...demoBuilding.levels[0], floorRegions: target }],
+      walls: [...rectangleWalls("outer", 0, 0, 10, 10), ...rectangleWalls("courtyard", 3, 3, 7, 7)],
+      rooms: [], stairs: [], openings: [],
+    };
+    const initial = extractRoomsFromWallTopology(original, "ground");
+    const assignment = {
+      sourceRingId: initial.candidates[0].sourceOuterRingId,
+      sourceFingerprint: initial.candidates[0].sourceFingerprint,
+      roomId: "main",
+      name: "Main",
+    };
+    const changed = {
+      ...original,
+      walls: original.walls.map(wall => wall.id === "outer-2"
+        ? { ...wall, start: [10, 0] as const, end: [10.5, 0] as const }
+        : wall),
+      levels: original.levels.map(level => ({ ...level, roomTopologyAssignments: [assignment] })),
+    };
+    const result = extractRoomsFromWallTopology(changed, "ground");
+    expect(result.valid).toBe(false);
+    expect(result.staleAssignmentRingIds.length + result.semanticAssignmentsRequired.length).toBeGreaterThan(0);
   });
 });

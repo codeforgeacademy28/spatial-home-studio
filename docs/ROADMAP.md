@@ -130,7 +130,8 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [x] Validate polygon simplicity, winding, non-degenerate edges and positive area before accepting edits.
 - [x] Render authored floor regions in the 3D slab instead of relying on a wall-bounds rectangle when explicit floor regions exist.
 - [ ] Add interactive courtyard/hole editing and append/manage multiple disjoint floor regions.
-- [ ] Add guided nested-boundary import/assignment UI for assigning multiple disjoint regions and holes to semantic rooms.
+- [x] Add guided nested-boundary assignment UI with per-storey source fingerprints, stale mapping detection, new/existing room grouping and explicit nested-island assignment.
+- [ ] Add ring merge/split editing, boundary repair previews and reviewed reassignment after source topology changes.
 - [ ] Add live room-vs-floor coverage diagnostics and browser/device acceptance.
 
 ## Floor-region editing follow-up

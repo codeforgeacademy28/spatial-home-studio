@@ -339,3 +339,40 @@ describe("persisted parametric window assemblies", () => {
     expect(() => decodeBuildingProject(encodeBuildingProject(mixed as unknown as BuildingModel))).toThrow(/door leaf/i);
   });
 });
+
+describe("persisted nested room-topology assignments", () => {
+  const assignment = {
+    sourceRingId: "ring:outer",
+    sourceFingerprint: "ring-v1:[[0,0],[4,0],[4,4],[0,4]]",
+    roomId: "courtyard-suite",
+    name: "Courtyard suite",
+  };
+
+  it("round-trips explicit per-storey semantic assignments", () => {
+    const building = {
+      ...demoBuilding,
+      levels: demoBuilding.levels.map(level => level.id === "ground"
+        ? { ...level, roomTopologyAssignments: [assignment] }
+        : level),
+    };
+    expect(decodeBuildingProject(encodeBuildingProject(building))).toEqual(building);
+  });
+
+  it("rejects malformed, duplicate and conflicting assignments", () => {
+    const withAssignments = (assignments: unknown[]) => ({
+      ...demoBuilding,
+      levels: demoBuilding.levels.map(level => level.id === "ground"
+        ? { ...level, roomTopologyAssignments: assignments }
+        : level),
+    });
+    expect(() => decodeBuildingProject(encodeBuildingProject(withAssignments([
+      { ...assignment, sourceFingerprint: "not-a-ring-fingerprint" },
+    ]) as unknown as BuildingModel))).toThrow(/invalid room-topology assignment/i);
+    expect(() => decodeBuildingProject(encodeBuildingProject(withAssignments([
+      assignment, assignment,
+    ]) as unknown as BuildingModel))).toThrow(/duplicate room-topology source ring/i);
+    expect(() => decodeBuildingProject(encodeBuildingProject(withAssignments([
+      assignment, { ...assignment, sourceRingId: "ring:inner", name: "Different name" },
+    ]) as unknown as BuildingModel))).toThrow(/conflicting names/i);
+  });
+});
