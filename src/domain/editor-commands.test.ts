@@ -153,3 +153,57 @@ describe("room and floor boundary edit commands", () => {
     expect(() => history.execute({ type: "level.update", levelId: "ground", patch: { floorRegions: [{ outer: [[0, 0], [2, 2], [0, 2], [2, 0]], holes: [] }] } })).toThrow();
   });
 });
+
+
+describe("validated stair edit commands", () => {
+  const stair = { ...demoBuilding.stairs[0], id: "stair-editable" };
+
+  it("adds, updates and removes a stair with reversible immutable commands", () => {
+    const added = applyBuildingEdit(demoBuilding, { type: "stair.add", stair });
+    expect(added.building.stairs.some(item => item.id === stair.id)).toBe(true);
+    const updated = applyBuildingEdit(added.building, {
+      type: "stair.update", stairId: stair.id, patch: { width: 1.35 },
+    });
+    expect(updated.building.stairs.find(item => item.id === stair.id)?.width).toBe(1.35);
+    const restored = applyBuildingEdit(updated.building, updated.inverse);
+    expect(restored.building.stairs.find(item => item.id === stair.id)?.width).toBe(stair.width);
+    const removed = applyBuildingEdit(restored.building, { type: "stair.remove", stairId: stair.id });
+    expect(removed.building.stairs.some(item => item.id === stair.id)).toBe(false);
+  });
+
+  it("deep-clones stair flights, landings and opening bounds", () => {
+    const source = { ...stair, flights: stair.flights!.map(flight => ({ ...flight, start: [...flight.start] as [number, number] })), landings: stair.landings!.map(landing => ({ ...landing, center: [...landing.center] as [number, number] })) };
+    const result = applyBuildingEdit(demoBuilding, { type: "stair.add", stair: source });
+    expect(result.building.stairs[result.building.stairs.length - 1]).not.toBe(source);
+    expect(result.building.stairs[result.building.stairs.length - 1]!.flights).not.toBe(source.flights);
+    expect(result.building.stairs.at(-1)!.landings).not.toBe(source.landings);
+    expect(result.building.stairs.at(-1)!.openingBounds).not.toBe(source.openingBounds);
+  });
+
+  it("rejects invalid level references, non-ascending connections and mismatched total rise", () => {
+    expect(() => applyBuildingEdit(demoBuilding, { type: "stair.add", stair: { ...stair, id: "bad-level", toLevelId: "missing" } })).toThrow(/unknown storey/);
+    expect(() => applyBuildingEdit(demoBuilding, { type: "stair.add", stair: { ...stair, id: "same-level", toLevelId: stair.fromLevelId } })).toThrow(/distinct storeys/);
+    expect(() => applyBuildingEdit(demoBuilding, { type: "stair.add", stair: { ...stair, id: "bad-rise", riserHeight: 0.18 } })).toThrow(/elevation difference/);
+  });
+
+  it("rejects undersized flight runs and invalid landing dimensions atomically", () => {
+    const shortFlight = stair.flights!.map((flight, index) => index === 0 ? { ...flight, end: [flight.start[0], flight.start[1] + 0.1] as [number, number] } : flight);
+    expect(() => applyBuildingEdit(demoBuilding, { type: "stair.add", stair: { ...stair, id: "short-run", flights: shortFlight } })).toThrow(/invalid run/);
+    const invalidLanding = stair.landings!.map((landing, index) => index === 0 ? { ...landing, width: 0 } : landing);
+    expect(() => applyBuildingEdit(demoBuilding, { type: "stair.add", stair: { ...stair, id: "bad-landing", landings: invalidLanding } })).toThrow(/landing/);
+  });
+
+  it("includes stair add/update/remove in undo and redo history", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    history.execute({ type: "stair.add", stair });
+    expect(history.snapshot.stairs.some(item => item.id === stair.id)).toBe(true);
+    history.undo();
+    expect(history.snapshot.stairs.some(item => item.id === stair.id)).toBe(false);
+    history.redo();
+    expect(history.snapshot.stairs.some(item => item.id === stair.id)).toBe(true);
+    history.execute({ type: "stair.remove", stairId: stair.id });
+    expect(history.snapshot.stairs.some(item => item.id === stair.id)).toBe(false);
+    history.undo();
+    expect(history.snapshot.stairs.some(item => item.id === stair.id)).toBe(true);
+  });
+});

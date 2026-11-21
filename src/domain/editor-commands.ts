@@ -1,5 +1,5 @@
 import type { HostedOpening } from "./schema";
-import type { BuildingModel, Level, RoomSpace, Wall } from "./building";
+import type { BuildingModel, Level, RoomSpace, StairConnection, Wall } from "./building";
 import { validateRoomBoundaryCoverage } from "../geometry/room-coverage";
 
 export type BuildingEditCommand =
@@ -11,6 +11,9 @@ export type BuildingEditCommand =
   | { type: "room.add"; room: RoomSpace; index?: number }
   | { type: "room.update"; roomId: string; patch: Partial<Omit<RoomSpace, "id">> }
   | { type: "room.remove"; roomId: string }
+  | { type: "stair.add"; stair: StairConnection; index?: number }
+  | { type: "stair.update"; stairId: string; patch: Partial<Omit<StairConnection, "id">> }
+  | { type: "stair.remove"; stairId: string }
   | { type: "level.remove"; levelId: string }
   | { type: "opening.add"; opening: HostedOpening; index?: number }
   | { type: "opening.update"; openingId: string; patch: Partial<Omit<HostedOpening, "id">> }
@@ -39,6 +42,27 @@ function cloneRoomPatch(patch: Partial<Omit<RoomSpace, "id">>): Partial<Omit<Roo
 
 function cloneLevelPatch(patch: Partial<Omit<Level, "id">>): Partial<Omit<Level, "id">> {
   return { ...patch, ...(patch.floorRegions ? { floorRegions: patch.floorRegions.map(region => ({ outer: region.outer.map(point => [point[0], point[1]] as const), holes: region.holes.map(hole => hole.map(point => [point[0], point[1]] as const)) })) } : {}) };
+}
+
+function cloneStair(stair: StairConnection): StairConnection {
+  return {
+    ...stair,
+    start: [...stair.start] as [number, number],
+    end: [...stair.end] as [number, number],
+    openingBounds: [...stair.openingBounds] as [number, number, number, number],
+    ...(stair.flights ? { flights: stair.flights.map(flight => ({ ...flight, start: [...flight.start] as [number, number], end: [...flight.end] as [number, number] })) } : {}),
+    ...(stair.landings ? { landings: stair.landings.map(landing => ({ ...landing, center: [...landing.center] as [number, number] })) } : {}),
+  };
+}
+function cloneStairPatch(patch: Partial<Omit<StairConnection, "id">>): Partial<Omit<StairConnection, "id">> {
+  return {
+    ...patch,
+    ...(patch.start ? { start: [...patch.start] as [number, number] } : {}),
+    ...(patch.end ? { end: [...patch.end] as [number, number] } : {}),
+    ...(patch.openingBounds ? { openingBounds: [...patch.openingBounds] as [number, number, number, number] } : {}),
+    ...(patch.flights ? { flights: patch.flights.map(flight => ({ ...flight, start: [...flight.start] as [number, number], end: [...flight.end] as [number, number] })) } : {}),
+    ...(patch.landings ? { landings: patch.landings.map(landing => ({ ...landing, center: [...landing.center] as [number, number] })) } : {}),
+  };
 }
 
 function cloneOpening(opening: HostedOpening): HostedOpening {
@@ -72,6 +96,10 @@ function cloneCommand(command: BuildingEditCommand): BuildingEditCommand {
       return { ...command, room: cloneRoom(command.room) };
     case "room.update":
       return { ...command, patch: cloneRoomPatch(command.patch) };
+    case "stair.add":
+      return { ...command, stair: cloneStair(command.stair) };
+    case "stair.update":
+      return { ...command, patch: cloneStairPatch(command.patch) };
     case "opening.add":
       return { ...command, opening: cloneOpening(command.opening) };
     case "opening.update":
@@ -79,6 +107,7 @@ function cloneCommand(command: BuildingEditCommand): BuildingEditCommand {
     case "wall.remove":
     case "level.remove":
     case "room.remove":
+    case "stair.remove":
     case "opening.remove":
       return { ...command };
   }
@@ -117,6 +146,38 @@ function validateRoom(room: RoomSpace, building: BuildingModel): void {
   if (regions.length === 0) throw new Error(`Room ${room.id} requires explicit polygon regions`);
   const coverage = regions.map(region => ({ outer: region.outer.map(([x, y]) => ({ x, y })), holes: region.holes.map(hole => hole.map(([x, y]) => ({ x, y }))) }));
   validateRoomBoundaryCoverage({ regions: coverage }, [{ id: room.id, regions: coverage }], { linear: 1e-7, area: 1e-9 });
+}
+
+function validateStair(stair: StairConnection, building: BuildingModel): void {
+  if (!stair.id.trim()) throw new Error("Stair ID cannot be empty");
+  const from = building.levels.find(level => level.id === stair.fromLevelId);
+  const to = building.levels.find(level => level.id === stair.toLevelId);
+  if (!from || !to) throw new Error(`Stair ${stair.id} references an unknown storey`);
+  if (from.id === to.id || to.elevation <= from.elevation) throw new Error("Stair must connect two distinct storeys and ascend to a higher elevation");
+  if (![...stair.start, ...stair.end, stair.width, stair.riserCount, stair.treadDepth, stair.riserHeight, stair.headroom, ...stair.openingBounds].every(Number.isFinite) ||
+      stair.width <= 0 || !Number.isInteger(stair.riserCount) || stair.riserCount < 1 ||
+      stair.treadDepth <= 0 || stair.riserHeight <= 0 || stair.headroom <= 0) throw new Error(`Stair ${stair.id} has invalid dimensions`);
+  if (stair.openingBounds[0] >= stair.openingBounds[2] || stair.openingBounds[1] >= stair.openingBounds[3]) throw new Error(`Stair ${stair.id} requires a non-empty axis-aligned floor opening`);
+  const flights = stair.flights ?? [{ start: stair.start, end: stair.end, riserCount: stair.riserCount, treadDepth: stair.treadDepth, riserHeight: stair.riserHeight }];
+  let risers = 0, rise = 0;
+  for (const [index, flight] of flights.entries()) {
+    const length = Math.hypot(flight.end[0] - flight.start[0], flight.end[1] - flight.start[1]);
+    if (![...flight.start, ...flight.end, flight.riserCount, flight.treadDepth, flight.riserHeight].every(Number.isFinite) ||
+        !Number.isInteger(flight.riserCount) || flight.riserCount < 1 || flight.treadDepth <= 0 ||
+        flight.riserHeight <= 0 || length <= 1e-6 ||
+        length + 1e-7 < flight.riserCount * flight.treadDepth) {
+      throw new Error(`Stair ${stair.id} flight ${index + 1} has invalid run or riser dimensions`);
+    }
+    risers += flight.riserCount;
+    rise += flight.riserCount * flight.riserHeight;
+  }
+  if (risers !== stair.riserCount) throw new Error(`Stair ${stair.id} flight riser counts must sum to the total riser count`);
+  if (Math.abs(rise - (to.elevation - from.elevation)) > 0.02 || Math.abs(stair.riserHeight * stair.riserCount - (to.elevation - from.elevation)) > 0.02) throw new Error(`Stair ${stair.id} total riser rise must match the storey elevation difference within 0.02 m`);
+  for (const [index, landing] of (stair.landings ?? []).entries()) {
+    if (![...landing.center, landing.width, landing.depth, landing.elevation, landing.riserIndex].every(Number.isFinite) ||
+        landing.width <= 0 || landing.depth <= 0 || !Number.isInteger(landing.riserIndex) ||
+        landing.riserIndex < 0 || landing.riserIndex > stair.riserCount) throw new Error(`Stair ${stair.id} landing ${index + 1} has invalid dimensions or riser index`);
+  }
 }
 
 function validateOpening(opening: HostedOpening, building: BuildingModel): void {
@@ -231,6 +292,22 @@ export function applyBuildingEdit(
       const current = building.rooms.find(item => item.id === command.roomId);
       if (!current) throw new Error(`Unknown room ID: ${command.roomId}`);
       return { building: { ...building, rooms: building.rooms.filter(item => item.id !== current.id) }, inverse: { type: "room.add", room: cloneRoom(current), index: building.rooms.findIndex(item => item.id === current.id) } };
+    }
+    case "stair.add": {
+      if (building.stairs.some(stair => stair.id === command.stair.id)) throw new Error(`Duplicate stair ID: ${command.stair.id}`);
+      const stair = cloneStair(command.stair); validateStair(stair, building);
+      return { building: { ...building, stairs: insertAt(building.stairs, stair, command.index) }, inverse: { type: "stair.remove", stairId: stair.id } };
+    }
+    case "stair.update": {
+      const current = building.stairs.find(item => item.id === command.stairId);
+      if (!current) throw new Error(`Unknown stair ID: ${command.stairId}`);
+      const updated = cloneStair({ ...current, ...cloneStairPatch(command.patch), id: current.id }); validateStair(updated, building);
+      return { building: { ...building, stairs: building.stairs.map(item => item.id === current.id ? updated : item) }, inverse: { type: "stair.update", stairId: current.id, patch: cloneStair(current) } };
+    }
+    case "stair.remove": {
+      const current = building.stairs.find(item => item.id === command.stairId);
+      if (!current) throw new Error(`Unknown stair ID: ${command.stairId}`);
+      return { building: { ...building, stairs: building.stairs.filter(item => item.id !== current.id) }, inverse: { type: "stair.add", stair: cloneStair(current), index: building.stairs.findIndex(item => item.id === current.id) } };
     }
     case "level.remove": {
       const level = building.levels.find(item => item.id === command.levelId);
