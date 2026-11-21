@@ -615,3 +615,12 @@
 - Confirmed current Awatif 3.4.0 package metadata and MIT licence; selected it as the primary candidate pending adapter/runtime verification and exact source pinning.
 - Recorded OpenSees commercial redistribution restrictions and made legal approval or a commercially compatible independent reference engine an explicit gate.
 - These formulas are reference oracles only; no structural solver has been integrated or verified by them.
+
+
+## Unreleased — coordinated storey structural elevation propagation
+
+- Enabled storey base-elevation edits with atomic structural node/member propagation.
+- Move same-storey nodes, beams and foundations by the datum delta; adjust column base elevations and recompute height against connected top nodes anchored to adjacent storeys.
+- Rejects inverted columns, invalid structural connectivity and stair-rise mismatches without mutating the project/history.
+- Stores exact prior structural snapshots in inverse commands for exact undo/redo.
+- Updated project-explorer messaging and storey-authoring contract. Storey duplication, bulk reassignment and architectural/MEP propagation remain outstanding.

@@ -15,14 +15,15 @@
 - Storey IDs and names must be non-empty; elevation and floor-to-floor values must be finite; floor-to-floor height must be positive.
 - Storey elevation datums must be separated by more than 1e-6 m.
 - Every existing stair is revalidated against candidate storey elevations before an elevation edit is committed. Stair direction and declared total riser rise must remain valid. Metadata-only name/floor-to-floor edits do not revalidate unrelated legacy stair geometry.
-- A storey datum cannot be changed while structural members or structural nodes reference it. Their authored base/elevation values are explicit and coordinated propagation is not implemented; the UI locks the field and the domain command rejects programmatic attempts.
+- A storey datum edit is an atomic coordinated structural transaction. Structural nodes on the edited storey move by the same elevation delta; beams and foundations assigned to the storey move their base elevations; columns move their base elevation and recompute height against an attached top node, preserving a top node on an adjacent storey. If the resulting column height is non-positive or any connection becomes invalid, the complete edit is rejected. The inverse command stores the exact prior structural snapshot so undo restores values without floating-point drift.
 - A failed command leaves the building snapshot and undo/redo history unchanged.
 - Removing a storey referenced by walls, rooms, explicit floor regions, stairs, structural members or structural nodes is rejected by the domain command; the UI disables removal while those references exist.
 
 ## Explicit limitations
 
 - Floor-to-floor metadata does not automatically move neighboring storeys. Each absolute elevation remains explicit.
-- Moving a storey datum does not automatically resize walls, regenerate structural elements, alter plan coordinates or infer missing geometry.
-- There is no storey duplication, level reordering, bulk reassignment, cloud persistence or cross-device history.
+- Moving a storey datum does not move plan coordinates, change beam plan geometry, or infer missing geometry. Wall heights and architectural components remain unchanged; review these separately.
+- Connected stairs are revalidated in the same transaction. If their authored rise no longer matches the updated storey separation, the datum edit is rejected until the stair is updated.
+- Storey duplication, level reordering, bulk reassignment, cloud persistence and cross-device history remain outstanding.
 - Stair geometry validation is a model-consistency check only. It is not a jurisdictional stair, fire-egress, accessibility or structural compliance result.
 - Browser/device interaction and visual acceptance remain outstanding. Construction use requires applicable sourced standards and qualified professional review.
