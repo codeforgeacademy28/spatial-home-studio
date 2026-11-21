@@ -524,3 +524,19 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - Added a strict metric AC1015 DXF subset importer for LINE and LWPOLYLINE entities, explicit metre-unit enforcement, layer/closure preservation, provenance extraction, fail-closed unsupported-entity handling and tolerance-based geometry comparison.
 - Added exporter/importer regression fixtures for units, malformed streams, unsupported entities, degenerate lines and coordinate drift.
 - This is not a general DXF reader: stable element identity, Z/elevation, semantic BIM relationships, structural/MEP exchange and third-party CAD acceptance remain open.
+
+
+## Experimental linear-static 3D frame solver (2026-11-10)
+
+- Added `solveLinearStaticFrame` with deterministic node/member/support/load ordering; explicit six-DOF nodes and member-end topology; SI material/section requirements; 3D Euler-Bernoulli axial/torsion/biaxial bending stiffness; deterministic local axes and roll; rotational release condensation; nodal actions and uniform global member line loads.
+- Added scaled partial-pivot reduced-system solving with explicit singular/mechanism failure, support reaction recovery, local member-end actions, free-DOF residual checks and global force/moment resultant checks.
+- Added closed-form regression fixtures for axial bar, cantilever point force, cantilever uniform load, simply supported central point load, vertical column axial shortening, local-axis roll and released bending/torsion behavior.
+- Candidate review: Awatif 3.4.0 source is MIT and browser-oriented, but the npm package surfaced is 3.2.0 and its release mapping is narrower than this model's six rotational release flags. PORTICO core is AGPL-3.0; OpenSeesJS is a Node native addon. No third-party solver dependency was added.
+- This is an experimental in-repository solver, not an independently verified production solver. Dense limit is 360 DOFs by default; the pivot metric is not a condition number. P-Delta, buckling, dynamics, shells, semi-rigid joints, springs, foundations, load combinations, nonlinear/code design and professional review remain outstanding.
+
+
+## Frame solver CI verification snapshot (2026-11-10)
+
+- GitHub Actions run 42825438436 passed: npm install, npm audit with zero reported vulnerabilities, TypeScript typecheck, 44 test files / 334 tests, and production build.
+- Vite transformed 2,178 modules and completed successfully; it emitted an advisory that the minified JavaScript bundle exceeds 500 kB.
+- The CI result verifies the implementation compiles and its regression suite passes. It does not replace independent cross-solver validation, benchmark accreditation or qualified structural-engineer review.
