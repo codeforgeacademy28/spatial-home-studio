@@ -10,6 +10,7 @@ function csvCell(value: string | number): string {
 export function roomAreaScheduleToCsv(schedule: RoomAreaSchedule): string {
   const lines = [
     ["REPORT STATUS", ENGINEERING_STATUS],
+    ["REPORT LABEL", "PRELIMINARY_NOT_FOR_CONSTRUCTION"],
     ["ENGINEERING DISCLAIMER", ENGINEERING_DISCLAIMER],
     ["GEOMETRY DISCLAIMER", GEOMETRY_DISCLAIMER],
     [],
