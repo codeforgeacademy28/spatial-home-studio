@@ -764,3 +764,12 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - Lower/upper end-landing openings extend to the floor-side edge; intermediate landing openings are clipped only at actual flight-corridor intersections. Renderer and collision consume the same segment descriptors.
 - Added regression tests for exact collision/contact, flight and landing rail/post collision, guarded landing-edge sweeps and traversable lower/upper landing connections.
 - Exact polygonal stairwell openings, ceiling/overhead solids, rounded capsule end-caps and browser/device acceptance remain outstanding. Landing guard geometry is not a code-compliance check.
+
+
+## Exact polygonal stairwell openings (2026-11-15)
+
+- Replaced rectangular stairwell slab subtraction with a deterministic union of oriented flight-corridor polygons and lower/intermediate/upper landing footprints shared with stair geometry.
+- Kept legacy `openingBounds` as a validation envelope; it is no longer used as the cut geometry.
+- Validate generated footprints against the envelope and destination floor domain; reject positive-area overlap between separate stair openings.
+- Added a diagonal-flight regression proving unused corners inside the old bounding rectangle remain solid and block the finite-height walkthrough body.
+- No new dependency; existing `polyclip-ts` is reused. Arbitrary user-authored polygonal voids, ceilings, rounded capsule end-caps and browser/device acceptance remain open.
