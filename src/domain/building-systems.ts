@@ -406,6 +406,15 @@ export function calculateBuildingQuantities(building: BuildingModel, systems: Bu
     const openingArea = building.openings.filter(opening => opening.hostWallId === wall.id).reduce((sum, opening) => sum + opening.width * opening.height, 0);
     rows.push({ id: `wall-net-volume:${wall.id}`, discipline: "architecture", item: "Wall net prism volume after hosted openings", unit: "m3", quantity: Math.max(0, length * wall.height - Math.min(length * wall.height, openingArea)) * wall.thickness, basis: "gross wall prism less rectangular hosted opening area × wall thickness; no junction or reveal deductions", sourceElementIds: [wall.id, ...building.openings.filter(opening => opening.hostWallId === wall.id).map(opening => opening.id)] });
     rows.push({ id: `formwork-wall-faces:${wall.id}`, discipline: "structural", item: "Wall two-face formwork area", unit: "m2", quantity: netArea * 2, basis: "two wall faces × net wall area after hosted rectangular openings; excludes reveals, returns, junctions and temporary works", sourceElementIds: [wall.id, ...building.openings.filter(opening => opening.hostWallId === wall.id).map(opening => opening.id)] });
+    for (const opening of building.openings.filter(item => item.hostWallId === wall.id)) {
+      rows.push({
+        id: `formwork-wall-opening-reveal:${opening.id}`, discipline: "structural",
+        item: "Wall opening reveal formwork area", unit: "m2",
+        quantity: (2 * opening.height + opening.width) * wall.thickness,
+        basis: "two jambs + head reveal contact area = (2 × opening height + opening width) × host wall thickness; sill face excluded",
+        sourceElementIds: [wall.id, opening.id],
+      });
+    }
   }
   for (const room of building.rooms) {
     const area = roomFloorArea(building, room.id);
