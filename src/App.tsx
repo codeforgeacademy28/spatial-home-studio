@@ -154,7 +154,7 @@ function RoofMesh({ roof, elevation }: { roof: RoofAssembly; elevation: number }
       indices.push(offset, offset + 1, offset + 2, offset, offset + 2, offset + 3);
     };
     if (roof.kind === "flat") quad([[xa, 0, za], [xb, 0, za], [xb, 0, zb], [xa, 0, zb]]);
-    else if (roof.kind === "mono-pitch") quad([[xa, 0, za], [xb, 0, za], [xb, roof.riseM, zb], [xa, roof.riseM, zb]]);
+    else if (roof.kind === "mono-pitch") quad([[xa, roof.riseM, za], [xb, roof.riseM, za], [xb, 0, zb], [xa, 0, zb]]);
     else if (roof.ridgeDirection === "x") {
       const mid = (za + zb) / 2;
       quad([[xa, 0, za], [xb, 0, za], [xb, roof.riseM, mid], [xa, roof.riseM, mid]]);
