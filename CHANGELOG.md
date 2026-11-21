@@ -776,3 +776,13 @@ GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-h
 
 - Added an independent closed-form cantilever oracle for a transverse point load applied at a normalized interior member position.
 - Strengthened solver regression to compare tip displacement/rotation, support shear/moment, recovered member-start moment and global equilibrium; invalid position ratios are rejected.
+
+
+## Unreleased — finite-height joined wall-solid collision (2026-11-13)
+
+- Added a validated, copied/frozen collision snapshot from opening-aware wall-volume layers, including region/solid metadata, volume and stitched-shell checks.
+- Added continuous collision for a translating finite-height vertical cylinder, clipped to the exact vertical-overlap interval of each wall band.
+- Preserved joined wall junctions, courtyard holes, hosted door passage, jamb clearance and window sill/head blocking.
+- Added regression tests for tunnelling, vertical movement, elevated walls, door/window behaviour, courtyard clearance, malformed solid metadata and deterministic ordering.
+- No new runtime or development dependencies.
+- The geometry primitive is not yet wired into the walkthrough controller; rounded capsule end-caps, slabs/ceilings, stairs, railings, overhead solids and browser/device acceptance remain outstanding.
