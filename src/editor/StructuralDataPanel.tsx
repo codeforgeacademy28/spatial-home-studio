@@ -375,7 +375,7 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
       </li>)}
     </ul>}
     <div className="plan-help">Preflight is not a solver. Independent benchmarks, mechanism detection and qualified engineer review are required before analysis results can be trusted.</div>
-    <div className="plan-inspector-heading"><strong>Structural quantities</strong><span>Preliminary</span></div>
+    <div role="note" aria-label="Structural engineering status" style={{ margin: "8px 0", padding: 9, border: "1px solid #e8d7b8", borderRadius: 6, background: "#fffaf1", color: "#805326", fontSize: 10, lineHeight: 1.5 }}><strong>{ENGINEERING_STATUS_LABEL}</strong><div>{ENGINEERING_DISCLAIMER}</div></div><div className="plan-inspector-heading"><strong>Structural quantities</strong><span>Preliminary</span></div>
     {quantitySchedule ? <>
       <div role="status" aria-label="Structural quantity summary" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 7, padding: 9, border: "1px solid #e0e7de", borderRadius: 6, background: "#f8faf7", color: "#536b79", fontSize: 10 }}>
         <span>Columns: <strong>{quantitySchedule.totals.columnCount}</strong></span>
