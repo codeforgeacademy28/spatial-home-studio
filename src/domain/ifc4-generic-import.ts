@@ -180,9 +180,9 @@ function extrudedRectangle(records: Map<number, StepEntity>, product: StepEntity
       const local=[solidPlacement.origin[0]+localX[0]*profileOffset[0]+localY[0]*profileOffset[1],solidPlacement.origin[1]+localX[1]*profileOffset[0]+localY[1]*profileOffset[1],solidPlacement.origin[2]+localX[2]*profileOffset[0]+localY[2]*profileOffset[1]];
       const origin=objectPlacement.origin.map((value,i)=>value+objectX[i]*local[0]+objectY[i]*local[1]+objectZ[i]*local[2]);
       const axis=objectX.map((value,i)=>value*localX[0]+objectY[i]*localX[1]+objectZ[i]*localX[2]);
-      const axisNorm=Math.hypot(...axis);
-      if(axisNorm<=1e-9||Math.abs(axis[2]/axisNorm)>1e-6)continue;
-      const ux=axis[0]/axisNorm,uy=axis[1]/axisNorm;
+      const axisNorm=Math.hypot(...axis),planNorm=Math.hypot(axis[0],axis[1]);
+      if(axisNorm<=1e-9)continue;
+      const ux=planNorm>1e-9?axis[0]/planNorm:0,uy=planNorm>1e-9?axis[1]/planNorm:0;
       const start=[origin[0]-ux*length/2,origin[1]-uy*length/2];
       const end=[origin[0]+ux*length/2,origin[1]+uy*length/2];
       const profilePerpWorld = objectX.map((value,i) => value*localY[0] + objectY[i]*localY[1] + objectZ[i]*localY[2]);
