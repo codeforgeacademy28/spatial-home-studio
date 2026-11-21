@@ -165,3 +165,11 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [ ] Check guard clearance at flight starts/ends, switchback landings and stacked stairs from every storey.
 - [ ] Record browser/device, commit SHA and test date before promoting the stacked changes.
 - The current active-stair path bypasses its own tread/riser/landing collision because elevation is analytically interpolated. It is not a rigid-body stair solver and does not certify stair, handrail, guard, egress or accessibility compliance.
+
+
+## Landing-perimeter guard regression coverage
+
+- [x] Automated regression: an unconnected intermediate-landing perimeter edge blocks a finite-height body sweep while connected flight corridors remain open.
+- [x] Automated regression: lower/upper landing perimeter openings extend through their floor-side end-landing footprints so entry/exit is not blocked.
+- [ ] In a browser, traverse flights and intermediate landings in both directions; check for snagging, floating and unguarded edges.
+- [ ] Validate all landing perimeter guard heights/openings and stairwell-edge closures against applicable local standards with qualified review.

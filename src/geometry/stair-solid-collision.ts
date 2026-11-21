@@ -181,21 +181,8 @@ function railIntervalsOutsideLandings(
   start: readonly [number, number], end: readonly [number, number], rectangles: readonly PlanRectangle[],
 ): readonly (readonly [number, number])[] {
   const clipped=rectangles.map(rect=>clipSegmentToRectangle(start,end,rect))
-    .filter((v):v is readonly [number,number]=>v!==null).sort((a,b)=>a[0]-b[0]);
-  const merged:Array<[number,number]>=[];
-  for(const interval of clipped){
-    const previous=merged[merged.length-1];
-    if(previous&&interval[0]<=previous[1]+EPSILON) previous[1]=Math.max(previous[1],interval[1]);
-    else merged.push([interval[0],interval[1]]);
-  }
-  const visible:Array<[number,number]>=[];
-  let cursor=0;
-  for(const interval of merged){
-    if(interval[0]>cursor+EPSILON) visible.push([cursor,interval[0]]);
-    cursor=Math.max(cursor,interval[1]);
-  }
-  if(cursor<1-EPSILON) visible.push([cursor,1]);
-  return visible;
+    .filter((v):v is readonly [number,number]=>v!==null);
+  return intervalsOutside(clipped);
 }
 
 function pointInsideLandingFootprint(
@@ -276,6 +263,178 @@ export function buildStairFlightGuardSegments(
     start:Object.freeze([...guard.start]) as Vec3,
     end:Object.freeze([...guard.end]) as Vec3,
   })));
+}
+
+function polygonArea2(polygon: readonly (readonly [number, number])[]): number {
+  let area=0;
+  for(let index=0;index<polygon.length;index++){
+    const next=polygon[(index+1)%polygon.length];
+    area+=polygon[index][0]*next[1]-next[0]*polygon[index][1];
+  }
+  return area;
+}
+
+function flightCorridorPolygon(
+  flight: StairFlight,
+  halfWidth: number,
+  startExtension = 0,
+  endExtension = 0,
+): readonly (readonly [number,number])[] {
+  const dx=flight.end[0]-flight.start[0], dz=flight.end[1]-flight.start[1];
+  const length=Math.hypot(dx,dz);
+  if(length<=EPSILON) throw new Error("Cannot build a guard opening for a degenerate stair flight");
+  const ux=dx/length,uz=dz/length;
+  const sx=flight.start[0]-ux*startExtension,sz=flight.start[1]-uz*startExtension;
+  const ex=flight.end[0]+ux*endExtension,ez=flight.end[1]+uz*endExtension;
+  const nx=-uz*halfWidth,nz=ux*halfWidth;
+  const points: [number,number][]=[
+    [sx+nx,sz+nz],
+    [ex+nx,ez+nz],
+    [ex-nx,ez-nz],
+    [sx-nx,sz-nz],
+  ];
+  if(polygonArea2(points)<0) points.reverse();
+  return points;
+}
+
+/** Clip a plan segment to a convex flight corridor using oriented half-planes. */
+function clipSegmentToConvexPolygon(
+  start: readonly [number,number],
+  end: readonly [number,number],
+  polygon: readonly (readonly [number,number])[],
+): readonly [number,number] | null {
+  const orientation=polygonArea2(polygon);
+  if(Math.abs(orientation)<=EPSILON) return null;
+  const sign=orientation>0?1:-1;
+  const dx=end[0]-start[0], dz=end[1]-start[1];
+  let lower=0, upper=1;
+  for(let index=0;index<polygon.length;index++){
+    const a=polygon[index], b=polygon[(index+1)%polygon.length];
+    const ex=b[0]-a[0], ez=b[1]-a[1];
+    const atStart=sign*(ex*(start[1]-a[1])-ez*(start[0]-a[0]));
+    const along=sign*(ex*dz-ez*dx);
+    if(Math.abs(along)<=EPSILON){
+      if(atStart < -EPSILON) return null;
+      continue;
+    }
+    const boundary=(-EPSILON-atStart)/along;
+    if(along>0) lower=Math.max(lower,boundary);
+    else upper=Math.min(upper,boundary);
+    if(lower>upper+EPSILON) return null;
+  }
+  const clippedStart=Math.max(0,lower), clippedEnd=Math.min(1,upper);
+  return clippedEnd-clippedStart>EPSILON?[clippedStart,clippedEnd]:null;
+}
+
+function pointInsideConvexPolygon(
+  point: readonly [number,number],
+  polygon: readonly (readonly [number,number])[],
+  margin=0,
+): boolean {
+  const orientation=polygonArea2(polygon);
+  if(Math.abs(orientation)<=EPSILON) return false;
+  const sign=orientation>0?1:-1;
+  for(let index=0;index<polygon.length;index++){
+    const a=polygon[index],b=polygon[(index+1)%polygon.length];
+    const ex=b[0]-a[0],ez=b[1]-a[1];
+    const edgeLength=Math.hypot(ex,ez);
+    const distance=sign*(ex*(point[1]-a[1])-ez*(point[0]-a[0]))/edgeLength;
+    if(distance < -margin-EPSILON) return false;
+  }
+  return true;
+}
+
+function intervalsOutside(clipped: readonly (readonly [number,number])[]): readonly (readonly [number,number])[] {
+  const merged:Array<[number,number]>=[];
+  for(const interval of [...clipped].sort((a,b)=>a[0]-b[0])){
+    const previous=merged[merged.length-1];
+    if(previous&&interval[0]<=previous[1]+EPSILON) previous[1]=Math.max(previous[1],interval[1]);
+    else merged.push([interval[0],interval[1]]);
+  }
+  const visible:Array<[number,number]>=[];
+  let cursor=0;
+  for(const interval of merged){
+    if(interval[0]>cursor+EPSILON) visible.push([cursor,interval[0]]);
+    cursor=Math.max(cursor,interval[1]);
+  }
+  if(cursor<1-EPSILON) visible.push([cursor,1]);
+  return visible;
+}
+
+export function buildStairLandingGuardSegments(
+  stair: StairConnection,
+  fromElevation: number,
+  toElevation: number,
+  flights: readonly StairFlight[] = flightsFor(stair),
+): readonly StairGuardSegment[] {
+  if(!Number.isFinite(fromElevation)||!Number.isFinite(toElevation)) throw new Error("Stair landing guard elevations must be finite");
+  const first=flights[0],last=flights[flights.length-1];
+  const halfWidth=stair.width/2+STAIR_RAIL_SIDE_OFFSET+STAIR_RAIL_RADIUS;
+  const footprints=[
+    {
+      rectangle:rectangleAround(first.start,stair.width+STAIR_END_LANDING_WIDTH_MARGIN,STAIR_END_LANDING_DEPTH),
+      elevation:fromElevation,
+      corridors:[flightCorridorPolygon(first,halfWidth,STAIR_END_LANDING_DEPTH/2,0)],
+    },
+    ...(stair.landings??[]).map(landing=>({
+      rectangle:rectangleAround(landing.center,landing.width,landing.depth),
+      elevation:landing.elevation,
+      corridors:flights.map(flight=>flightCorridorPolygon(flight,halfWidth)),
+    })),
+    {
+      rectangle:rectangleAround(last.end,stair.width+STAIR_END_LANDING_WIDTH_MARGIN,STAIR_END_LANDING_DEPTH),
+      elevation:toElevation,
+      corridors:[flightCorridorPolygon(last,halfWidth,0,STAIR_END_LANDING_DEPTH/2)],
+    },
+  ];
+  const guards:StairGuardSegment[]=[];
+  footprints.forEach(({rectangle,elevation,corridors},landingIndex)=>{
+    const corners:readonly (readonly [number,number])[]=[
+      [rectangle.minX,rectangle.minZ],[rectangle.maxX,rectangle.minZ],
+      [rectangle.maxX,rectangle.maxZ],[rectangle.minX,rectangle.maxZ],
+    ];
+    const posts=new Map<string,readonly [number,number]>();
+    for(let edgeIndex=0;edgeIndex<corners.length;edgeIndex++){
+      const start=corners[edgeIndex],end=corners[(edgeIndex+1)%corners.length];
+      const clipped=corridors.map(polygon=>clipSegmentToConvexPolygon(start,end,polygon))
+        .filter((interval):interval is readonly [number,number]=>interval!==null);
+      const visible=intervalsOutside(clipped);
+      visible.forEach(([t0,t1],segmentIndex)=>{
+        const x0=start[0]+(end[0]-start[0])*t0,z0=start[1]+(end[1]-start[1])*t0;
+        const x1=start[0]+(end[0]-start[0])*t1,z1=start[1]+(end[1]-start[1])*t1;
+        const id=stair.id+":landing:"+landingIndex+":edge:"+edgeIndex+":rail:"+segmentIndex;
+        guards.push({
+          id,kind:"rail",
+          start:[x0,elevation+STAIR_RAIL_HEIGHT_OFFSET,z0],
+          end:[x1,elevation+STAIR_RAIL_HEIGHT_OFFSET,z1],
+          radius:STAIR_RAIL_RADIUS,
+        });
+      });
+      const edgeLength=Math.hypot(end[0]-start[0],end[1]-start[1]);
+      const divisions=Math.max(1,Math.ceil(edgeLength/0.9));
+      for(let index=0;index<=divisions;index++){
+        const fraction=index/divisions;
+        const point:readonly [number,number]=[
+          start[0]+(end[0]-start[0])*fraction,
+          start[1]+(end[1]-start[1])*fraction,
+        ];
+        if(corridors.some(polygon=>pointInsideConvexPolygon(point,polygon,STAIR_POST_RADIUS))) continue;
+        posts.set(point[0].toPrecision(12)+":"+point[1].toPrecision(12),point);
+      }
+    }
+    let postIndex=0;
+    for(const point of posts.values()){
+      const centerY=elevation+STAIR_POST_CENTER_OFFSET,halfHeight=STAIR_POST_HEIGHT/2;
+      guards.push({
+        id:stair.id+":landing:"+landingIndex+":post:"+postIndex++,
+        kind:"post",
+        start:[point[0],centerY-halfHeight,point[1]],
+        end:[point[0],centerY+halfHeight,point[1]],
+        radius:STAIR_POST_RADIUS,
+      });
+    }
+  });
+  return Object.freeze(guards.map(guard=>Object.freeze({...guard,start:Object.freeze([...guard.start]) as Vec3,end:Object.freeze([...guard.end]) as Vec3})));
 }
 
 function addFlightSolids(
@@ -359,6 +518,13 @@ export function buildStairSolidCollisionModels(building: BuildingModel): readonl
         [landing.center[0], landing.elevation - STAIR_LANDING_THICKNESS / 2, landing.center[1]],
         [[landing.width / 2, 0, 0], [0, STAIR_LANDING_THICKNESS / 2, 0], [0, 0, landing.depth / 2]],
       );
+    }
+    for (const guard of buildStairLandingGuardSegments(stair,validated.fromElevation,validated.toElevation,validated.flights)) {
+      solids.push({
+        id:guard.id,
+        kind:"guard",
+        shape:createCylinderSupportShape(guard.id,guard.start,guard.end,guard.radius),
+      });
     }
     return Object.freeze({
       stairId: stair.id,
