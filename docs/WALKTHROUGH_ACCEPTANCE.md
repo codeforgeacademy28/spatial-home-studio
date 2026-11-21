@@ -94,3 +94,13 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [x] Test raised door sills, vertical tunnelling with clear endpoints and cache invalidation after snapshot replacement.
 - [ ] Add rounded capsule end-caps, slab/floor/ceiling, stair-edge, handrail and overhead-solid collision.
 - [ ] Complete desktop/mobile browser acceptance and large-model collision-cache performance profiling.
+
+
+## Parametric storey slab thickness
+
+- [ ] Change a storey's slab thickness and confirm the slab top remains at the storey elevation while its underside moves downward by the entered amount.
+- [ ] Confirm courtyard holes, disconnected floor regions and stair openings remain voids after changing thickness.
+- [ ] Duplicate a storey with an explicit slab thickness and confirm the value is copied; undo/redo restores the exact prior value.
+- [ ] Restore a legacy version-1 project without `slabThickness` and confirm the 0.18 m display default is preserved.
+- [ ] Confirm zero, negative, null and non-finite thickness values are rejected without changing the project snapshot.
+- [ ] Treat the field as display geometry only; do not infer structural adequacy, reinforcement or code compliance from thickness.
