@@ -92,6 +92,8 @@ describe("deterministic structural primitives", () => {
     expect(validateStructuralModel(badMaterial, demoBuilding.levels).map(issue => issue.code)).toContain("INVALID_MATERIAL");
     const danglingLoad = { ...defined, loadCases: [{ ...defined.loadCases![0], loads: [{ ...defined.loadCases![0].loads[0], targetId: "missing" }] }] };
     expect(validateStructuralModel(danglingLoad, demoBuilding.levels).map(issue => issue.code)).toContain("DANGLING_LOAD_TARGET");
+    const incompatibleLoad = { ...defined, loadCases: [{ ...defined.loadCases![0], loads: [{ ...defined.loadCases![0].loads[0], targetKind: "node" as const, kind: "distributed-force" as const }] }] };
+    expect(validateStructuralModel(incompatibleLoad, demoBuilding.levels).map(issue => issue.code)).toContain("INVALID_LOAD");
     const invalidCombination = { ...defined, loadCombinations: [{ ...defined.loadCombinations![0], factors: [{ loadCaseId: "missing", factor: 0 }] }] };
     expect(validateStructuralModel(invalidCombination, demoBuilding.levels).map(issue => issue.code)).toEqual(expect.arrayContaining(["UNKNOWN_COMBINATION_CASE", "INVALID_COMBINATION_FACTOR"]));
   });
