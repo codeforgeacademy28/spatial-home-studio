@@ -265,3 +265,15 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [x] Automated regression: invalid capsule dimensions where total height is smaller than diameter are rejected.
 - [ ] Integrate the same capsule profile across wall, stair, roof, floor and ceiling collision before browser acceptance; do not mix controller profiles between subsystems.
 - [ ] Execute the focused suite and record a successful final-head CI run before promoting this geometry.
+
+
+## Rounded-capsule controller integration
+
+- [x] Position checks, spawn selection and movement substeps use the same vertical capsule dimensions.
+- [x] Convex stair, roof and ceiling solids use exact rounded-capsule GJK.
+- [x] Joined wall and slab region checks use varying-radius capsule cross-sections based on the exact vertical overlap with each wall/slab band.
+- [x] Upper/lower rounded caps recover clearance where only the reduced spherical-cap cross-section overlaps a wall/slab band; central capsule segment retains full radius.
+- [x] Continuous sweep preserves joined wall openings and floor-slab courtyard/stairwell holes.
+- [ ] Validate hosted door/window transitions and multi-storey vertical stair sweeps on browser/device builds.
+- [ ] Execute focused/full CI on the final stacked head and record successful test/typecheck/build results.
+- [ ] Record browser/device, commit SHA and date before acceptance. This is geometric movement clearance, not statutory headroom, egress, accessibility or code compliance.
