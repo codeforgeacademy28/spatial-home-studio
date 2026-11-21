@@ -606,6 +606,16 @@ describe("storey authoring commands", () => {
     expect(history.snapshot.levels[0].name).toBe("Lower floor");
   });
 
+  it("replaces an imported project and clears undo/redo history", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    history.execute({ type: "level.update", levelId: "ground", patch: { name: "Edited floor" } });
+    const imported = { ...demoBuilding, id: "imported-ifc-project", name: "Imported project" };
+    history.replaceProject(imported);
+    expect(history.snapshot).toEqual(imported);
+    expect(history.canUndo).toBe(false);
+    expect(history.canRedo).toBe(false);
+  });
+
   it("propagates storey elevation changes to standalone structural geometry", () => {
     const structural = {
       columns: [{ id: "column-ground", levelId: "ground", center: [0, 0] as const, width: 0.3, depth: 0.3, height: 3, baseElevation: 0 }],
