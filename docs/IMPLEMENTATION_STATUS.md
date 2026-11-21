@@ -19,6 +19,8 @@ Last updated: 2026-11-07
 - Vertical wall-side surface generation from offset panels using canonical storey elevations and wall heights.
 - Hosted rectangular door/window voids cut from side faces, with thickness-spanning jamb/head/sill reveal quads; openings are clipped across graph-split edges and overlapping openings are rejected.
 - Wall-surface tests for solid wall sides, door voids, window sill/head/jambs, openings crossing graph splits and invalid/overlapping openings.
+- Added canonical door/window examples to the two-storey starter building and a viewport toggle that renders deterministic wall-side/reveal surfaces instead of legacy wall boxes.
+- Added an explicit on-screen warning that the preview is an open surface set, not a closed wall solid; standard box rendering remains available.
 - Architecture, engineering, roadmap, provenance and change-governance documentation.
 
 ## Not implemented
@@ -39,7 +41,8 @@ Last updated: 2026-11-07
 - Earlier planar geometry/schema increment: GitHub Actions typecheck, unit tests and production build passed on commit `d254110`.
 - Wall-network topology increment: GitHub Actions typecheck, unit tests and production build passed on commit `e59d33a`, as recorded in PR #2.
 - Wall-offset panel increment: GitHub Actions passed TypeScript typecheck, Vitest unit tests and production build on commit `f533e04`.
-- Wall-side/opening surface increment: CI verification is pending; new tests cover door/window voids and openings crossing graph splits.
+- Wall-side/opening surface increment: GitHub Actions run `42309448327` passed typecheck, unit tests and production build.
+- Viewport wall-surface preview increment: CI verification is pending; the preview is explicitly marked as non-solid and the original standard renderer remains available.
 - Browser/manual acceptance and geometry fuzz/property testing remain outstanding.
 - Dependency lockfile and licence inventory status must be checked before release.
 
