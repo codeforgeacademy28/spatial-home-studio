@@ -786,3 +786,14 @@ GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-h
 - Added regression tests for tunnelling, vertical movement, elevated walls, door/window behaviour, courtyard clearance, malformed solid metadata and deterministic ordering.
 - No new runtime or development dependencies.
 - The geometry primitive is not yet wired into the walkthrough controller; rounded capsule end-caps, slabs/ceilings, stairs, railings, overhead solids and browser/device acceptance remain outstanding.
+
+
+## Unreleased — finite-height walkthrough controller integration (2026-11-13)
+
+- Integrated validated finite-height vertical-cylinder wall-solid sweeps into walkthrough movement; every bounded movement substep is checked continuously in plan and elevation.
+- Test wall bands on all storeys, not only the selected plan level, so stair transitions account for adjacent-floor walls.
+- Pass the active editable building snapshot into walkthrough controls and derive room spaces, spawn and collision from that same snapshot.
+- Cache validated collision models per immutable building identity/storey; replacing the snapshot invalidates the old cache.
+- Normalize the initial walkthrough camera pose to the active floor/stair datum before collision sweeps; do not interpret stale camera Y as a physical vertical teleport.
+- Keep the precomputed closed-shell preview starter-model-only; restored/edited projects render their own active wall elements.
+- Rounded capsule ends, slabs/ceilings, stair-edge, handrail and overhead-solid collision plus browser/device acceptance remain outstanding.
