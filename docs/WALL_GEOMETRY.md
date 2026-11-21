@@ -83,3 +83,8 @@ This integrates exact joined 2D wall-footprint collision and door-height filteri
 `buildRegionsFromNestedRings` converts an unordered collection of simple boundary rings into a deterministic multipolygon hierarchy. It detects parent containment, normalizes outer rings counter-clockwise and direct holes clockwise, and emits depth-two islands as separate polygon regions (with deeper holes attached to those islands). Disjoint outer rings remain separate regions. Ring intersections/touches, duplicate IDs and invalid simple rings are rejected.
 
 The even-odd nesting hierarchy is a geometric representation, not semantic interpretation: it cannot decide whether a nested region is a courtyard void or a separately assigned room. The caller must supply that domain meaning before using the regions as room spaces. Automatic extraction and semantic room assignment are still separate work.
+
+
+## Deterministic regression and metamorphic verification
+
+The test suite now includes 12 fixed-seed disjoint-wall fixtures with varied lengths, thicknesses, heights, absolute base elevations and hosted openings. Expected base and removed volumes are calculated independently from source dimensions. Each seed checks remaining volume, stitched shell volume/topology, positive contiguous vertical bands, reversed input-order invariance and translation invariance. L-mitre cases verify that a host-contained opening preserves the perpendicular branch, an overrun is rejected, and a tangent cut returns a contextual unsupported-boundary diagnostic. Acute and obtuse junction tests verify bounded miter reach and deterministic ordering. These are deterministic regression/metamorphic tests, not a complete proof over arbitrary geometry.
