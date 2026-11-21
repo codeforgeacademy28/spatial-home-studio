@@ -67,6 +67,8 @@ export interface MepComponent {
   name: string;
   /** Coordinates are model metres; routing is a geometric quantity, not a code check. */
   route?: readonly MepRouteSegment[];
+  /** Optional equipment insertion point in native viewer coordinates [X, elevation, plan-Z], metres. */
+  position?: Vec3;
   quantity?: number;
   unit?: "each" | "m" | "m2" | "m3";
   /** Electrical nameplate metadata; not a load calculation or protection design. */
@@ -256,6 +258,7 @@ export function validateBuildingSystems(building: BuildingModel, systems: Buildi
     if (!levels.has(component.levelId) || !component.name.trim() || !allowedKinds || !allowedKinds.includes(component.kind)) {
       issues.push({ code: "INVALID_MEP_COMPONENT", elementId: component.id, message: "MEP component has an invalid level, name or discipline/kind combination." });
     }
+    if (component.position && (component.position.length !== 3 || !component.position.every(Number.isFinite))) issues.push({ code: "INVALID_MEP_POSITION", elementId: component.id, message: "MEP insertion position must contain three finite model-metre coordinates." });
     if (component.quantity !== undefined && !finiteNonNegative(component.quantity)) issues.push({ code: "INVALID_MEP_QUANTITY", elementId: component.id, message: "MEP quantity must be finite and non-negative." });
     if (component.unit !== undefined && !["each", "m", "m2", "m3"].includes(component.unit)) {
       issues.push({ code: "INVALID_MEP_UNIT", elementId: component.id, message: "MEP quantity unit must be each, m, m2 or m3." });
