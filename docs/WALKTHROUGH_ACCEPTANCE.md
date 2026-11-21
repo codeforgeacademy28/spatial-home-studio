@@ -173,3 +173,14 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [x] Automated regression: lower/upper landing perimeter openings extend through their floor-side end-landing footprints so entry/exit is not blocked.
 - [ ] In a browser, traverse flights and intermediate landings in both directions; check for snagging, floating and unguarded edges.
 - [ ] Validate all landing perimeter guard heights/openings and stairwell-edge closures against applicable local standards with qualified review.
+
+
+## Exact polygonal stairwell opening acceptance
+
+- [x] Automated regression: a diagonal flight cuts only its oriented corridor and actual landing footprints; unrelated slab material inside the old axis-aligned envelope remains blocking.
+- [x] Automated regression: legacy single-flight stairs are normalized through the existing flight fallback without a project schema migration.
+- [x] Automated regression: generated footprint polygons must remain inside the legacy bounds envelope and destination floor domain.
+- [x] Automated regression: positive-area overlap between separate stair openings is rejected; edge contact remains allowed by boolean-area tolerance.
+- [ ] In a browser, traverse diagonal and multi-flight stairs from both storeys and confirm the visible slab void matches stair flight/landing geometry.
+- [ ] Verify slab openings remain correct after stair edits, storey elevation changes, undo/redo, project save and restore.
+- [ ] Record browser/device, commit SHA and test date before promoting the stacked changes.
