@@ -466,7 +466,7 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
     const levelId = levelFor(entityId, minZ);
     if (!levelId) { warnings.push("Roof #" + entityId + " was skipped because its storey is ambiguous."); continue; }
     const sourceId = stepString(properties.get(entityId)?.get("SourceId") ?? "") || stepString(entity.args[0]) || String(entityId);
-    roofs.push({ id:"ifc-roof-"+sourceId, levelId, kind, bounds:[minX,minY,maxX,maxY], riseM:rise, overhangM:0, ridgeDirection });
+    roofs.push({ id:"ifc-roof-"+sourceId, levelId, kind, bounds:[minX,minY,maxX,maxY], riseM:rise, baseElevationM:minZ, overhangM:0, ridgeDirection });
   }
 
   const aggregateParent = new Map<number, number>();
