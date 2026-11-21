@@ -132,9 +132,9 @@ describe("IFC4 exchange", () => {
       }] },
     };
     const exported = exportBuildingToIfc4(building).text;
-    const projectGuid = /#\\d+=IFCPROJECT\\('([^']+)'/.exec(exported)?.[1];
+    const projectGuid = /#\d+=IFCPROJECT\\('([^']+)'/.exec(exported)?.[1];
     expect(projectGuid).toBeTruthy();
-    const malformed = exported.replace(/(#\\d+=IFCPUMP\\()'[^']+'/, "$1'" + projectGuid + "'");
+    const malformed = exported.replace(/(#\d+=IFCPUMP\\()'[^']+'/, "$1'" + projectGuid + "'");
     expect(() => importGenericIfc4(malformed)).toThrow(/invalid or duplicate GlobalId/);
   });
 });
