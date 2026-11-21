@@ -892,3 +892,13 @@ CI remains blocked before job steps; dependency installation, audit, typecheck, 
 - Added focused regressions for upper/lower rounded-end clearance, central-body collision, continuous sweep tunnelling and invalid dimensions.
 - The walkthrough controller and wall-region collision still use the prior cylinder envelope; capsule semantics are not yet active in navigation.
 - CI verification remains outstanding because Actions fails before workflow steps; no tests/typecheck/build are claimed passing.
+
+
+## Rounded-capsule walkthrough integration (2026-11-20)
+
+- Switched the shared walkthrough body contract to a vertical capsule for position checks, movement substeps and collision-free spawn selection.
+- Uses exact capsule GJK against stair solids, roof prisms and ceiling prisms.
+- Replaced conservative enclosing-cylinder wall/slab projections with varying-radius capsule polygon sweeps. Horizontal radius is derived from vertical separation between the capsule's central segment and each wall/slab elevation band; joined openings, courtyards and stairwell holes remain in the region query.
+- Uses deterministic recursive segment-to-boundary distance bounds; uncertainty is treated as contact when the remaining interval reaches declared linear tolerance or a defensive depth cap.
+- Added regression coverage for upper-cap clearance, central-body collision, continuous sweeps, hosted door passage, jamb clearance, slab courtyard holes and controller body consistency.
+- CI runner startup remains unresolved; tests/typecheck/build have not executed on the final integration head. Browser/device acceptance remains outstanding.
