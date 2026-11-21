@@ -68,10 +68,14 @@ export interface StructuralFrameAdapterInput {
     endNodeId: string;
     startConnectionId: string;
     endConnectionId: string;
+    /** Semantic/audit label; it does not synthesize numerical release flags. */
     startConnectionType: "rigid" | "pinned";
+    /** Semantic/audit label; it does not synthesize numerical release flags. */
     endConnectionType: "rigid" | "pinned";
     localAxisRollRad: number;
+    /** Explicit local rotational releases are authoritative for the numerical model. */
     startReleases: Readonly<Record<StructuralFrameRelease, boolean>>;
+    /** Explicit local rotational releases are authoritative for the numerical model. */
     endReleases: Readonly<Record<StructuralFrameRelease, boolean>>;
     material: {
       id: string;
@@ -234,6 +238,7 @@ function connectionFor(
   return connection;
 }
 
+/** Connection type is retained separately; only authored per-axis flags define releases. */
 function releases(connection: StructuralConnection): Readonly<Record<StructuralFrameRelease, boolean>> {
   return {
     rx: connection.endReleases?.rx ?? false,

@@ -177,27 +177,20 @@ The follow-up guard now also rejects non-object node entries, requires the units
 Two further regression assertions cover a null node entry and an empty DOF order. The focused serializer suite now contains 31 test cases. All remain unverified pending a GitHub Actions run with actual executed steps.
 
 
-### Pinned-connection to member-release semantics (2026-11-18)
+### Connection labels and explicit release-mask authority (corrected 2026-11-21)
 
-A review of the engine-neutral contract exposed that the serializer carried `startConnectionType`/`endConnectionType` but previously emitted only the separate explicit release booleans. A member end marked `pinned` with no explicit release flags could therefore have been serialized as rigid. The serializer now maps a 3D pinned end to all three local rotational releases (rx, ry, rz); explicit partial releases on rigid ends remain supported. This contract defines a pin as releasing torsion and both flexural rotations. Semi-rigid and unknown connection types are rejected, and stable connection IDs are required.
+The canonical `StructuralConnection` contract defines `endReleases.rx/ry/rz` as the numerical release instructions. Its validation explicitly states that the generic `pinned` label is not interpreted as a release pattern; a pinned connection must author at least one local rotational release. The connection type is retained separately for provenance and capability gating.
 
-Regression coverage now verifies a pinned end with all explicit release flags false still produces three rotational releases, preserves partial releases on a rigid end, and rejects semi-rigid input. This is an input-mapping test only; actual PyNite numerical behaviour remains unexecuted and unverified.
+The previous engine-specific serializer revision incorrectly expanded every `pinned` label into all three rotational releases. That contradicted the canonical model and could silently release torsion or a bending axis that the user had not authored. The serializer now maps the six explicit per-end booleans exactly for both rigid and pinned labels. It rejects a pinned end with no explicit rotational release, matching canonical validation. A full three-axis pin must explicitly author `rx=true`, `ry=true`, and `rz=true`; a partial pin preserves only its selected releases. Semi-rigid and unknown connection types remain rejected.
 
-
-### Final connection-mapping and test-count reconciliation (2026-11-18)
-
-The pinned-end mapping correction is included in the serializer: `pinned` means all three local rotational DOFs (rx/ry/rz) are released; explicit partial releases remain available on rigid ends. The preflight rejects semi-rigid/unknown connection types and requires non-empty connection IDs. This avoids a silent rigid-member serialization when a connection was authored as pinned.
-
-The current `pynite-fea-3-2-1-model-plan.test.ts` contains **32 Vitest test cases** (counted from the committed `it(...)` declarations). Earlier interim counts of 26 and 31 in this document are superseded by this total.
-
-Final code-bearing commit `eed450e113741a43caf59bbe30ed34816f2f4125` was checked by GitHub Actions run [44320753146](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44320753146), which concluded failure before exposing any workflow steps. The first job attempt and its rerun both returned empty step lists; log downloads returned `BlobNotFound`. No typecheck, test, audit or build command ran. These 32 tests are authored but **not verified as passing**. The local container also could not resolve `github.com`, so a local clone-based run was unavailable.
+The result mapper and PyNite plan now share the same explicit-release semantics. Connection type never expands or overrides the numerical release mask. This is a correction to the prior 2026-11-18 decision, not a claim about actual PyNite numerical behavior; the external engine is still not executed.
 
 
 ### Source provenance envelope (2026-11-19)
 
 The engine-specific plan now retains the canonical analysis selection identity (kind and ID) separately from PyNite's fixed internal load-combination name. This prevents the worker boundary from losing whether the user selected a load case or a named load combination.
 
-Each mapped member retains its source kind, authored local-axis roll in radians, both source connection IDs/types and the explicit per-end rx/ry/rz flags. The separate releases array remains the effective PyNite release mapping: a 3D pinned end expands to all three local rotational releases, while the source envelope preserves the exact authored flags that led to that expansion. This distinction is required for auditable result mapping and future model round-trips.
+Each mapped member retains its source kind, authored local-axis roll in radians, both source connection IDs/types and the explicit per-end rx/ry/rz flags. The separate releases array mirrors the explicit per-end rotational flags exactly for both rigid and pinned labels. The source connection type remains separate provenance/capability metadata and never expands or overrides the numerical release mask.
 
 Material and section definitions now retain their authored source strings alongside numeric properties. These metadata fields are not passed to PyNite's numerical API; they remain in the request/audit envelope so results can be traced to the supplied engineering-property source. The worker must not treat a free-text source string as proof of manufacturer or standard compliance.
 
@@ -235,9 +228,26 @@ The material record now also preserves optional compressive and tensile strength
 
 Primary source: [PyNite Material.py at the pinned revision](https://github.com/JWock82/Pynite/blob/88787712a4b0ff2269d266dbef75612e7f8802a9/Pynite/Material.py) and [FEModel3D.add_material](https://github.com/JWock82/Pynite/blob/88787712a4b0ff2269d266dbef75612e7f8802a9/Pynite/FEModel3D.py).
 
-One focused regression verifies stable support ordering, support identity/kind preservation, and all three optional strength provenance values. The suite now contains 36 authored Vitest cases. Execution remains unverified until a runner completes typecheck, focused/full tests, dependency audit and production build.
+One focused regression verifies stable support ordering, support identity/kind preservation, and all three optional strength provenance values. Together with the support-label/restraint-mask independence case, the suite contains 37 authored Vitest cases. Execution remains unverified until a runner completes typecheck, focused/full tests, dependency audit and production build.
 
 
 ### Support label and restraint-mask independence regression (2026-11-20)
 
 The focused model-plan suite now also verifies that support input permutation produces byte-for-byte equivalent plan data and that changing a semantic source-kind label does not change the six explicit restraint booleans. This protects the worker boundary from deriving boundary conditions from descriptive UI labels. The regression is authored but not yet executed by CI.
+
+
+## Explicit release-mask authority correction (2026-11-21)
+
+A cross-check against `src/domain/structural-model.ts` found that the canonical validator requires explicit release flags on a pinned connection and explicitly says the generic label does not define a release pattern. The previous PyNite serializer's automatic expansion of `pinned` to `rx/ry/rz=true` contradicted that contract and could silently release an unselected axis. The mapper now passes only the authored per-axis flags for every connection type and rejects a pinned end with no explicit release. A full three-axis pin must author all three flags. The engine-neutral result mapper already checks these same explicit flags.
+
+The focused model-plan suite now contains **38 authored Vitest cases**, including a regression that verifies a pinned connection with only `ry=true` remains exactly `ry=true`, plus a negative case for a pinned end with no explicit release. These tests are not marked passing until CI executes them.
+
+The inherited PR #136 head run [44756966210](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44756966210) completed with failure before exposing any job steps (`steps=[]`, no runner logs; log retrieval returned `BlobNotFound`). No typecheck, unit tests, audit or production build ran for that head. The new PR must obtain a runner that executes its workflow before verification can be claimed.
+
+
+### PR #269 CI outcome (2026-11-21)
+
+The PR-head workflow [44913221282](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44913221282) completed with conclusion `failure`. The `verify` job exposed `steps: null`; the step-list endpoint returned an empty array, and the job-log download returned HTTP 404 `BlobNotFound`. A failed-job rerun was accepted by GitHub, but the second attempt also completed with failure and an empty step list. No checkout, dependency installation, audit, typecheck, Vitest or production build ran. The 38 focused model-plan tests remain authored and unverified; no code-level failure cause can be established from the available run metadata.
+
+
+The final documentation-inclusive PR #269 head is `3cb33a47f112949625896180d921c036a593533d`. Its latest Actions run [44913472533](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44913472533) also completed with `failure`; the `verify` job exposed `steps: null`, the step-list endpoint returned `[]`, and job logs were unavailable. Therefore no typecheck, tests, audit or production build executed on the final head. The earlier code-bearing run [44913221282](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44913221282) and its failed-job rerun showed the same pre-step failure. Verification remains blocked.

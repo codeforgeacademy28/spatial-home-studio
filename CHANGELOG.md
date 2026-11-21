@@ -1,3 +1,9 @@
+## Unreleased — preserve authored member-end release masks (2026-11-21)
+
+- Corrected a mismatch between the canonical structural model and the PyNite-specific serializer: connection type (`rigid`/`pinned`) is provenance/capability metadata, while explicit local `rx/ry/rz` flags alone define numerical releases.
+- Removed automatic three-axis release expansion for a `pinned` label. The serializer now rejects a pinned end with no authored rotational release; a full three-axis pin must explicitly author all three flags.
+- Added focused regressions for a partially released pinned end and missing pinned release flags. No solver runtime or dependency was added; CI execution remains required.
+
 ## Unreleased — support restraint/provenance independence regressions (2026-11-20)
 
 - Added a deterministic support-order permutation regression and proved the semantic support kind remains audit metadata: changing the label does not regenerate or alter the authored six-DOF restraint mask.
