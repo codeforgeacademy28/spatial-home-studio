@@ -287,3 +287,8 @@ Members may optionally reference user-defined materials carrying SI density (kg/
 ## Materials and loads editor
 
 `StructuralDataPanel` exposes user-defined SI material entry, member material assignment, categorized load-case creation, node force/moment entry, member distributed-force entry, and load-combination factor assembly. Values flow through `structural.set`, so domain validation, undo/redo and local project persistence remain authoritative. The panel deliberately provides no default code grades or load factors. It is an input editor only; there is no solver invocation or code design check.
+
+
+## Analysis engine decision boundary
+
+See `docs/ANALYSIS_ENGINE_EVALUATION.md`. Awatif 3.4.0 is the preferred MIT-licensed candidate for a contained linear-static 3D frame prototype, but is not yet integrated. A valid adapter requires explicit section properties, consistent centreline/joint elevations, shared node connectivity, load application semantics and independent benchmark tests. The platform must reject unsupported member/load types and report instability rather than masking it.

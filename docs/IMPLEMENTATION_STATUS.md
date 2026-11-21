@@ -330,3 +330,10 @@ The application remains a design/visualization prototype. No generated geometry 
 - Added categorized load-case creation, node point-force/moment input, member distributed-force input, and user-built load combinations with explicit factors.
 - Inputs commit through canonical structural model validation, history and local autosave. Unsupported target/type combinations are rejected.
 - The UI does not supply code-prescribed material grades, loads or factors and does not run analysis.
+
+
+## Structural analysis engine evaluation
+
+- Evaluated browser-oriented open-source candidates and recorded licence/provenance, current solver scope, integration blockers and independent verification gates in `docs/ANALYSIS_ENGINE_EVALUATION.md`.
+- Awatif 3.4.0 (MIT) is the preferred contained frame-only linear-static prototype candidate; no solver code or results are integrated yet.
+- AGPL-3.0 alternatives are not embedded pending product/legal review. Frame-only analysis cannot replace shell/foundation/soil/seismic/code design or qualified engineering review.

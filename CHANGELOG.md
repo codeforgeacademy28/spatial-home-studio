@@ -454,3 +454,9 @@
 - Added categorized load-case creation, node point-force/moment input, member distributed-force input and user-authored combinations.
 - Enforced target-kind/load-kind compatibility and preserved canonical validation/history/autosave.
 - No prescribed loads, automatic self-weight, code factors or structural analysis are provided.
+
+
+## Unreleased — structural analysis engine evaluation
+
+- Recorded a licence-aware comparison of browser-oriented analysis engines, preferred MIT candidate, integration blockers and independent benchmark gates.
+- No solver has been integrated or certified by this documentation-only milestone.
