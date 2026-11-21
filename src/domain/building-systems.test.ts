@@ -33,6 +33,15 @@ describe("building systems domain", () => {
     expect(rows.find(row => row.id === "wall-volume:g-ext-1")?.quantity).toBeCloseTo(10 * 3 * 0.2);
     expect(rows.find(row => row.id === "formwork-wall-faces:g-ext-1")?.quantity).toBeCloseTo(2 * (10 * 3 - 0.9 * 2.1));
   });
+  it("does not infer three-face formwork for rolled beam sections", () => {
+    const building = { ...demoBuilding, structural: {
+      columns:[],
+      beams:[{id:"rolled-beam",levelId:"ground",start:[1,1] as const,end:[5,1] as const,width:0.25,depth:0.45,baseElevation:2.8,localAxisRollRadians:0.2}],
+      foundations:[],
+    } };
+    const rows = calculateBuildingQuantities(building);
+    expect(rows.some(row=>row.id==="formwork-beam:rolled-beam")).toBe(false);
+  });
   it("adds slab, foundation and explicitly measured reinforcement/formwork/earthwork rows", () => {
     const building = { ...demoBuilding, structural: {
       columns:[{id:"column-a",levelId:"ground",center:[1,1] as const,width:0.3,depth:0.4,height:3,baseElevation:0}],
