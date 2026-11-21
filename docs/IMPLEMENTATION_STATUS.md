@@ -619,3 +619,11 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - Node and member rows are sorted by stable element ID. Numeric values use deterministic JavaScript number serialization; non-finite values reject export rather than becoming blanks. Text cells are quoted and spreadsheet formula-leading model identifiers are neutralized.
 - Export is a snapshot of the exact solver result, not a design report, code check or safety certificate. It carries the same experimental/non-certified limitation as the in-app analysis.
 - Previous results are invalidated when either structural model data or storey definitions change. Browser/device download behavior has not yet been acceptance-tested.
+
+## Complete solver audit metadata in CSV (2026-11-10)
+
+- Extended each exported row with the solver engine and status, exact condition-estimate method, conditioning warning, scaled-pivot interpretation note and the solver's explicit limitation list.
+- Export now includes the maximum free-DOF force/moment residuals and each component of the global force and moment residual vectors, in addition to their magnitudes and pass/tolerance flag.
+- The audit fields are repeated on node/member rows so filtering or extracting individual records does not detach engineering limitations and diagnostics from the result record. The metadata-only row remains available for an analysis with no entity rows.
+- CSV schema remains deterministic with fixed-width records; identifiers and audit text are quoted and formula-neutralized, while non-finite numeric values fail closed.
+- This improves traceability only. It does not add independent validation, code checking, engineering approval or a structural safety claim.
