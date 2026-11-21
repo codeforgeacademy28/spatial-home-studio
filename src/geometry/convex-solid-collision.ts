@@ -3,6 +3,8 @@ export type Vec3 = readonly [number, number, number];
 export interface Bounds3 { min: Vec3; max: Vec3 }
 export interface VerticalCylinderPose { plan: Point2; footElevation: number }
 export interface VerticalCylinderSweep { start: VerticalCylinderPose; end: VerticalCylinderPose; radius: number; height: number }
+/** A vertically oriented capsule with total foot-to-top height and hemispherical end caps. */
+export interface VerticalCapsuleSweep extends VerticalCylinderSweep {}
 export interface ConvexSupportShape { id: string; center: Vec3; bounds: Bounds3; support(direction: Vec3): Vec3 }
 const dot3=(a:Vec3,b:Vec3)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const add3=(a:Vec3,b:Vec3):Vec3=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
@@ -52,6 +54,15 @@ function supportSweptCylinder(d:Vec3,s:VerticalCylinderSweep,r:number,h:number):
  const radial:Vec3=hor>0?[r*d[0]/hor,0,r*d[2]/hor]:[0,0,0],cap:Vec3=[0,d[1]>=0?h/2:-h/2,0];
  return add3(add3(c,radial),cap);
 }
+function supportSweptVerticalCapsule(d:Vec3,s:VerticalCapsuleSweep,r:number,h:number):Vec3{
+ const a:Vec3=[s.start.plan.x,s.start.footElevation+h/2,s.start.plan.y],b:Vec3=[s.end.plan.x,s.end.footElevation+h/2,s.end.plan.y];
+ const path=dot3(sub3(b,a),d)>0?b:a;
+ const capHalfLength=Math.max(0,h/2-r);
+ const cap:Vec3=[0,d[1]>=0?capHalfLength:-capHalfLength,0];
+ const directionLength=len3(d);
+ const sphere=directionLength>0?scale3(d,r/directionLength):[0,0,0] as Vec3;
+ return add3(add3(path,cap),sphere);
+}
 interface SimplexUpdate{simplex:Vec3[];direction:Vec3;containsOrigin:boolean}
 function updateLine(s:Vec3[],t:number):SimplexUpdate{
  const[a,b]=s,ab=sub3(b,a),ao=neg3(a);
@@ -73,9 +84,20 @@ function updateTetrahedron(s:Vec3[],t:number):SimplexUpdate{
 }
 function updateSimplex(s:Vec3[],t:number):SimplexUpdate{if(s.length===2)return updateLine(s,t);if(s.length===3)return updateTriangle(s,t);if(s.length>=4)return updateTetrahedron(s.slice(0,4),t);return{simplex:s,direction:neg3(s[0]),containsOrigin:false};}
 
-/** Continuous GJK against a convex support-mapped solid; iteration exhaustion fails closed. */
-export function querySweptVerticalCylinderAgainstConvexSolid(sweep:VerticalCylinderSweep,solid:ConvexSupportShape,linearTolerance:number):boolean{
- if(![sweep.start.plan.x,sweep.start.plan.y,sweep.start.footElevation,sweep.end.plan.x,sweep.end.plan.y,sweep.end.footElevation,sweep.radius,sweep.height,linearTolerance].every(Number.isFinite)||sweep.radius<0||sweep.height<=0||linearTolerance<0||sweep.height<=2*linearTolerance)throw new Error("Swept cylinder and geometry tolerance must be finite and valid");
+/** Shared continuous GJK query for vertically swept convex controller shapes. */
+function querySweptVerticalShapeAgainstConvexSolid(
+ sweep:VerticalCylinderSweep,
+ solid:ConvexSupportShape,
+ linearTolerance:number,
+ supportSweep:(direction:Vec3,sweep:VerticalCylinderSweep,radius:number,height:number)=>Vec3,
+ shapeName:string,
+ requireCapsuleDimensions:boolean,
+):boolean{
+ if(![sweep.start.plan.x,sweep.start.plan.y,sweep.start.footElevation,sweep.end.plan.x,sweep.end.plan.y,sweep.end.footElevation,sweep.radius,sweep.height,linearTolerance].every(Number.isFinite)||
+    sweep.radius<0||sweep.height<=0||linearTolerance<0||sweep.height<=2*linearTolerance||
+    (requireCapsuleDimensions&&sweep.height<2*sweep.radius)) {
+  throw new Error("Swept "+shapeName+" and geometry tolerance must be finite and valid");
+ }
  if(!sweptCylinderOverlapsBounds(sweep,solid.bounds,linearTolerance))return false;
  const radius=Math.max(0,sweep.radius-linearTolerance),height=sweep.height-2*linearTolerance;
  const adjusted:VerticalCylinderSweep={...sweep,start:{...sweep.start,footElevation:sweep.start.footElevation+linearTolerance},end:{...sweep.end,footElevation:sweep.end.footElevation+linearTolerance}};
@@ -86,8 +108,18 @@ export function querySweptVerticalCylinderAgainstConvexSolid(sweep:VerticalCylin
  const scale=Math.max(1,radius,height,move,Math.hypot(...ext)),tol=Math.max(Number.EPSILON*scale*64,linearTolerance*1e-3);
  const start:Vec3=[local.start.plan.x,local.start.footElevation+height/2,local.start.plan.y],end:Vec3=[local.end.plan.x,local.end.footElevation+height/2,local.end.plan.y];
  let direction=neg3(scale3(add3(start,end),.5));if(len3(direction)<=tol)direction=[1,0,0];
- const support=(d:Vec3)=>sub3(supportSweptCylinder(d,local,radius,height),localSupport(neg3(d)));
+ const support=(d:Vec3)=>sub3(supportSweep(d,local,radius,height),localSupport(neg3(d)));
  let simplex:Vec3[]=[support(direction)];direction=neg3(simplex[0]);
  for(let i=0;i<64;i++){const dl=len3(direction);if(dl<=tol)return true;const p=support(direction);if(dot3(p,direction)<-tol*dl)return false;if(simplex.some(q=>distanceSq3(q,p)<=tol*tol*.0625))return true;simplex=[p,...simplex];const update=updateSimplex(simplex,tol);if(update.containsOrigin)return true;simplex=update.simplex;direction=update.direction;}
  return true;
+}
+
+/** Continuous GJK query for the existing flat-ended vertical cylinder controller. */
+export function querySweptVerticalCylinderAgainstConvexSolid(sweep:VerticalCylinderSweep,solid:ConvexSupportShape,linearTolerance:number):boolean{
+ return querySweptVerticalShapeAgainstConvexSolid(sweep,solid,linearTolerance,supportSweptCylinder,"cylinder",false);
+}
+
+/** Continuous GJK query for a vertically swept capsule with spherical end caps. */
+export function querySweptVerticalCapsuleAgainstConvexSolid(sweep:VerticalCapsuleSweep,solid:ConvexSupportShape,linearTolerance:number):boolean{
+ return querySweptVerticalShapeAgainstConvexSolid(sweep,solid,linearTolerance,supportSweptVerticalCapsule,"capsule",true);
 }
