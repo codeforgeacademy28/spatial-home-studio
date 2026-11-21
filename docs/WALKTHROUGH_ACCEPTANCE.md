@@ -132,3 +132,20 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [x] Automated regression: collision geometry is rebuilt when an immutable building snapshot changes.
 - [ ] In a browser, walk across floor boundaries and through stair openings on desktop and mobile devices.
 - [ ] Verify roof/ceiling, stair treads/landings, handrails, overhead solids and rounded capsule ends separately when implemented.
+
+
+## Sloped roof solid collision
+
+- [x] Automated regression: continuous horizontal sweep blocked when both endpoint poses are outside the roof footprint but the swept body crosses a roof prism.
+- [x] Automated regression: continuous vertical sweep through a roof prism is blocked.
+- [x] Automated regression: body wholly below the underside or above the top plane remains clear; exact underside contact is non-penetrating within tolerance.
+- [x] Automated regression: contact margin is applied once, measurable penetration is blocked, and contact classification is stable after a 1,000 km plan-coordinate translation.
+- [x] Automated regression: sloped roof top/underside vertices use the canonical plane gradient and normal thickness.
+- [x] Automated regression: courtyard holes remain clear; a circular footprint reaching the hole boundary collides with roof material.
+- [x] Automated regression: disconnected regions remain separate and positive-area overlap is rejected.
+- [x] Automated regression: malformed/touching hole topology fails closed.
+- [x] Automated regression: replacing the immutable building snapshot rebuilds roof collision geometry.
+- [ ] In a browser, walk beneath a sloped roof and confirm translucent roof remains visible without obscuring the view.
+- [ ] Walk along roof eaves and courtyard edges; confirm no tunnelling or unexpected blocking beyond tolerance.
+- [ ] Confirm invalid roof geometry prevents walkthrough movement and surfaces the existing diagnostic.
+- [ ] Record browser/device, commit SHA and test date before promoting the stacked changes.

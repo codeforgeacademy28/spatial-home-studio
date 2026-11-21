@@ -735,3 +735,14 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - [ ] Extend coordinate-invariance coverage to distributed loads, mixed-axis bending, rolled sections and multi-member frames.
 - [ ] Complete an independently executed second-solver comparison after candidate artifact provenance is verified.
 - [ ] Browser/device and worker acceptance remains outstanding.
+
+
+## Sloped roof solid collision (2026-11-15)
+
+- Added roof ring/hole and multi-region validation, polygon-with-holes triangulation, triangle-area conservation and normal-thickness prism generation.
+- Added continuous GJK support-mapping collision between the swept vertical-cylinder body and each convex triangular roof prism; broad-phase AABBs only reject impossible pairs.
+- Integrated roof collision for every authored roof/storey. Geometry is cached by immutable building snapshot; invalid roof geometry fails closed.
+- Made walkthrough roof meshes translucent so overhead collision solids remain visible.
+- Added regressions for courtyard holes, disjoint regions, overlap rejection, horizontal/vertical tunnelling, sloped normal-thickness geometry, exact contact, measurable penetration and cache invalidation. The GJK contact margin is applied once; its smaller scale-aware numerical tolerance operates in a prism-centred local frame.
+- Reuses existing Three.js r179 MIT-licensed ShapeUtils/Earcut; no dependency or copied source added.
+- Ceilings, multi-plane roofs, roof openings, stair/rail solids, rounded capsule end-caps and browser/device acceptance remain outstanding. No structural, waterproofing or code compliance is claimed.

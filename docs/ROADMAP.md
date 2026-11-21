@@ -646,3 +646,17 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [ ] Add rotated distributed-load, combined axial/bending, rolled-axis and multi-member frame reference cases.
 - [ ] Resolve immutable source and artifact provenance for an independent CI solver; do not treat an unattested package checksum as provenance.
 - [ ] Implement and validate a bounded adapter only after exact DOF, release, support, load and result mappings are proven.
+
+
+## Sloped roof solid collision (2026-11-15)
+
+- [x] Validate roof regions/holes and reject positive-area overlap between disconnected regions.
+- [x] Triangulate polygon-with-holes footprints with existing Three.js r179 ShapeUtils/Earcut and verify triangle-area conservation.
+- [x] Extrude triangles along the exact roof normal and configured normal thickness into convex triangular prisms.
+- [x] Test the continuously swept finite-height vertical cylinder against every prism with deterministic GJK support mapping; use AABBs only as a conservative broad phase.
+- [x] Cache roof collision models by immutable building snapshot and fail closed on invalid roof geometry.
+- [x] Apply the geometric contact margin once and use a smaller scale-aware GJK tolerance in a local frame; regression-test exact contact, measurable penetration and large plan translation.
+- [x] Render roof solids translucently during walkthrough.
+- [ ] Extend collision to ceilings, gable/hip/multi-plane roofs, roof openings, stair treads/risers, landings, handrails and rounded capsule end-caps.
+- [ ] Complete browser/device acceptance and large-model profiling; validate against independent geometric reference fixtures.
+- No new dependency. Three.js ShapeUtils is part of the existing MIT-licensed dependency. No structural, drainage, wind/snow, waterproofing or building-code compliance is inferred.

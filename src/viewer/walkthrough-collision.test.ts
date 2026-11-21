@@ -423,3 +423,28 @@ describe("finite-height floor-slab walkthrough collision", () => {
     expect(isWalkSweepClear(lower, upper, edited, "ground")).toBe(true);
   });
 });
+
+
+describe("sloped roof walkthrough collision integration", () => {
+  const roof = {
+    id: "walk-roof", levelId: "ground", name: "Walkthrough roof",
+    regions: [{ outer: [[0, 0], [10, 0], [10, 8], [0, 8]] as const, holes: [] as const }],
+    origin: [0, 0] as const, elevationOffset: 1.5, slopeX: 0, slopeZ: 0, thickness: 0.15,
+  };
+
+  it("blocks the finite-height body at an authored roof while preserving a clear lower pose", () => {
+    const building = { ...demoBuilding, roofs: [roof] };
+    expect(isWalkPositionClear(2, 2, building, "ground", WALK_RADIUS, 1.6)).toBe(false);
+    const highRoof = { ...building, roofs: [{ ...roof, elevationOffset: 3 }] };
+    expect(isWalkPositionClear(2, 2, highRoof, "ground", WALK_RADIUS, 1.6)).toBe(true);
+  });
+
+  it("fails closed for invalid roof geometry and rebuilds cache for a replaced immutable snapshot", () => {
+    const valid = { ...demoBuilding, roofs: [{ ...roof, elevationOffset: 3 }] };
+    expect(isWalkPositionClear(2, 2, valid, "ground", WALK_RADIUS, 1.6)).toBe(true);
+    const edited = { ...valid, roofs: [{ ...roof, elevationOffset: 1.5 }] };
+    expect(isWalkPositionClear(2, 2, edited, "ground", WALK_RADIUS, 1.6)).toBe(false);
+    const invalid = { ...demoBuilding, roofs: [{ ...roof, slopeX: Number.NaN }] };
+    expect(isWalkPositionClear(2, 2, invalid, "ground", WALK_RADIUS, 1.6)).toBe(false);
+  });
+});

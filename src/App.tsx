@@ -106,7 +106,7 @@ function FloorSlab({ building, levelId, elevation }: { building: BuildingModel; 
   </group>;
 }
 
-function RoofMesh({ roof, levelElevation }: { roof: RoofSurface; levelElevation: number }) {
+function RoofMesh({ roof, levelElevation, walkthrough = false }: { roof: RoofSurface; levelElevation: number; walkthrough?: boolean }) {
   const geometries = useMemo(() => roof.regions.map(region => {
     const shape = new Shape();
     region.outer.forEach(([x, z], index) => index === 0 ? shape.moveTo(x, z) : shape.lineTo(x, z));
@@ -132,7 +132,7 @@ function RoofMesh({ roof, levelElevation }: { roof: RoofSurface; levelElevation:
   useEffect(() => () => geometries.forEach(geometry => geometry.dispose()), [geometries]);
   return <group>
     {geometries.map((geometry, index) => <mesh key={index} geometry={geometry} castShadow receiveShadow>
-      <meshStandardMaterial color="#8b7560" side={DoubleSide} roughness={0.86} />
+      <meshStandardMaterial color="#8b7560" side={DoubleSide} roughness={0.86} transparent={walkthrough} opacity={walkthrough ? 0.2 : 1} depthWrite={!walkthrough} />
     </mesh>)}
   </group>;
 }
@@ -269,7 +269,7 @@ function HouseScene({
         {levels.map((level) => (
           <group key={level.id} position={[0, 0, 0]}>
             <FloorSlab building={building} levelId={level.id} elevation={level.elevation} />
-            {!walkthrough && (building.roofs ?? []).filter(roof => roof.levelId === level.id).map(roof => <RoofMesh key={roof.id} roof={roof} levelElevation={level.elevation} />)}
+            {(building.roofs ?? []).filter(roof => roof.levelId === level.id).map(roof => <RoofMesh key={roof.id} roof={roof} levelElevation={level.elevation} walkthrough={walkthrough} />)}
             {(showGeometryPreview || walkthrough) && shellsByLevel[level.id]
               ? shellsByLevel[level.id].faces.filter(face => !(face.kind === "cap" && face.surface === "bottom")).map(face => <WallBoundaryMesh key={face.id} face={face} />)
               : building.walls.filter((w) => w.levelId === level.id).map((wall) => (
