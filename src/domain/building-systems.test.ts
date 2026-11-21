@@ -47,6 +47,7 @@ describe("building systems domain", () => {
     expect(rows.find(row=>row.id==="slab-area:slab-a")?.quantity).toBe(20);
     expect(rows.find(row=>row.id==="slab-volume:slab-a")?.quantity).toBeCloseTo(3);
     expect(rows.find(row=>row.id==="foundation-footprint:foundation-a")?.quantity).toBe(2.25);
+    expect(rows.find(row=>row.id==="foundation-volume:foundation-a")?.quantity).toBeCloseTo(0.9);
     expect(rows.find(row=>row.id==="foundation-perimeter:foundation-a")?.quantity).toBe(6);
     expect(rows.find(row=>row.id==="construction:rebar-a")?.quantity).toBe(240);
     expect(rows.find(row=>row.id==="construction:formwork-a")?.unit).toBe("m2");
