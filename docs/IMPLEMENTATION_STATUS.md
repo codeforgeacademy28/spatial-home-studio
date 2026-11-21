@@ -21,11 +21,14 @@ Last updated: 2026-11-07
 - Wall-surface tests for solid wall sides, door voids, window sill/head/jambs, openings crossing graph splits and invalid/overlapping openings.
 - Added canonical door/window examples to the two-storey starter building and a viewport toggle that renders deterministic wall-side/reveal surfaces instead of legacy wall boxes.
 - Added an explicit on-screen warning that the preview is an open surface set, not a closed wall solid; standard box rendering remains available.
+- Added a boolean wall-plan region adapter using pinned MIT-licensed `polyclip-ts@0.16.8`; validates input panels and output rings, preserves holes, normalizes winding and restores source panel identity.
+- CI now reports npm audit findings and blocks high/critical dependency vulnerabilities; Vitest was upgraded to pinned 5.1.0 after the previous 3.x dependency tree reported critical advisories.
+- Corrected T-junction footprint construction so the branch terminates on the continuous host-wall face; four-way crossings preserve both continuous strips. Boolean-union tests verify connected L/T/cross regions and exact T/cross footprint areas.
 - Architecture, engineering, roadmap, provenance and change-governance documentation.
 
 ## Not implemented
 
-- Boolean union of offset panels into one consistent wall region and manifold solid topology.
+- Extrusion of unioned wall plan regions into closed manifold solid topology.
 - Closed top/bottom/end surfaces, robust junction union and watertightness/manifold validation.
 - Wall-side and reveal faces exist, but a fully closed wall solid is not yet generated.
 - Room boundary holes, nested rings and multiple polygon regions.
@@ -42,7 +45,9 @@ Last updated: 2026-11-07
 - Wall-network topology increment: GitHub Actions typecheck, unit tests and production build passed on commit `e59d33a`, as recorded in PR #2.
 - Wall-offset panel increment: GitHub Actions passed TypeScript typecheck, Vitest unit tests and production build on commit `f533e04`.
 - Wall-side/opening surface increment: GitHub Actions run `42309448327` passed typecheck, unit tests and production build.
-- Viewport wall-surface preview increment: CI verification is pending; the preview is explicitly marked as non-solid and the original standard renderer remains available.
+- Viewport wall-surface preview increment: GitHub Actions run `42309877759` passed typecheck, unit tests and production build.
+- Wall plan-region union increment: GitHub Actions run `42310460021` passed dependency audit (0 vulnerabilities), TypeScript typecheck, all 47 unit tests and production build.
+- Production build currently emits a 1.34 MB minified JavaScript chunk (389.7 kB gzip); code splitting is a performance follow-up, not a correctness failure.
 - Browser/manual acceptance and geometry fuzz/property testing remain outstanding.
 - Dependency lockfile and licence inventory status must be checked before release.
 

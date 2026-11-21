@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased — dependency security gate
+
+- Added an npm audit report to CI and a blocking gate for high/critical dependency vulnerabilities.
+- Upgraded Vitest from the vulnerable 3.x line to pinned 5.1.0 after the audit identified critical issues in Vitest and its transitive worker pool.
+- The updated dependency tree reports zero npm audit vulnerabilities; CI now fails on any high/critical advisory.
+
+## Unreleased — wall plan-region boolean union
+
+- Added a renderer-independent boolean union adapter for offset wall panels using pinned MIT-licensed `polyclip-ts@0.16.8`.
+- Added input/output ring validation, deterministic sorting, normalized outer/hole winding, room-hole preservation and source wall/edge attribution.
+- Corrected T/cross offset-panel junction construction so T branches terminate on the host face and four-way crossings retain connected strip footprints.
+- Added tests for L/T/cross junctions, disconnected wall runs, closed-room voids, input-order determinism and invalid polygons.
+- Recorded the dependency decision, provenance, license and maintenance risks in ADR 0004.
+
 ## Unreleased — wall geometry viewport preview
 
 - Added an opt-in viewport mode that renders deterministic wall-side and opening-reveal faces from the geometry core.

@@ -19,9 +19,9 @@
 - [x] Wall baseline graph with proper-crossing and endpoint-on-baseline T-junction noding.
 - [x] Bounded simple-face room-boundary candidates for supported planar graphs.
 - [x] Initial two-sided wall offset panels with deterministic shared-node L/T/cross mitres.
-- [ ] Robust boolean union into consistent wall regions and manifold topology.
+- [x] Boolean union of offset panels into non-overlapping plan regions with preserved holes.
 - [x] Vertical wall-side faces with actual hosted door/window voids and jamb/head/sill reveal surfaces.
-- [ ] Closed wall end/top/bottom surfaces, robust junction union and watertight manifold validation.
+- [ ] Extrude unioned plan regions into closed wall solids with top/bottom/end faces and watertight manifold validation.
 - [ ] Room-boundary holes, nested rings and multiple polygon regions.
 - [ ] Property/metamorphic/fuzz tests and golden geometry fixtures.
 
