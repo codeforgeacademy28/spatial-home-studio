@@ -95,7 +95,7 @@ No external dependency adoption is marked complete by this review. All proof-of-
 ## Dimension-driven authoring
 
 - [x] Add direct metric wall-length editing that preserves the wall fixed start point and current direction.
-- [ ] Add angular constraints and dimension annotations with deterministic constraint conflict diagnostics.
+- [x] Add direct wall direction-angle editing that preserves the fixed start and exact segment length.\n- [ ] Add persistent dimension annotations and multi-wall geometric constraints with deterministic conflict diagnostics.
 - [x] Add explicit floor-boundary drawing/editing controls.\n- [ ] Add guided semantic room assignment controls for imported/nested regions.
 - [ ] Add browser acceptance for dimension edits, blueprint alignment and synchronized 3D updates.
 
@@ -152,3 +152,12 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [ ] Replace conservative axis-aligned upper-floor opening with a validated rotated polygon opening.
 - [ ] Add stair/headroom/handrail collision checks and browser/touch acceptance.
 - [ ] Add applicable local stair/fire/accessibility code checks with source/version provenance and professional review.
+
+
+## Angular wall dimension editing
+
+- [x] Add deterministic wall direction-angle measurement and fixed-start rotation helpers.
+- [x] Add an inspector angle control that preserves wall length and commits through canonical edit history.
+- [x] Add regression tests for cardinal directions, length preservation and invalid inputs.
+- [ ] Add persistent dimension annotations, multi-wall constraints and conflict diagnostics.
+- [ ] Add browser/touch acceptance for metric and angular edits.

@@ -115,3 +115,24 @@ export function normalizePlanPolygon(points: readonly PlanPoint[]): PlanPoint[] 
   if (!checked.valid) throw new Error(`Polygon must be a simple closed boundary: ${checked.errors.join("; ")}`);
   return signedRingArea(ring) > 0 ? compact : compact.reverse();
 }
+
+
+/** Returns the wall direction in degrees from plan +X toward plan +Z. */
+export function planWallAngleDegrees(start: PlanPoint, end: PlanPoint): number {
+  if (![...start, ...end].every(Number.isFinite)) throw new Error("Wall endpoints must be finite");
+  if (planWallLength(start, end) < 1e-12) throw new Error("Cannot measure the angle of a zero-length wall");
+  const degrees = Math.atan2(end[1] - start[1], end[0] - start[0]) * 180 / Math.PI;
+  return Number(degrees.toFixed(10));
+}
+
+/** Rotates a wall about its fixed start point while preserving its exact length. */
+export function rotatePlanSegment(start: PlanPoint, end: PlanPoint, angleDegrees: number): PlanPoint {
+  if (![...start, ...end, angleDegrees].every(Number.isFinite)) throw new Error("Wall endpoints and angle must be finite");
+  const length = planWallLength(start, end);
+  if (length < 1e-12) throw new Error("Cannot rotate a zero-length wall segment");
+  const radians = angleDegrees * Math.PI / 180;
+  return [
+    Number((start[0] + length * Math.cos(radians)).toFixed(10)),
+    Number((start[1] + length * Math.sin(radians)).toFixed(10)),
+  ];
+}

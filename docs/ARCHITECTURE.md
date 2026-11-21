@@ -175,3 +175,8 @@ The plan editor now supports explicit floor-region management in addition to the
 ## Stair authoring and validation
 
 Basic stair authoring is now connected to the canonical building-edit history. The editor creates a single straight flight from a lower storey to a higher storey, derives riser count and exact riser height from the storey elevation difference, and commits through validated `stair.add` / `stair.update` / `stair.remove` commands. The command layer deep-clones flight, landing and opening-bound data and validates level references, ascending elevations, positive dimensions, tread/run capacity, total riser count and total rise agreement. The upper-storey slab opening is currently an axis-aligned bounding rectangle, so diagonal stairs can reserve excess slab area. Headroom is metadata only; no overhead-clearance or code compliance is implied. See `docs/STAIR_EDITING.md`.
+
+
+## Angular wall dimension editing
+
+The selected-wall inspector now exposes a direction angle in degrees in addition to the existing metric length. `planWallAngleDegrees` measures the direction from plan +X toward +Z; `rotatePlanSegment` preserves the fixed start point and exact segment length while deriving the endpoint at the requested angle. Both length and angle edits flow through the canonical wall-update command and in-session undo/redo. This is direct single-segment editing, not a general constraint solver: persistent dimension objects, multi-wall geometric constraints and conflict diagnostics remain outstanding. See `docs/DIMENSION_DRIVEN_EDITING.md`.
