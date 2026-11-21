@@ -122,4 +122,19 @@ describe("IFC4 exchange", () => {
     const text = exportBuildingToIfc4(demoBuilding).text.replace("ENDSEC;\nEND-ISO", "#1=IFCPROJECT($);\nENDSEC;\nEND-ISO");
     expect(() => importBuildingFromIfc4(text)).toThrow(/duplicate entity ID/);
   });
+
+  it("rejects duplicate GlobalIds on discipline-specific MEP product entities in generic IFC input", () => {
+    const building = {
+      ...demoBuilding,
+      systems: { mepComponents: [{
+        id:"ifc-pump-duplicate-check", discipline:"water-supply" as const, kind:"pump" as const,
+        levelId:"ground", name:"Booster pump",
+      }] },
+    };
+    const exported = exportBuildingToIfc4(building).text;
+    const projectGuid = /#\\d+=IFCPROJECT\\('([^']+)'/.exec(exported)?.[1];
+    expect(projectGuid).toBeTruthy();
+    const malformed = exported.replace(/(#\\d+=IFCPUMP\\()'[^']+'/, "$1'" + projectGuid + "'");
+    expect(() => importGenericIfc4(malformed)).toThrow(/invalid or duplicate GlobalId/);
+  });
 });
