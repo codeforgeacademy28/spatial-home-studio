@@ -638,3 +638,11 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [ ] Add sloped roof/ceiling, stair tread/landing, handrail, overhead-solid and rounded capsule end-cap collision.
 - [ ] Complete desktop/mobile browser acceptance and large-model profiling.
 - [ ] Add independent slab quantities, structural load transfer, edge/support conditions and qualified engineering review.
+
+
+## Structural solver coordinate-mapping follow-up (2026-11-14)
+
+- [x] Verify a plan-diagonal axial member at 45°, 90° and 135° against the independent axial-bar closed form, including global displacement/reaction mapping and local member actions.
+- [ ] Add rotated distributed-load, combined axial/bending, rolled-axis and multi-member frame reference cases.
+- [ ] Resolve immutable source and artifact provenance for an independent CI solver; do not treat an unattested package checksum as provenance.
+- [ ] Implement and validate a bounded adapter only after exact DOF, release, support, load and result mappings are proven.
