@@ -28,6 +28,9 @@ describe("deterministic hosted opening schedule", () => {
     expect(csv).toContain('"front,""door"""');
     expect(csv).toContain("authored-hosted-opening-rectangle");
     expect(csv).toContain("TOTALS");
+    expect(csv).toContain("PRELIMINARY_NOT_VALIDATED");
+    expect(csv).toContain("not construction-certified");
+    expect(csv).toContain("GEOMETRY_DISCLAIMER");
     const reversedInput = calculateOpeningSchedule({ ...demoBuilding, openings: [...openings].reverse() });
     expect(openingScheduleToCsv(reversedInput)).toBe(csv);
   });
