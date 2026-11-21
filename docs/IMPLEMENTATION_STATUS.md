@@ -6,6 +6,13 @@ Last updated: 2026-11-09
 
 - React + TypeScript + Vite application shell and Three.js / React Three Fiber viewport.
 - Responsive studio workspace with project/level navigation and property panel.
+- Interactive 2D floor-plan editor with metric grid snapping, wall selection, two-point wall drawing, wall deletion, wall thickness/height editing, explicit endpoint coordinate editing and draggable endpoint handles.
+- Wall drawing and endpoint movement snap first to the 0.25 m metric grid, then to the nearest existing wall segment within a separate 0.15 m UI snap tolerance.
+- Wall and hosted-opening authoring is connected to the immutable building command/history layer; accepted edits update the canonical building snapshot and the standard 3D wall/slab view. Undo/redo toolbar actions are connected to the same history instance.
+- The plan editor can add centered door/window openings to selected host walls, select existing openings, edit offset/width/sill/height and remove openings. Domain commands reject openings outside the host wall and overlapping opening cuts atomically.
+- Standard 3D wall rendering now extrudes wall solids with actual hosted door/window voids; it is no longer a plain box for walls that contain openings.
+- Project explorer storey counts and level creation now use the live building document; newly added storeys become the active plan-editing context.
+- Plan pointer-to-model coordinate mapping and grid snapping are renderer-independent helpers with regression tests.
 - Immutable building edit-command foundation for adding/updating/removing walls, adding/removing storeys and hosted openings, with inverse operations and in-memory undo/redo history.
 - Explicit metre-based two-level demo fixture and renderer-neutral wall-prism descriptor.
 - Plan/world coordinate adapters with explicit yaw convention and round-trip tests.
@@ -40,12 +47,15 @@ Last updated: 2026-11-09
 
 - Arbitrary mitred-end opening placements and generalized wall-junction boolean repair remain unsupported; invalid or uncontained cuts are rejected rather than silently healed.
 - Automatic wall-network extraction still emits bounded simple faces only. An explicit semantic assignment adapter now converts normalized nested rings into canonical rooms: disjoint outers can share one room ID, nested islands require their own assignment, and courtyard holes remain attached to the assigned outer room.
-- Blueprint image/PDF/CAD import, calibration and 2D sketch editor.
+- Blueprint image/PDF/CAD import and scale calibration.
 - Canonical parametric building schema for slabs, ceilings, roofs, detailed stair solids/landings, MEP and furniture.
-- Interactive multi-floor authoring/editing UI, dimensions, snapping and constraints; persistent undo/redo across sessions, project storage and design-option comparison. The new command/history core is not yet wired to UI.
+- Full interactive multi-floor authoring remains incomplete: wall endpoint coordinate edits exist, but dimension annotations/constraints, room/floor-boundary authoring, opening drag placement, stair/component editing and semantic room assignment UI are not yet implemented. The current editor supports wall drawing, selection, deletion, endpoint dragging, dimensions, hosted opening creation/edit/removal, 0.25 m grid snapping and 0.15 m nearest-segment snapping.
+- Undo/redo is connected for in-session commands only; persistent project storage, cross-session history, collaboration and design-option comparison are not implemented.
 - Automatic semantic room assignment and nested-ring-to-room grouping remain incomplete. Storey coverage validation is integrated when an explicit `Level.floorRegions` target is supplied; floor regions still need to be authored by the user/editor and are not inferred from walls.
 - First-person controller now consumes joined wall-region collision, vertical wall layers and hosted door cuts; windows remain blocking and invalid topology fails closed. Remaining: full 3D body capsule, stair-edge/handrail collision and overhead-solid headroom.
 - Quantity schedules, drawing sheets, IFC/CAD exchange and engineering analysis.
+- The 3D standard wall renderer now represents rectangular hosted opening voids, but arbitrary polygonal/curved openings and generalized wall-junction repair are unsupported.
+- Browser/device acceptance of the new 2D editor has not yet been performed; no persistence or autosave service exists.
 - Jurisdiction-specific structural, fire, accessibility, electrical and plumbing compliance.
 
 ## Verification status
@@ -87,3 +97,8 @@ The application remains a design/visualization prototype. No generated geometry 
 - No package, runtime dependency, copied source or external asset was added in this review. This is deliberate: the repository cannot currently demonstrate clean local installation, bundle impact, peer compatibility, worker/WASM asset loading or format round trips from the GitHub-only environment.
 - PR #42 CI passed on commit 26bd915de15a22b4a9e735f3ad69377ff688a7a2: dependency audit, typecheck, unit tests and production build. This does not verify the new external integration candidates.
 - Browser/device acceptance, IFC round trips, kernel comparison, licence inventory and clean-install lockfile verification remain outstanding.
+
+
+- Interactive plan editor increment: GitHub Actions run `42677678471` passed on head `150b4ee633d3773f10862e341214c9c49bfa0853`: npm audit reported 0 vulnerabilities, TypeScript typecheck passed, all 146 tests across 22 files passed, and the production build succeeded. Tests cover metric snapping, pointer-to-plan conversion, invalid viewport handling, wall-length measurement, segment projection and deterministic snap tie-breaking. Browser/device acceptance and visual QA remain outstanding.
+
+- Hosted-opening authoring increment: add/update/remove commands and overlap validation have regression tests. The 2D editor adds door/window openings and the standard 3D wall mesh uses extruded shapes with true rectangular voids. Included in passing run `42677678471`; no browser/device acceptance is claimed.

@@ -8,6 +8,7 @@ export type BuildingEditCommand =
   | { type: "level.add"; level: Level; index?: number }
   | { type: "level.remove"; levelId: string }
   | { type: "opening.add"; opening: HostedOpening; index?: number }
+  | { type: "opening.update"; openingId: string; patch: Partial<Omit<HostedOpening, "id">> }
   | { type: "opening.remove"; openingId: string };
 
 export interface BuildingEditResult {
@@ -46,6 +47,8 @@ function cloneCommand(command: BuildingEditCommand): BuildingEditCommand {
       return { ...command, level: { ...command.level } };
     case "opening.add":
       return { ...command, opening: cloneOpening(command.opening) };
+    case "opening.update":
+      return { ...command, patch: { ...command.patch } };
     case "wall.remove":
     case "level.remove":
     case "opening.remove":
@@ -83,6 +86,16 @@ function validateOpening(opening: HostedOpening, building: BuildingModel): void 
       opening.offset + opening.width > length + 1e-9 ||
       opening.sillHeight + opening.height > host.height + 1e-9) {
     throw new Error(`Opening ${opening.id} has invalid dimensions or exceeds its host wall`);
+  }
+  for (const sibling of building.openings) {
+    if (sibling.id === opening.id || sibling.hostWallId !== opening.hostWallId) continue;
+    const horizontalOverlap = Math.min(opening.offset + opening.width, sibling.offset + sibling.width) -
+      Math.max(opening.offset, sibling.offset);
+    const verticalOverlap = Math.min(opening.sillHeight + opening.height, sibling.sillHeight + sibling.height) -
+      Math.max(opening.sillHeight, sibling.sillHeight);
+    if (horizontalOverlap > 1e-9 && verticalOverlap > 1e-9) {
+      throw new Error(`Opening ${opening.id} overlaps opening ${sibling.id}`);
+    }
   }
 }
 
@@ -175,6 +188,27 @@ export function applyBuildingEdit(
       return {
         building: { ...building, openings: insertAt(building.openings, opening, command.index) },
         inverse: { type: "opening.remove", openingId: opening.id },
+      };
+    }
+    case "opening.update": {
+      const current = building.openings.find(item => item.id === command.openingId);
+      if (!current) throw new Error(`Unknown opening ID: ${command.openingId}`);
+      const updated = cloneOpening({ ...current, ...command.patch, id: current.id });
+      validateOpening(updated, building);
+      return {
+        building: { ...building, openings: building.openings.map(item => item.id === current.id ? updated : item) },
+        inverse: {
+          type: "opening.update",
+          openingId: current.id,
+          patch: {
+            kind: current.kind,
+            hostWallId: current.hostWallId,
+            offset: current.offset,
+            width: current.width,
+            sillHeight: current.sillHeight,
+            height: current.height,
+          },
+        },
       };
     }
     case "opening.remove": {
