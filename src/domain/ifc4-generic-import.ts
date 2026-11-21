@@ -146,10 +146,27 @@ function extrudedRectangle(records: Map<number, StepEntity>, product: StepEntity
       const profilePlacement = profilePlacementId ? records.get(profilePlacementId) : undefined;
       const profileOffset = profilePlacement?.type === "IFCAXIS2PLACEMENT2D" ? point(records, ref(profilePlacement.args[0])) : [0, 0];
       if (!objectPlacement || !solidPlacement || !profileOffset || profileOffset.length < 2) continue;
-      const xAxis = objectPlacement.x;
-      const origin = objectPlacement.origin.map((v, i) => v + xAxis[i] * (solidPlacement.origin[0] + profileOffset[0]) + objectPlacement.z[i] * (solidPlacement.origin[2] ?? 0));
-      const start = [origin[0] - xAxis[0] * length / 2, origin[1] - xAxis[1] * length / 2];
-      const end = [origin[0] + xAxis[0] * length / 2, origin[1] + xAxis[1] * length / 2];
+      const cross = (a:number[],b:number[]) => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+      const unit = (v:number[]) => { const n=Math.hypot(...v); return n>1e-9?v.map(value=>value/n):null; };
+      const objectX=unit(objectPlacement.x),objectZ=unit(objectPlacement.z);
+      const solidX=unit(solidPlacement.x),solidZ=unit(solidPlacement.z);
+      const extrusion=direction(records,ref(solid.args[2]));
+      if(!objectX||!objectZ||!solidX||!solidZ||!extrusion||Math.abs(extrusion[0])>1e-6||Math.abs(extrusion[1])>1e-6||Math.abs(extrusion[2]-1)>1e-6)continue;
+      const objectY=cross(objectZ,objectX),solidY=cross(solidZ,solidX);
+      const profileDirection=profilePlacement?.type==="IFCAXIS2PLACEMENT2D"?direction(records,ref(profilePlacement.args[1]))??[1,0]:[1,0];
+      const profileNorm=Math.hypot(profileDirection[0],profileDirection[1]);
+      if(profileNorm<=1e-9)continue;
+      const profileX=[profileDirection[0]/profileNorm,profileDirection[1]/profileNorm],profileY=[-profileX[1],profileX[0]];
+      const localX=solidX.map((value,i)=>value*profileX[0]+solidY[i]*profileX[1]);
+      const localY=solidX.map((value,i)=>value*profileY[0]+solidY[i]*profileY[1]);
+      const local=[solidPlacement.origin[0]+localX[0]*profileOffset[0]+localY[0]*profileOffset[1],solidPlacement.origin[1]+localX[1]*profileOffset[0]+localY[1]*profileOffset[1],solidPlacement.origin[2]+localX[2]*profileOffset[0]+localY[2]*profileOffset[1]];
+      const origin=objectPlacement.origin.map((value,i)=>value+objectX[i]*local[0]+objectY[i]*local[1]+objectZ[i]*local[2]);
+      const axis=objectX.map((value,i)=>value*localX[0]+objectY[i]*localX[1]+objectZ[i]*localX[2]);
+      const axisNorm=Math.hypot(...axis);
+      if(axisNorm<=1e-9||Math.abs(axis[2]/axisNorm)>1e-6)continue;
+      const ux=axis[0]/axisNorm,uy=axis[1]/axisNorm;
+      const start=[origin[0]-ux*length/2,origin[1]-uy*length/2];
+      const end=[origin[0]+ux*length/2,origin[1]+uy*length/2];
       return { start, end, thickness, height, baseElevation: origin[2] };
     }
   }
