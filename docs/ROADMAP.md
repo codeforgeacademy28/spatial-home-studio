@@ -413,3 +413,6 @@ No external dependency adoption is marked complete by this review. All proof-of-
 
 - [x] Port storey lifecycle/elevation authoring into the active stack with unique elevation datums, stair dependency revalidation, guarded deletion and undo/redo.
 - [ ] Storey duplication, bulk element reassignment, coordinated structural regeneration and manual browser/device acceptance remain outstanding.
+
+- [x] Block storey datum edits while explicit structural members/nodes are attached until coordinated elevation propagation is implemented; keep metadata-only edits independent of stair revalidation.
+- [ ] Implement coordinated storey elevation propagation across structural member geometry, connected nodes, hosted constraints and dependent views.
