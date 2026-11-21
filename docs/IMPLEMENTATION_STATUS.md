@@ -756,3 +756,11 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - Shared complete clipped flight-guard segment descriptors (rail endpoints, post endpoints, radii and stable IDs) between 3D renderer and collision builder; corrected diagonal riser placement to offset in both X and Z.
 - Added regression tests for exact box contact/penetration, continuous sweeps, analytic cylinder guards, large-coordinate translation, stair solid counts, active-path support, rail/post collision, switchback-landing transfer gap and walkthrough flight/escape behavior.
 - No new dependencies. Landing perimeter guardrails, exact polygonal openings, ceiling/overhead solids, rounded capsule end-caps and browser/device acceptance remain outstanding. This is not a stair, guard, egress, accessibility or code-compliance certification.
+
+
+## Shared stair landing perimeter guards (2026-11-15)
+
+- Added deterministic perimeter guard rails and posts around lower, intermediate and upper landing footprints.
+- Lower/upper end-landing openings extend to the floor-side edge; intermediate landing openings are clipped only at actual flight-corridor intersections. Renderer and collision consume the same segment descriptors.
+- Added regression tests for exact collision/contact, flight and landing rail/post collision, guarded landing-edge sweeps and traversable lower/upper landing connections.
+- Exact polygonal stairwell openings, ceiling/overhead solids, rounded capsule end-caps and browser/device acceptance remain outstanding. Landing guard geometry is not a code-compliance check.
