@@ -104,3 +104,10 @@ Any adapter must preserve six DOFs, SI units, explicit supports, releases, loads
 No external solver is approved for product runtime integration or automated cross-solver acceptance. Awatif remains a browser-oriented prototype candidate, blocked by the published release/package boundary, Vite/Three.js compatibility delta, non-portable WASM build path, and incomplete member-load/torsional-release mappings. PyNiteFEA 3.2.1 is a possible isolated CI reference, subject to artifact hash/source review and exact SI/axis/release/load parity. Frame3DD and OpenSees require separate licence review before redistribution or commercial use.
 
 Any adapter must preserve six DOFs, SI units, explicit supports, releases, loads and stable result IDs, and reject unsupported semantics rather than silently dropping them. Identical portal/multi-storey models must be compared against a separately executed reference engine before engineering use. No external dependency or adapter is approved by this review.
+
+
+## PyNiteFEA artifact provenance re-check (2026-11-13)
+
+PyPI lists PyNiteFEA 3.2.1 (uploaded 2026-10-29), MIT licensed and requiring Python >=3.11. The published wheel SHA-256 is `4b00443e29ca7bcc747676fc3fcc680888a610c809c29828154b20dd1b7d180f`; the source archive SHA-256 is `ed3200dfd04ce29fd1c03f0a9d5cc6a9ac58190e1742b0355efce4490f6241f1`. PyPI reports no provenance attestation for either file, and the current upstream manifest/release history does not provide an immutable 3.2.1 source mapping.
+
+**Disposition:** do not yet execute PyNiteFEA in reference CI. First inspect the exact wheel/sdist, compare their source and licence files to an immutable upstream commit, identify a maintainer-verifiable release commit, and lock transitive Python dependencies. These hashes identify PyPI artifacts but do not replace source provenance. Awatif remains blocked by separate package/WASM/API mapping issues. No external solver is approved or integrated.
