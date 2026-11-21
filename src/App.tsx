@@ -652,7 +652,7 @@ export default function App() {
             </Canvas>}
             {editError && <div className="editor-error" role="alert">{editError}</div>}
             {viewMode === "plan" && <div className="plan-edit-note">Edits are validated and autosaved to this browser on this device. Cloud sync and cross-device project history are not yet connected.</div>}
-            {showGeometryPreview && <div className="geometry-warning">EXPERIMENTAL CLOSED WALL SHELL · NOT CONSTRUCTION CERTIFIED</div>}
+            {showGeometryPreview && <div className="geometry-warning" role="note" aria-label="Preliminary geometry status">PRELIMINARY GEOMETRY · NOT FOR CONSTRUCTION<div>{GEOMETRY_DISCLAIMER}</div></div>}
             {viewMode === "walkthrough" && <div className="walkthrough-hud"><strong>WALKTHROUGH PREVIEW · {activeRoomName.toUpperCase()}</strong><span>Click the model to look around · WASD / arrows or touch pad to move · drag the right pad to look · Esc releases mouse</span><small>All storeys and real door openings shown · walls block movement · use the switchback stair to change floors · mobile touch controls enabled</small></div>}
             <div className="view-compass"><span>N</span><div className="compass-ring"><div className="compass-needle"/></div></div>
             <div className="canvas-zoom"><button><Plus size={15}/></button><button><ZoomIn size={15}/></button></div>
