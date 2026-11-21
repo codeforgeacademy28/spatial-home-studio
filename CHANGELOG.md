@@ -714,3 +714,12 @@
 - Added optional global XYZ end-intensity components to member distributed forces, preserving constant-intensity behavior when omitted.
 - Added three-point Gauss-Legendre consistent-load integration, exact for the supported linear intensity profile multiplied by cubic Euler-Bernoulli interpolation.
 - Added Structural Data panel controls for start/end intensity, finite-value validation, model/DTO regressions and an analytical cantilever response/equilibrium benchmark.
+
+
+## Unreleased — authored linear-static load combinations
+
+- Added explicit load-case/load-combination selection to the deterministic frame solver while preserving legacy load-case ID calls.
+- Applies only the stored combination factors, in stable load-case order, to nodal actions, member point forces and variable/partial distributed member-load intensities.
+- Records the exact selection and factor list in solver results; rejects missing selections and non-finite scaled loads deterministically.
+- Added independent closed-form cantilever superposition, support-reaction/equilibrium, factor-order determinism, negative-factor, overflow and backward-compatibility tests.
+- No jurisdictional load factors, automatic design combinations, load envelopes, code compliance or structural adequacy are inferred; UI run/selection integration and human engineering review remain outstanding.
