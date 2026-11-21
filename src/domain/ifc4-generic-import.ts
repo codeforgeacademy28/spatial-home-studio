@@ -281,7 +281,7 @@ function bounds3(points: readonly number[][]) {
   };
 }
 function nearestLevel(levels: readonly Level[], elevation: number, above = false): Level | undefined {
-  return levels.filter(level => above ? level.elevation > elevation + 1e-5 : level.elevation <= elevation + 1e-5)
+  return levels.filter(level => above ? level.elevation >= elevation - 1e-5 : level.elevation <= elevation + 1e-5)
     .sort((a,b) => Math.abs(a.elevation-elevation)-Math.abs(b.elevation-elevation))[0];
 }
 export interface GenericIfc4ImportResult {
@@ -501,9 +501,9 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
     const flightRecords = childFlights.map(([id,entity]) => {
       const mesh = productMeshPoints(records,entity), box = bounds3(mesh), props = properties.get(id) ?? new Map<string,string>();
       if (!box || mesh.length < 4) return null;
-      const count = number(entity.args[8]) ?? typedNumber(props.get("RiserCount"));
-      const riserHeight = number(entity.args[10]) ?? typedNumber(props.get("RiserHeightM"));
-      const treadDepth = number(entity.args[11]) ?? typedNumber(props.get("TreadDepthM"));
+      const count = typedNumber(entity.args[8]) ?? typedNumber(props.get("RiserCount"));
+      const riserHeight = typedNumber(entity.args[10]) ?? typedNumber(props.get("RiserHeightM"));
+      const treadDepth = typedNumber(entity.args[11]) ?? typedNumber(props.get("TreadDepthM"));
       if (!count || !riserHeight || !treadDepth || count<=0 || riserHeight<=0 || treadDepth<=0) return null;
       const dx=box.max[0]-box.min[0],dy=box.max[1]-box.min[1],alongX=dx>=dy;
       const low=mesh.reduce((best,p)=>p[2]<best[2]?p:best,mesh[0]);
@@ -520,12 +520,13 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
     if (!flightRecords.length || flightRecords.length!==childFlights.length) {
       warnings.push("Stair " + sourceId + " was not imported: one or more flights lack supported tessellation or reconciled riser/run metadata."); continue;
     }
-    const lowerLevelId = containingStorey.get(stairId) ?? levels[0].id;
-    const lowerLevel = levels.find(level=>level.id===lowerLevelId)!;
+    const totalBottom = Math.min(...flightRecords.map(item=>item.box.min[2]));
     const totalTop = Math.max(...flightRecords.map(item=>item.box.max[2]));
-    const requestedTo = stepString(stairProps.get("ToLevelId"));
+    const lowerLevelId = containingStorey.get(stairId) ?? nearestLevel(levels,totalBottom)?.id;
+    const lowerLevel = levels.find(level=>level.id===lowerLevelId);
+    const requestedTo = typedText(stairProps.get("ToLevelId"));
     const upperLevel = levels.find(level=>level.id===requestedTo) ?? nearestLevel(levels,totalTop,true);
-    if (!upperLevel) { warnings.push("Stair " + sourceId + " was not imported: no upper storey can be resolved."); continue; }
+    if (!lowerLevel || !upperLevel || upperLevel.id===lowerLevel.id) { warnings.push("Stair " + sourceId + " was not imported: lower/upper storeys cannot be resolved unambiguously from containment and flight elevations."); continue; }
     const allStairPoints = flightRecords.flatMap(item=>item.mesh);
     const stairBox = bounds3(allStairPoints)!;
     const width = Math.max(...flightRecords.map(item=>item.width));
