@@ -692,3 +692,13 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - Project persistence validates the optional value and remains backward-compatible with version-1 projects without it.
 - Regression tests cover positive-value validation, undo/redo, legacy default preservation and persisted invalid values.
 - This does not establish structural adequacy or code compliance. Independent slab objects, local zones, reinforcement, support/edge conditions, dead-load transfer and engineering review remain open.
+
+
+## Parametric single-plane roof authoring (2026-11-13)
+
+- Added optional `BuildingModel.roofs` storey-attached parametric roof planes with explicit multipolygon footprints, holes, plan origin, storey-relative height, X/Z rise gradients and positive normal thickness.
+- Added deterministic plane evaluation and true normal-offset geometry helpers; the 3D renderer derives an extruded mesh while retaining disconnected regions and courtyard holes.
+- Added immutable roof add/update/remove commands, deep-cloned history, project persistence validation, cross-element ID checks, storey deletion guards and roof-aware storey duplication/undo.
+- Added project-explorer roof authoring and dimensional inspector controls. Footprints copy explicit floor regions or use a documented wall-envelope fallback.
+- Regression coverage includes plane gradients, normal thickness, flat roofs, malformed parameters/rings, positive-area overlapping-region rejection, persistence, legacy projects, command undo/redo and storey duplication.
+- No dependency added. This is single-plane architectural display geometry only; pointer-based footprint editing, gable/hip/multi-plane roofs, openings, ceiling/drainage/finish assemblies, roof collision, structural framing/load transfer, wind/snow/waterproofing design and qualified code review remain open. Browser/device acceptance has not run.
