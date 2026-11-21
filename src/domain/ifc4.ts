@@ -126,8 +126,8 @@ export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult 
       type === "IFCDOOR" ? "$,$,.DOOR." :
       type === "IFCWINDOW" ? "$,$,.WINDOW." :
       type === "IFCCOLUMN" ? ".COLUMN." : type === "IFCBEAM" ? ".BEAM." :
-      type === "IFCFOOTING" ? ".PAD_FOOTING." : type === "IFCSLAB" ? ".FLOOR." : type === "IFCROOF" ? ".NOTDEFINED." :
-      type === "IFCSTAIR" ? ".STRAIGHT_RUN_STAIR." : type === "IFCSTAIRFLIGHT" ? ".STRAIGHT." :
+      type === "IFCFOOTING" ? (values.FoundationKind === "strip" ? ".STRIP_FOOTING." : values.FoundationKind === "raft" ? ".USERDEFINED." : ".PAD_FOOTING.") : type === "IFCSLAB" ? ".FLOOR." : type === "IFCROOF" ? ".NOTDEFINED." :
+      type === "IFCSTAIR" ? ".STRAIGHT_RUN_STAIR." : type === "IFCSTAIRFLIGHT" ? [String(values.RiserCount ?? "$"), "$", String(values.RiserHeightM ?? "$"), String(values.TreadDepthM ?? "$"), ".STRAIGHT."].join(",") :
       type === "IFCCOVERING" ? ".CEILING." : type === "IFCCABLESEGMENT" ? ".CABLESEGMENT." :
       type === "IFCPIPESEGMENT" || type === "IFCDUCTSEGMENT" ? ".RIGIDSEGMENT." : ".NOTDEFINED.";
     const placementRef = body && body.placement > 0 ? "#" + body.placement : "$";
