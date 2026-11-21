@@ -916,6 +916,14 @@ export class BuildingEditHistory {
     return this.future.length > 0;
   }
 
+  /** Replace the active project after an explicit import; prior-project undo history is discarded. */
+  replaceProject(building: BuildingModel): BuildingModel {
+    this.current = building;
+    this.past.length = 0;
+    this.future.length = 0;
+    return this.current;
+  }
+
   execute(command: BuildingEditCommand): BuildingModel {
     const stableCommand = cloneCommand(command);
     const result = applyBuildingEdit(this.current, stableCommand);
