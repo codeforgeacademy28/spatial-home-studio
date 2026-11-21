@@ -707,3 +707,14 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [ ] Execute independent closed-form plus second-engine parity for axial, beam, released, rotated and portal/multi-storey cases.
 - [ ] Add a committed dependency lockfile and pinned CI installation in a separately generated/audited dependency update.
 - [ ] Complete browser worker/device acceptance and qualified structural-engineer review.
+
+
+## Parametric ceilings and overhead collision (2026-11-16)
+
+- [x] Add canonical storey-relative horizontal ceilings with explicit polygon regions/holes, soffit elevation and positive upward thickness.
+- [x] Add immutable commands/history, persistence validation, storey duplication and deletion guards.
+- [x] Add deterministic ceiling prism generation and continuous finite-height walkthrough collision on all storeys, reusing existing roof triangulation/GJK.
+- [x] Add 3D rendering and inspector controls.
+- [ ] Add arbitrary editable ceiling openings, service penetrations, suspended grids, bulkheads and finish assemblies.
+- [ ] Add non-planar/multi-plane overhead solids, rounded capsule end-caps and complete browser/device acceptance.
+- [ ] Validate statutory headroom, fire, acoustic, thermal and structural support requirements through sourced standards and qualified review.
