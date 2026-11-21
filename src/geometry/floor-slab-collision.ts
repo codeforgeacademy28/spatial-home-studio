@@ -7,6 +7,7 @@ import {
 } from "./primitives";
 import { queryWallRegionCollision } from "./wall-region-collision";
 import { extrudeWallRegions } from "./wall-solids";
+import { buildStairOpeningFootprintRegions } from "./stair-solid-collision";
 import type { WallPlanRegion } from "./wall-regions";
 
 type Ring = [number, number][];
@@ -113,16 +114,6 @@ function sourceRegion(region: RoomBoundaryRegion, id: string): WallPlanRegion {
   return { id, outer, holes, area, sourceEdgeIds: [], sourceWallIds: [] };
 }
 
-function rectangleGeometry(bounds: readonly [number, number, number, number]): Geom {
-  const [minX, minZ, maxX, maxZ] = bounds;
-  return [[[
-    [minX, minZ],
-    [minX, maxZ],
-    [maxX, maxZ],
-    [maxX, minZ],
-  ]]] as MultiPolygon;
-}
-
 function fallbackFloorRegion(
   building: BuildingModel,
   levelId: LevelId,
@@ -223,11 +214,21 @@ export function buildFloorSlabCollisionModel(
   const openings = building.stairs
     .filter(stair => stair.toLevelId === levelId)
     .map(stair => {
-      const bounds = stair.openingBounds;
-      if (!bounds.every(Number.isFinite) || bounds[0] >= bounds[2] || bounds[1] >= bounds[3]) {
-        throw new Error(`Stair ${stair.id} has invalid slab opening bounds`);
+      const footprintRegions = buildStairOpeningFootprintRegions(stair, building);
+      const footprintGeometries = footprintRegions.map((region, index) =>
+        regionGeometry(sourceRegion(region, `stair-opening:${stair.id}:${index + 1}`)),
+      );
+      if (footprintGeometries.length === 0) {
+        throw new Error(`Stair ${stair.id} has no valid slab opening footprint`);
       }
-      return { id: stair.id, geometry: rectangleGeometry(bounds), area: (bounds[2] - bounds[0]) * (bounds[3] - bounds[1]) };
+      const geometry = footprintGeometries.length === 1
+        ? footprintGeometries[0]
+        : union(footprintGeometries[0], ...footprintGeometries.slice(1));
+      const area = geometryArea(geometry);
+      if (!Number.isFinite(area) || area <= tolerance.area) {
+        throw new Error(`Stair ${stair.id} has a non-positive slab opening area`);
+      }
+      return { id: stair.id, geometry, area };
     })
     .sort((first, second) => first.id.localeCompare(second.id));
 
