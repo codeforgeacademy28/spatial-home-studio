@@ -81,11 +81,15 @@ function csvCell(value: string | number): string {
 /** Stable, locale-independent CSV with the geometric schedule basis disclosed. */
 export function openingScheduleToCsv(schedule: OpeningSchedule): string {
   const header = ["opening_id", "kind", "storey_id", "host_wall_id", "width_m", "height_m", "sill_height_m", "head_height_m", "opening_area_m2", "area_basis"];
-  const rows = schedule.rows.map(row => [
+  const rows = [
+    ["REPORT_STATUS", ENGINEERING_STATUS],
+    ["ENGINEERING_DISCLAIMER", ENGINEERING_DISCLAIMER],
+    ["GEOMETRY_DISCLAIMER", GEOMETRY_DISCLAIMER],
+    ...schedule.rows.map(row => [
     row.openingId, row.kind, row.storeyId, row.hostWallId,
     row.widthM.toFixed(3), row.heightM.toFixed(3), row.sillHeightM.toFixed(3),
     row.headHeightM.toFixed(3), row.areaM2.toFixed(3), schedule.basis,
-  ].map(csvCell).join(","));
+  ].map(csvCell).join(","))];
   rows.push(["TOTALS", "", "", "", "", "", "", "", schedule.totals.totalAreaM2.toFixed(3), schedule.basis].map(csvCell).join(","));
   rows.push(["DOORS", schedule.totals.doorCount, "", "", "", "", "", "", schedule.totals.doorAreaM2.toFixed(3), schedule.basis].map(csvCell).join(","));
   rows.push(["WINDOWS", schedule.totals.windowCount, "", "", "", "", "", "", schedule.totals.windowAreaM2.toFixed(3), schedule.basis].map(csvCell).join(","));
