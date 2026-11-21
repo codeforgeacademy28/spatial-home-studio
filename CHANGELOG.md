@@ -1159,3 +1159,5 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Extended the generic beam mapping regression to verify a non-zero local-axis roll survives IFC export/import.
 
 - Hardened the independent IfcOpenShell validator to recognize case-insensitive ERROR severity labels and reject empty geometry signatures, preventing a false-positive round-trip pass when no products are tessellated.
+
+- BOQ adds two-face wall formwork after hosted opening deductions; beam three-face formwork is only auto-derived for unrolled rectangular sections, leaving rolled members to explicit measured takeoffs.
