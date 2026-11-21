@@ -8,6 +8,7 @@ import type { StructuralBeam, StructuralColumn, StructuralFoundation, Structural
 import type { CeilingAssembly, MepComponent, RoofAssembly, SlabAssembly } from "./domain/building-systems";
 import { calculateStructuralQuantitySchedule } from "./domain/structural-model";
 import { structuralQuantityScheduleToCsv } from "./domain/structural-quantities-csv";
+import { ENGINEERING_DISCLAIMER, ENGINEERING_STATUS_LABEL, GEOMETRY_DISCLAIMER } from "./domain/engineering-status";
 import { diagnoseStructuralConnectivity } from "./domain/structural-connectivity";
 import { solveLinearStaticFrame, type LinearFrameAnalysisResult } from "./domain/linear-static-frame-solver";
 import { decodeLinearFrameAnalysisSelection, encodeLinearFrameAnalysisSelection } from "./domain/linear-frame-analysis-selection";
