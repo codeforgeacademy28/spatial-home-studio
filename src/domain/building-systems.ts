@@ -370,6 +370,7 @@ export function calculateBuildingQuantities(building: BuildingModel, systems: Bu
     rows.push({ id: `wall-length:${wall.id}`, discipline: "architecture", item: wall.role === "external" ? "External wall centreline length" : "Internal wall centreline length", unit: "m", quantity: length, basis: "plan centreline Euclidean length; no junction adjustment", sourceElementIds: [wall.id] });
     const openingArea = building.openings.filter(opening => opening.hostWallId === wall.id).reduce((sum, opening) => sum + opening.width * opening.height, 0);
     rows.push({ id: `wall-net-volume:${wall.id}`, discipline: "architecture", item: "Wall net prism volume after hosted openings", unit: "m3", quantity: Math.max(0, length * wall.height - Math.min(length * wall.height, openingArea)) * wall.thickness, basis: "gross wall prism less rectangular hosted opening area × wall thickness; no junction or reveal deductions", sourceElementIds: [wall.id, ...building.openings.filter(opening => opening.hostWallId === wall.id).map(opening => opening.id)] });
+    rows.push({ id: `formwork-wall-faces:${wall.id}`, discipline: "structural", item: "Wall two-face formwork area", unit: "m2", quantity: netArea * 2, basis: "two wall faces × net wall area after hosted rectangular openings; excludes reveals, returns, junctions and temporary works", sourceElementIds: [wall.id, ...building.openings.filter(opening => opening.hostWallId === wall.id).map(opening => opening.id)] });
   }
   for (const room of building.rooms) {
     const area = roomFloorArea(building, room.id);
@@ -402,8 +403,10 @@ export function calculateBuildingQuantities(building: BuildingModel, systems: Bu
     }
     for(const beam of building.structural.beams){
       const length=Math.hypot(beam.end[0]-beam.start[0],beam.end[1]-beam.start[1]);
-      const area=length*(2*beam.depth+beam.width);
-      rows.push({id:`formwork-beam:${beam.id}`,discipline:"structural",item:"Beam three-face formwork area",unit:"m2",quantity:area,basis:"rectangular prism length × (two sides + soffit width); top face excluded",sourceElementIds:[beam.id]});
+      if (Math.abs(beam.localAxisRollRadians ?? 0) <= EPS) {
+        const area=length*(2*beam.depth+beam.width);
+        rows.push({id:`formwork-beam:${beam.id}`,discipline:"structural",item:"Beam three-face formwork area",unit:"m2",quantity:area,basis:"unrolled rectangular prism length × (two vertical sides + soffit width); top face excluded; rolled sections require explicit measured takeoff",sourceElementIds:[beam.id]});
+      }
     }
   }
   for(const slab of systems.slabs??[]){
