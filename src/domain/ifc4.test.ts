@@ -19,6 +19,7 @@ describe("IFC4 exchange", () => {
     expect(exported.text).toContain("Pset_SpatialHomeStudio_CanonicalModel");
     expect(exported.text).toContain("EngineeringStatus");
     expect(exported.text).toContain("PRELIMINARY_NOT_VALIDATED");
+    expect(exported.text).toContain("PRELIMINARY_NOT_FOR_CONSTRUCTION");
     expect(exported.text).toContain("GeometryDisclaimer");
     expect(exported.warnings.some(item => item.includes("Body representations"))).toBe(true);
     expect(exported.warnings.some(item => item.includes("Generic IFC4 import is now available"))).toBe(true);
