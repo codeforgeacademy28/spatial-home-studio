@@ -947,3 +947,11 @@ GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-h
 - Added strict aperture/frame-depth/glazing validation, door/window metadata mutual exclusion, nested edit cloning and inverse-history restoration.
 - Added schema, geometry, edit-history, persistence and walkthrough-policy regression tests.
 - No new dependency. Operable sashes, mullions, hardware, manufacturer-backed assemblies and performance/code validation remain outstanding; windows remain conservatively opaque to walkthrough collision.
+
+
+## Unreleased — joined-wall collision region-set validation (2026-11-19)
+
+- Added one-time validation of the complete joined-wall region collection before an immutable walkthrough collision snapshot is published.
+- Reject positive-area overlap between distinct region solids while preserving edge-sharing adjacency and islands occupying explicit parent holes.
+- Reused the existing polyclip-ts boolean kernel; no dependency was added.
+- Added regression tests for overlapping, adjacent and nested-island region sets, duplicate IDs, area metadata mismatch and malformed collision-volume input.
