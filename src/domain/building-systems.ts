@@ -228,12 +228,6 @@ export function validateBuildingSystems(building: BuildingModel, systems: Buildi
     }
     knownSourceIds.add(excavation.id);
   }
-  for(const excavation of systems.excavations??[]){
-    const [x0,z0,x1,z1]=excavation.bounds;
-    const volume=(x1-x0)*(z1-z0)*(excavation.topElevationM-excavation.bottomElevationM);
-    if(!Number.isFinite(volume))throw new Error("Excavation quantity overflows for "+excavation.id);
-    rows.push({id:"earthwork-excavation:"+excavation.id,discipline:"architecture",item:"Rectangular vertical-sided excavation volume",unit:"m3",quantity:volume,basis:"explicit surveyed plan area × authored top-to-bottom cut depth; vertical sides, no working space, side slopes, shoring or swell assumed",sourceElementIds:[excavation.id,...excavation.sourceElementIds]});
-  }
   for(const takeoff of systems.constructionTakeoffs??[]){
     register(takeoff.id);
     if(!takeoff.item.trim()||!takeoff.basis.trim()||!takeoff.sourceReference.trim()||!finiteNonNegative(takeoff.quantity)||
@@ -430,6 +424,12 @@ export function calculateBuildingQuantities(building: BuildingModel, systems: Bu
     if(!Number.isFinite(volume))throw new Error(`Foundation volume overflows for ${foundation.id}`);
     rows.push({id:`foundation-volume:${foundation.id}`,discipline:"structural",item:"Foundation geometric volume",unit:"m3",quantity:volume,basis:"authored rectangular plan area × foundation thickness; excludes blinding, pedestals, steps, reinforcement, excavation and waste",sourceElementIds:[foundation.id],...(foundation.materialId?{materialId:foundation.materialId}:{})});
     rows.push({id:`formwork-foundation-sides:${foundation.id}`,discipline:"structural",item:"Foundation side formwork area",unit:"m2",quantity:2*(foundation.width+foundation.depth)*foundation.thickness,basis:"rectangular footing perimeter × thickness; top/bottom contact faces excluded",sourceElementIds:[foundation.id]});
+  }
+  for(const excavation of systems.excavations??[]){
+    const [x0,z0,x1,z1]=excavation.bounds;
+    const volume=(x1-x0)*(z1-z0)*(excavation.topElevationM-excavation.bottomElevationM);
+    if(!Number.isFinite(volume))throw new Error("Excavation quantity overflows for "+excavation.id);
+    rows.push({id:"earthwork-excavation:"+excavation.id,discipline:"architecture",item:"Rectangular vertical-sided excavation volume",unit:"m3",quantity:volume,basis:"explicit surveyed plan area × authored top-to-bottom cut depth; vertical sides, no working space, side slopes, shoring or swell assumed",sourceElementIds:[excavation.id,...excavation.sourceElementIds]});
   }
   for(const takeoff of systems.constructionTakeoffs??[]){
     rows.push({id:`construction:${takeoff.id}`,discipline:takeoff.category==="earthwork"?"architecture":"structural",item:takeoff.item,unit:takeoff.unit,quantity:takeoff.quantity,basis:takeoff.basis+"; user-supplied measured takeoff; source "+takeoff.sourceReference,sourceElementIds:takeoff.sourceElementIds});
