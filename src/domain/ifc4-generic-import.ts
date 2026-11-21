@@ -199,12 +199,12 @@ function tupleList(value: string | undefined): number[][] {
 }
 function typedText(value: string | undefined): string {
   if (!value) return "";
-  const match = /IFC(?:TEXT|LABEL|IDENTIFIER)\\('((?:''|[^'])*)'\\)/.exec(value);
+  const match = /IFC(?:TEXT|LABEL|IDENTIFIER)\('((?:''|[^'])*)'\)/.exec(value);
   return match ? match[1].replace(/''/g, "'") : stepString(value);
 }
 function typedNumber(value: string | undefined): number | null {
   if (!value) return null;
-  const match = /(?:IFCREAL|IFCLENGTHMEASURE|IFCPOSITIVELENGTHMEASURE|IFCINTEGER|IFCNUMBER)\\(([-+0-9.Ee]+)\\)/.exec(value);
+  const match = /(?:IFCREAL|IFCLENGTHMEASURE|IFCPOSITIVELENGTHMEASURE|IFCINTEGER|IFCNUMBER)\(([-+0-9.Ee]+)\)/.exec(value);
   return match ? number(match[1]) : number(value);
 }
 function propertyValues(records: Map<number, StepEntity>): Map<number, Map<string, string>> {
@@ -577,7 +577,7 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
     const discipline=disciplines.includes(disciplineText)?disciplineText as typeof mapping.discipline:mapping.discipline;
     const kind=kinds.includes(kindText)?kindText as typeof mapping.kind:mapping.kind;
     const unitText=typedText(props.get("Unit"));
-    const unit=["each","m","m2","m3"].includes(unitText)?unitText as "each"|"m"|"m2"|"m3":undefined;
+    const unit=["each","m","m2","m3"].includes(unitText)?unitText as "each"|"m"|"m2"|"m3":(route.length?"m":undefined);
     const voltage=typedNumber(props.get("VoltageV"));
     const power=typedNumber(props.get("PowerW"));
     const current=typedNumber(props.get("CurrentA"));
