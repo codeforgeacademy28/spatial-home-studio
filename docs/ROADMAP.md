@@ -761,3 +761,16 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [ ] Add window frames, glazing, mullions, opening operation and collision policy.
 - [ ] Add door/window schedules, quantity integration and manufacturer-backed component catalogues.
 - [ ] Fire/smoke/acoustic ratings and jurisdiction-specific egress/door compliance require sourced standards and qualified review; no compliance is claimed by the geometric leaf model.
+
+
+## Parametric fixed window assembly (2026-11-18)
+
+- [x] Add optional fixed-frame/glazing dimensions to hosted windows while preserving legacy projects.
+- [x] Derive four frame members, central glazing panel and oriented plan footprint from one deterministic domain helper.
+- [x] Render identical assembly dimensions in 2D plan and 3D wall coordinates; expose frame/glazing inspector fields.
+- [x] Create conservative defaults for newly authored windows; validate clear aperture, host-wall depth and glazing thickness.
+- [x] Preserve nested door/window metadata through immutable history, inverse commands and local persistence.
+- [ ] Add operable sash states, mullions/transoms, multiple panels, hardware and collision semantics for open windows.
+- [ ] Add manufacturer-backed profiles, glazing build-ups, thermal/acoustic/impact properties and verified product provenance.
+- [ ] Extend schedules and quantities with frame/glazing specifications.
+- Walkthrough continues to treat the entire window opening as opaque wall material. No safety, thermal, acoustic, impact or code compliance is inferred.

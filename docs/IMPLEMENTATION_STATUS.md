@@ -835,3 +835,15 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - New plan-editor doors receive a closed 40 mm leaf, capped at host-wall thickness; a legacy door can receive a physical leaf through the inspector.
 - Added regression coverage for closed/open leaf collision, hinge/swing orientation, rotated host baselines, legacy openings, history cloning, persistence and invalid metadata.
 - No new dependency. Door frames, jambs, stops, thresholds, hardware, latching, fire/acoustic ratings, egress width validation and jurisdictional compliance remain outstanding.
+
+
+## Parametric fixed window frame and glazing (2026-11-18)
+
+- Added optional fixed-frame/glazing dimensions to hosted windows while preserving legacy projects.
+- Derived four frame members, central glazing panel and oriented plan footprint from one deterministic domain helper.
+- Render the same assembly in 2D plan and 3D wall coordinates; expose frame width, frame depth and glazing thickness in the opening inspector.
+- Create a conservative default assembly for newly authored plan-editor windows.
+- Validate clear aperture, host-wall depth, glazing thickness and mutual exclusion with door-leaf metadata.
+- Preserve nested window/door metadata through immutable edit history, inverse commands and local persistence.
+- Added regression tests for rotated host walls, narrow-window defaults, geometry dimensions, schema validation, atomic command undo/redo, persistence and conservative walkthrough blocking.
+- No new dependency. Window operation, mullions/transoms, hardware, manufacturer-backed profiles, thermal/acoustic/impact performance and code review remain outstanding. Windows remain opaque to walkthrough collision.

@@ -223,3 +223,16 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [ ] Confirm invalid angle, non-positive thickness and thickness exceeding the host wall are rejected atomically.
 - [ ] Undo/redo hinge, swing, angle and thickness changes; save/restore; confirm nested leaf settings are unchanged.
 - [ ] Record browser/device, commit SHA and test date. This is geometric panel collision only; frames, thresholds, latching, fire ratings, egress and code compliance remain outside this increment.
+
+
+## Parametric fixed window frame and glazing
+
+- [ ] Add a window to a selected wall and confirm the default frame/glazing assembly is created with positive clear aperture and depth no greater than the host wall.
+- [ ] Confirm the plan footprint follows horizontal, vertical and diagonal host walls and remains centred within the wall thickness.
+- [ ] Confirm the 3D frame contains four perimeter members and a central glazing panel with the authored thickness.
+- [ ] Edit frame width, frame depth and glazing thickness; confirm plan and 3D geometry update from the same canonical dimensions.
+- [ ] Reject frame widths that consume the clear aperture, frame depth beyond host-wall thickness, non-positive values and glazing thicker than frame depth.
+- [ ] Confirm window assemblies cannot coexist with door-leaf metadata and cannot be assigned to door openings.
+- [ ] Confirm undo/redo restores exact nested assembly values; save/restore preserves them; legacy windows without assembly metadata remain unchanged.
+- [ ] Confirm windows remain non-traversable in walkthrough while the conservative opaque-window policy is active.
+- [ ] Record browser/device, commit SHA and test date. Air/water tightness, fall protection, impact, fire, thermal, acoustic, accessibility and jurisdictional compliance require separate sourced validation and qualified review.

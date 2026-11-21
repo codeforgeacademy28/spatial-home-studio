@@ -5,6 +5,7 @@ import { Environment, Grid, OrbitControls, Text } from "@react-three/drei";
 import { ArrowDownToLine, Box, Check, ChevronDown, CircleHelp, Eye, FileText, Layers3, Lightbulb, Maximize2, MousePointer2, Plus, Ruler, Settings2, Share2, Sofa, Sparkles, Sun, Undo2, Redo2, PanelsTopLeft, ZoomIn } from "lucide-react";
 import { demoBuilding, wallPrism, type BuildingModel, type CeilingOpening, type CeilingSurface, type Level, type LevelId, type RoofSurface, type Wall } from "./domain/building";
 import { deriveDoorLeafPlanPose } from "./domain/door-leaf";
+import { deriveWindowAssemblyParts } from "./domain/window-assembly";
 import type { StructuralBeam, StructuralColumn, StructuralFoundation, StructuralModel } from "./domain/structural-model";
 import { calculateStructuralQuantitySchedule } from "./domain/structural-model";
 import { structuralQuantityScheduleToCsv } from "./domain/structural-quantities-csv";
@@ -72,6 +73,16 @@ function WallMesh({ wall, elevation, openings }: { wall: Wall; elevation: number
       <mesh geometry={geometry} castShadow receiveShadow>
         <meshStandardMaterial color={external ? "#e5e0d4" : "#b8c2b6"} roughness={0.82} />
       </mesh>
+      {openings.filter(opening => opening.kind === "window" && opening.windowAssembly).flatMap(opening =>
+        deriveWindowAssemblyParts(opening, wall.thickness).map(part => (
+          <mesh key={opening.id + ":" + part.id} position={[part.centerX, part.centerY, 0]} castShadow receiveShadow>
+            <boxGeometry args={[part.width, part.height, part.depth]} />
+            {part.role === "glazing"
+              ? <meshPhysicalMaterial color="#a7cbd2" transparent opacity={0.38} roughness={0.08} metalness={0.04} side={DoubleSide} />
+              : <meshStandardMaterial color="#718a83" roughness={0.42} />}
+          </mesh>
+        ))
+      )}
       {openings.filter(opening => opening.kind === "door" && opening.doorLeaf).map(opening => {
         const leaf = opening.doorLeaf!;
         const pose = deriveDoorLeafPlanPose(wall, opening);
