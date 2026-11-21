@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { BufferGeometry, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, Path, Shape, ShapeUtils, Vector2 } from "three";
+import { BufferGeometry, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, Path, Quaternion, Shape, ShapeUtils, Vector2, Vector3 } from "three";
 import { Canvas } from "@react-three/fiber";
 import { Environment, Grid, OrbitControls, Text } from "@react-three/drei";
 import { ArrowDownToLine, Box, Check, ChevronDown, CircleHelp, Eye, FileText, Layers3, Lightbulb, Maximize2, MousePointer2, Plus, Ruler, Settings2, Share2, Sofa, Sparkles, Sun, Undo2, Redo2, PanelsTopLeft, ZoomIn } from "lucide-react";
 import { demoBuilding, wallPrism, type BuildingModel, type Level, type LevelId, type Wall } from "./domain/building";
 import type { StructuralBeam, StructuralColumn, StructuralFoundation, StructuralModel } from "./domain/structural-model";
+import type { CeilingAssembly, MepComponent, RoofAssembly } from "./domain/building-systems";
 import { calculateStructuralQuantitySchedule } from "./domain/structural-model";
 import { structuralQuantityScheduleToCsv } from "./domain/structural-quantities-csv";
 import { diagnoseStructuralConnectivity } from "./domain/structural-connectivity";
@@ -14,6 +15,8 @@ import { linearFrameAnalysisResultToCsv } from "./domain/linear-frame-analysis-r
 import { BuildingEditHistory, type BuildingEditCommand } from "./domain/editor-commands";
 import { loadBuildingProject, saveBuildingProject } from "./domain/project-storage";
 import { PlanEditor } from "./editor/PlanEditor";
+import { BuildingSystemsPanel } from "./editor/BuildingSystemsPanel";
+import { RemoteStructuralAnalysisPanel } from "./editor/RemoteStructuralAnalysisPanel";
 import { buildDemoWallVolumeShells } from "./geometry/demo-wall-volume-shells";
 import { calculateRoomAreaSchedule } from "./domain/room-quantities";
 import { roomAreaScheduleToCsv } from "./domain/room-quantities-csv";
@@ -101,6 +104,84 @@ function FloorSlab({ building, levelId, elevation }: { building: BuildingModel; 
       <meshStandardMaterial color={levelId === demoBuilding.levels[0]?.id ? "#d7d0c2" : "#c7d2c7"} side={DoubleSide} roughness={1} />
     </mesh>)}
   </group>;
+}
+
+function MepRouteMesh({ component }: { component: MepComponent }) {
+  const segments = useMemo(() => (component.route ?? []).map(segment => {
+    const start = new Vector3(...segment.start);
+    const end = new Vector3(...segment.end);
+    const direction = end.clone().sub(start);
+    const length = direction.length();
+    return {
+      length,
+      position: start.clone().add(end).multiplyScalar(0.5),
+      quaternion: length > 1e-9 ? new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), direction.normalize()) : new Quaternion(),
+    };
+  }).filter(segment => segment.length > 1e-9), [component.route]);
+  const color = component.discipline === "electrical" ? "#d39a38"
+    : component.discipline === "water-supply" ? "#4c8ec5"
+    : component.discipline === "drainage" ? "#657f62"
+    : component.discipline === "hvac" ? "#62a6a0" : "#c45d4b";
+  return <group>{segments.map((segment, index) => <mesh key={component.id + "-" + index} position={segment.position} quaternion={segment.quaternion} castShadow>
+    <cylinderGeometry args={[0.025, 0.025, segment.length, 8]} />
+    <meshStandardMaterial color={color} roughness={0.6} metalness={0.1} />
+  </mesh>)}</group>;
+}
+
+function RoofMesh({ roof, elevation }: { roof: RoofAssembly; elevation: number }) {
+  const geometry = useMemo(() => {
+    const [x0, z0, x1, z1] = roof.bounds;
+    const overhang = roof.overhangM;
+    const xa = x0 - overhang, xb = x1 + overhang, za = z0 - overhang, zb = z1 + overhang;
+    const vertices: number[] = [];
+    const indices: number[] = [];
+    const quad = (points: readonly (readonly [number, number, number])[]) => {
+      const offset = vertices.length / 3;
+      points.forEach(point => vertices.push(...point));
+      indices.push(offset, offset + 1, offset + 2, offset, offset + 2, offset + 3);
+    };
+    if (roof.kind === "flat") quad([[xa, 0, za], [xb, 0, za], [xb, 0, zb], [xa, 0, zb]]);
+    else if (roof.kind === "mono-pitch") quad([[xa, 0, za], [xb, 0, za], [xb, roof.riseM, zb], [xa, roof.riseM, zb]]);
+    else if (roof.ridgeDirection === "x") {
+      const mid = (za + zb) / 2;
+      quad([[xa, 0, za], [xb, 0, za], [xb, roof.riseM, mid], [xa, roof.riseM, mid]]);
+      quad([[xa, roof.riseM, mid], [xb, roof.riseM, mid], [xb, 0, zb], [xa, 0, zb]]);
+    } else {
+      const mid = (xa + xb) / 2;
+      quad([[xa, 0, za], [mid, roof.riseM, za], [mid, roof.riseM, zb], [xa, 0, zb]]);
+      quad([[mid, roof.riseM, za], [xb, 0, za], [xb, 0, zb], [mid, roof.riseM, zb]]);
+    }
+    const result = new BufferGeometry();
+    result.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+    result.setIndex(indices);
+    result.computeVertexNormals();
+    return result;
+  }, [roof]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return <mesh geometry={geometry} position={[0, elevation, 0]} castShadow receiveShadow><meshStandardMaterial color="#8b7661" roughness={0.86} side={DoubleSide} /></mesh>;
+}
+
+function CeilingMesh({ ceiling }: { ceiling: CeilingAssembly }) {
+  const geometries = useMemo(() => ceiling.regions.map(region => {
+    const shape = new Shape();
+    region.outer.forEach(([x, z], index) => index === 0 ? shape.moveTo(x, z) : shape.lineTo(x, z));
+    shape.closePath();
+    const holes = region.holes.map(ring => {
+      const hole = new Path();
+      ring.forEach(([x, z], index) => index === 0 ? hole.moveTo(x, z) : hole.lineTo(x, z));
+      hole.closePath(); shape.holes.push(hole);
+      return ring.map(point => new Vector2(point[0], point[1]));
+    });
+    const contour = region.outer.map(point => new Vector2(point[0], point[1]));
+    const all = [...region.outer, ...region.holes.flat()];
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new Float32BufferAttribute(all.flatMap(([x,z]) => [x, ceiling.elevationM, z]), 3));
+    geometry.setIndex(ShapeUtils.triangulateShape(contour, holes).flat());
+    geometry.computeVertexNormals();
+    return geometry;
+  }), [ceiling]);
+  useEffect(() => () => geometries.forEach(geometry => geometry.dispose()), [geometries]);
+  return <group>{geometries.map((geometry, index) => <mesh key={ceiling.id + "-" + index} geometry={geometry} receiveShadow><meshStandardMaterial color="#eee9dd" roughness={0.95} side={DoubleSide} /></mesh>)}</group>;
 }
 
 function StairMesh({ building }: { building: BuildingModel }) {
@@ -260,6 +341,12 @@ function HouseScene({
       </group>
       <StairMesh building={building} />
       <StructuralMesh building={building} visibleLevelIds={levels.map(level => level.id)} />
+      {(building.systems?.ceilings ?? []).filter(ceiling => levels.some(level => level.id === ceiling.levelId)).map(ceiling => <CeilingMesh key={ceiling.id} ceiling={ceiling} />)}
+      {(building.systems?.mepComponents ?? []).filter(component => levels.some(level => level.id === component.levelId)).map(component => <MepRouteMesh key={component.id} component={component} />)}
+      {(building.systems?.roofs ?? []).filter(roof => levels.some(level => level.id === roof.levelId)).map(roof => {
+        const level = building.levels.find(item => item.id === roof.levelId)!;
+        return <RoofMesh key={roof.id} roof={roof} elevation={level.elevation + level.floorToFloor} />;
+      })}
       <Grid position={[5, -0.12, 4]} args={[30, 30]} cellSize={1} cellThickness={0.5} cellColor="#c5c9c0" sectionSize={5} sectionThickness={1} sectionColor="#aeb8ac" fadeDistance={30} infiniteGrid />
       <Environment preset="city" />
       {walkthrough ? <WalkthroughControls levelId={activeLevel} onLevelChange={onLevelChange} onRoomChange={onRoomChange} /> : <OrbitControls makeDefault target={[5, 1.7, 4]} minDistance={5} maxDistance={28} maxPolarAngle={Math.PI / 2.05} />}
@@ -312,7 +399,11 @@ export default function App() {
     building.walls.some(wall => wall.levelId === active.id) ||
     building.rooms.some(room => room.levelId === active.id) ||
     building.stairs.some(stair => stair.fromLevelId === active.id || stair.toLevelId === active.id) ||
-    activeLevelHasStructuralGeometry;
+    activeLevelHasStructuralGeometry ||
+    (building.systems?.roofs ?? []).some(item => item.levelId === active.id) ||
+    (building.systems?.ceilings ?? []).some(item => item.levelId === active.id) ||
+    (building.systems?.finishes ?? []).some(item => item.levelId === active.id) ||
+    (building.systems?.mepComponents ?? []).some(item => item.levelId === active.id);
   const canRemoveActiveLevel = building.levels.length > 1 && !activeLevelHasElements;
   const roomAreaSchedule = useMemo(() => calculateRoomAreaSchedule(building), [building]);
   useEffect(() => {
@@ -326,6 +417,25 @@ export default function App() {
       setEditError(cause instanceof Error ? cause.message : "Unable to save this project locally.");
     }
   }, [building, autosaveAllowed]);
+  const importBuildingProject = (next: BuildingModel) => {
+    try {
+      history.replaceProject(next);
+      setBuilding(next);
+      setActiveLevel(next.levels[0]?.id ?? "ground");
+      setActiveRoomId(next.rooms[0]?.id ?? "");
+      setSelectedWallId(null);
+      setSelectedOpeningId(null);
+      setShowBoth(false);
+      setViewMode("plan");
+      setHasUnsavedChanges(true);
+      setShowGeometryPreview(false);
+      setEditError(null);
+      return true;
+    } catch (cause) {
+      setEditError(cause instanceof Error ? cause.message : "The imported project could not be loaded.");
+      return false;
+    }
+  };
   const applyEdit = (command: BuildingEditCommand) => {
     try {
       const next = history.execute(command);
@@ -618,6 +728,7 @@ export default function App() {
               </label>
               {analysisOptions.length === 0 && <div className="property-note">No load cases or combinations are authored in this project. Load authoring and combination-factor editing are not yet available in this panel.</div>}
               <button className="export-button" type="button" onClick={runStructuralAnalysis} disabled={!analysisSelectionKey || !analysisOptions.some(option => option.key === analysisSelectionKey)} style={{ width: "100%", justifyContent: "center", opacity: analysisSelectionKey && analysisOptions.some(option => option.key === analysisSelectionKey) ? 1 : 0.55 }}>Run experimental analysis</button>
+              <RemoteStructuralAnalysisPanel projectId={building.id} selection={analysisSelectionKey ? decodeLinearFrameAnalysisSelection(analysisSelectionKey) : null} enabled={import.meta.env.VITE_PYNITE_REMOTE_ENABLED === "true"} />
               {analysisError && <div role="alert" className="property-note" style={{ color: "#9a3d32" }}>{analysisError}</div>}
               {analysisResult && <>
                 <div role="status" className="property-note">Numerical solve completed · {analysisResult.nodeResults.length} nodes · {analysisResult.memberResults.length} members · SI units</div>
@@ -642,6 +753,7 @@ export default function App() {
           <div className="panel-divider"/>
           <div className="properties-head"><div><span className="eyebrow">SELECTION</span><h2>{selectedWallId ? "Wall" : selected}</h2></div><span className="selection-icon"><Box size={15}/></span></div>
           <div className="property-card"><div className="property-label">ELEMENT TYPE</div><div className="property-value">{selectedWallId ? "Wall" : "Architectural element"} <ChevronDown size={14}/></div><div className="property-grid"><div><span>LEVEL</span><strong>{active.name}</strong></div><div><span>STATUS</span><strong className="verified"><Check size={12}/> Concept</strong></div></div><div className="property-note"><Sparkles size={14}/> {selectedWallId ? `Selected wall: ${selectedWallId}` : "Use the 2D Plan tab to create and edit wall geometry."}</div></div>
+          <BuildingSystemsPanel building={building} activeLevelId={activeLevel} onUpdate={next => applyEdit({ type: "systems.set", model: next.systems ?? {} })} onImport={importBuildingProject} />
           <div className="inspector-footer"><Sun size={15}/><span>Design clarity, built on precision.</span></div>
         </aside>
       </section>

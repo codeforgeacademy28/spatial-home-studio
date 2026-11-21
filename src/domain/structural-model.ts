@@ -174,11 +174,16 @@ export interface StructuralQuantityRow {
   kind: StructuralElementKind;
   levelId: string;
   volume: number;
+  /** Density-derived mass is present only when an explicit material with density is assigned. */
+  materialId: string | null;
+  densityKgPerM3: number | null;
+  massKg: number | null;
 }
 
 export interface StructuralQuantitySchedule {
   units: "m";
   volumeUnits: "m³";
+  massUnits: "kg";
   method: "primitive-prism-geometric-volume";
   rows: readonly StructuralQuantityRow[];
   totals: {
@@ -189,6 +194,9 @@ export interface StructuralQuantitySchedule {
     columnVolume: number;
     beamVolume: number;
     foundationVolume: number;
+    /** Sum of known density-derived masses only; unassigned materials are excluded. */
+    knownMassKg: number;
+    elementsWithoutMaterial: number;
   };
 }
 
@@ -421,38 +429,70 @@ export function calculateStructuralQuantitySchedule(
   levels: readonly Pick<Level, "id">[],
 ): StructuralQuantitySchedule {
   assertValid(model, levels);
+  const materials = new Map((model.materials ?? []).map(material => [material.id, material]));
+  const withMaterialQuantity = (
+    elementId: string, kind: StructuralElementKind, levelId: string,
+    volume: number, materialId?: string,
+  ): StructuralQuantityRow => {
+    if (!Number.isFinite(volume) || volume <= 0) {
+      throw new Error(`Structural element ${elementId} produces a non-finite or non-positive geometric volume.`);
+    }
+    const material = materialId ? materials.get(materialId) : undefined;
+    const densityKgPerM3 = material?.densityKgPerM3 ?? null;
+    const massKg = densityKgPerM3 === null ? null : volume * densityKgPerM3;
+    if (massKg !== null && !Number.isFinite(massKg)) {
+      throw new Error(`Structural element ${elementId} produces a non-finite density-derived mass.`);
+    }
+    return {
+      elementId, kind, levelId, volume,
+      materialId: material?.id ?? null,
+      densityKgPerM3,
+      massKg,
+    };
+  };
   const rows: StructuralQuantityRow[] = [
-    ...model.columns.map(item => ({
-      elementId: item.id, kind: "column" as const, levelId: item.levelId,
-      volume: item.width * item.depth * item.height,
-    })),
-    ...model.beams.map(item => ({
-      elementId: item.id, kind: "beam" as const, levelId: item.levelId,
-      volume: Math.hypot(item.end[0] - item.start[0], item.end[1] - item.start[1]) * item.width * item.depth,
-    })),
-    ...model.foundations.map(item => ({
-      elementId: item.id, kind: "foundation" as const, levelId: item.levelId,
-      volume: item.width * item.depth * item.thickness,
-    })),
+    ...model.columns.map(item => withMaterialQuantity(
+      item.id, "column", item.levelId, item.width * item.depth * item.height, item.materialId,
+    )),
+    ...model.beams.map(item => withMaterialQuantity(
+      item.id, "beam", item.levelId,
+      Math.hypot(item.end[0] - item.start[0], item.end[1] - item.start[1]) * item.width * item.depth,
+      item.materialId,
+    )),
+    ...model.foundations.map(item => withMaterialQuantity(
+      item.id, "foundation", item.levelId, item.width * item.depth * item.thickness, item.materialId,
+    )),
   ].sort((a, b) => a.levelId.localeCompare(b.levelId) || a.kind.localeCompare(b.kind) || a.elementId.localeCompare(b.elementId));
 
   const sum = (kind: StructuralElementKind) => rows.filter(row => row.kind === kind).reduce((total, row) => total + row.volume, 0);
   const columnVolume = sum("column");
   const beamVolume = sum("beam");
   const foundationVolume = sum("foundation");
+  const totalVolume = columnVolume + beamVolume + foundationVolume;
+  if (![columnVolume, beamVolume, foundationVolume, totalVolume].every(Number.isFinite)) {
+    throw new Error("Structural quantity volume totals exceed the finite numeric range.");
+  }
+  const knownMassKg = rows.reduce((total, row) => total + (row.massKg ?? 0), 0);
+  if (!Number.isFinite(knownMassKg)) {
+    throw new Error("Structural quantity total mass exceeds the finite numeric range.");
+  }
+  const elementsWithoutMaterial = rows.filter(row => row.massKg === null).length;
   return {
     units: "m",
     volumeUnits: "m³",
+    massUnits: "kg",
     method: "primitive-prism-geometric-volume",
     rows,
     totals: {
       columnCount: model.columns.length,
       beamCount: model.beams.length,
       foundationCount: model.foundations.length,
-      volume: columnVolume + beamVolume + foundationVolume,
+      volume: totalVolume,
       columnVolume,
       beamVolume,
       foundationVolume,
+      knownMassKg,
+      elementsWithoutMaterial,
     },
   };
 }

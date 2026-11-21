@@ -1,5 +1,6 @@
 import type { BuildingModel } from "./building";
 import { validateStructuralModel } from "./structural-model";
+import { validateBuildingSystems } from "./building-systems";
 
 export const PROJECT_STORAGE_KEY = "spatial-home-studio:project";
 export const PROJECT_SCHEMA_VERSION = 1;
@@ -22,6 +23,62 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function finitePair(value: unknown): value is readonly [number, number] {
   return Array.isArray(value) && value.length === 2 && value.every(item => typeof item === "number" && Number.isFinite(item));
+}
+
+function finiteTriple(value: unknown): value is readonly [number, number, number] {
+  return Array.isArray(value) && value.length === 3 && value.every(item => typeof item === "number" && Number.isFinite(item));
+}
+
+function validatePersistedSystemsShape(value: unknown): asserts value is import("./building-systems").BuildingSystemsModel {
+  if (!isRecord(value)) throw new Error("Saved project contains invalid building systems.");
+  const fields = ["roofs", "ceilings", "finishMaterials", "finishes", "mepComponents"] as const;
+  for (const field of fields) {
+    const items = value[field];
+    if (items === undefined) continue;
+    if (!Array.isArray(items)) throw new Error(`Saved project contains invalid building systems: ${field} must be an array.`);
+    for (const item of items) if (!isRecord(item) || typeof item.id !== "string" || !item.id.trim()) {
+      throw new Error(`Saved project contains invalid building systems: ${field} contains an invalid element.`);
+    }
+  }
+  for (const roof of (value.roofs as unknown[] | undefined) ?? []) {
+    if (!isRecord(roof) || typeof roof.levelId !== "string" || !finiteBounds(roof.bounds) ||
+        !["flat", "gable", "mono-pitch"].includes(String(roof.kind)) ||
+        (roof.kind === "gable" && !["x", "z"].includes(String(roof.ridgeDirection))) ||
+        typeof roof.riseM !== "number" || !Number.isFinite(roof.riseM) ||
+        typeof roof.overhangM !== "number" || !Number.isFinite(roof.overhangM)) throw new Error("Saved project contains invalid roof geometry: INVALID_ROOF_GEOMETRY.");
+  }
+  for (const ceiling of (value.ceilings as unknown[] | undefined) ?? []) {
+    if (!isRecord(ceiling) || typeof ceiling.levelId !== "string" ||
+        typeof ceiling.elevationM !== "number" || !Number.isFinite(ceiling.elevationM) ||
+        !Array.isArray(ceiling.regions) || ceiling.regions.some(region => !isRecord(region) ||
+          !Array.isArray(region.outer) || region.outer.length < 3 || !region.outer.every(finitePair) ||
+          !Array.isArray(region.holes) || region.holes.some(hole => !Array.isArray(hole) || hole.length < 3 || !hole.every(finitePair)))) {
+      throw new Error("Saved project contains invalid ceiling geometry.");
+    }
+  }
+  for (const material of (value.finishMaterials as unknown[] | undefined) ?? []) {
+    if (!isRecord(material) || typeof material.name !== "string" || !material.name.trim() ||
+        !["m", "m2", "m3", "kg", "each"].includes(String(material.unit)) ||
+        typeof material.coveragePerUnit !== "number" || !Number.isFinite(material.coveragePerUnit) || material.coveragePerUnit <= 0) {
+      throw new Error("Saved project contains an invalid finish material.");
+    }
+  }
+  for (const finish of (value.finishes as unknown[] | undefined) ?? []) {
+    if (!isRecord(finish) || typeof finish.levelId !== "string" ||
+        !["wall", "floor", "ceiling"].includes(String(finish.surface)) ||
+        typeof finish.materialId !== "string" ||
+        (finish.roomId !== undefined && typeof finish.roomId !== "string") ||
+        (finish.areaM2 !== undefined && (typeof finish.areaM2 !== "number" || !Number.isFinite(finish.areaM2)))) {
+      throw new Error("Saved project contains an invalid finish assignment.");
+    }
+  }
+  for (const component of (value.mepComponents as unknown[] | undefined) ?? []) {
+    if (!isRecord(component) || typeof component.levelId !== "string" || typeof component.name !== "string" ||
+        !["electrical", "water-supply", "drainage", "hvac", "fire"].includes(String(component.discipline)) ||
+        (component.route !== undefined && (!Array.isArray(component.route) || component.route.some(segment => !isRecord(segment) || !finiteTriple(segment.start) || !finiteTriple(segment.end))))) {
+      throw new Error("Saved project contains an invalid MEP component.");
+    }
+  }
 }
 
 function finiteBounds(value: unknown): value is readonly [number, number, number, number] {
@@ -132,6 +189,16 @@ export function decodeBuildingProject(raw: string): BuildingModel {
     for (const id of structuralIds) {
       if (allIds.has(id)) throw new Error("Saved project contains duplicate building/structural element IDs.");
     }
+  }
+  if (value.systems !== undefined) {
+    validatePersistedSystemsShape(value.systems);
+    const systems = value.systems;
+    const systemIssues = validateBuildingSystems(value as unknown as BuildingModel, systems);
+    if (systemIssues.length) throw new Error(`Saved project contains invalid building systems: ${systemIssues.map(issue => issue.code).join(", ")}`);
+    const systemIds = [ ...(systems.roofs ?? []), ...(systems.ceilings ?? []), ...(systems.finishMaterials ?? []), ...(systems.finishes ?? []), ...(systems.mepComponents ?? []) ].map(item => item.id);
+    const structuralIds = isRecord(value.structural) ? [ ...(Array.isArray(value.structural.columns) ? value.structural.columns : []), ...(Array.isArray(value.structural.beams) ? value.structural.beams : []), ...(Array.isArray(value.structural.foundations) ? value.structural.foundations : []), ...(Array.isArray(value.structural.nodes) ? value.structural.nodes : []), ...(Array.isArray(value.structural.connections) ? value.structural.connections : []), ...(Array.isArray(value.structural.supports) ? value.structural.supports : []), ...(Array.isArray(value.structural.materials) ? value.structural.materials : []), ...(Array.isArray(value.structural.sections) ? value.structural.sections : []), ...(Array.isArray(value.structural.loadCases) ? value.structural.loadCases : []), ...(Array.isArray(value.structural.loadCombinations) ? value.structural.loadCombinations : []) ].filter(isRecord).map(item => String(item.id)) : [];
+    const allIds = new Set<string>([...wallIds, ...structuralIds, ...value.openings.filter(isRecord).map(item => String(item.id)), ...value.stairs.filter(isRecord).map(item => String(item.id)), ...value.rooms.filter(isRecord).map(item => String(item.id))]);
+    for (const id of systemIds) { if (allIds.has(id)) throw new Error("Saved project contains duplicate building/system element IDs."); allIds.add(id); }
   }
   return value as unknown as BuildingModel;
 }

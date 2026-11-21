@@ -241,3 +241,33 @@ One focused regression verifies stable support ordering, support identity/kind p
 ### Support label and restraint-mask independence regression (2026-11-20)
 
 The focused model-plan suite now also verifies that support input permutation produces byte-for-byte equivalent plan data and that changing a semantic source-kind label does not change the six explicit restraint booleans. This protects the worker boundary from deriving boundary conditions from descriptive UI labels. The regression is authored but not yet executed by CI.
+
+
+## Isolated reference worker and JSON protocol (2026-11-20)
+
+The repository now includes `workers/pynite/worker.py`, a newline-delimited JSON worker that accepts protocol version 1 and the complete serialized model plan. It imports `Pynite.FEModel3D.FEModel3D` from the pinned source tree at revision `88787712a4b0ff2269d266dbef75612e7f8802a9`; it refuses other solver versions/revisions, non-SI plans, unsupported analysis methods, disabled stability/statics checks, malformed supports/releases, unknown references, non-finite values and out-of-member load positions.
+
+The worker constructs the model in deterministic plan order, applies the explicit six-DOF support mask and twelve end-release flags, creates the single selected load combination and calls `analyze_linear(log=False, check_stability=True, check_statics=True, sparse=True)`. It returns node displacement vectors (m/rad), support reactions (N/N·m), and local/global member end action vectors (N/N·m). It returns structured errors and never returns partial results after a solver exception. The worker does not infer support conditions from semantic labels and does not add self-weight implicitly.
+
+`src/domain/pynite-worker-protocol.ts` defines the typed request/result envelope. The response parser validates the source pin, selected analysis identity, SI units, exact node/member ID sets, vector dimensions, finite result values and conservative verification flags before callers can consume results.
+
+### Worker verification
+
+- `workers/pynite/test_worker.py`: standard-library unit tests for model-construction calls, support/release masks, density and combination mapping, invalid pin/input rejection, structured errors, plus actual PyNite cantilever point-load, axial-bar and uniform distributed-load benchmarks against closed-form deflection/extension and support reactions/moments.
+- `.github/workflows/pynite-worker.yml`: checks out the immutable PyNite source revision, installs pinned Python 3.11 runtime dependencies and runs the worker tests.
+- `src/domain/pynite-worker-protocol.test.ts`: TypeScript request envelope and untrusted result/provenance validation cases.
+
+The worker is an isolated reference execution component, not a deployed backend and not yet connected to the browser application. Do not present its output as a verified structural design until the workflow executes successfully and the wider independent benchmark suite has passed. It performs no member capacity, serviceability, seismic, fire, durability or code-compliance checks. The PyNite engine is a numerical analysis candidate only; independent solver verification and qualified engineering review remain mandatory.
+
+
+## Worker boundary follow-up — 2026-11-20
+
+The Python adapter validates source member kind, authored local-axis roll, both end-connection identities/types and explicit release metadata. It verifies the full 12-entry release mask against the authored end-connection state and rejects translational releases because the current structural adapter contract supports rotational releases only. It also requires one combined support record per node: the pinned `FEModel3D.def_support` implementation assigns all six node support booleans on each call, so repeated calls for one node would silently overwrite earlier restraints. Finally, the JSON-lines parser rejects duplicate object keys and non-standard numeric constants before constructing the FE model.
+
+These safeguards validate consistency between serialized source intent and the PyNite API mapping. They do not independently verify the finite-element formulation or structural adequacy.
+
+The worker independently recomputes the expected `rotationDegrees` from each member's endpoint coordinates and `sourceLocalAxisRollRad`, mirroring the pinned upstream `Member3D.T()` basis selection. It rejects mismatched orientation metadata before constructing the FE model. This is a consistency guard, not a substitute for real-engine rolled/inclined-member benchmarks.
+
+The worker's real-engine benchmark suite now includes a 90° rolled-cantilever check. For a global-Y tip load on a horizontal member, rotating the authored local section axes by 90° should swap the governing bending inertia; the expected displacement ratio is derived from the section's orthogonal second moments of area. This is an authored regression, not a verified result until it executes on the pinned source/runtime.
+
+Further real-engine benchmark fixtures have been authored for an interior member point load on a cantilever and for pure cantilever torsion. The point-load case checks closed-form free-end deflection and root reaction/moment; the torsion case checks free-end twist and root torque. These tests remain unexecuted pending a functioning CI runner.

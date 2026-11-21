@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildStructuralFrameInput } from "./structural-frame-input";
+import { buildStructuralFrameInput, calculateStructuralLocalAxes } from "./structural-frame-input";
 import type { StructuralModel } from "./structural-model";
 
 const levels = [{ id: "ground" }];
@@ -25,6 +25,28 @@ function frame(): StructuralModel {
 }
 
 describe("structural frame input contract", () => {
+  it("exposes deterministic orthonormal axes for horizontal and inclined members", () => {
+    const cases: Array<[readonly [number, number, number], readonly [number, number, number]]> = [
+      [[0, 0, 0], [4, 0, 0]],
+      [[0, 0, 0], [2, 3, 6]],
+      [[0, 0, 0], [0.01, 4, 0.01]],
+    ];
+    for (const [start, end] of cases) {
+      const axes = calculateStructuralLocalAxes(start, end);
+      const dot = (a: readonly number[], b: readonly number[]) => a.reduce((sum, value, index) => sum + value * b[index], 0);
+      expect(dot(axes.x, axes.x)).toBeCloseTo(1);
+      expect(dot(axes.y, axes.y)).toBeCloseTo(1);
+      expect(dot(axes.z, axes.z)).toBeCloseTo(1);
+      expect(dot(axes.x, axes.y)).toBeCloseTo(0);
+      expect(dot(axes.x, axes.z)).toBeCloseTo(0);
+      expect(dot(axes.y, axes.z)).toBeCloseTo(0);
+    }
+  });
+
+  it("rejects a zero-length member axis instead of returning invalid triad vectors", () => {
+    expect(() => calculateStructuralLocalAxes([1, 2, 3], [1, 2, 3])).toThrow("Cannot normalize a zero-length vector");
+  });
+
   it("maps plan X/elevation/plan Z to solver X/Y/Z and retains SI values", () => {
     const result = buildStructuralFrameInput(frame(), levels);
     expect(result.ok).toBe(true);

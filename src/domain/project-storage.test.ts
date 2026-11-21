@@ -100,3 +100,24 @@ describe("persisted structural model", () => {
     expect(() => decodeBuildingProject(encodeBuildingProject(missingLevel))).toThrow(/UNKNOWN_LEVEL/);
   });
 });
+
+
+describe("persisted architectural systems and MEP model", () => {
+  it("round-trips roofs, ceilings, finish assemblies and MEP components", () => {
+    const building = { ...demoBuilding, systems: {
+      roofs: [{ id: "roof-a", levelId: "first", kind: "gable" as const, ridgeDirection: "x" as const, bounds: [0, 0, 8, 6] as const, riseM: 2, overhangM: 0.3 }],
+      ceilings: [{ id: "ceiling-a", levelId: "ground", elevationM: 2.8, regions: [{ outer: [[0,0],[5,0],[5,8],[0,8]] as const, holes: [] }] }],
+      finishMaterials: [{ id: "finish-material-a", name: "Ceramic tile", unit: "m2" as const, coveragePerUnit: 1 }],
+      finishes: [{ id: "finish-a", levelId: "ground", surface: "floor" as const, areaM2: 40, materialId: "finish-material-a" }],
+      mepComponents: [{ id: "mep-a", discipline: "electrical" as const, kind: "light" as const, levelId: "ground", name: "LED downlight", quantity: 8, unit: "each" as const }],
+    } };
+    expect(decodeBuildingProject(encodeBuildingProject(building)).systems).toEqual(building.systems);
+  });
+
+  it("rejects dangling MEP levels and invalid roof geometry", () => {
+    const badMep = { ...demoBuilding, systems: { mepComponents: [{ id: "mep-bad", discipline: "electrical" as const, kind: "light" as const, levelId: "missing", name: "Light" }] } };
+    expect(() => decodeBuildingProject(encodeBuildingProject(badMep))).toThrow(/UNKNOWN_LEVEL/);
+    const badRoof = { ...demoBuilding, systems: { roofs: [{ id: "roof-bad", levelId: "ground", kind: "flat" as const, bounds: [5,5,1,1] as const, riseM: 0, overhangM: 0 }] } };
+    expect(() => decodeBuildingProject(encodeBuildingProject(badRoof))).toThrow(/INVALID_ROOF_GEOMETRY/);
+  });
+});

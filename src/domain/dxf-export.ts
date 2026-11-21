@@ -45,6 +45,21 @@ function lineEntity(layer: string, start: readonly [number, number], end: readon
   return ["0", "LINE", "8", layer, "10", x1, "20", y1, "30", "0", "11", x2, "21", y2, "31", "0"];
 }
 
+function lineEntity3D(layer: string, start: readonly [number, number, number], end: readonly [number, number, number], precision: number, tolerance: number): string[] {
+  const [x1, elevation1, planZ1] = coordinates(start, precision, tolerance);
+  const [x2, elevation2, planZ2] = coordinates(end, precision, tolerance);
+  return ["0", "LINE", "8", layer, "10", x1, "20", planZ1, "30", elevation1, "11", x2, "21", planZ2, "31", elevation2];
+}
+
+function rectanglePoints(center: readonly [number, number], width: number, depth: number, rotationDegrees = 0): readonly (readonly [number, number])[] {
+  const angle = rotationDegrees * Math.PI / 180;
+  const cosine = Math.cos(angle), sine = Math.sin(angle);
+  return [[-width/2,-depth/2],[width/2,-depth/2],[width/2,depth/2],[-width/2,depth/2]].map(([x,z]) => [
+    center[0] + x * cosine - z * sine,
+    center[1] + x * sine + z * cosine,
+  ] as const);
+}
+
 function polylineEntity(layer: string, points: readonly (readonly [number, number])[], precision: number, tolerance: number): string[] {
   if (points.length < 3) throw new Error("DXF closed polygon requires at least three vertices");
   const pairs = ["0", "LWPOLYLINE", "8", layer, "90", String(points.length), "70", "1"];
@@ -71,12 +86,13 @@ export function buildingPlanToDxf(building: BuildingModel, options: DxfExportOpt
 
   const levels = new Map(building.levels.map(level => [level.id, level]));
   const walls = new Map(building.walls.map(wall => [wall.id, wall]));
-  const layerNames = new Set<string>(["0", "A-ROOM", "A-FLOOR-BOUNDARY"]);
+  const layerNames = new Set<string>(["0", "A-ROOM", "A-FLOOR-BOUNDARY", "A-ROOF", "A-ROOF-RIDGE", "A-CEILING", "S-COLUMN", "S-BEAM", "S-FOUNDATION"]);
   for (const level of building.levels) {
     const suffix = layerToken(level.id);
     layerNames.add(`A-WALL-${suffix}`);
     layerNames.add(`A-DOOR-${suffix}`);
     layerNames.add(`A-WINDOW-${suffix}`);
+    for (const discipline of ["ELECTRICAL", "WATER-SUPPLY", "DRAINAGE", "HVAC", "FIRE"]) layerNames.add(`MEP-${discipline}-${suffix}`);
   }
   const entities: string[] = [];
   const push = (items: string[]) => entities.push(...items);
@@ -125,6 +141,43 @@ export function buildingPlanToDxf(building: BuildingModel, options: DxfExportOpt
     }
   }
 
+  const systems = building.systems;
+  if (systems) {
+    for (const roof of systems.roofs ?? []) {
+      if (!levels.has(roof.levelId)) throw new Error(`Roof ${roof.id} references unknown storey ${roof.levelId}`);
+      const [x0, z0, x1, z1] = roof.bounds;
+      if (![x0,z0,x1,z1,roof.riseM,roof.overhangM].every(Number.isFinite) || x1 <= x0 || z1 <= z0 || roof.overhangM < 0) {
+        throw new Error(`Roof ${roof.id} has invalid footprint`);
+      }
+      const edge = roof.overhangM;
+      push(polylineEntity("A-ROOF", [[x0-edge,z0-edge],[x1+edge,z0-edge],[x1+edge,z1+edge],[x0-edge,z1+edge]], precision, tolerance));
+      if (roof.kind === "gable") {
+        if (roof.ridgeDirection === "x") push(lineEntity("A-ROOF-RIDGE", [x0-edge,(z0+z1)/2], [x1+edge,(z0+z1)/2], precision, tolerance));
+        else if (roof.ridgeDirection === "z") push(lineEntity("A-ROOF-RIDGE", [(x0+x1)/2,z0-edge], [(x0+x1)/2,z1+edge], precision, tolerance));
+        else throw new Error(`Roof ${roof.id} has an invalid ridge direction`);
+      }
+    }
+    for (const ceiling of systems.ceilings ?? []) {
+      if (!levels.has(ceiling.levelId)) throw new Error(`Ceiling ${ceiling.id} references unknown storey ${ceiling.levelId}`);
+      for (const region of ceiling.regions) {
+        push(polylineEntity("A-CEILING", region.outer, precision, tolerance));
+        for (const hole of region.holes) push(polylineEntity("A-CEILING", hole, precision, tolerance));
+      }
+    }
+    for (const component of systems.mepComponents ?? []) {
+      if (!levels.has(component.levelId)) throw new Error(`MEP component ${component.id} references unknown storey ${component.levelId}`);
+      const layer = `MEP-${layerToken(component.discipline)}-${layerToken(component.levelId)}`;
+      for (const segment of component.route ?? []) push(lineEntity3D(layer, segment.start, segment.end, precision, tolerance));
+    }
+  }
+
+  const structural = building.structural;
+  if (structural) {
+    for (const column of structural.columns) push(polylineEntity("S-COLUMN", rectanglePoints(column.center, column.width, column.depth, column.rotationDegrees), precision, tolerance));
+    for (const beam of structural.beams) push(lineEntity("S-BEAM", beam.start, beam.end, precision, tolerance));
+    for (const foundation of structural.foundations) push(polylineEntity("S-FOUNDATION", rectanglePoints(foundation.center, foundation.width, foundation.depth, foundation.rotationDegrees), precision, tolerance));
+  }
+
   const header = [
     "0", "SECTION", "2", "HEADER",
     "9", "$ACADVER", "1", "AC1015",
@@ -143,7 +196,7 @@ export function buildingPlanToDxf(building: BuildingModel, options: DxfExportOpt
     "999", `Source building name: ${safeToken(building.name)}`,
     "999", "Coordinate units: metres; plan X/Z mapped to DXF X/Y",
     "999", `Coordinate precision: ${precision} decimal places; tolerance: ${tolerance} m`,
-    "999", "Walls exported as centrelines; openings as host-baseline markers; no BIM semantics or structural certification",
+    "999", "Walls exported as centrelines; openings as host-baseline markers; roofs/ceilings as outlines; MEP routes as 3D lines; no BIM semantics or structural certification",
   ];
   return [...header, ...tables, "0", "SECTION", "2", "ENTITIES", ...provenance, ...entities, "0", "ENDSEC", "0", "EOF", ""].join("\n");
 }

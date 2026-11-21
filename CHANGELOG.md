@@ -1,3 +1,27 @@
+## Unreleased — durable PyNite execution records (2026-11-20)
+
+- Add PostgreSQL-backed execution-job persistence for canonical request envelopes, input hashes, lifecycle state, solver results, provenance and structured errors.
+- Require an injected durable store in the isolated service and persist before acknowledging submissions; status reads now use the durable record.
+- Recover abandoned queued/running records as explicit worker-restart failures instead of silently losing them or automatically replaying stale analyses.
+- Add persistence, restart-recovery and adapter query-contract tests; include the new tests and migration in the worker workflow.
+- The queue/dispatcher remains process-local and single-instance; multi-worker leases, retries/idempotency, live PostgreSQL integration, retention, deployment wiring and frontend integration remain open. Tests are authored but unexecuted while Actions quota is deferred.
+
+## Unreleased — material-aware preliminary structural quantities (2026-11-20)
+
+- Extend structural prism quantities with explicit material identity, density and density-derived mass for columns, beams and foundations when an authored material is assigned.
+- Aggregate known mass separately and report elements with unassigned material; missing material properties are never inferred.
+- Add structural inspector summary and CSV export with SI volume/mass fields and explicit scope limitations.
+- This remains a preliminary geometric takeoff, not a complete BOQ: junction overlap, openings, reinforcement, waste, slabs, walls, finishes and excavation remain excluded. Tests are authored and await CI execution.
+
+## Unreleased — isolated PyNite reference worker (2026-11-20)
+
+- Added a JSON-lines Python worker pinned to PyNiteFEA 3.2.1 immutable source revision `88787712a4b0ff2269d266dbef75612e7f8802a9`.
+- Implemented SI model-plan construction for nodes, materials, sections, frame members, six-DOF support masks, twelve member-end release flags, nodal loads, member point/distributed loads and the selected load combination.
+- Added fail-closed runtime validation for solver/source pin, model topology, IDs, units, finite properties, support/release dimensions and load extents; errors are returned as structured protocol envelopes with no partial results.
+- Added extraction of nodal displacements/reactions and local/global member end actions, with finite-value checks.
+- Added typed TypeScript request/result protocol validation and an isolated Python CI workflow with pinned runtime dependencies and cantilever point-load, axial-bar and uniform distributed-load closed-form parity tests.
+- Worker execution is not yet connected to the browser UI or a deployed backend. Passing worker CI is required before solver outputs can be surfaced as engineering results; code-design checks and statutory compliance are not implemented.
+
 ## Unreleased — support restraint/provenance independence regressions (2026-11-20)
 
 - Added a deterministic support-order permutation regression and proved the semantic support kind remains audit metadata: changing the label does not regenerate or alter the authored six-DOF restraint mask.
@@ -900,3 +924,202 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 
 
 - Finalized pinned-end mapping (pinned => all rx/ry/rz releases; rigid => explicit releases), runtime type validation, and reconciled the serializer regression suite to 32 authored cases. CI run 44320753146 failed before any steps/logs were available; tests are not claimed passing.
+
+
+## Unreleased — PyNite worker boundary hardening (2026-11-20)
+
+- Reject duplicate support records for one node to prevent PyNite's full-mask `def_support` calls from overwriting prior restraints.
+- Validate member kind, local-axis roll, end-connection provenance and rotational-only release masks against the serialized source model.
+- Reject duplicate JSON keys and non-standard numeric constants at the JSON-lines boundary.
+- Add regression coverage for support overwrite, release mismatch, pinned-end expansion and strict JSON parsing.
+- Verification remains blocked by GitHub Actions jobs failing before runner steps; no test/build pass is claimed.
+
+- Recompute and validate PyNite member rotation from geometry and authored local-axis roll, including vertical-member basis handling; add tampering and vertical-axis regression cases.
+
+- Added a real-engine 90° rolled-cantilever benchmark for local-axis bending-inertia orientation; execution remains pending a functioning CI runner.
+
+- Added real-engine closed-form benchmark fixtures for interior member point loading and cantilever torsion; verification is pending CI runner availability.
+
+## Unreleased — inclined PyNite member benchmark
+
+- Added a pinned real-engine 3-4-5 inclined-member axial benchmark with global displacement and support reaction checks against the closed-form axial-bar solution.
+- Execution remains blocked because the current GitHub Actions jobs terminate before runner allocation; no test pass is claimed.
+
+## GitHub Actions runner-start investigation (2026-11-20)
+
+- Confirmed both CI and PyNite workflow definitions create jobs, but the latest jobs terminate before runner assignment: no runner ID/name, no steps, empty step list, and no downloadable job log (GitHub log endpoint returns BlobNotFound).
+- Re-ran failed jobs from the latest head; the new attempts again ended before steps/log creation. This rules out a test-command failure but does not identify the account-side cause.
+- Repository metadata confirms the linked account has admin permission and the repository is private. The public GitHub status API reported all systems operational at 2026-11-20 14:24 UTC; this does not exclude a repository/account-specific Actions provisioning or quota issue.
+- Workflow YAML inspected: both jobs use the valid GitHub-hosted `ubuntu-latest` runner label and contain ordinary checkout/setup/test steps. No YAML edit can repair a job that GitHub fails before assigning a runner.
+- A fresh push-triggered run is being used to distinguish a stale failed-run record from a persistent runner-assignment problem. If it also fails before runner allocation, account Actions usage/billing and GitHub Support investigation are required.## Unreleased — multi-member PyNite benchmark (2026-11-20)
+
+- Added a real-engine two-member axial-chain benchmark with an intermediate node. It checks cumulative displacement at the intermediate and free nodes, total support reaction, and both member result identities against the closed-form axial-bar solution.
+- This exercises multi-member topology and displacement continuity at a shared node. The test is authored but remains unexecuted until GitHub Actions provisions a runner.
+
+
+## Unreleased — independent PyNite frame validation fixtures (2026-11-20)
+
+- Added a separate 2D Euler-Bernoulli frame stiffness reference implementation in the Python test suite, assembling global stiffness and independently solving free DOFs and support reactions.
+- Added pinned-engine one-bay portal-frame and two-storey/one-bay frame benchmarks with displacement and support-reaction comparisons against the independent reference.
+- Added a partial beam-end rotational release regression that checks the released end moment, plus local member-end force/torsion balance assertions.
+- Added an unrestrained-frame fail-closed test for the solver stability/error boundary.
+- These benchmarks are authored but not executed. GitHub Actions runner allocation remains unresolved; no PyNite numerical parity, test pass or production solver validation is claimed.
+
+
+## Unreleased — structural engineering review gate (2026-11-20)
+
+- Added `docs/PYNITE_STRUCTURAL_ENGINEERING_REVIEW.md`, a professional review checklist covering formulation, model assumptions, unit/axis/release mapping, numerical verification, stability, jurisdictional design checks and reviewer sign-off.
+- The checklist is a release gate only; no engineer review, second-maintained-solver comparison, code compliance or construction approval is claimed.
+
+
+- Strengthened the portal-frame member free-body regression to check all three local force sums and all three local moment balances, including end-force lever arms, for nodal-load-only members.
+
+
+## Unreleased — expanded solver validation and isolated cross-engine QA (2026-11-20)
+
+- Added a skew 3D axial member benchmark, systematic portal-beam start/end/both-end rotational release cases, and 1/2/4/8 element cantilever mesh-refinement checks.
+- Added a separate OpenSeesPy 3.8.0.0 CI job to compare one-bay portal-frame displacements and support reactions against PyNite.
+- Added `docs/PYNITE_CROSS_SOLVER_LICENSE_DECISION.md` to record engine selection, provenance and licensing boundaries. OpenSeesPy remains CI-only; commercial product or cloud deployment requires separate licensing permission.
+- These new tests are authored but not numerically verified until GitHub Actions runners execute them.
+
+
+## Unreleased — expanded OpenSeesPy parity fixtures (2026-11-20)
+
+- Refactored the isolated cross-engine test harness to clean up OpenSees global model state with a `finally` block even when solver calls or assertions fail.
+- Added a two-storey portal-frame displacement and support-reaction comparison alongside the one-bay portal fixture.
+- The new fixture is authored but not executed. Monthly GitHub Actions quota exhaustion is the current suspected CI blocker; workflow execution is deferred until quota resets. No test, parity, audit, typecheck or build pass is claimed.
+
+
+## Unreleased — roadmap status reconciliation (2026-11-20)
+
+- Reconciled the structural frame input contract checkbox: authored local-X roll and explicit per-end rotational releases are implemented in the canonical model and Structural inspector.
+- Added a workstream-by-workstream status audit to docs/ROADMAP.md, distinguishing partial implementation from complete capabilities and recording remaining release gates for structural analysis, MEP/roof/ceiling/finishes, BOQ, IFC/CAD, catalogues, storey operations and device acceptance.
+- Recorded the monthly GitHub Actions quota deferral. Numerical test execution remains pending; no solver validation or production-readiness claim is made.
+
+
+## Unreleased — authenticated PyNite job service scaffold (2026-11-20)
+
+- Added a standalone authenticated Node.js job API for pinned PyNite model-plan submission, status and cancellation.
+- Added bounded request/response sizes, queue/concurrency, timeout and retained-job count; result provenance includes the canonical solver/source pin and SHA-256 of submitted input.
+- Added digest-pinned Docker execution with network isolation, read-only root, non-root identity, dropped capabilities, no-new-privileges and CPU/memory/PID limits.
+- Added service unit tests and wired them into the pinned worker workflow. Tests and real container lifecycle remain unexecuted due the current Actions quota deferral.
+- Documented missing production controls: durable result storage, tenant authorization, rate limiting, audit/monitoring, attested worker image, frontend integration and result invalidation.
+- Updated the roadmap with the user's exact B–E workstream definitions and evidence-based completion states. Structural design/code checks and qualified engineer approval remain outstanding.
+
+
+## Unreleased — structural inspector and solver safety regressions (2026-11-20)
+
+- Exposed the canonical deterministic local-axis calculation and displayed the computed member triad in the structural inspector, using explicit endpoint nodes and authored roll.
+- Added horizontal/inclined/near-vertical axis orthonormality and degenerate-member tests.
+- Added a pinned-base, double-released portal-frame sway mechanism regression to require fail-closed solver behavior.
+- Expanded backend job-service tests for oversized payloads, malformed JSON, timeout and queue backpressure.
+- All added tests remain authored/unexecuted pending available CI capacity.
+
+
+## Unreleased — project-authorized solver gateway and stale-result suppression (2026-11-20)
+
+- Added an authenticated application gateway that delegates identity and project access to host-provided adapters, builds solver plans from trusted project state, and keeps the solver service credential server-side.
+- Added per-subject/project job access control and regression coverage for cross-user read denial.
+- On status polling, the gateway now recomputes the authorized model-plan SHA-256; changed or unavailable model inputs cause queued/running work to be cancelled and all old result payloads to be suppressed as stale.
+- Added deterministic structural-model snapshot comparison tests across geometry, releases, supports, material/section properties, loads and combinations.
+- Frontend polling and durable multi-instance job ownership are still outstanding; tests remain authored and unexecuted pending CI capacity.
+
+
+## Unreleased — PostgreSQL worker queue lease foundation (2026-11-20)
+
+- Added a schema migration for worker claims, lease expiry, fencing tokens and attempt tracking.
+- Added atomic PostgreSQL queue primitives using `FOR UPDATE SKIP LOCKED`, token-fenced lease renewal and terminal writes, plus explicit expired-lease failure handling.
+- Added SQL-contract tests and included them in the pinned PyNite workflow.
+- The current service dispatcher is not yet integrated with these primitives; the service remains single-instance only. No live PostgreSQL test or deployment is claimed.
+
+
+## Unreleased — spatial frame benchmark coverage (2026-11-20)
+
+- Added a 3D cantilever analytical benchmark combining both principal-axis bending and torsion, with checks for tip translations/rotation and all six support reaction components.
+- The fixture is authored but unexecuted. Independent OpenSeesPy parity remains planar; full 3D cross-engine validation and professional review are still release gates.
+
+
+## Unreleased — distributed worker integration foundation (2026-11-21)
+
+- Added a PostgreSQL lease-based independent worker runner with polling, bounded concurrency, heartbeat renewal, fencing-token result persistence and lease-loss handling.
+- Added external-worker API mode to prevent API replicas from dispatching solver work in process; cancellation revokes the active database claim.
+- Added bounded terminal execution-job retention pruning and migration 004 index.
+- Added a same-origin frontend API client for submission, polling and cancellation.
+- Added a non-root worker image definition and manually gated GHCR build, vulnerability scan, SBOM and build-provenance attestation workflow.
+- Live PostgreSQL integration, actual identity/project provider wiring, editor UI mounting, image publication/deployment, solver benchmark execution and qualified engineering review remain unverified.
+- MEP, roofs, ceilings, finishes, IFC/CAD exchange and complete authoritative BOQ remain future platform work.
+
+
+## 2026-11-21 — PostgreSQL migration and integration harness
+
+- Added an advisory-lock-protected PostgreSQL migration runner with transactional per-file application and SHA-256 drift detection.
+- Added an explicit migration CLI requiring `DATABASE_URL`; no database target is inferred.
+- Added an opt-in disposable-PostgreSQL integration suite covering concurrent worker claims, fencing-token rejection, queued/running cancellation, expired lease recovery and terminal retention.
+- Wired the integration suite into the worker workflow. It remains skipped until the repository configures `PYNITE_TEST_DATABASE_URL` to a dedicated disposable database.
+- No live database migration or integration test is claimed as executed.
+
+
+## 2026-11-21 — building systems, remote analysis and deployment scaffolding
+
+- Added deterministic building-systems domain types and validation for roofs, ceilings, finishes, and electrical/water/drainage/HVAC/fire component registers.
+- Added preliminary traceable quantities for wall surfaces/volumes, room floors, roofs, ceilings, finishes and MEP route lengths, plus sourced-rate-only INR BOQ assembly.
+- Added a mounted systems editor with roof/ceiling/finish/MEP authoring and quantity CSV export; rendered roof and ceiling surfaces in the 3D viewport.
+- Added persistence validation and round-trip tests for optional systems.
+- Mounted authenticated remote structural analysis submit/poll/cancel UI behind `VITE_PYNITE_REMOTE_ENABLED`.
+- Added API, worker and fail-closed gateway runtime entrypoints. Real identity/project modules and deployment configuration remain required.
+- Added a 3D OpenSeesPy cantilever comparison fixture for biaxial bending, torsion, displacements and support reactions. Authored, not executed.
+- Hardened worker image builds to require a digest-pinned Python base and install generated transitive hash-locked dependencies; added commit-SHA image tags.
+- No live DB, numerical test, image build, attestation, deployment or professional review is claimed.
+
+
+- Extended DXF export with roof footprints/ridge lines, ceiling outlines, 3D MEP route linework and structural plan layers.
+- Added XYZ route-coordinate authoring for cable, pipe, duct and drain components, with deterministic 3D length quantities.
+
+
+- Added 3D MEP route rendering and elevation-preserving DXF LINE import/export with round-trip regression coverage.
+- Expanded preliminary quantity takeoff to include openings, stair openings, structural member volumes and assigned-material mass.
+- Hardened finish measurement rules so wall area must be explicitly measured and room-derived finish areas cannot cross storeys.
+
+
+- Added strict MEP route topology/unit validation and BOQ duplicate-row, invalid-quantity and overflow guards.
+- Integrated building-system edits with undo/redo and storey duplication, including roof, ceiling, finish and MEP element ID/reference remapping.
+- Expanded finish authoring to floor, wall and ceiling surfaces with room-derived horizontal areas and explicit wall area input.
+
+- Storey duplication now carries roof, ceiling, finish and MEP elements with remapped room references and atomic undo; quantity and pricing aggregation now fails closed on overflow.
+
+
+- Hardened MEP metadata validation by discipline and physical-value semantics; explicit quantities now require units. Added regression coverage. No MEP sizing or compliance claim.
+
+- Reject invalid persisted roof kinds, finish-material units and MEP quantity units at runtime, with regression coverage.
+
+
+- Hardened BOQ row provenance and rejected orphaned rates. Added first-pass electrical current and circular-pipe velocity screening helpers with explicit assumptions and regression tests; no compliance claim.
+
+
+- Added initial IFC4 STEP semantic exchange with spatial decomposition, hosted opening/door/window relationships, source property sets and loss-aware native-model round-trip. IFC Body geometry and generic third-party IFC import remain outstanding and are explicitly warned.
+- Expanded preliminary BOQ takeoff and added an auditable CSV export with source-element traceability, rate provenance, exclusions and spreadsheet formula-injection protection.
+
+
+- Added IFC4 swept-solid Body geometry and placements for walls, hosted opening voids and door/window fills; hardened STEP parsing and Unicode round-trip. Exposed IFC4 and auditable preliminary BOQ exports in the editor. Other discipline geometry and generic IFC import remain outstanding.
+
+
+## IFC4 discipline geometry, generic import bridge and construction BOQ (2026-11-21)
+
+- Extended IFC4 output with schema-semantic IfcColumn, IfcBeam, IfcFooting, IfcSlab, IfcStair, IfcStairFlight, IfcRoof, IfcCovering and routed IfcCableSegment/IfcPipeSegment/IfcDuctSegment products.
+- Added swept-solid prism Body geometry for structural columns, beams, foundations and rectangular slabs; roof surface tessellation for flat, mono-pitch and gable roofs; stair-flight tread-top/riser surface tessellation; and routed MEP Curve3D polylines. Geometry omissions and assumptions are surfaced in exporter warnings.
+- Added rectangular SlabAssembly geometry with plan-area and geometric-volume BOQ rows. Existing structural foundations now also produce footprint/perimeter rows.
+- Added explicit source-referenced ConstructionTakeoff rows for reinforcement, formwork and earthworks. These values are user-measured inputs, not inferred engineering quantities. Validation requires a supported unit/category, measurement basis, source reference and known source element IDs.
+- Added optional IfcOpenShell tooling: a generic IFC-to-neutral-mesh-manifest importer retaining IFC classes, GlobalIds, storey, inherited property sets and world-coordinate tessellation; and a schema/EXPRESS validation plus write/re-open round-trip script.
+- Generic manifest import is not yet integrated into the editable Spatial Home Studio BuildingModel. The bridge deliberately preserves arbitrary external IFC products rather than fabricating native parametric walls/rooms/structure.
+- External validation scripts and TypeScript regression tests are authored but unexecuted. No schema validation, third-party BIM round-trip or geometry-engine import is claimed. Engineering outputs remain preliminary and not for construction.
+
+
+- Expanded IFC4 semantic geometry for structural members, foundations, slabs, stair flights/landings, roofs and routed MEP; mapped MEP devices to discipline-specific IFC entities.
+- Added conservative generic IFC4 storey/wall import, editor file-import flow, project-history reset, and an IfcOpenShell schema/round-trip validation script.
+- Expanded preliminary BOQ with foundation volume and editor-authored source-referenced reinforcement, formwork and earthwork takeoffs. All results remain explicitly preliminary and unvalidated.
+
+
+- Added generic IFC4 import for metric storeys and rectangular wall solids, with an editor file-import flow, nested placement handling and fail-closed entity/reference checks.
+- Added discipline-specific MEP IFC entities and stair landing surface geometry.
+- Added foundation volume and a UI for source-referenced measured reinforcement, formwork and earthwork BOQ rows.
+- Added an IfcOpenShell schema/round-trip validation script; it remains unexecuted. All engineering outputs remain preliminary.
