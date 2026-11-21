@@ -825,3 +825,13 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - Require exact canonical unit-key set and exactly six DOF-order entries; reject non-object node entries and incomplete release/support structures.
 - Map 3D pinned member-end connections to rx/ry/rz releases while preserving explicit partial releases on rigid ends; reject semi-rigid/unknown connection types and missing connection IDs.
 - The focused serializer suite contains 32 authored Vitest cases. Latest CI run 44320753146 failed before any steps/logs were available; no typecheck, tests or build are claimed passing. No PyNite execution or numerical parity is claimed.
+
+
+## Parametric door leaf and swing collision (2026-11-18)
+
+- Added optional hosted door-leaf pose: hinge side, signed swing direction, 0–180 degree angle and thickness.
+- Added deterministic oriented-box geometry shared by 2D plan display, 3D rendering and continuous walkthrough collision.
+- Added immutable edit-history cloning, validation and local persistence validation; legacy doors without leaf metadata remain compatible.
+- New plan-editor doors receive a closed 40 mm leaf, capped at host-wall thickness; a legacy door can receive a physical leaf through the inspector.
+- Added regression coverage for closed/open leaf collision, hinge/swing orientation, rotated host baselines, legacy openings, history cloning, persistence and invalid metadata.
+- No new dependency. Door frames, jambs, stops, thresholds, hardware, latching, fire/acoustic ratings, egress width validation and jurisdictional compliance remain outstanding.
