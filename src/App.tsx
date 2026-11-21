@@ -4,7 +4,9 @@ import { Canvas } from "@react-three/fiber";
 import { Environment, Grid, OrbitControls, Text } from "@react-three/drei";
 import { ArrowDownToLine, Box, Check, ChevronDown, CircleHelp, Eye, FileText, Layers3, Lightbulb, Maximize2, MousePointer2, Plus, Ruler, Settings2, Share2, Sofa, Sparkles, Sun, Undo2, Redo2, PanelsTopLeft, ZoomIn } from "lucide-react";
 import { demoBuilding, wallPrism, type BuildingModel, type LevelId, type Wall } from "./domain/building";
-import type { StructuralModel } from "./domain/structural-model";
+import type { StructuralBeam, StructuralColumn, StructuralFoundation, StructuralModel } from "./domain/structural-model";
+import { calculateStructuralQuantitySchedule } from "./domain/structural-model";
+import { structuralQuantityScheduleToCsv } from "./domain/structural-quantities-csv";
 import { BuildingEditHistory, type BuildingEditCommand } from "./domain/editor-commands";
 import { loadBuildingProject, saveBuildingProject } from "./domain/project-storage";
 import { PlanEditor } from "./editor/PlanEditor";
@@ -13,6 +15,22 @@ import { calculateRoomAreaSchedule } from "./domain/room-quantities";
 import { roomAreaScheduleToCsv } from "./domain/room-quantities-csv";
 import type { WallBoundaryFace, WallUnifiedBoundaryShell } from "./geometry/wall-volume-shell";
 import { WalkthroughControls } from "./viewer/WalkthroughControls";
+
+function StructuralNumberField({ label, value, step = 0.05, onCommit }: { label: string; value: number; step?: number; onCommit: (value: number) => boolean | void }) {
+  const [draft, setDraft] = useState(String(value));
+  useEffect(() => setDraft(String(value)), [value]);
+  const commit = () => {
+    const parsed = Number(draft);
+    if (draft.trim() !== "" && Number.isFinite(parsed)) {
+      const accepted = onCommit(parsed);
+      setDraft(String(accepted === false ? value : parsed));
+    } else setDraft(String(value));
+  };
+  return <label style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0, fontSize: 11, color: "#69756b" }}>
+    {label}
+    <input type="number" step={step} value={draft} onChange={event => setDraft(event.currentTarget.value)} onBlur={commit} style={{ width: "100%", minWidth: 0, boxSizing: "border-box", padding: "5px 6px", border: "1px solid #d7ded5", borderRadius: 5, background: "#fff", color: "#29382f", fontSize: 12 }} />
+  </label>;
+}
 
 function WallMesh({ wall, elevation, openings }: { wall: Wall; elevation: number; openings: readonly import("./domain/schema").HostedOpening[] }) {
   const p = wallPrism(wall);
@@ -316,6 +334,21 @@ export default function App() {
     beams: structuralModel.beams.filter(item => kind !== "beam" || item.id !== id),
     foundations: structuralModel.foundations.filter(item => kind !== "foundation" || item.id !== id),
   });
+  const updateStructuralColumn = (id: string, patch: Partial<Omit<StructuralColumn, "id">>) => updateStructural({ ...structuralModel, columns: structuralModel.columns.map(item => item.id === id ? { ...item, ...patch } : item) });
+  const updateStructuralBeam = (id: string, patch: Partial<Omit<StructuralBeam, "id">>) => updateStructural({ ...structuralModel, beams: structuralModel.beams.map(item => item.id === id ? { ...item, ...patch } : item) });
+  const updateStructuralFoundation = (id: string, patch: Partial<Omit<StructuralFoundation, "id">>) => updateStructural({ ...structuralModel, foundations: structuralModel.foundations.map(item => item.id === id ? { ...item, ...patch } : item) });
+  const exportStructuralSchedule = () => {
+    const csv = structuralQuantityScheduleToCsv(calculateStructuralQuantitySchedule(structuralModel, building.levels));
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = (building.name.trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "building") + "-structural-quantities.csv";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  };
   const exportRoomSchedule = () => {
     const csv = roomAreaScheduleToCsv(roomAreaSchedule);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
@@ -387,7 +420,43 @@ export default function App() {
               <button className="soft-button" onClick={addStructuralFoundation}>+ Foundation</button>
             </div>
             <div className="property-note">Concept geometry only. Members are saved locally and participate in undo/redo.</div>
-            {[...structuralModel.columns.map(item => ({ id: item.id, kind: "column" as const, levelId: item.levelId })), ...structuralModel.beams.map(item => ({ id: item.id, kind: "beam" as const, levelId: item.levelId })), ...structuralModel.foundations.map(item => ({ id: item.id, kind: "foundation" as const, levelId: item.levelId }))].filter(item => item.levelId === activeLevel).map(item => <div className="plan-floor-region-row" key={item.id}><span>{item.kind}: {item.id.slice(0, 14)}</span><button className="plan-delete" onClick={() => removeStructuralElement(item.kind, item.id)} aria-label={"Remove " + item.kind + " " + item.id}>Remove</button></div>)}
+            {structuralModel.columns.filter(item => item.levelId === activeLevel).map(item => <div className="property-card" key={item.id}>
+              <div className="plan-floor-region-row"><strong>Column · {item.id.slice(0, 12)}</strong><button className="plan-delete" onClick={() => removeStructuralElement("column", item.id)}>Remove</button></div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 6 }}>
+                <StructuralNumberField label="X" value={item.center[0]} onCommit={value => updateStructuralColumn(item.id, { center: [value, item.center[1]] })} />
+                <StructuralNumberField label="Z" value={item.center[1]} onCommit={value => updateStructuralColumn(item.id, { center: [item.center[0], value] })} />
+                <StructuralNumberField label="Width" value={item.width} onCommit={value => updateStructuralColumn(item.id, { width: value })} />
+                <StructuralNumberField label="Depth" value={item.depth} onCommit={value => updateStructuralColumn(item.id, { depth: value })} />
+                <StructuralNumberField label="Height" value={item.height} onCommit={value => updateStructuralColumn(item.id, { height: value })} />
+                <StructuralNumberField label="Base Y" value={item.baseElevation} onCommit={value => updateStructuralColumn(item.id, { baseElevation: value })} />
+                <StructuralNumberField label="Rotation °" step={1} value={item.rotationDegrees ?? 0} onCommit={value => updateStructuralColumn(item.id, { rotationDegrees: value })} />
+              </div>
+            </div>)}
+            {structuralModel.beams.filter(item => item.levelId === activeLevel).map(item => <div className="property-card" key={item.id}>
+              <div className="plan-floor-region-row"><strong>Beam · {item.id.slice(0, 12)}</strong><button className="plan-delete" onClick={() => removeStructuralElement("beam", item.id)}>Remove</button></div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 6 }}>
+                <StructuralNumberField label="Start X" value={item.start[0]} onCommit={value => updateStructuralBeam(item.id, { start: [value, item.start[1]] })} />
+                <StructuralNumberField label="Start Z" value={item.start[1]} onCommit={value => updateStructuralBeam(item.id, { start: [item.start[0], value] })} />
+                <StructuralNumberField label="End X" value={item.end[0]} onCommit={value => updateStructuralBeam(item.id, { end: [value, item.end[1]] })} />
+                <StructuralNumberField label="End Z" value={item.end[1]} onCommit={value => updateStructuralBeam(item.id, { end: [item.end[0], value] })} />
+                <StructuralNumberField label="Width" value={item.width} onCommit={value => updateStructuralBeam(item.id, { width: value })} />
+                <StructuralNumberField label="Depth" value={item.depth} onCommit={value => updateStructuralBeam(item.id, { depth: value })} />
+                <StructuralNumberField label="Base Y" value={item.baseElevation} onCommit={value => updateStructuralBeam(item.id, { baseElevation: value })} />
+              </div>
+            </div>)}
+            {structuralModel.foundations.filter(item => item.levelId === activeLevel).map(item => <div className="property-card" key={item.id}>
+              <div className="plan-floor-region-row"><strong>Foundation · {item.id.slice(0, 12)}</strong><button className="plan-delete" onClick={() => removeStructuralElement("foundation", item.id)}>Remove</button></div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 6 }}>
+                <StructuralNumberField label="X" value={item.center[0]} onCommit={value => updateStructuralFoundation(item.id, { center: [value, item.center[1]] })} />
+                <StructuralNumberField label="Z" value={item.center[1]} onCommit={value => updateStructuralFoundation(item.id, { center: [item.center[0], value] })} />
+                <StructuralNumberField label="Width" value={item.width} onCommit={value => updateStructuralFoundation(item.id, { width: value })} />
+                <StructuralNumberField label="Depth" value={item.depth} onCommit={value => updateStructuralFoundation(item.id, { depth: value })} />
+                <StructuralNumberField label="Thickness" value={item.thickness} onCommit={value => updateStructuralFoundation(item.id, { thickness: value })} />
+                <StructuralNumberField label="Base Y" value={item.baseElevation} onCommit={value => updateStructuralFoundation(item.id, { baseElevation: value })} />
+                <StructuralNumberField label="Rotation °" step={1} value={item.rotationDegrees ?? 0} onCommit={value => updateStructuralFoundation(item.id, { rotationDegrees: value })} />
+              </div>
+            </div>)}
+            <button className="export-button" onClick={exportStructuralSchedule} style={{ width: "100%", justifyContent: "center" }}>Export structural quantities CSV</button>
             <div className="property-label">TOTAL · {structuralModel.columns.length} COLUMNS · {structuralModel.beams.length} BEAMS · {structuralModel.foundations.length} FOUNDATIONS</div>
           </div>
           <div className="panel-divider"/>

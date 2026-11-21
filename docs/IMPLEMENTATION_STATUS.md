@@ -257,3 +257,11 @@ The application remains a design/visualization prototype. No generated geometry 
 - Added 2D plan footprint overlays and 3D prism rendering for columns, beams and foundation envelopes, plus project-panel add/remove actions on the active storey.
 - Added persistence and command-history regression tests.
 - Placement actions currently create starter geometry at the active storey's wall-bounds centre; direct pointer placement, dimensional inspector editing, member connectivity and engineering analysis are not yet implemented. These are concept primitives and do not establish structural adequacy or code compliance.
+
+## Structural member dimension inspector and quantity export (2026-11-10)
+
+- Added on-blur numeric editing for column placement, width/depth/height/base elevation/rotation; beam endpoints, width/depth/base elevation; and foundation placement, width/depth/thickness/base elevation/rotation.
+- All dimensional edits commit through canonical structural set commands, validation, undo/redo and browser autosave. Rejected dimensions restore the prior displayed value.
+- Added stable structural quantity CSV export with per-element type/storey/geometric volume and aggregate volume, using locale-independent three-decimal metric values and CSV escaping.
+- Added regression tests for CSV quoting, deterministic rows, totals and empty schedules.
+- Quantities remain primitive-envelope estimates; member intersections, junction union, materials, reinforcement, excavation, waste, load paths and certified BOQ conventions are not modelled.
