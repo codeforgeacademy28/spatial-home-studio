@@ -353,7 +353,8 @@ function HouseScene({
         ))}
       </group>
       <StairMesh building={building} />
-      <StructuralMesh building={building} visibleLevelIds={levels.map(level => level.id)} />\n      {(building.systems?.slabs ?? []).filter(slab => levels.some(level => level.id === slab.levelId)).map(slab => <SlabMesh key={slab.id} slab={slab} />)}
+      <StructuralMesh building={building} visibleLevelIds={levels.map(level => level.id)} />
+      {(building.systems?.slabs ?? []).filter(slab => levels.some(level => level.id === slab.levelId)).map(slab => <SlabMesh key={slab.id} slab={slab} />)}
       {(building.systems?.ceilings ?? []).filter(ceiling => levels.some(level => level.id === ceiling.levelId)).map(ceiling => <CeilingMesh key={ceiling.id} ceiling={ceiling} />)}
       {(building.systems?.mepComponents ?? []).filter(component => levels.some(level => level.id === component.levelId)).map(component => <MepRouteMesh key={component.id} component={component} />)}
       {(building.systems?.roofs ?? []).filter(roof => levels.some(level => level.id === roof.levelId)).map(roof => {
