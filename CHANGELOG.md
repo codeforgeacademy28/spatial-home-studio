@@ -901,3 +901,12 @@ GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-h
 - Added 3D ceiling rendering and inspector controls for name, soffit height and thickness.
 - Reused existing Three.js r179 ShapeUtils/Earcut and roof-solid GJK implementation; no new dependency or copied third-party source. No structural, fire, acoustic, thermal, stair-code or statutory headroom compliance is claimed.
 - Browser/device acceptance and large-model profiling remain outstanding; multi-plane roofs, arbitrary ceiling openings editing, rounded capsule end-caps and non-planar overhead assemblies remain future work.
+
+
+## Unreleased — PyNiteFEA 3.2.1 input mapping
+
+- Added deterministic PyNiteFEA 3.2.1 model-plan serialization pinned to immutable MIT-licensed source revision `cfd2cd75f4c8d7141f5cdff250d1362e67668393`.
+- Mapped canonical SI nodes, isotropic material shear modulus, section properties, six support DOFs, both-end rotational releases, global nodal/member loads, physical member-load distances and authored load-combination factors.
+- Added geometry-specific PyNite member rotation mapping to reconcile its vertical/near-vertical local-axis fallback with canonical rolled axes.
+- Added focused tests for axis reconstruction, support/release ordering, load conversion, unit boundaries and deterministic output.
+- The plan explicitly records `execution: not-executed`; independent Python runner, artifact environment, result mapping and cross-solver verification remain outstanding.

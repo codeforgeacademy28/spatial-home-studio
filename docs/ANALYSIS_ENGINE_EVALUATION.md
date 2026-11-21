@@ -135,3 +135,18 @@ Current upstream manifests/source declare version 3.4.0/MIT and Node >=22/Vite 8
 The upstream Git tag `3.2.1` resolves to immutable commit `cfd2cd75f4c8d7141f5cdff250d1362e67668393`; the tagged manifest declares version 3.2.1, MIT and Python >=3.11. The tagged API exposes six-DOF supports, all 12 member-end release flags including torsion, degree-based member roll, nodal/member point loads, partial linearly varying member loads and first-order linear analysis. PyNite is therefore the strongest CI-only reference candidate, not a browser runtime. A future adapter must explicitly convert radians/degrees, normalized positions/intervals to metres, vector loads to directional channels, release parameters, vertical-member local axes and member-action sign conventions.
 
 **Disposition:** do not yet execute PyNite as an acceptance oracle. Build from the immutable Git source commit, pin the Python/build/runtime dependency environment and licence/source provenance, then pass fixture-by-fixture parity for reactions and member actions. The un-attested PyPI wheel is not accepted as a reference artifact. No external solver is selected or integrated here.
+
+
+## PyNiteFEA 3.2.1 engine-specific input mapping (2026-11-16)
+
+The immutable source review has progressed into a TypeScript input-plan serializer, without installing PyNite or adding a runtime dependency. The serializer pins version 3.2.1, source commit `cfd2cd75f4c8d7141f5cdff250d1362e67668393`, MIT licence and explicit `execution: not-executed` status. Its mapping and verification scope are documented in `docs/PYNITE_FEA_3_2_1_INPUT_MAPPING.md`.
+
+- Converts canonical isotropic (E, ν, ρ) to PyNite (E, G, ν, ρ), deriving G = E / [2(1+ν)]; no anisotropic behaviour is inferred.
+- Maps canonical support order to PyNite DX/DY/DZ/RX/RY/RZ and maps exact local rx/ry/rz releases into its 12-flag end-release API, leaving translational releases false.
+- Maps canonical global nodal/member load components through PyNite uppercase global directions. Normalized member point/distributed intervals become physical distances in metres.
+- Retains unscaled source load-case loads and applies authored factors once through a single load combination.
+- Reconciles PyNite's pinned-source local-axis basis with the canonical convention by calculating member rotation offset from actual geometry, including PyNite's distinct near-vertical fallback; direct radians-to-degrees conversion alone would be wrong for those members.
+
+The focused TypeScript tests validate the serialized plan and reconstruct the local-axis basis. They do not invoke the Python package or establish numerical parity. PyPI's published 3.2.1 artifacts have no provenance attestation. The next safe step is a CI-only worker built from the immutable source commit with a complete hash-pinned Python environment, followed by independent result/reaction/member-action recovery and benchmark comparison. PyNite's documented first-order beam-column formulation does not include transverse shear deformation; this serializer does not model dedicated truss, spring, foundation, semi-rigid or nonlinear behaviour.
+
+No external solver is approved for product/browser execution. Awatif remains the browser-oriented candidate; PyNite remains an isolated CI reference candidate. The in-repository solver and all mapped external results remain experimental and non-certifying.

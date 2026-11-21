@@ -795,3 +795,12 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - Added 3D ceiling rendering and inspector controls for name, soffit height and thickness.
 - Reuses existing Three.js r179 ShapeUtils/Earcut and GJK; no new dependency.
 - No structural, fire, acoustic, thermal, statutory headroom, stair-code or accessibility compliance is claimed. Browser/device acceptance and large-model profiling remain outstanding.
+
+
+## PyNiteFEA 3.2.1 input mapping (2026-11-16)
+
+- Added deterministic engine-specific PyNite 3.2.1 model-plan serializer pinned to immutable source commit `cfd2cd75f4c8d7141f5cdff250d1362e67668393` and MIT licence metadata.
+- Maps canonical SI material/section properties, isotropic shear modulus, six support DOFs, both-end rotational releases, global nodal/member loads, physical load positions and one-time load-combination factors.
+- Reconciles PyNite's geometry-dependent default local axes—including near-vertical members—with canonical axes and user roll by deriving the exact member rotation in degrees.
+- Adds focused regression tests for horizontal/diagonal/vertical/near-vertical axes, load mapping, release/support order, units, material conversion and deterministic sorting.
+- The plan is explicitly `not-executed`; no PyNite package is installed or invoked. Independent Python worker, source-built pinned environment, result mapping and cross-solver verification remain outstanding.
