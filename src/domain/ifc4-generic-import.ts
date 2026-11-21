@@ -397,7 +397,12 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
       const axisVertical = Math.abs(geometry.extrusionVector[0]) < 1e-6 && Math.abs(geometry.extrusionVector[1]) < 1e-6 && geometry.extrusionVector[2] > 0;
       if (!axisVertical) { warnings.push("Foundation " + sourceId + " was skipped: native foundation mapping requires a vertical extrusion axis."); continue; }
       const predefined = entity.args[8] ?? "";
-      const kind = predefined === ".STRIP_FOOTING." ? "strip" : predefined === ".USERDEFINED." ? "raft" : "isolated";
+      const authoredKind = typedText(properties.get(entityId)?.get("FoundationKind"));
+      const kind = authoredKind === "isolated" || authoredKind === "strip" || authoredKind === "raft"
+        ? authoredKind
+        : predefined === ".STRIP_FOOTING." ? "strip"
+        : predefined === ".PAD_FOOTING." ? "isolated" : null;
+      if (!kind) { warnings.push("Foundation " + sourceId + " was skipped: IFC predefined type " + predefined + " has no lossless native foundation-kind mapping."); continue; }
       foundations.push({
         id: "ifc-foundation-" + sourceId, levelId, kind, center,
         width: geometry.profileLength, depth: geometry.thickness, thickness: geometry.height,
