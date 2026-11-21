@@ -919,3 +919,12 @@ GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-h
 - Added immutable command/history integration, local persistence validation and nested opening-ID remapping during storey duplication.
 - Added regression fixtures for rotated opening area/collision, invalid containment/overlap, command history, duplication and project round-trip.
 - Reused existing polyclip-ts and Three.js geometry pipeline; no new dependency. MEP routing, sleeves/fire-stopping and code compliance are not implemented.
+
+
+## Unreleased — PyNite model-plan preflight hardening (2026-11-17 to 2026-11-18)
+
+- Hardened the PyNiteFEA 3.2.1 serializer public boundary against duplicate identities, missing/isolated nodes, malformed supports, non-finite SI material/section properties, unselected load cases, stale factor provenance and invalid member-load intervals.
+- Added strict runtime shape validation for malformed top-level containers, missing material/section objects, incomplete release flags, malformed support arrays and invalid load records.
+- Corrected material density mapping: canonical kg/m³ is retained and PyNite weight density is derived as N/m³ using standard gravity 9.80665 m/s².
+- Required exact canonical unit-key and six-entry DOF-order sets; reject malformed node entries and canonicalize all release semantics. A 3D pinned connection maps to rx/ry/rz releases; explicit partial releases on rigid ends remain supported; semi-rigid/unknown connections are rejected.
+- Added focused negative-path and conversion regression cases. CI runner failures occurred before any job steps; tests/typecheck/build are not claimed passing. No external PyNite worker is installed or executed.

@@ -161,3 +161,12 @@ The initial run on the preceding commit exposed one strict equality assertion fo
 The versioned engine-neutral contract is now serialized into a deterministic PyNiteFEA 3.2.1 model plan. The serializer records the immutable upstream source commit and MIT licence, converts isotropic material properties, maps supports/releases and global load components, converts normalized member-load locations to physical metres, applies load-combination factors once, and derives PyNite member rotation from its pinned geometry-dependent local-axis fallback.
 
 This is a TypeScript plan only. It does not import, install or execute PyNite and does not produce solver results. The plan's execution field is explicitly `not-executed`. See `docs/PYNITE_FEA_3_2_1_INPUT_MAPPING.md` for exact mapping, authored tests and remaining worker/result-parity blockers.
+
+
+## PyNite preflight hardening
+
+The engine-specific serializer now treats the model-plan input as untrusted runtime data, not merely a TypeScript-typed object. It validates unique IDs, node/member/support/load references, connected-node membership, finite SI material/section values, support masks and restrained-DOF lists, selected load cases/factors, source/applied load consistency and member-load interval bounds. Malformed root containers, node entries, release flags and support/load records fail with stable adapter errors.
+
+Canonical mass density remains kg/m³; PyNite's `rho` field is emitted as weight density N/m³ using 9.80665 m/s², based on the pinned source's self-weight and consistent-mass semantics. A 3D pinned connection maps to all three local rotational releases (rx/ry/rz); explicit partial releases on rigid ends remain supported. Semi-rigid/unknown connections are rejected.
+
+The focused serializer suite contains 32 authored cases. The latest workflow attempt failed before any steps were exposed, so these cases are not claimed as passing. No Python worker, PyNite execution or numerical parity is implemented.
