@@ -39,7 +39,7 @@ Last updated: 2026-11-08
 ## Not implemented
 
 - Arbitrary mitred-end opening placements and generalized wall-junction boolean repair remain unsupported; invalid or uncontained cuts are rejected rather than silently healed.
-- Automatic wall-network extraction still emits bounded simple faces only. The canonical room model and point-in-room/navigation queries now preserve explicitly assigned holes and disjoint regions, but nested-ring normalization is not yet integrated into automatic extraction or semantic room assignment.
+- Automatic wall-network extraction still emits bounded simple faces only. An explicit semantic assignment adapter now converts normalized nested rings into canonical rooms: disjoint outers can share one room ID, nested islands require their own assignment, and courtyard holes remain attached to the assigned outer room.
 - Blueprint image/PDF/CAD import, calibration and 2D sketch editor.
 - Canonical parametric building schema for slabs, ceilings, roofs, detailed stair solids/landings, MEP and furniture.
 - Interactive multi-floor authoring/editing UI, dimensions, snapping and constraints; persistent undo/redo across sessions, project storage and design-option comparison. The new command/history core is not yet wired to UI.
@@ -75,3 +75,5 @@ The application remains a design/visualization prototype. No generated geometry 
 - Canonical room multipolygon increment: authored RoomSpace can carry multiple regions with explicit holes; room navigation excludes courtyard interiors and hole boundaries. Regression tests cover disjoint regions and precedence over legacy bounds. GitHub Actions verification is pending.
 
 - Storey coverage integration increment: explicit `Level.floorRegions` are now the target for validating authored or topology-derived room spaces; missing target boundaries fail with a clear diagnostic. Regression tests cover complete partitions, missing room area and no-inference behavior. GitHub Actions run `42670544836` passed npm audit (0 vulnerabilities), TypeScript typecheck, all 135 tests across 21 files and production build on the complete implementation source and documentation state.
+
+- Semantic nested-room assignment increment: normalized rings now map into canonical RoomSpace records using explicit outer-ring assignments; disjoint regions may be grouped, nested islands are assigned independently and conflicting/missing assignments are rejected. Regression tests added; CI verification is pending.
