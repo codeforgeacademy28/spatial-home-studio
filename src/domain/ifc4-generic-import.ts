@@ -186,7 +186,8 @@ function extrudedRectangle(records: Map<number, StepEntity>, product: StepEntity
       const start=[origin[0]-ux*length/2,origin[1]-uy*length/2];
       const end=[origin[0]+ux*length/2,origin[1]+uy*length/2];
       const profilePerpWorld = objectX.map((value,i) => value*localY[0] + objectY[i]*localY[1] + objectZ[i]*localY[2]);
-      return { start, end, thickness, height, baseElevation: origin[2], origin, profileAxis: [ux, uy], profilePerp: [profilePerpWorld[0], profilePerpWorld[1]], extrusionVector: objectZ.map(value => value*height), profileLength: length };
+      const extrusionWorld = objectX.map((value,i) => value*solidPlacement.z[0] + objectY[i]*solidPlacement.z[1] + objectZ[i]*solidPlacement.z[2]);
+      return { start, end, thickness, height, baseElevation: origin[2], origin, profileAxis: [ux, uy], profilePerp: [profilePerpWorld[0], profilePerpWorld[1]], extrusionVector: extrusionWorld.map(value => value*height), profileLength: length };
     }
   }
   return null;
@@ -624,6 +625,6 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
   if(!stairs.length)warnings.push("No complete native stair connections were imported; stair assemblies require aggregated flight meshes and an explicit HeadroomM property.");
   if(!roofs.length)warnings.push("No supported flat, mono-pitch or symmetric gable IfcRoof tessellation was imported.");
   if(!mepComponents.length)warnings.push("No recognized MEP product classes were imported.");
-  warnings.push("Generic IFC import maps supported rectangular swept solids and tessellated roofs/stairs into native parametric elements. Openings/fills, spaces, arbitrary profiles, mapped representations, boolean clipping, non-metre units, ceilings and finishes remain unsupported; unsupported products are reported rather than fabricated.");
+  warnings.push("Generic IFC import excludes openings/fills, spaces, arbitrary profiles, mapped representations, boolean clipping, non-metre units, ceilings and finishes. Supported rectangular swept solids, roof meshes, stair flights and MEP products are mapped into native elements; unsupported products are reported rather than fabricated.");
   return { building, warnings, imported: { storeys: storeyEntities.length, walls: walls.length, columns:columns.length, beams:beams.length, foundations:foundations.length, slabs:slabs.length, stairs:stairs.length, roofs:roofs.length, mepComponents:mepComponents.length } };
 }
