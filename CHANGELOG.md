@@ -938,3 +938,12 @@ GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-h
 - New plan-editor doors receive a closed physical leaf; legacy doors remain voids until a leaf is explicitly enabled.
 - Added regression tests for closed/open collision, hinge/swing orientation, persistence, undo/redo and invalid metadata.
 - No new dependency. Door frames, hardware, thresholds, fire/acoustic ratings and statutory egress compliance remain unimplemented.
+
+
+## Unreleased — parametric fixed window frames and glazing (2026-11-18)
+
+- Added optional hosted window frame/glazing metadata and deterministic derivation of four frame members, central glazing and oriented plan footprint.
+- Shared canonical dimensions between plan rendering, 3D wall rendering and inspector editing; newly authored windows receive a conservative default assembly while legacy windows remain unchanged.
+- Added strict aperture/frame-depth/glazing validation, door/window metadata mutual exclusion, nested edit cloning and inverse-history restoration.
+- Added schema, geometry, edit-history, persistence and walkthrough-policy regression tests.
+- No new dependency. Operable sashes, mullions, hardware, manufacturer-backed assemblies and performance/code validation remain outstanding; windows remain conservatively opaque to walkthrough collision.
