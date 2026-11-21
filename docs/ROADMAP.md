@@ -22,7 +22,8 @@
 - [x] Boolean union of offset panels into non-overlapping plan regions with preserved holes.
 - [x] Vertical wall-side faces with actual hosted door/window voids and jamb/head/sill reveal surfaces.
 - [x] Extrude unioned plan regions into closed prismatic shells with top/bottom caps and edge-incidence-two closure validation.
-- [ ] Subtract hosted door/window voids from the extruded volumes and revalidate watertight manifold topology.
+- [x] Subtract hosted door/window footprints from the volume per sill-to-head vertical interval, producing closed cells with real full-thickness voids.
+- [ ] Stitch cells, remove internal interface caps and revalidate the unified post-opening manifold shell.
 - [ ] Room-boundary holes, nested rings and multiple polygon regions.
 - [ ] Property/metamorphic/fuzz tests and golden geometry fixtures.
 

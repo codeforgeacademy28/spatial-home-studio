@@ -1,0 +1,71 @@
+import { describe, expect, it } from "vitest";
+import type { HostedOpening, WallElement } from "../domain/schema";
+import { buildWallNetwork, type WallBaseline } from "./wall-network";
+import { buildWallOffsetPanels } from "./wall-offsets";
+import { unionWallOffsetPanels } from "./wall-regions";
+import { buildWallOpeningVolume } from "./wall-opening-volume";
+
+const tolerance = { linear: 1e-8, area: 1e-10 };
+const wall: WallElement = {
+  id: "wall-a", storeyId: "ground", start: [0, 0], end: [4, 0],
+  thickness: 0.2, height: 3,
+};
+const baseline: WallBaseline = { id: wall.id, a: { x: 0, y: 0 }, b: { x: 4, y: 0 } };
+const opening = (overrides: Partial<HostedOpening> = {}): HostedOpening => ({
+  id: "door-a", kind: "door", hostWallId: wall.id,
+  offset: 1, width: 1, sillHeight: 0, height: 2.1,
+  ...overrides,
+});
+function sourceRegions(walls = [wall], baselines = [baseline]) {
+  const network = buildWallNetwork(baselines, tolerance);
+  const offsets = buildWallOffsetPanels(network, walls);
+  return unionWallOffsetPanels(offsets.panels, tolerance);
+}
+
+describe("buildWallOpeningVolume", () => {
+  it("cuts a real full-thickness door void through the lower wall volume", () => {
+    const result = buildWallOpeningVolume(sourceRegions(), [wall], [opening()], 0, 3, tolerance);
+    expect(result.layers).toHaveLength(2);
+    expect(result.layers[0].activeOpeningIds).toEqual(["door-a"]);
+    expect(result.layers[0].regions.regions.reduce((sum, region) => sum + region.area, 0)).toBeCloseTo(0.6, 6);
+    expect(result.layers[1].activeOpeningIds).toEqual([]);
+    expect(result.layers[1].regions.regions[0].area).toBeCloseTo(0.8, 6);
+    expect(result.baseVolume).toBeCloseTo(2.4, 6);
+    expect(result.removedVolume).toBeCloseTo(0.42, 6);
+    expect(result.remainingVolume).toBeCloseTo(1.98, 6);
+  });
+
+  it("cuts a window only between sill and head and preserves the wall below and above", () => {
+    const window = opening({ id: "window-a", kind: "window", sillHeight: 0.9, height: 1.2 });
+    const result = buildWallOpeningVolume(sourceRegions(), [wall], [window], 0, 3, tolerance);
+    expect(result.layers.map(layer => [layer.baseElevation, layer.topElevation])).toEqual([
+      [0, 0.9], [0.9, 2.1], [2.1, 3],
+    ]);
+    expect(result.layers.map(layer => layer.activeOpeningIds)).toEqual([[], ["window-a"], []]);
+    expect(result.layers[1].regions.regions.reduce((sum, region) => sum + region.area, 0)).toBeCloseTo(0.6, 6);
+    expect(result.removedVolume).toBeCloseTo(0.24, 6);
+    expect(result.remainingVolume).toBeCloseTo(2.16, 6);
+  });
+
+  it("rejects overlapping openings, missing hosts and openings too close to a junction", () => {
+    const second = opening({ id: "door-b", offset: 1.5 });
+    expect(() => buildWallOpeningVolume(sourceRegions(), [wall], [opening(), second], 0, 3, tolerance)).toThrow(/overlap/);
+    expect(() => buildWallOpeningVolume(sourceRegions(), [wall], [opening({ hostWallId: "missing" })], 0, 3, tolerance)).toThrow(/missing host/);
+    expect(() => buildWallOpeningVolume(sourceRegions(), [wall], [opening({ offset: 0.05 })], 0, 3, tolerance)).toThrow(/too close/);
+  });
+
+  it("rejects mixed wall heights until per-wall height layers are supported", () => {
+    const shortWall: WallElement = {
+      id: "wall-b", storeyId: "ground", start: [5, 0], end: [7, 0],
+      thickness: 0.2, height: 2.8,
+    };
+    const secondBaseline: WallBaseline = { id: shortWall.id, a: { x: 5, y: 0 }, b: { x: 7, y: 0 } };
+    const regions = sourceRegions([wall, shortWall], [baseline, secondBaseline]);
+    expect(() => buildWallOpeningVolume(regions, [wall, shortWall], [], 0, 3, tolerance)).toThrow(/share the requested extrusion height/);
+  });
+
+  it("returns an empty volume result for an empty region set with no openings", () => {
+    expect(buildWallOpeningVolume({ regions: [], sourcePanelCount: 0 }, [], [], 0, 3, tolerance))
+      .toEqual({ layers: [], baseVolume: 0, removedVolume: 0, remainingVolume: 0 });
+  });
+});

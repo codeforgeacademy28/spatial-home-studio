@@ -23,13 +23,14 @@ Last updated: 2026-11-07
 - Added an explicit on-screen warning that the preview is an open surface set, not a closed wall solid; standard box rendering remains available.
 - Added a boolean wall-plan region adapter using pinned MIT-licensed `polyclip-ts@0.16.8`; validates input panels and output rings, preserves holes, normalizes winding and restores source panel identity.
 - Added prismatic wall-region extrusion with top/bottom polygon caps, outer/inner vertical quads, volume calculation and closed-shell validation requiring every mesh edge to have exactly two incident faces. Room holes remain open through both caps and are bounded by inner vertical faces.
+- Added volumetric hosted-opening subtraction by vertical interval: doors/windows remove the full wall-thickness footprint only between sill and head, then each resulting band is extruded into closed cells. Added volume accounting and tests for door/window voids, overlap rejection and host bounds.
 - CI now reports npm audit findings and blocks high/critical dependency vulnerabilities; Vitest was upgraded to pinned 5.1.0 after the previous 3.x dependency tree reported critical advisories.
 - Corrected T-junction footprint construction so the branch terminates on the continuous host-wall face; four-way crossings preserve both continuous strips. Boolean-union tests verify connected L/T/cross regions and exact T/cross footprint areas.
 - Architecture, engineering, roadmap, provenance and change-governance documentation.
 
 ## Not implemented
 
-- Volumetric subtraction of hosted door/window openings from the extruded wall solids, followed by manifold validation.
+- Stitching of vertical cells to remove coincident internal caps, plus post-opening manifold validation and support for per-wall heights/junction-adjacent openings.
 - Closed top/bottom/end surfaces, robust junction union and watertightness/manifold validation.
 - Wall-side and reveal faces exist, but a fully closed wall solid is not yet generated.
 - Room boundary holes, nested rings and multiple polygon regions.
