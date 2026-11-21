@@ -179,3 +179,10 @@ The engine-specific model plan now preserves the original analysis selection kin
 The PyNite source pin is refreshed to immutable commit `88787712a4b0ff2269d266dbef75612e7f8802a9` (3.2.1, MIT). Its refreshed uv.lock records project version 3.2.1 and shares an identical pyproject blob with the earlier source pin. This is preparation for a separate Python 3.11 worker only; no worker or numerical solve has been executed.
 
 The focused serializer suite has 35 authored cases, but latest GitHub Actions runs failed before exposing any executed steps or logs. These cases remain unverified.
+
+
+## PyNite support and material provenance
+
+Serialized support records now retain the canonical support ID and semantic kind (fixed, pinned, roller or custom) beside the exact six-DOF restraint mask. A future worker must pass the mask to PyNite; the descriptive kind must not regenerate or override restraints. Input ordering is canonicalized by stable support ID.
+
+Optional compressive and tensile strengths are retained in the audit envelope. The pinned PyNite Material API accepts optional yield strength only, so compressive/tensile values remain metadata and do not perform strength checks. The focused serializer suite now contains 37 authored cases, but remains unverified pending a runner that executes workflow steps.

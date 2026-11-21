@@ -875,3 +875,11 @@ CI remains blocked before job steps; dependency installation, audit, typecheck, 
 - Reworked point-to-segment distance and point-in-ring crossing to use segment-relative coordinates; made sweep midpoint calculation overflow-resistant.
 - Added large-coordinate regressions for ring winding/containment, joined-wall overlap/adjacency, swept boundary distance, exact room coverage and overlapping rooms.
 - No dependency or canonical-coordinate rewrite. Tests are authored but remain unverified while Actions fails before workflow steps; browser and georeferenced CAD acceptance remain outstanding.
+
+
+## PyNite support/material provenance (2026-11-20)
+
+- Preserved canonical support ID and semantic support kind alongside the exact six-DOF restraint mask; future workers must use the mask and must not infer restraints from the kind label.
+- Preserved optional compressive and tensile material strengths in the audit envelope; PyNite's pinned Material API accepts optional yield strength only, so compression/tension strengths remain metadata and no strength check is implied.
+- Added a regression for deterministic support provenance ordering and optional material-strength retention; focused serializer suite now contains 37 authored cases, including support-order permutation and label-versus-restraint independence.
+- CI execution remains unverified; no typecheck, tests, audit or production build is claimed passing.

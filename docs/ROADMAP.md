@@ -809,3 +809,12 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [ ] Add representative georeferenced DWG/DXF/PDF calibration fixtures and compare boolean/area results against an independent robust geometry oracle.
 - [ ] Add more deterministic acute-junction and nearly coincident-edge stress suites; document supported coordinate extents and tolerance scaling.
 - [ ] Execute final-head CI and browser/device walkthrough acceptance when a functioning runner is available.
+
+
+## PyNite support/material provenance (2026-11-20)
+
+- [x] Preserve canonical support ID and semantic kind beside the explicit six-DOF restraint mask.
+- [x] Preserve optional compressive/tensile material strengths as provenance-only metadata; map only the supported optional yield strength.
+- [x] Verify support input-order permutation produces identical plans and semantic labels never rewrite restraint masks.
+- [ ] Execute the 37 focused serializer cases and full typecheck/test/audit/build on a functioning runner.
+- [ ] Implement and numerically validate the pinned-source PyNite worker against independent axial/beam/frame oracles.

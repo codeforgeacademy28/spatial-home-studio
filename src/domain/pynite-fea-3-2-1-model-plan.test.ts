@@ -268,6 +268,8 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
   it("maps rigid-end partial releases and expands a pinned end to all three rotational releases", () => {
     const plan = createPyNiteFEA321ModelPlan(makeInput());
     expect(plan.supports).toEqual([{
+      supportId: "support-1",
+      sourceKind: "custom",
       nodeName: "n0",
       restraintMask: [true, true, true, true, false, true],
     }]);
@@ -275,6 +277,78 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
       memberName: "beam-1",
       flags: [false, false, false, true, false, true, false, false, false, true, true, true],
     }]);
+  });
+
+  it("preserves support identities and material strength provenance independently of solver restraints", () => {
+    const base = makeInput();
+    const member = base.members[0];
+    const plan = createPyNiteFEA321ModelPlan(makeInput({
+      members: [{
+        ...member,
+        material: {
+          ...member.material,
+          compressiveStrengthPa: 30e6,
+          tensileStrengthPa: 2e6,
+        },
+      }],
+      supports: [
+        ...base.supports,
+        {
+          id: "support-2",
+          nodeId: "n1",
+          kind: "roller",
+          restraintMask: [false, true, false, false, false, false],
+          restrainedDofs: ["uy"],
+        },
+      ],
+    }));
+    expect(plan.supports).toEqual([
+      {
+        supportId: "support-1",
+        sourceKind: "custom",
+        nodeName: "n0",
+        restraintMask: [true, true, true, true, false, true],
+      },
+      {
+        supportId: "support-2",
+        sourceKind: "roller",
+        nodeName: "n1",
+        restraintMask: [false, true, false, false, false, false],
+      },
+    ]);
+    expect(plan.materials[0]).toMatchObject({
+      compressiveStrengthPa: 30e6,
+      tensileStrengthPa: 2e6,
+      yieldStrengthPa: 250e6,
+    });
+  });
+
+  it("keeps support restraint masks independent of semantic labels and input ordering", () => {
+    const base = makeInput();
+    const secondSupport = {
+      id: "support-2",
+      nodeId: "n1",
+      kind: "roller" as const,
+      restraintMask: [false, true, false, false, false, false] as const,
+      restrainedDofs: ["uy" as const],
+    };
+    const ordered = createPyNiteFEA321ModelPlan(makeInput({
+      supports: [...base.supports, secondSupport],
+    }));
+    const reversed = createPyNiteFEA321ModelPlan(makeInput({
+      supports: [secondSupport, ...base.supports],
+    }));
+    expect(reversed).toEqual(ordered);
+
+    const relabelled = createPyNiteFEA321ModelPlan(makeInput({
+      supports: [{
+        ...base.supports[0],
+        kind: "roller",
+      }],
+    }));
+    expect(relabelled.supports[0].restraintMask).toEqual(ordered.supports[0].restraintMask);
+    expect(relabelled.supports[0].sourceKind).toBe("roller");
+    expect(relabelled.supports[0].restraintMask).not.toEqual([false, true, false, false, false, false]);
   });
 
   it("maps global nodal force and moment components without pre-applying combination factors", () => {
