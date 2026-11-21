@@ -660,3 +660,16 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [ ] Extend collision to ceilings, gable/hip/multi-plane roofs, roof openings, stair treads/risers, landings, handrails and rounded capsule end-caps.
 - [ ] Complete browser/device acceptance and large-model profiling; validate against independent geometric reference fixtures.
 - No new dependency. Three.js ShapeUtils is part of the existing MIT-licensed dependency. No structural, drainage, wind/snow, waterproofing or building-code compliance is inferred.
+
+
+## Stair tread, landing and flight-guard collision (2026-11-15)
+
+- [x] Build deterministic oriented tread/riser and landing boxes from canonical stair parameters.
+- [x] Build exact analytic finite-cylinder support shapes for flight handrails and posts.
+- [x] Share dimensions and exact clipped rail/post segment descriptors between renderer and collision builder; cache by immutable building snapshot.
+- [x] Sweep the finite-height walkthrough cylinder continuously against all stair solids; preserve the analytic active-stair path by treating its treads/risers/landings as support surfaces while keeping guards blocking.
+- [x] Add regressions for collision/contact, vertical tunnelling, active flight traversal, lateral rail escape and malformed geometry.
+- [ ] Add perimeter guards around intermediate/end landings and close unguarded stairwell edges.
+- [ ] Replace rectangular stair opening with exact polygonal openings; add ceilings/overhead solids and rounded capsule end-caps.
+- [ ] Complete browser/device walkthrough acceptance and independent geometric reference checks.
+- No new dependency. This is geometric collision only, not stair/guard, fire-egress, accessibility or building-code compliance.

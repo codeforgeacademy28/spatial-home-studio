@@ -852,3 +852,13 @@ GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-h
 - Render roof solids translucently during walkthrough so overhead collision geometry remains visible.
 - Added regressions for sloped planes, normal thickness, horizontal/vertical tunnelling, holes, disjoint regions, overlap rejection, contact tolerance and cache invalidation.
 - Reused existing MIT-licensed Three.js dependency; no package or copied source added. Ceilings, multi-plane roofs, roof openings, stair/rail solids, rounded capsule end-caps and browser/device acceptance remain outstanding.
+
+
+## Unreleased — stair tread, landing and flight-guard collision (2026-11-15)
+
+- Extracted a reusable deterministic convex support-mapping GJK core and routed sloped-roof collision through it.
+- Added oriented stair tread/riser and landing boxes plus analytic finite-cylinder handrail/post solids; shared exact clipped guard-segment endpoints, radii and IDs with the 3D renderer and corrected diagonal riser X/Z placement.
+- Integrated continuous stair-solid collision into walkthrough movement with immutable-snapshot caching. Active stair paths treat their own treads/risers/landings as support surfaces while flight rails/posts remain blocking.
+- Added generic convex, stair-solid and walkthrough integration regressions.
+- Segmented flight-side rails and omitted posts within canonical landing footprints so intermediate/end landing transfers remain traversable.
+- Landing-perimeter guards, exact polygonal stairwell openings, ceiling/overhead solids, rounded capsule end-caps and browser/device acceptance remain outstanding; no stair/guard/egress/accessibility compliance is claimed.

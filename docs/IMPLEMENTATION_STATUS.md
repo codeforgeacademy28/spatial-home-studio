@@ -746,3 +746,13 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - Added regressions for courtyard holes, disjoint regions, overlap rejection, horizontal/vertical tunnelling, sloped normal-thickness geometry, exact contact, measurable penetration and cache invalidation. The GJK contact margin is applied once; its smaller scale-aware numerical tolerance operates in a prism-centred local frame.
 - Reuses existing Three.js r179 MIT-licensed ShapeUtils/Earcut; no dependency or copied source added.
 - Ceilings, multi-plane roofs, roof openings, stair/rail solids, rounded capsule end-caps and browser/device acceptance remain outstanding. No structural, waterproofing or code compliance is claimed.
+
+
+## Stair tread, landing and flight-guard collision (2026-11-15)
+
+- Added a shared convex support-mapping GJK core for swept finite-height vertical cylinders against polyhedra, oriented boxes and analytic finite circular cylinders; roof collision now uses the same core.
+- Added deterministic stair solids for oriented treads/risers, intermediate and end landings, two flight-side handrails and vertical posts. Stair model inputs are validated and invalid geometry fails closed.
+- Integrated stair collision across every authored stair and cached it by immutable building snapshot. On an active validated stair path, walkable tread/riser/landing solids are treated as support surfaces while rails/posts remain blocking; outside that path all stair solids block.
+- Shared complete clipped flight-guard segment descriptors (rail endpoints, post endpoints, radii and stable IDs) between 3D renderer and collision builder; corrected diagonal riser placement to offset in both X and Z.
+- Added regression tests for exact box contact/penetration, continuous sweeps, analytic cylinder guards, large-coordinate translation, stair solid counts, active-path support, rail/post collision, switchback-landing transfer gap and walkthrough flight/escape behavior.
+- No new dependencies. Landing perimeter guardrails, exact polygonal openings, ceiling/overhead solids, rounded capsule end-caps and browser/device acceptance remain outstanding. This is not a stair, guard, egress, accessibility or code-compliance certification.

@@ -7,6 +7,7 @@ import { buildWallOpeningVolume } from "../geometry/wall-opening-volume";
 import { buildWallSolidCollisionModel, queryWallSolidCylinderCollision, type WallSolidCollisionModel } from "../geometry/wall-solid-collision";
 import { buildFloorSlabCollisionModel, queryFloorSlabCylinderCollision, type FloorSlabCollisionModel } from "../geometry/floor-slab-collision";
 import { buildRoofSolidCollisionModel, queryRoofSolidCylinderCollision, type RoofSolidCollisionModel } from "../geometry/roof-solid-collision";
+import { buildStairSolidCollisionModels, queryStairSolidCylinderCollision, type StairSolidCollisionModel } from "../geometry/stair-solid-collision";
 
 export const WALK_EYE_HEIGHT = 1.6;
 /** The controller uses a vertical cylinder from floor contact to eye height. */
@@ -327,6 +328,23 @@ function getBuildingRoofCollisionGeometry(building: BuildingModel): BuildingRoof
   }
 }
 
+interface BuildingStairCollisionGeometry { valid: boolean; models: readonly StairSolidCollisionModel[] }
+const stairCollisionCache = new WeakMap<BuildingModel, BuildingStairCollisionGeometry>();
+
+function getBuildingStairCollisionGeometry(building: BuildingModel): BuildingStairCollisionGeometry {
+  const cached = stairCollisionCache.get(building);
+  if (cached) return cached;
+  try {
+    const geometry = { valid: true, models: buildStairSolidCollisionModels(building) };
+    stairCollisionCache.set(building, geometry);
+    return geometry;
+  } catch {
+    const geometry = { valid: false, models: Object.freeze([]) };
+    stairCollisionCache.set(building, geometry);
+    return geometry;
+  }
+}
+
 /**
  * Tests a complete finite-height body sweep against every storey's validated
  * wall-solid, horizontal floor-slab and sloped roof-solid models. This matters
@@ -412,6 +430,28 @@ export function isWalkSweepClear(
         radius,
         height: WALK_BODY_HEIGHT,
       }, model, WALK_GEOMETRY_TOLERANCE);
+      if (result.collides) return false;
+    } catch {
+      return false;
+    }
+  }
+
+  const stairGeometry = getBuildingStairCollisionGeometry(building);
+  if (!stairGeometry.valid) return false;
+  const startStair = stairProgressAt(from.x, from.z, building, from.y - WALK_BODY_HEIGHT);
+  const endStair = stairProgressAt(to.x, to.z, building, to.y - WALK_BODY_HEIGHT);
+  const activeStairIds = new Set([startStair?.stairId, endStair?.stairId].filter((id): id is string => Boolean(id)));
+  const stairSweep = {
+    start: { plan: { x: from.x, y: from.z }, footElevation: from.y - WALK_BODY_HEIGHT },
+    end: { plan: { x: to.x, y: to.z }, footElevation: to.y - WALK_BODY_HEIGHT },
+    radius,
+    height: WALK_BODY_HEIGHT,
+  };
+  for (const model of stairGeometry.models) {
+    try {
+      const result = queryStairSolidCylinderCollision(stairSweep, model, WALK_GEOMETRY_TOLERANCE, {
+        ignoreWalkableSolids: activeStairIds.has(model.stairId),
+      });
       if (result.collides) return false;
     } catch {
       return false;
