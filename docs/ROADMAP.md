@@ -786,3 +786,14 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [ ] Add deterministic randomized/metamorphic fixtures for acute L/T/cross joins, narrow gaps, nearly coincident edges and courtyard clearances.
 - [ ] Add a rounded-capsule controller model and independently validate its swept 3D distance against joined wall solids.
 - [ ] Complete browser/device walkthrough acceptance after CI can execute on the final stacked head.
+
+
+## PyNite provenance and source-pin refresh (2026-11-19)
+
+- [x] Preserve original analysis selection kind/ID, source member kind, authored roll, end connection IDs/types/releases and material/section provenance.
+- [x] Reject duplicate source connection IDs across member ends.
+- [x] Refresh the immutable PyNite 3.2.1 source pin to 88787712a4b0ff2269d266dbef75612e7f8802a9 after reviewing nine commits; confirm adapter API/formulation files are unchanged.
+- [x] Align with refreshed 3.2.1 uv.lock and byte-identical pyproject; document separate lock/source checkout for Python 3.11 worker.
+- [ ] Derive a minimal worker lock and pin uv; no worker installation or execution has run.
+- [ ] Execute the 35 focused serializer tests, full typecheck/test/audit/build on a functioning runner.
+- [ ] Implement and numerically validate the pinned-source PyNite worker against analytical references.
