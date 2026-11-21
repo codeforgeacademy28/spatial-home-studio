@@ -12,7 +12,8 @@
 - [ ] Spaces, wall types, material layers and full canonical component relationships.
 - [ ] Slabs, ceilings and roofs.
 - [ ] Detailed stair flights, landings, railings and validated floor connectivity.
-- [ ] Schema migrations, provenance and persistence.
+- [ ] Schema migrations, provenance and cloud/project persistence.
+- [x] Add versioned browser-local project autosave and restore for the current canonical model; cross-device sync and persistent edit history remain outstanding.
 
 ## Stage 2 — Deterministic geometry core
 - [x] Planar predicates, explicit linear/area tolerances and ring validation.

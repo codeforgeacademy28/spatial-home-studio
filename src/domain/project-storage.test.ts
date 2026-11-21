@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest";
+import { demoBuilding } from "./building";
+import { decodeBuildingProject, encodeBuildingProject, loadBuildingProject, PROJECT_STORAGE_KEY, saveBuildingProject, type ProjectStorage } from "./project-storage";
+
+class MemoryStorage implements ProjectStorage {
+  private values = new Map<string, string>();
+  getItem(key: string) { return this.values.get(key) ?? null; }
+  setItem(key: string, value: string) { this.values.set(key, value); }
+  removeItem(key: string) { this.values.delete(key); }
+}
+
+describe("versioned local project storage", () => {
+  it("round-trips the canonical building model through a versioned envelope", () => {
+    const raw = encodeBuildingProject(demoBuilding, "2026-11-10T00:00:00.000Z");
+    expect(JSON.parse(raw)).toMatchObject({ schemaVersion: 1, savedAt: "2026-11-10T00:00:00.000Z" });
+    expect(decodeBuildingProject(raw)).toEqual(demoBuilding);
+  });
+
+  it("loads and saves through an injected storage adapter", () => {
+    const storage = new MemoryStorage();
+    expect(loadBuildingProject(storage).status).toBe("empty");
+    saveBuildingProject(demoBuilding, storage);
+    expect(loadBuildingProject(storage)).toMatchObject({ status: "restored", building: demoBuilding });
+    expect(storage.getItem(PROJECT_STORAGE_KEY)).not.toBeNull();
+  });
+
+  it("reports malformed JSON and unsupported schema versions without restoring a partial model", () => {
+    expect(() => decodeBuildingProject("{")).toThrow(/valid JSON/);
+    expect(() => decodeBuildingProject(JSON.stringify({ schemaVersion: 99, building: demoBuilding }))).toThrow(/unsupported/);
+    const storage = new MemoryStorage();
+    storage.setItem(PROJECT_STORAGE_KEY, "{");
+    expect(loadBuildingProject(storage)).toMatchObject({ status: "invalid", building: null });
+  });
+
+  it("rejects duplicate storeys, degenerate walls and missing host references", () => {
+    const duplicateLevels = { ...demoBuilding, levels: [...demoBuilding.levels, demoBuilding.levels[0]] };
+    expect(() => decodeBuildingProject(encodeBuildingProject(duplicateLevels))).toThrow(/duplicate storey/);
+    const invalidWall = { ...demoBuilding, walls: [{ ...demoBuilding.walls[0], end: demoBuilding.walls[0].start }] };
+    expect(() => decodeBuildingProject(encodeBuildingProject(invalidWall))).toThrow(/invalid wall/);
+    const invalidOpening = { ...demoBuilding, openings: [{ ...demoBuilding.openings[0], hostWallId: "missing-wall" }] };
+    expect(() => decodeBuildingProject(encodeBuildingProject(invalidOpening))).toThrow(/invalid hosted opening/);
+  });
+
+  it("handles unavailable or throwing browser storage gracefully", () => {
+    expect(loadBuildingProject({ getItem: () => { throw new Error("denied"); }, setItem: () => {}, removeItem: () => {} }))
+      .toMatchObject({ status: "invalid", building: null, message: "denied" });
+    expect(() => saveBuildingProject(demoBuilding, { getItem: () => null, setItem: () => { throw new Error("quota"); }, removeItem: () => {} }))
+      .toThrow(/quota/);
+  });
+});
