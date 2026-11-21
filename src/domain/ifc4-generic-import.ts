@@ -286,7 +286,7 @@ function nearestLevel(levels: readonly Level[], elevation: number, above = false
 export interface GenericIfc4ImportResult {
   building: BuildingModel;
   warnings: readonly string[];
-  imported: { storeys: number; walls: number };
+  imported: { storeys: number; walls: number; columns: number; beams: number; foundations: number; slabs: number; stairs: number; roofs: number; mepComponents: number };
 }
 
 /**
@@ -602,11 +602,28 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
     if(["IFCCABLESEGMENT","IFCPIPESEGMENT","IFCDUCTSEGMENT"].includes(entity.type)&&!route.length)
       warnings.push("Routed MEP "+sourceId+" has no supported IfcPolyline Body and was imported as a semantic component without route geometry.");
   }
+  const planPoints: number[][] = walls.flatMap(wall=>[wall.start,wall.end].map(point=>[point[0],point[1]]));
+  for(const item of [...columns,...foundations])planPoints.push([item.center[0]-item.width/2,item.center[1]-item.depth/2],[item.center[0]+item.width/2,item.center[1]+item.depth/2]);
+  for(const item of beams)planPoints.push([...item.start],[...item.end]);
+  for(const item of [...slabs,...roofs])planPoints.push([item.bounds[0],item.bounds[1]],[item.bounds[2],item.bounds[3]]);
+  for(const item of stairs)planPoints.push([item.openingBounds[0],item.openingBounds[1]],[item.openingBounds[2],item.openingBounds[3]]);
+  const minX=Math.min(0,...planPoints.map(point=>point[0])),minZ=Math.min(0,...planPoints.map(point=>point[1]));
+  const maxX=Math.max(1,...planPoints.map(point=>point[0])),maxZ=Math.max(1,...planPoints.map(point=>point[1]));
   const id = "ifc-project-" + (stepString(project.args[0]) || "imported");
+  const structural: StructuralModel = { columns, beams, foundations };
+  const systems: BuildingSystemsModel = { slabs, roofs, mepComponents };
   const building: BuildingModel = {
-    id, name: projectName, units: "m", levels, walls, openings: [], stairs: [], rooms: [],
+    id, name: projectName, units: "m", levels, walls, openings: [], stairs, rooms: [],
+    ...(columns.length||beams.length||foundations.length?{structural}:{}),
+    ...(slabs.length||roofs.length||mepComponents.length?{systems}:{}),
     siteBounds: [minX, minZ, maxX, maxZ],
   };
-  warnings.push("Generic import currently excludes openings/fills, spaces, stairs, structural members, roofs, ceilings, finishes and MEP. Unsupported entities are not silently converted.");
-  return { building, warnings, imported: { storeys: storeyEntities.length, walls: walls.length } };
+  if(!walls.length)warnings.push("No supported rectangular IfcWall Body geometry was imported.");
+  if(!columns.length&&!beams.length&&!foundations.length)warnings.push("No supported structural column, beam or footing swept-solid geometry was imported.");
+  if(!slabs.length)warnings.push("No supported rectangular IfcSlab Body geometry was imported.");
+  if(!stairs.length)warnings.push("No complete native stair connections were imported; stair assemblies require aggregated flight meshes and an explicit HeadroomM property.");
+  if(!roofs.length)warnings.push("No supported flat, mono-pitch or symmetric gable IfcRoof tessellation was imported.");
+  if(!mepComponents.length)warnings.push("No recognized MEP product classes were imported.");
+  warnings.push("Generic IFC import maps supported rectangular swept solids and tessellated roofs/stairs into native parametric elements. Openings/fills, spaces, arbitrary profiles, mapped representations, boolean clipping, non-metre units, ceilings and finishes remain unsupported; unsupported products are reported rather than fabricated.");
+  return { building, warnings, imported: { storeys: storeyEntities.length, walls: walls.length, columns:columns.length, beams:beams.length, foundations:foundations.length, slabs:slabs.length, stairs:stairs.length, roofs:roofs.length, mepComponents:mepComponents.length } };
 }
