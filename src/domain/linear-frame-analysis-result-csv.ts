@@ -1,4 +1,5 @@
 import type { LinearFrameAnalysisResult } from "./linear-static-frame-solver";
+import { ENGINEERING_DISCLAIMER, ENGINEERING_STATUS } from "./engineering-status";
 
 const headers = [
   "record_type", "analysis_kind", "analysis_id", "load_factors", "units", "stability",
@@ -20,7 +21,7 @@ const headers = [
   "free_dof_moment_residual_max_Nm", "global_force_residual_x_N", "global_force_residual_y_N",
   "global_force_residual_z_N", "global_moment_residual_x_Nm", "global_moment_residual_y_Nm",
   "global_moment_residual_z_Nm", "member_force_residual_max_N",
-  "member_moment_residual_max_Nm", "member_actions_within_tolerance",
+  "member_moment_residual_max_Nm", "member_actions_within_tolerance", "engineering_status", "engineering_status_label", "engineering_disclaimer",
 ] as const;
 
 function csvCell(value: string | number | boolean | null): string {
@@ -50,6 +51,7 @@ export function linearFrameAnalysisResultToCsv(result: LinearFrameAnalysisResult
     result.equilibrium.freeDofMomentResidualMaxNm, ...result.equilibrium.globalForceResidualN,
     ...result.equilibrium.globalMomentResidualNm, result.equilibrium.memberForceResidualMaxN,
     result.equilibrium.memberMomentResidualMaxNm, result.equilibrium.memberActionsWithinTolerance,
+    ENGINEERING_STATUS, "PRELIMINARY_NOT_FOR_CONSTRUCTION", ENGINEERING_DISCLAIMER,
   ];
   const metadata = [
     "analysis", result.analysisSelection.kind, result.analysisSelection.id, factors, result.units, result.stability,

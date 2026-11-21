@@ -1,4 +1,5 @@
 import type { BuildingModel } from "./building";
+import { ENGINEERING_DISCLAIMER, ENGINEERING_STATUS, GEOMETRY_DISCLAIMER } from "./engineering-status";
 
 export interface OpeningScheduleRow {
   openingId: string;
@@ -80,11 +81,16 @@ function csvCell(value: string | number): string {
 /** Stable, locale-independent CSV with the geometric schedule basis disclosed. */
 export function openingScheduleToCsv(schedule: OpeningSchedule): string {
   const header = ["opening_id", "kind", "storey_id", "host_wall_id", "width_m", "height_m", "sill_height_m", "head_height_m", "opening_area_m2", "area_basis"];
-  const rows = schedule.rows.map(row => [
+  const rows = [
+    ["REPORT_STATUS", ENGINEERING_STATUS].map(csvCell).join(","),
+    ["REPORT_LABEL", "PRELIMINARY_NOT_FOR_CONSTRUCTION"].map(csvCell).join(","),
+    ["ENGINEERING_DISCLAIMER", ENGINEERING_DISCLAIMER].map(csvCell).join(","),
+    ["GEOMETRY_DISCLAIMER", GEOMETRY_DISCLAIMER].map(csvCell).join(","),
+    ...schedule.rows.map(row => [
     row.openingId, row.kind, row.storeyId, row.hostWallId,
     row.widthM.toFixed(3), row.heightM.toFixed(3), row.sillHeightM.toFixed(3),
     row.headHeightM.toFixed(3), row.areaM2.toFixed(3), schedule.basis,
-  ].map(csvCell).join(","));
+  ].map(csvCell).join(","))];
   rows.push(["TOTALS", "", "", "", "", "", "", "", schedule.totals.totalAreaM2.toFixed(3), schedule.basis].map(csvCell).join(","));
   rows.push(["DOORS", schedule.totals.doorCount, "", "", "", "", "", "", schedule.totals.doorAreaM2.toFixed(3), schedule.basis].map(csvCell).join(","));
   rows.push(["WINDOWS", schedule.totals.windowCount, "", "", "", "", "", "", schedule.totals.windowAreaM2.toFixed(3), schedule.basis].map(csvCell).join(","));

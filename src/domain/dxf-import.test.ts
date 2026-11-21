@@ -36,4 +36,14 @@ describe("metric DXF import and round-trip validation", () => {
       ? { ...entity, end: [entity.end[0] + 0.01, entity.end[1]] as const } : entity);
     expect(compareDxfGeometry(original.entities, changed, 1e-4).equal).toBe(false);
   });
+  it("round-trips non-planar MEP route LINE elevations without flattening", () => {
+    const building = { ...demoBuilding, systems: {
+      mepComponents: [{ id:"route-3d", discipline:"water-supply" as const, kind:"pipe" as const, levelId:"ground", name:"Riser route", route:[{ start:[1,2,3] as const, end:[4,5,6] as const }] }],
+    } };
+    const imported = parseMetricDxf(buildingPlanToDxf(building));
+    const route = imported.entities.find(entity => entity.kind === "line3d");
+    expect(route).toMatchObject({ kind:"line3d", layer:"MEP-WATER-SUPPLY-GROUND", start:[1,3,2], end:[4,6,5] });
+    expect(compareDxfGeometry(imported.entities, parseMetricDxf(buildingPlanToDxf(building)).entities)).toMatchObject({ equal:true, maximumCoordinateErrorM:0 });
+  });
+
 });

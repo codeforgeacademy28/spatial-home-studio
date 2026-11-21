@@ -12,6 +12,9 @@ describe("deterministic metric DXF plan export", () => {
     expect(dxf).toContain("A-WINDOW-FIRST");
     expect(dxf).toContain("LWPOLYLINE");
     expect(dxf).toContain("Walls exported as centrelines");
+    expect(dxf).toContain("Engineering status: PRELIMINARY_NOT_VALIDATED; not for construction");
+    expect(dxf).toContain("not construction-certified");
+    expect(dxf).toContain("Imported, generated and exported geometry");
     expect(dxf.endsWith("0\nEOF\n")).toBe(true);
   });
 
@@ -40,4 +43,17 @@ describe("deterministic metric DXF plan export", () => {
     expect(() => buildingPlanToDxf(demoBuilding, { precisionDigits: 10 })).toThrow(/integer from 0 through 9/);
     expect(() => buildingPlanToDxf(demoBuilding, { roundingTolerance: 0 })).toThrow(/positive and finite/);
   });
+  it("exports authored roof and ceiling outlines plus 3D MEP route lines on discipline layers", () => {
+    const building = { ...demoBuilding, systems: {
+      roofs: [{ id: "roof-cad", levelId: "first", kind: "gable" as const, ridgeDirection: "x" as const, bounds: [0,0,8,6] as const, riseM: 2, overhangM: 0.3 }],
+      ceilings: [{ id: "ceiling-cad", levelId: "ground", elevationM: 2.8, regions: [{ outer: [[0,0],[5,0],[5,8],[0,8]] as const, holes: [] }] }],
+      mepComponents: [{ id: "cable-cad", discipline: "electrical" as const, kind: "cable" as const, levelId: "ground", name: "Circuit route", route: [{ start: [0,2.5,0] as const, end: [4,2.5,3] as const }] }],
+    } };
+    const dxf = buildingPlanToDxf(building);
+    expect(dxf).toContain("A-ROOF-RIDGE");
+    expect(dxf).toContain("A-CEILING");
+    expect(dxf).toContain("MEP-ELECTRICAL-GROUND");
+    expect(dxf).toContain("11\n4.000000");
+  });
+
 });

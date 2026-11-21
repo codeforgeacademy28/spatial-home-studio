@@ -1,0 +1,33 @@
+[Unit]
+Description=Spatial Home Studio isolated PyNite worker runner
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=simple
+User=shs-pynite-worker
+Group=shs-pynite-worker
+SupplementaryGroups=docker
+WorkingDirectory=/opt/spatial-home-studio
+EnvironmentFile=/etc/spatial-home-studio/pynite-worker.env
+ExecStart=/usr/bin/node /opt/spatial-home-studio/server/pynite-worker.mjs
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+MemoryMax=2G
+CPUQuota=200%
+
+[Install]
+WantedBy=multi-user.target

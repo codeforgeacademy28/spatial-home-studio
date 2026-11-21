@@ -1,5 +1,6 @@
 export type DxfImportedEntity =
   | { kind: "line"; layer: string; start: readonly [number, number]; end: readonly [number, number] }
+  | { kind: "line3d"; layer: string; start: readonly [number, number, number]; end: readonly [number, number, number] }
   | { kind: "polyline"; layer: string; closed: boolean; points: readonly (readonly [number, number])[] };
 
 export interface DxfImportResult {
@@ -94,10 +95,20 @@ export function parseMetricDxf(source: string, maxCoordinateMagnitudeM = 1e9): D
       return value;
     };
     if (type === "LINE") {
-      const a: [number, number] = [coord(10, "LINE start X"), coord(20, "LINE start Y")];
-      const b: [number, number] = [coord(11, "LINE end X"), coord(21, "LINE end Y")];
-      if (Math.hypot(b[0] - a[0], b[1] - a[1]) <= 1e-12) throw new Error("DXF LINE must have non-zero length");
-      entities.push({ kind: "line", layer, start: a, end: b });
+      const a2: [number, number] = [coord(10, "LINE start X"), coord(20, "LINE start Y")];
+      const b2: [number, number] = [coord(11, "LINE end X"), coord(21, "LINE end Y")];
+      const optionalZ = (code: number, label: string) => {
+        const matches = entity.filter(item => item.code === code);
+        if (matches.length > 1) throw new Error("DXF " + label + " must occur at most once");
+        if (!matches.length) return 0;
+        const value = finite(matches[0].value, label);
+        if (Math.abs(value) > maxCoordinateMagnitudeM) throw new Error("DXF " + label + " exceeds coordinate limit");
+        return value;
+      };
+      const z1 = optionalZ(30, "LINE start Z"), z2 = optionalZ(31, "LINE end Z");
+      if (Math.hypot(b2[0] - a2[0], b2[1] - a2[1], z2 - z1) <= 1e-12) throw new Error("DXF LINE must have non-zero length");
+      if (z1 === 0 && z2 === 0) entities.push({ kind: "line", layer, start: a2, end: b2 });
+      else entities.push({ kind: "line3d", layer, start: [a2[0], a2[1], z1], end: [b2[0], b2[1], z2] });
     } else if (type === "LWPOLYLINE") {
       const count = Number(single(entity, 90, "polyline vertex count"));
       const flags = Number(single(entity, 70, "polyline flags"));
@@ -115,7 +126,7 @@ export function parseMetricDxf(source: string, maxCoordinateMagnitudeM = 1e9): D
     } else throw new Error("Unsupported DXF entity type: " + type + "; import aborted to prevent data loss");
   }
   return { version, units: "m", ...(sourceBuildingId ? { sourceBuildingId } : {}), entities,
-    warnings: ["Imported geometry does not guarantee BIM semantics or persistent element identity.", "Only planar LINE and LWPOLYLINE entities are supported; elevation and non-planar geometry are not represented."] };
+    warnings: ["Imported geometry does not guarantee BIM semantics or persistent element identity.", "LINE and LWPOLYLINE geometry is preserved, including non-zero LINE elevations; no IFC/BIM semantics are reconstructed."] };
 }
 
 export function compareDxfGeometry(expected: readonly DxfImportedEntity[], actual: readonly DxfImportedEntity[], toleranceM = 1e-6) {
@@ -126,13 +137,15 @@ export function compareDxfGeometry(expected: readonly DxfImportedEntity[], actua
   let maximumCoordinateErrorM = 0;
   for (const source of expected) {
     const index = remaining.findIndex(candidate => candidate.kind === source.kind && candidate.layer === source.layer &&
-      (source.kind === "line" || (candidate.kind === "polyline" && candidate.closed === source.closed && candidate.points.length === source.points.length)));
+      (source.kind === "line" || source.kind === "line3d" ||
+        (candidate.kind === "polyline" && candidate.closed === source.closed && candidate.points.length === source.points.length)));
     if (index < 0) { issues.push("Missing matching entity on layer " + source.layer); continue; }
     const candidate = remaining.splice(index, 1)[0];
-    const a = source.kind === "line" ? [source.start, source.end] : source.points;
-    const b = candidate.kind === "line" ? [candidate.start, candidate.end] : candidate.points;
+    const a = source.kind === "line" || source.kind === "line3d" ? [source.start, source.end] : source.points;
+    const b = candidate.kind === "line" || candidate.kind === "line3d" ? [candidate.start, candidate.end] : candidate.points;
     if (a.length !== b.length) { issues.push("Vertex count differs on layer " + source.layer); continue; }
-    for (let j = 0; j < a.length; j++) for (let axis = 0; axis < 2; axis++) maximumCoordinateErrorM = Math.max(maximumCoordinateErrorM, Math.abs(a[j][axis] - b[j][axis]));
+    const dimensions = source.kind === "line3d" ? 3 : 2;
+    for (let j = 0; j < a.length; j++) for (let axis = 0; axis < dimensions; axis++) maximumCoordinateErrorM = Math.max(maximumCoordinateErrorM, Math.abs(a[j][axis] - b[j][axis]));
   }
   if (remaining.length) issues.push("Unexpected DXF entities remain");
   if (maximumCoordinateErrorM > toleranceM) issues.push("Coordinate error exceeds tolerance");

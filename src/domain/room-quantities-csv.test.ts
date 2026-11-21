@@ -6,7 +6,11 @@ import { roomAreaScheduleToCsv } from "./room-quantities-csv";
 describe("room area schedule CSV", () => {
   it("exports stable headers, rows, totals and area-basis disclosure", () => {
     const csv = roomAreaScheduleToCsv(calculateRoomAreaSchedule(demoBuilding));
-    expect(csv.startsWith("Room ID,Room,Storey ID,Regions,Courtyard holes,Net floor area (m²),Boundary perimeter (m)\r\n")).toBe(true);
+    expect(csv).toContain("REPORT STATUS,PRELIMINARY_NOT_VALIDATED");
+    expect(csv).toContain("REPORT LABEL,PRELIMINARY_NOT_FOR_CONSTRUCTION");
+    expect(csv).toContain("ENGINEERING DISCLAIMER");
+    expect(csv).toContain("GEOMETRY DISCLAIMER");
+    expect(csv).toContain("Room ID,Room,Storey ID,Regions,Courtyard holes,Net floor area (m²),Boundary perimeter (m)");
     expect(csv).toContain("g-room-east,Ground east room,ground,1,0,40.000,26.000");
     expect(csv).toContain("TOTAL,All rooms,,4,0,128.000,92.000");
     expect(csv).toContain("AREA BASIS,Authored plan polygons; outer areas minus courtyard holes");
