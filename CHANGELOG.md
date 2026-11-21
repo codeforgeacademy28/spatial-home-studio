@@ -881,3 +881,11 @@ GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-h
 - Added regression coverage proving a diagonal stair remains open while slab material inside its former axis-aligned bounding rectangle but outside the actual stair footprint remains blocking.
 - Reused existing polyclip-ts boolean operations and the canonical stair geometry builder; no new dependency or third-party source added.
 - Arbitrary user-authored polygonal opening editing, ceiling/overhead solids, rounded capsule end-caps and browser/device acceptance remain outstanding.
+
+
+## Unreleased — versioned structural solver adapter contract (2026-11-15)
+
+- Added a versioned engine-neutral SI adapter input and async runner for a future external 3D frame solver. It preserves canonical global coordinates, six DOFs, per-end rigid/pinned connections, rx/ry/rz releases, local-axis roll, six-DOF support masks, material/section provenance and factor-scaled nodal/member load records.
+- Added fail-closed candidate capability checks for DOFs, supports, member kinds, releases, local roll, nodal/member load forms, partial/linearly varying loads, support reactions, member actions and canonical local axes.
+- Added strict result mapping with immutable source revision, license expression and executable SHA-256; stable node/member IDs/order; SI and finite-vector checks; canonical rolled-axis checks; released-end action checks; residual magnitude/vector consistency; support-derived free-DOF count; and mapper-recomputed per-member/aggregate equilibrium gates.
+- Adapter tests use a deterministic test double only. No external solver dependency or production adapter was added; Awatif and PyNiteFEA remain blocked by documented API/provenance gaps. No dependency lockfile was fabricated.
