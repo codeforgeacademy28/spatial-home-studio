@@ -759,7 +759,7 @@ export default function App() {
                 <div className="property-label">MEMBER END ACTIONS · LOCAL N / N·m</div>
                 {analysisResult.memberResults.slice(0, 8).map(member => <div key={member.memberId} className="property-note">{member.memberId}: start [{member.localStartAction.map(value => value.toPrecision(3)).join(", ")}] · end [{member.localEndAction.map(value => value.toPrecision(3)).join(", ")}]</div>)}
                 {analysisResult.loadFactors.length > 0 && <div className="property-note">Applied factors: {analysisResult.loadFactors.map(item => `${item.loadCaseId} × ${item.factor}`).join("; ")}</div>}
-                <div className="property-note" style={{ color: "#9a6427" }}>Experimental first-order linear-elastic results only. Stability is not certified. This output is not a design check, safety approval or code-compliance result; qualified structural-engineer review is mandatory.</div>
+                <div className="property-note" role="note" style={{ color: "#9a6427" }}><strong>{ENGINEERING_STATUS_LABEL}</strong><div>Experimental first-order linear-elastic results only. Stability is not certified. This output is not a design check, safety approval or code-compliance result; qualified structural-engineer review is mandatory.</div><div>{ENGINEERING_DISCLAIMER}</div></div>
               </>}
             </div>
             <button className="export-button" onClick={exportStructuralSchedule} style={{ width: "100%", justifyContent: "center" }}>Export structural quantities CSV</button>
