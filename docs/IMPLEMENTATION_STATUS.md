@@ -635,3 +635,12 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - Verified vertical support reactions, simply-supported zero end moments, fixed-end moment magnitudes, a statics-derived simply-supported midspan moment, zero-free-DOF fixed-fixed handling and global equilibrium.
 - Recorded fixture inputs, sign conventions, assumptions, source provenance and comparison tolerances in `docs/STRUCTURAL_REFERENCE_BENCHMARKS.md`.
 - This is analytical reference verification for two beam cases only. Independent second-solver comparison, portal/multi-storey frame fixtures, browser/device acceptance and qualified structural-engineer review remain outstanding.
+
+
+## Structural midspan point-load verification increment (2026-11-11)
+
+- [x] Added a two-element simply supported beam regression fixture with a centre-node point load.
+- [x] Compared both support reactions, centre-node displacement and adjacent member-end moment magnitudes against an independent closed-form oracle.
+- [x] Checked reaction sum against applied load and required global equilibrium.
+- [ ] Pin and validate an independent reference solver in an isolated CI harness.
+- [ ] Add portal/multi-storey cross-solver fixtures and qualified engineering review.
