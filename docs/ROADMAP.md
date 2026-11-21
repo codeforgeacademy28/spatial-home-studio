@@ -1064,3 +1064,13 @@ The above checklist deliberately distinguishes repository code from deployment, 
 - [x] Add foundation geometric volume to preliminary BOQ.
 - [x] Expose auditable user-measured reinforcement, formwork and earthwork takeoffs with source document, measurement basis, unit and source element traceability.
 - [ ] Expand automatic quantity derivation only where canonical geometry and measurement rules are complete; otherwise keep values user-measured and source-referenced.
+
+
+### Generic IFC import and BOQ follow-through
+
+- [x] Add generic IFC4 STEP parser with entity/reference/GlobalId validation and strict metre-unit gate.
+- [x] Convert supported storeys and vertical rectangular IfcWall swept solids into editable native model records; expose file import in the editor.
+- [ ] Add generic import for hosted openings/fills, spaces, non-rectangular/mapped geometry, structural elements, stairs, roofs, ceilings, materials and MEP.
+- [x] Map MEP device classes to IFC4 discipline-specific entity types and emit authored stair landing top surfaces.
+- [x] Add geometric foundation volume and editor authoring for explicitly measured reinforcement, formwork and earthwork quantities.
+- [ ] Run IfcOpenShell EXPRESS validation and write/reopen against real application exports; then verify exchange in an independent BIM application.
