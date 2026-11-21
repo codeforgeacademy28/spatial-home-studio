@@ -1157,3 +1157,5 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Added a dedicated GitHub Actions interoperability workflow that fetches the independent AC20-FZK-Haus IFC4 reference sample at runtime and runs IfcOpenShell validation plus geometry/semantic round-trip checks. This job is authored but has not yet completed successfully.
 
 - Extended the generic beam mapping regression to verify a non-zero local-axis roll survives IFC export/import.
+
+- Hardened the independent IfcOpenShell validator to recognize case-insensitive ERROR severity labels and reject empty geometry signatures, preventing a false-positive round-trip pass when no products are tessellated.
