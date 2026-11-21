@@ -145,6 +145,28 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
     expect(result.equilibrium.withinTolerance).toBe(true);
   });
 
+  it("matches the analytical cantilever response for linearly varying member load intensity", () => {
+    const length = 3;
+    const startIntensity = -100;
+    const endIntensity = -300;
+    const model = oneBeam(length, [support("fixed", "n0", FIXED)], [
+      {
+        id: "varying-udl", targetKind: "member", targetId: "b1",
+        kind: "distributed-force", components: [0, 0, startIntensity],
+        endComponents: [0, 0, endIntensity],
+      },
+    ]);
+    const result = solveLinearStaticFrame(model, LEVELS, "LC1");
+    const tip = result.nodeResults.find(node => node.nodeId === "n1")!;
+    const expected = (4 * startIntensity + 11 * endIntensity) * length ** 4 /
+      (120 * MATERIAL.elasticModulusPa * SECTION.inertiaYM4);
+    expect(tip.displacementM[2]).toBeCloseTo(expected, 10);
+    expect(result.nodeResults[0].reactionNAndNm.forceN[2]).toBeCloseTo(
+      -(startIntensity + endIntensity) * length / 2, 7,
+    );
+    expect(result.equilibrium.withinTolerance).toBe(true);
+  });
+
   it("matches cantilever response for a transverse point force applied within a member", () => {
     const length = 3;
     const force = -1000;

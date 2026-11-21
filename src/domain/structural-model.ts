@@ -119,6 +119,8 @@ export interface StructuralLoad {
   endRatio?: number;
   /** Required for member point forces: normalized position measured from member start, in [0, 1]. */
   positionRatio?: number;
+  /** Optional global XYZ line-load intensity at the loaded interval end, in N/m; omitted means constant intensity. */
+  endComponents?: readonly [number, number, number];
 }
 export interface StructuralLoadCase {
   id: string;
@@ -378,10 +380,14 @@ export function validateStructuralModel(
           Number.isFinite(load.startRatio ?? 0) && Number.isFinite(load.endRatio ?? 1) &&
           (load.startRatio ?? 0) >= 0 && (load.endRatio ?? 1) <= 1 &&
           (load.endRatio ?? 1) > (load.startRatio ?? 0));
+      const endComponentsValid = load.endComponents === undefined ||
+        (load.kind === "distributed-force" && load.targetKind === "member" &&
+          load.endComponents.length === 3 && load.endComponents.every(Number.isFinite));
+      const hasNonZeroIntensity = load.components.some(component => Math.abs(component) > EPSILON) ||
+        (load.endComponents?.some(component => Math.abs(component) > EPSILON) ?? false);
       if (!["point-force", "distributed-force", "moment"].includes(load.kind) || !targetKindValid ||
-          !memberPointPositionValid || !locationMetadataValid || !distributedPositionValid ||
-          load.components.length !== 3 || !load.components.every(Number.isFinite) ||
-          !load.components.some(component => Math.abs(component) > EPSILON)) {
+          !memberPointPositionValid || !locationMetadataValid || !distributedPositionValid || !endComponentsValid ||
+          load.components.length !== 3 || !load.components.every(Number.isFinite) || !hasNonZeroIntensity) {
         issues.push({ code: "INVALID_LOAD", elementId: load.id, message: "Load requires a supported type, compatible target and finite non-zero global components" });
       }
     }

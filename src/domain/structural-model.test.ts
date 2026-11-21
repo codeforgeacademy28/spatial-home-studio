@@ -105,6 +105,21 @@ describe("deterministic structural primitives", () => {
       loadCombinations: [{ id: "combo-1", name: "Ultimate 1", factors: [{ loadCaseId: "dead-1", factor: 1.4 }] }],
     };
     expect(validateStructuralModel(defined, demoBuilding.levels)).toEqual([]);
+    const variableMemberLoad: StructuralModel = {
+      ...defined,
+      loadCases: [{ ...defined.loadCases![0], loads: [{
+        id: "variable-member-load", targetKind: "member", targetId: "b1",
+        kind: "distributed-force", components: [0, -500, 0], endComponents: [0, -900, 0],
+      }] }],
+    };
+    expect(validateStructuralModel(variableMemberLoad, demoBuilding.levels)).toEqual([]);
+    const invalidEndIntensity: StructuralModel = {
+      ...variableMemberLoad,
+      loadCases: [{ ...variableMemberLoad.loadCases![0], loads: [{
+        ...variableMemberLoad.loadCases![0].loads[0], endComponents: [0, Number.NaN, 0],
+      }] }],
+    };
+    expect(validateStructuralModel(invalidEndIntensity, demoBuilding.levels).map(issue => issue.code)).toContain("INVALID_LOAD");
     const memberPointLoad: StructuralModel = {
       ...defined,
       loadCases: [{ ...defined.loadCases![0], loads: [{
