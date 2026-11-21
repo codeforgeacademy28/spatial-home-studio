@@ -150,3 +150,14 @@ The immutable source review has progressed into a TypeScript input-plan serializ
 The focused TypeScript tests validate the serialized plan and reconstruct the local-axis basis. They do not invoke the Python package or establish numerical parity. PyPI's published 3.2.1 artifacts have no provenance attestation. The next safe step is a CI-only worker built from the immutable source commit with a complete hash-pinned Python environment, followed by independent result/reaction/member-action recovery and benchmark comparison. PyNite's documented first-order beam-column formulation does not include transverse shear deformation; this serializer does not model dedicated truss, spring, foundation, semi-rigid or nonlinear behaviour.
 
 No external solver is approved for product/browser execution. Awatif remains the browser-oriented candidate; PyNite remains an isolated CI reference candidate. The in-repository solver and all mapped external results remain experimental and non-certifying.
+
+
+## PyNite source revision and dependency-lock provenance refresh (2026-11-19)
+
+The PyNiteFEA 3.2.1 model-plan pin is refreshed to immutable upstream commit `88787712a4b0ff2269d266dbef75612e7f8802a9`. Nine commits separate this from the earlier pin. The API/formulation files used by the adapter (`FEModel3D.py`, `Member3D.py`, `Node3D.py`) are unchanged; `Analysis._unpartition` was vectorized with an upstream equivalence/edge-case test, and `BeamSegY.max_moment` now forwards the P-Delta flag (outside the adapter's first-order `analyze_linear` path).
+
+The refreshed upstream `uv.lock` at this commit records project version 3.2.1 and exact package versions/hashes; its `pyproject.toml` blob is byte-identical to the earlier source pin. The earlier lock at the old source revision was stale (project entry 3.2.0 vs pyproject 3.2.1). A future Python 3.11 worker can pin the refreshed lock and import the immutable source checkout separately, avoiding a stale `uv sync --locked` or unpinned editable build. The broad upstream lock includes optional/development groups; derive a minimal worker lock and pin uv before execution.
+
+The deterministic TypeScript model plan now retains the original selected analysis kind/ID separately from the synthetic PyNite combination name; source member kind, authored roll, both end connection IDs/types/explicit releases; and material/section source strings. Duplicate connection IDs across member ends are rejected. Free-text provenance is for traceability, not certification evidence.
+
+No PyNite worker has been built or executed. The 35 serializer cases are authored but remain unverified because GitHub Actions fails before runner assignment; no typecheck, test, audit or build is claimed. PyNite remains an isolated CI reference candidate, not a browser runtime or approved solver.
