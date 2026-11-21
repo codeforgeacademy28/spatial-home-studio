@@ -370,3 +370,8 @@ Storey metadata and lifecycle edits are part of the canonical building edit comm
 ## Storey datum and structural geometry coupling
 
 Structural member base elevations and structural node elevations are explicit model values, not live offsets derived from the owning storey. Until a coordinated propagation command updates member geometry, connected nodes and related constraints atomically, changing a storey datum while structural elements/nodes reference it is blocked in both UI and domain commands. Name and floor-to-floor metadata edits remain available and do not needlessly revalidate legacy stair geometry.
+
+
+## Structural frame member orientation and end releases
+
+The canonical frame-member model optionally stores `localAxisRollRadians` for beams and columns. The structural inspector presents this as degrees and converts at the UI boundary. The frame adapter constructs a deterministic right-handed base frame, then applies a right-handed rotation about local +X. Each structural connection may carry explicit local rotational release flags (`rx` torsion, `ry`/`rz` flexure). Missing release flags mean fully restrained rotations. A generic pinned label is never translated into an assumed release pattern; it requires explicit release flags. These DTO semantics are not yet verified against an integrated solver, and translational releases/semi-rigid spring stiffness remain unsupported.

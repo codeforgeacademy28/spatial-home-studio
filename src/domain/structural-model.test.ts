@@ -48,7 +48,7 @@ describe("deterministic structural primitives", () => {
     const topology: StructuralModel = {
       ...model,
       nodes: [{ id: "node-1", levelId: "ground", position: [0, 0], elevation: 2.5 }],
-      connections: [{ id: "connection-1", nodeId: "node-1", memberKind: "beam", memberId: "b1", memberEnd: "start", type: "pinned" }],
+      connections: [{ id: "connection-1", nodeId: "node-1", memberKind: "beam", memberId: "b1", memberEnd: "start", type: "pinned", endReleases: { rx: false, ry: true, rz: true } }],
       supports: [{ id: "support-1", nodeId: "node-1", kind: "fixed", restraints: { ux: true, uy: true, uz: true, rx: true, ry: true, rz: true } }],
     };
     expect(validateStructuralModel(topology, demoBuilding.levels)).toEqual([]);
@@ -82,7 +82,7 @@ describe("deterministic structural primitives", () => {
       ...model,
       nodes: [{ id: "node-1", levelId: "ground", position: [0, 0], elevation: 2.75 }],
       connections: [
-        { id: "connection-1", nodeId: "node-1", memberKind: "beam", memberId: "b1", memberEnd: "start", type: "pinned" },
+        { id: "connection-1", nodeId: "node-1", memberKind: "beam", memberId: "b1", memberEnd: "start", type: "pinned", endReleases: { rx: false, ry: true, rz: true } },
         { id: "connection-2", nodeId: "node-1", memberKind: "beam", memberId: "b1", memberEnd: "start", type: "rigid" },
       ],
       supports: [
@@ -126,6 +126,23 @@ describe("deterministic structural primitives", () => {
     expect(validateStructuralModel(missing, demoBuilding.levels).map(issue => issue.code)).toContain("UNKNOWN_SECTION");
     const invalid = { ...sectioned, sections: [{ ...sectioned.sections![0], inertiaYM4: 0 }] };
     expect(validateStructuralModel(invalid, demoBuilding.levels).map(issue => issue.code)).toContain("INVALID_SECTION");
+  });
+
+  it("rejects non-finite member local-axis roll and malformed release flags", () => {
+    const badRoll: StructuralModel = {
+      ...model,
+      beams: [{ ...model.beams[0], localAxisRollRadians: Number.NaN }],
+    };
+    expect(validateStructuralModel(badRoll, demoBuilding.levels).map(issue => issue.code)).toContain("INVALID_BEAM_GEOMETRY");
+    const badRelease: StructuralModel = {
+      ...model,
+      nodes: [{ id: "beam-node", levelId: "ground", position: [0, 0], elevation: 2.5 }],
+      connections: [{
+        id: "beam-release", nodeId: "beam-node", memberKind: "beam", memberId: "b1",
+        memberEnd: "start", type: "pinned", endReleases: { rx: false, ry: true } as never,
+      }],
+    };
+    expect(validateStructuralModel(badRelease, demoBuilding.levels).map(issue => issue.code)).toContain("INVALID_MEMBER_END_RELEASES");
   });
 
   it("does not mutate source geometry and remains deterministic", () => {

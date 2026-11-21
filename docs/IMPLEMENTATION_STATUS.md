@@ -458,3 +458,13 @@ A seven-workstream implementation contract was added in `docs/COMPLETE_PLATFORM_
 **This is a plan and gap audit, not an implementation claim.** The current structural frame DTO still blocks pinned joints because per-axis release semantics are absent, and no solver is integrated. Current quantities are limited to existing room/opening/structural primitive schedules. MEP, roofs, ceilings, finishes, IFC/CAD exchange, manufacturer catalogue provenance/versioning, storey duplication/bulk reassignment/coordinated elevation propagation, and actual device acceptance remain incomplete. The existing CI run on PR #89 is automated typecheck/unit/build evidence only, not browser or device acceptance.
 
 The safe order and release gates are specified in the workstream document. Do not enable structural analysis or claim construction readiness until its independent benchmarks, stability/mechanism checks, equilibrium checks and qualified engineering review pass.
+
+
+## Explicit 3D member-end releases and local-axis roll (2026-11-10)
+
+- Added optional canonical `localAxisRollRadians` to beams and columns; the structural inspector exposes a degree-based control and persists the value through the canonical structural update path.
+- Added explicit per-member-end local rotational release flags `rx/ry/rz` to structural connections. The inspector exposes separate checkboxes for beam start/end and column base/top connections when a node is attached.
+- The frame-input DTO now carries both end-release triplets and rotates its deterministic right-handed local Y/Z basis by the authored local-X roll.
+- Validation rejects non-finite roll values, malformed release records and pinned connections without an explicit non-empty rotational release pattern.
+- Added tests for release mapping, local-axis roll and right-handedness, and malformed input.
+- Still not implemented: solver integration, solver-specific Iy/Iz convention verification, translational end releases, semi-rigid rotational springs, structural analysis results or independent engineering verification. The default local-axis reference convention remains provisional.

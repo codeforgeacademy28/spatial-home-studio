@@ -432,3 +432,12 @@ See [COMPLETE_PLATFORM_WORKSTREAMS.md](./COMPLETE_PLATFORM_WORKSTREAMS.md) for d
 - [ ] Automated browser E2E suite plus real desktop, iOS, Android and tablet acceptance evidence.
 
 These items are not marked complete by the documentation audit. Preserve explicit non-claims for unsupported analysis, local-code compliance and device acceptance.
+
+
+## Structural frame semantics increment (2026-11-10)
+
+- [x] Add explicit local-X roll in radians to beam/column canonical records and expose degree-based editing in the structural inspector.
+- [x] Add explicit local rotational release flags per member end and expose start/end or base/top release controls when a structural node is attached.
+- [x] Carry release flags and rolled right-handed local axes through the deterministic frame-input DTO.
+- [ ] Verify local-axis orientation, section Iy/Iz mapping and release sign conventions against the selected solver and independent rotated-member benchmarks.
+- [ ] Add translational end-release semantics and semi-rigid spring stiffness only with a solver formulation that explicitly supports them.
