@@ -184,3 +184,7 @@ No external dependency adoption is marked complete by this review. All proof-of-
 
 - [x] Validate that the declared upper-floor opening contains every width-expanded flight footprint and landing rectangle.
 - [ ] Replace the conservative rectangle with exact polygonal slab opening subtraction and validate slab thickness/structural design.
+
+### Construction quantities
+- [x] Add a deterministic preliminary per-wall gross/net volume schedule with hosted opening deductions and tests.
+- [ ] Produce authoritative unioned-solid quantities, material/finish schedules, waste factors, lintel/reinforcement quantities and reviewed BOQ rules.

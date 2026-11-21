@@ -344,3 +344,9 @@
 - Added canonical validation that upper-floor stair openings contain the width-expanded footprint of every flight and intermediate landing.
 - Reject clipped stair openings atomically and added regression coverage.
 - Automatically expanded the conservative opening envelope when a stair width increase would otherwise clip the widened flight footprint.
+
+## Unreleased — preliminary wall quantity takeoff
+
+- Added deterministic per-wall gross/net volume rows and aggregate totals in cubic metres, subtracting hosted door/window rectangular voids.
+- Added validation and regression tests for dimensions, host references, degenerate walls and over-subtracted openings.
+- Documented limitations: junction overlap may be double-counted; finishes, waste, lintels, reinforcement and certified BOQ rules are excluded.
