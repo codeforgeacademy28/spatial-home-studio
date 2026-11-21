@@ -124,6 +124,54 @@ describe("buildWallOffsetPanels", () => {
     expect(buildCorner(2 * Math.PI / 3, true).result).toEqual(obtuse.result);
   });
 
+  it("keeps acute and near-parallel junction fallback bounded under large translations and input permutations", () => {
+    const angles = [Math.PI / 90, Math.PI / 36, Math.PI / 18, Math.PI / 6,
+      (5 * Math.PI) / 6, Math.PI - Math.PI / 36, Math.PI - Math.PI / 90];
+    const buildAt = (angle: number, offset: number, reverse = false) => {
+      const input = [
+        baseline("a", offset, -offset, offset + 4, -offset),
+        baseline("b", offset, -offset, offset + 4 * Math.cos(angle), -offset + 4 * Math.sin(angle)),
+      ];
+      const ordered = reverse ? [...input].reverse() : input;
+      const graph = buildWallNetwork(ordered, tolerance);
+      return buildWallOffsetPanels(graph, reverse ? [wall("b"), wall("a")] : [wall("a"), wall("b")], {
+        miterLimit: 3,
+      });
+    };
+
+    for (const angle of angles) {
+      const local = buildAt(angle, 0);
+      const translated = buildAt(angle, 1_000_000_000);
+      const permuted = buildAt(angle, 1_000_000_000, true);
+      expect(translated).toEqual(permuted);
+      expect(translated.junctions.find(item => item.degree === 2)?.kind).toBe("corner");
+
+      const normalize = (result: ReturnType<typeof buildAt>) => result.panels.map(panel => ({
+        wallId: panel.wallId,
+        corners: panel.corners.map(point => ({
+          x: point.x - (result === local ? 0 : 1_000_000_000),
+          y: point.y + (result === local ? 0 : 1_000_000_000),
+        })),
+      }));
+      const localPanels = normalize(local);
+      const translatedPanels = normalize(translated);
+      for (let panelIndex = 0; panelIndex < localPanels.length; panelIndex += 1) {
+        for (let cornerIndex = 0; cornerIndex < 4; cornerIndex += 1) {
+          expect(translatedPanels[panelIndex].corners[cornerIndex].x)
+            .toBeCloseTo(localPanels[panelIndex].corners[cornerIndex].x, 5);
+          expect(translatedPanels[panelIndex].corners[cornerIndex].y)
+            .toBeCloseTo(localPanels[panelIndex].corners[cornerIndex].y, 5);
+          expect(Number.isFinite(translatedPanels[panelIndex].corners[cornerIndex].x)).toBe(true);
+          expect(Number.isFinite(translatedPanels[panelIndex].corners[cornerIndex].y)).toBe(true);
+        }
+      }
+      const junctionCorners = translated.panels.flatMap(panel => [panel.corners[0], panel.corners[3]]);
+      expect(Math.max(...junctionCorners.map(point =>
+        Math.hypot(point.x - 1_000_000_000, point.y + 1_000_000_000),
+      ))).toBeLessThanOrEqual(0.3 + tolerance.linear);
+    }
+  });
+
   it("uses the actual per-wall thickness at mixed-width junctions", () => {
     const graph = buildWallNetwork([
       baseline("thin", 0, 0, 2, 0),
