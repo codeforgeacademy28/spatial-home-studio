@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import type { BuildingModel } from "../domain/building";
-import { buildBoq, calculateBuildingQuantities, type MepComponentKind, type MepDiscipline, type RoofKind, type FinishSurface } from "../domain/building-systems";
+import { buildBoq, calculateBuildingQuantities, type MepComponentKind, type MepDiscipline, type RoofKind, type FinishSurface, type ConstructionTakeoff } from "../domain/building-systems";
 import { buildingBoqToCsv } from "../domain/building-boq-csv";
 import { exportBuildingToIfc4 } from "../domain/ifc4";
 import { importGenericIfc4 } from "../domain/ifc4-generic-import";
@@ -41,6 +41,13 @@ export function BuildingSystemsPanel({ building, activeLevelId, onUpdate, onImpo
   const [finishArea, setFinishArea] = useState("20");
   const [finishCoverage, setFinishCoverage] = useState("1");
   const [finishUnit, setFinishUnit] = useState<"m2" | "each" | "m">("m2");
+  const [takeoffCategory, setTakeoffCategory] = useState<ConstructionTakeoff["category"]>("reinforcement");
+  const [takeoffItem, setTakeoffItem] = useState("Reinforcement steel");
+  const [takeoffQuantity, setTakeoffQuantity] = useState("100");
+  const [takeoffUnit, setTakeoffUnit] = useState<ConstructionTakeoff["unit"]>("kg");
+  const [takeoffBasis, setTakeoffBasis] = useState("Measured from approved bar bending schedule");
+  const [takeoffSource, setTakeoffSource] = useState("BBS / measurement sheet reference");
+  const [takeoffElementId, setTakeoffElementId] = useState(building.structural?.foundations[0]?.id ?? building.walls[0]?.id ?? "");
   const [message, setMessage] = useState("");
   const quantities = useMemo(() => {
     try { return calculateBuildingQuantities(building, systems); }
@@ -84,6 +91,20 @@ export function BuildingSystemsPanel({ building, activeLevelId, onUpdate, onImpo
       ...((finishSurface !== "wall" && selectedRoom) ? { roomId: selectedRoom.id } : { areaM2: area }),
     };
     update({ finishMaterials: [...(systems.finishMaterials ?? []), finishMaterial], finishes: [...(systems.finishes ?? []), finish] });
+  }
+  function addConstructionTakeoff() {
+    const quantity = Number(takeoffQuantity);
+    if (!takeoffItem.trim() || !takeoffBasis.trim() || !takeoffSource.trim() ||
+        !Number.isFinite(quantity) || quantity < 0 || !takeoffElementId) {
+      setMessage("Construction takeoff requires an item, non-negative measured quantity, basis, source reference and source element.");
+      return;
+    }
+    const takeoff: ConstructionTakeoff = {
+      id: `takeoff-${crypto.randomUUID()}`, category: takeoffCategory, item: takeoffItem.trim(),
+      unit: takeoffUnit, quantity, basis: takeoffBasis.trim(),
+      sourceElementIds: [takeoffElementId], sourceReference: takeoffSource.trim(),
+    };
+    update({ constructionTakeoffs: [...(systems.constructionTakeoffs ?? []), takeoff] });
   }
   function addMep() {
     if (!componentName.trim()) { setMessage("Enter a component name."); return; }
@@ -163,6 +184,20 @@ export function BuildingSystemsPanel({ building, activeLevelId, onUpdate, onImpo
       </div>
       <label style={styles.label}>Procurement unit<select style={styles.input} value={finishUnit} onChange={event => setFinishUnit(event.target.value as typeof finishUnit)}><option value="m2">m²</option><option value="each">each</option><option value="m">m</option></select></label>
       <button type="button" style={styles.button} onClick={addFinish}>Add measured finish</button>
+    </div>
+    <div style={{ borderTop: "1px solid #edf0eb", marginTop: 10, paddingTop: 9, display: "grid", gap: 7 }}>
+      <div style={{ fontSize: 11, fontWeight: 650, color: "#536258" }}>MEASURED CONSTRUCTION TAKEOFFS · PRELIMINARY</div>
+      <label style={styles.label}>Category<select style={styles.input} value={takeoffCategory} onChange={event => setTakeoffCategory(event.target.value as ConstructionTakeoff["category"])}><option value="reinforcement">Reinforcement</option><option value="formwork">Formwork</option><option value="earthwork">Earthwork</option></select></label>
+      <label style={styles.label}>Item<input style={styles.input} value={takeoffItem} onChange={event => setTakeoffItem(event.target.value)} /></label>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+        <label style={styles.label}>Measured quantity<input style={styles.input} type="number" min="0" value={takeoffQuantity} onChange={event => setTakeoffQuantity(event.target.value)} /></label>
+        <label style={styles.label}>Unit<select style={styles.input} value={takeoffUnit} onChange={event => setTakeoffUnit(event.target.value as ConstructionTakeoff["unit"])}><option value="kg">kg</option><option value="m">m</option><option value="m2">m²</option><option value="m3">m³</option><option value="each">each</option></select></label>
+      </div>
+      <label style={styles.label}>Source model element<select style={styles.input} value={takeoffElementId} onChange={event => setTakeoffElementId(event.target.value)}>{[...building.walls.map(item => ({id:item.id,label:"Wall · "+item.id})),...building.openings.map(item => ({id:item.id,label:"Opening · "+item.id})),...building.stairs.map(item => ({id:item.id,label:"Stair · "+item.id})),...(building.structural?[...building.structural.columns,...building.structural.beams,...building.structural.foundations].map(item => ({id:item.id,label:"Structural · "+item.id})):[]),...(systems.slabs??[]).map(item => ({id:item.id,label:"Slab · "+item.id}))].map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+      <label style={styles.label}>Measurement basis<input style={styles.input} value={takeoffBasis} onChange={event => setTakeoffBasis(event.target.value)} /></label>
+      <label style={styles.label}>Source document / revision<input style={styles.input} value={takeoffSource} onChange={event => setTakeoffSource(event.target.value)} /></label>
+      <button type="button" style={styles.button} onClick={addConstructionTakeoff}>Add sourced measured takeoff</button>
+      <div style={{ fontSize: 10, color: "#9a6427" }}>No reinforcement, formwork or excavation quantity is inferred from incomplete geometry. Enter measured values and identify their source.</div>
     </div>
     <div style={{ borderTop: "1px solid #edf0eb", marginTop: 10, paddingTop: 9, display: "grid", gap: 7 }}>
       <div style={{ fontSize: 11, fontWeight: 650, color: "#536258" }}>MEP COMPONENT REGISTER</div>
