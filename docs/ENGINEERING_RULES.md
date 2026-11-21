@@ -22,3 +22,7 @@
 - Deterministic repeatability and diagnostic stability.
 
 Construction use requires project-specific inputs, validated engineering methods, applicable local standards and qualified professional review.
+
+## Mandatory engineering status and construction-use boundary
+
+Every generated/imported/exported geometry artifact, engineering calculation and quantity schedule must be marked `PRELIMINARY_NOT_VALIDATED` and `PRELIMINARY_NOT_FOR_CONSTRUCTION`. User interfaces and exports must state that these outputs are not construction-certified and do not establish structural adequacy, safety, statutory/code compliance or construction readiness. IFC schema validity, geometric consistency, solver convergence, equilibrium residuals and passing software tests are not professional engineering approval. Independent discipline validation and qualified professional review are required before design, procurement or construction use. Never remove or downgrade these disclaimers based only on internal software validation.
