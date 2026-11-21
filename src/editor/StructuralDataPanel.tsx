@@ -45,6 +45,7 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
   const [selectedCaseId, setSelectedCaseId] = useState("");
   const [loadKind, setLoadKind] = useState<StructuralLoadKind>("point-force");
   const [loadComponents, setLoadComponents] = useState<[string, string, string]>(["0", "0", "0"]);
+  const [memberLoadPosition, setMemberLoadPosition] = useState("0.5");
   const [combinationName, setCombinationName] = useState("");
   const [combinationCaseId, setCombinationCaseId] = useState("");
   const [combinationFactor, setCombinationFactor] = useState("1");
@@ -283,8 +284,20 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
     if (!targetKind || !targetId) { setError("Select a structural node or member before adding a load."); return; }
     if (!loadCase) { setError("Create or select a load case first."); return; }
     if (!values.every(Number.isFinite) || values.every(value => Math.abs(value) < 1e-12)) { setError("Enter finite, non-zero global X/Y/Z load components."); return; }
-    const kind: StructuralLoadKind = targetKind === "node" ? loadKind === "distributed-force" ? "point-force" : loadKind : "distributed-force";
-    const load = { id: `load-${crypto.randomUUID()}`, targetKind, targetId, kind, components: values as [number, number, number] };
+    const kind: StructuralLoadKind = targetKind === "node"
+      ? loadKind === "distributed-force" ? "point-force" : loadKind
+      : loadKind === "moment" ? "distributed-force" : loadKind;
+    const positionRatio = Number(memberLoadPosition);
+    if (targetKind === "member" && kind === "point-force" &&
+        (!memberLoadPosition.trim() || !Number.isFinite(positionRatio) || positionRatio < 0 || positionRatio > 1)) {
+      setError("Member point-force position must be a finite ratio from 0 to 1 measured from the member start.");
+      return;
+    }
+    const load = {
+      id: `load-${crypto.randomUUID()}`, targetKind, targetId, kind,
+      components: values as [number, number, number],
+      ...(targetKind === "member" && kind === "point-force" ? { positionRatio } : {}),
+    };
     const next = { ...model, loadCases: (model.loadCases ?? []).map(item => item.id === loadCase.id ? { ...item, loads: [...item.loads, load] } : item) };
     if (commit(next, "Load rejected. Check target type, load kind and vector components.")) setLoadComponents(["0", "0", "0"]);
   }
@@ -409,12 +422,13 @@ export function StructuralDataPanel({ building, selectedMember, selectedNodeId, 
       {editingLoadCaseId && <button onClick={() => { setEditingLoadCaseId(null); setCaseName(""); }}>Cancel load-case edit</button>}
     </details>
     {(model.loadCases ?? []).length > 0 && <label>Active load case<select value={selectedCaseId} onChange={event => setSelectedCaseId(event.target.value)}><option value="">Select case</option>{model.loadCases!.map(item => <option key={item.id} value={item.id}>{item.name} · {item.category}</option>)}</select></label>}
-    <label>Load type<select value={selectedNodeId ? (loadKind === "distributed-force" ? "point-force" : loadKind) : "distributed-force"} onChange={event => setLoadKind(event.target.value as StructuralLoadKind)}>{selectedNodeId ? <><option value="point-force">Point force (node, N)</option><option value="moment">Moment (node, N·m)</option></> : <option value="distributed-force">Uniform distributed force (member, N/m)</option>}</select></label>
+    <label>Load type<select value={selectedNodeId ? (loadKind === "distributed-force" ? "point-force" : loadKind) : (loadKind === "moment" ? "distributed-force" : loadKind)} onChange={event => setLoadKind(event.target.value as StructuralLoadKind)}>{selectedNodeId ? <><option value="point-force">Point force (node, N)</option><option value="moment">Moment (node, N·m)</option></> : <><option value="point-force">Point force (member, N)</option><option value="distributed-force">Uniform distributed force (member, N/m)</option></>}</select></label>
+    {selectedMember && !selectedNodeId && loadKind === "point-force" && <label>Member point-force position (0–1 from start)<input type="number" min="0" max="1" step="0.01" value={memberLoadPosition} onChange={event => setMemberLoadPosition(event.target.value)} /></label>}
     <div className="plan-coordinate-grid">
       {(["X", "Y", "Z"] as const).map((axis, index) => <label key={axis}>{axis} component<input type="number" value={loadComponents[index]} onChange={event => setLoadComponents(current => current.map((value, i) => i === index ? event.target.value : value) as [string, string, string])} /></label>)}
     </div>
     <button disabled={!selectedNodeId && !selectedMember} onClick={addLoad}>Apply load to selected {selectedNodeId ? "node" : "member"}</button>
-    <p className="plan-help">{selectedNodeId ? "Target: selected node · point force / moment" : selectedMember ? "Target: selected member · distributed force" : "Select a structural node or member in the plan to assign loads."} Global axes are X/Y/Z; values must use the displayed SI units.</p>
+    <p className="plan-help">{selectedNodeId ? "Target: selected node · point force / moment" : selectedMember ? "Target: selected member · positioned point force or uniform distributed force" : "Select a structural node or member in the plan to assign loads."} Global axes are X/Y/Z; values must use the displayed SI units.</p>
     <details>
       <summary>Create load combination</summary>
       <label>Name<input value={combinationName} onChange={event => setCombinationName(event.target.value)} placeholder="e.g. User-defined ULS" /></label>

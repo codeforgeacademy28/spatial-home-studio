@@ -105,6 +105,21 @@ describe("deterministic structural primitives", () => {
       loadCombinations: [{ id: "combo-1", name: "Ultimate 1", factors: [{ loadCaseId: "dead-1", factor: 1.4 }] }],
     };
     expect(validateStructuralModel(defined, demoBuilding.levels)).toEqual([]);
+    const memberPointLoad: StructuralModel = {
+      ...defined,
+      loadCases: [{ ...defined.loadCases![0], loads: [{
+        id: "member-point", targetKind: "member", targetId: "b1",
+        kind: "point-force", components: [0, -500, 0], positionRatio: 0.5,
+      }] }],
+    };
+    expect(validateStructuralModel(memberPointLoad, demoBuilding.levels)).toEqual([]);
+    const invalidMemberPoint = {
+      ...memberPointLoad,
+      loadCases: [{ ...memberPointLoad.loadCases![0], loads: [{
+        ...memberPointLoad.loadCases![0].loads[0], positionRatio: 1.2,
+      }] }],
+    };
+    expect(validateStructuralModel(invalidMemberPoint, demoBuilding.levels).map(issue => issue.code)).toContain("INVALID_LOAD");
     const badMaterial = { ...defined, materials: [{ ...defined.materials![0], poissonRatio: 0.5 }] };
     expect(validateStructuralModel(badMaterial, demoBuilding.levels).map(issue => issue.code)).toContain("INVALID_MATERIAL");
     const danglingLoad = { ...defined, loadCases: [{ ...defined.loadCases![0], loads: [{ ...defined.loadCases![0].loads[0], targetId: "missing" }] }] };

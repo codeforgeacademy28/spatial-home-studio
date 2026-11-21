@@ -38,6 +38,26 @@ describe("structural frame input contract", () => {
     ]);
   });
 
+  it("preserves member point-force position in the frame input DTO", () => {
+    const source = frame();
+    const model: StructuralModel = {
+      ...source,
+      loadCases: [{
+        id: "dead", name: "Dead", category: "dead",
+        loads: [{
+          id: "member-point", targetKind: "member", targetId: "c1",
+          kind: "point-force", components: [0, -500, 0], positionRatio: 0.35,
+        }],
+      }],
+    };
+    const result = buildStructuralFrameInput(model, levels);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.input.loadCases[0].memberLoads[0]).toMatchObject({
+      id: "member-point", kind: "point-force", positionRatio: 0.35,
+    });
+  });
+
   it("produces a deterministic right-handed local frame for a vertical column", () => {
     const result = buildStructuralFrameInput(frame(), levels);
     expect(result.ok).toBe(true);
