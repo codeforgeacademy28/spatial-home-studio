@@ -187,7 +187,7 @@ function extrudedRectangle(records: Map<number, StepEntity>, product: StepEntity
       const end=[origin[0]+ux*length/2,origin[1]+uy*length/2];
       const profilePerpWorld = objectX.map((value,i) => value*localY[0] + objectY[i]*localY[1] + objectZ[i]*localY[2]);
       const extrusionWorld = objectX.map((value,i) => value*solidPlacement.z[0] + objectY[i]*solidPlacement.z[1] + objectZ[i]*solidPlacement.z[2]);
-      return { start, end, thickness, height, baseElevation: origin[2], origin, profileAxis: [ux, uy], profilePerp: [profilePerpWorld[0], profilePerpWorld[1]], extrusionVector: extrusionWorld.map(value => value*height), profileLength: length };
+      return { start, end, thickness, height, baseElevation: origin[2], origin, profileAxis: [ux, uy], profilePerp: [profilePerpWorld[0], profilePerpWorld[1]], profilePerp3: profilePerpWorld, extrusionVector: extrusionWorld.map(value => value*height), profileLength: length };
     }
   }
   return null;
@@ -406,15 +406,16 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
     } else {
       const dx = geometry.extrusionVector[0], dy = geometry.extrusionVector[1];
       const length = Math.hypot(dx, dy);
-      if (length <= 1e-8 || Math.abs(geometry.extrusionVector[2]) > 1e-6) {
-        warnings.push("Beam " + sourceId + " was skipped: native beam mapping requires a horizontal extrusion axis."); continue;
+      if (length <= 1e-8 || Math.abs(geometry.extrusionVector[2]) > 1e-6 ||
+          Math.abs(Math.abs(geometry.profilePerp3[2])-1) > 1e-6) {
+        warnings.push("Beam " + sourceId + " was skipped: native beam mapping requires a horizontal member axis and an unrolled vertical rectangular section."); continue;
       }
       beams.push({
         id: "ifc-beam-" + sourceId, levelId,
         start: [geometry.origin[0], geometry.origin[1]],
         end: [geometry.origin[0] + dx, geometry.origin[1] + dy],
         width: geometry.profileLength, depth: geometry.thickness,
-        baseElevation: geometry.baseElevation,
+        baseElevation: geometry.origin[2] - geometry.thickness/2,
       });
     }
   }
