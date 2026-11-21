@@ -34,6 +34,12 @@
 - Extended browser-local project decoding and regression tests to validate persisted constraint records.
 - Connected-wall propagation, global constraint solving, room-topology preservation and editor-panel authoring remain future work.
 
+## Unreleased — interactive persistent wall constraints
+
+- Added selected-wall controls to persist horizontal, vertical, current-angle and current-length locks, with explicit lock/unlock state.
+- Constraint commands now solve and store canonical wall geometry; subsequent wall endpoint edits respect active constraints before hosted-opening validation.
+- Added regression coverage for constrained geometry, edit persistence and undo behavior.
+
 # Changelog
 
 ## Unreleased — semantic assignment of nested room boundaries

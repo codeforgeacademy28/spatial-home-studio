@@ -232,3 +232,23 @@ describe("persistent wall constraint commands", () => {
     expect(history.canUndo).toBe(true);
   });
 });
+
+
+describe("constraint-driven geometry edits", () => {
+  it("applies persistent angle and length constraints to canonical wall geometry", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    const wall = demoBuilding.walls.find(item => item.id === "g-int-1")!;
+    history.execute({ type: "wallConstraint.add", constraint: { id: "angle-lock", wallId: wall.id, kind: "angle", value: 45 } });
+    history.execute({ type: "wallConstraint.add", constraint: { id: "length-lock", wallId: wall.id, kind: "length", value: 6 } });
+    const constrained = history.snapshot.walls.find(item => item.id === wall.id)!;
+    expect(constrained.start).toEqual(wall.start);
+    expect(Math.hypot(constrained.end[0] - constrained.start[0], constrained.end[1] - constrained.start[1])).toBeCloseTo(6);
+    expect(Math.atan2(constrained.end[1] - constrained.start[1], constrained.end[0] - constrained.start[0]) * 180 / Math.PI).toBeCloseTo(45);
+
+    history.execute({ type: "wall.update", wallId: wall.id, patch: { end: [20, 20] } });
+    const afterEdit = history.snapshot.walls.find(item => item.id === wall.id)!;
+    expect(Math.hypot(afterEdit.end[0] - afterEdit.start[0], afterEdit.end[1] - afterEdit.start[1])).toBeCloseTo(6);
+    expect(Math.atan2(afterEdit.end[1] - afterEdit.start[1], afterEdit.end[0] - afterEdit.start[0]) * 180 / Math.PI).toBeCloseTo(45);
+    expect(history.undo().walls.find(item => item.id === wall.id)?.end).toEqual(constrained.end);
+  });
+});

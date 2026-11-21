@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type MouseEvent, type PointerEvent } from "react";
-import type { BuildingModel, LevelId, RoomBoundaryRegion, RoomSpace, StairConnection, Wall } from "../domain/building";
+import type { BuildingModel, LevelId, RoomBoundaryRegion, RoomSpace, StairConnection, Wall, WallConstraint } from "../domain/building";
 import type { HostedOpening } from "../domain/schema";
-import { clientPointToPlan, constrainPlanSegment, planWallLength, planWallAngleDegrees, projectPointToSegmentOffset, normalizePlanPolygon, resizePlanSegment, rotatePlanSegment, snapPlanPointToSegments, type PlanBounds, type PlanPoint } from "./plan-editor-geometry";
+import { clientPointToPlan, planWallLength, planWallAngleDegrees, projectPointToSegmentOffset, normalizePlanPolygon, resizePlanSegment, rotatePlanSegment, snapPlanPointToSegments, type PlanBounds, type PlanPoint } from "./plan-editor-geometry";
 import { blueprintPixelToPlan, blueprintSvgMatrix, calibrateBlueprintScale, type BlueprintCalibration, type BlueprintPixel } from "./blueprint-calibration";
 import { splitLongestStairFlight } from "./stair-authoring";
 import { appendFloorRegion, appendFloorRegionHole, removeFloorRegion, removeFloorRegionHole } from "./floor-region-editing";
@@ -19,6 +19,8 @@ interface PlanEditorProps {
   onWallAdd: (wall: Wall) => void;
   onWallUpdate: (wallId: string, patch: Partial<Omit<Wall, "id">>) => void;
   onWallRemove: (wallId: string) => void;
+  onWallConstraintAdd: (constraint: WallConstraint) => boolean;
+  onWallConstraintRemove: (constraintId: string) => boolean;
   onOpeningAdd: (opening: HostedOpening) => void;
   onOpeningUpdate: (openingId: string, patch: Partial<Omit<HostedOpening, "id">>) => void;
   onOpeningRemove: (openingId: string) => void;
@@ -36,7 +38,7 @@ function formatMetres(value: number): string {
 }
 
 export function PlanEditor({
-  building, activeLevelId, selectedWallId, selectedOpeningId, onSelectWall, onSelectOpening, onWallAdd, onWallUpdate, onWallRemove, onOpeningAdd, onOpeningUpdate, onOpeningRemove, onFloorBoundaryUpdate, onRoomAdd, onRoomUpdate, onRoomRemove, onStairAdd, onStairUpdate, onStairRemove,
+  building, activeLevelId, selectedWallId, selectedOpeningId, onSelectWall, onSelectOpening, onWallAdd, onWallUpdate, onWallRemove, onWallConstraintAdd, onWallConstraintRemove, onOpeningAdd, onOpeningUpdate, onOpeningRemove, onFloorBoundaryUpdate, onRoomAdd, onRoomUpdate, onRoomRemove, onStairAdd, onStairUpdate, onStairRemove,
 }: PlanEditorProps) {
   const [mode, setMode] = useState<ToolMode>("select");
   const [firstPoint, setFirstPoint] = useState<PlanPoint | null>(null);
@@ -329,6 +331,21 @@ export function PlanEditor({
     }
   }
 
+  function toggleWallConstraint(kind: WallConstraint["kind"]) {
+    if (!selectedWall) return;
+    const existing = building.wallConstraints?.find(item => item.wallId === selectedWall.id && item.kind === kind);
+    if (existing) {
+      if (!onWallConstraintRemove(existing.id)) setError("Unable to remove this wall constraint.");
+      else setError(null);
+      return;
+    }
+    const value = kind === "angle" ? planWallAngleDegrees(selectedWall.start, selectedWall.end)
+      : kind === "length" ? planWallLength(selectedWall.start, selectedWall.end) : undefined;
+    const constraint: WallConstraint = { id: `constraint-${crypto.randomUUID()}`, wallId: selectedWall.id, kind, ...(value === undefined ? {} : { value }) };
+    if (!onWallConstraintAdd(constraint)) setError("Constraint was rejected. Check for conflicting constraints or invalid dimensions.");
+    else setError(null);
+  }
+
   return (
     <section className="plan-editor" aria-label="2D floor plan editor">
       <div className="plan-editor-toolbar">
@@ -524,10 +541,13 @@ export function PlanEditor({
             <label>Height (m)<input aria-label="Wall height in metres" type="number" min="0.5" max="10" step="0.05" value={selectedWall.height} onChange={event => handleWallUpdate({ height: Number(event.target.value) })} /></label>
             <label>Wall length (m)<input aria-label="Wall length in metres" type="number" min="0.25" step="0.05" defaultValue={planWallLength(selectedWall.start, selectedWall.end).toFixed(2)} onBlur={event => { const requestedLength = Number(event.currentTarget.value); try { if (!Number.isFinite(requestedLength) || requestedLength < 0.25) throw new Error("Wall length must be at least 0.25 m."); handleWallUpdate({ end: resizePlanSegment(selectedWall.start, selectedWall.end, requestedLength) }); } catch (cause) { event.currentTarget.value = planWallLength(selectedWall.start, selectedWall.end).toFixed(2); setError(cause instanceof Error ? cause.message : "Invalid wall length."); } }} /></label><div className="plan-wall-measure">Measured length <strong>{formatMetres(planWallLength(selectedWall.start, selectedWall.end))}</strong></div>
             <label>Direction angle (degrees)<input aria-label="Wall direction angle in degrees" type="number" step="1" defaultValue={planWallAngleDegrees(selectedWall.start, selectedWall.end).toFixed(1)} onBlur={event => { const angle = Number(event.currentTarget.value); try { if (!Number.isFinite(angle)) throw new Error("Wall angle must be finite."); handleWallUpdate({ end: rotatePlanSegment(selectedWall.start, selectedWall.end, angle) }); } catch (cause) { event.currentTarget.value = planWallAngleDegrees(selectedWall.start, selectedWall.end).toFixed(1); setError(cause instanceof Error ? cause.message : "Invalid wall angle."); } }} /></label>
-            <div className="plan-opening-actions" aria-label="Orthogonal wall constraints">
-              <button type="button" onClick={() => { try { handleWallUpdate({ end: constrainPlanSegment(selectedWall.start, selectedWall.end, "horizontal") }); } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to constrain wall horizontally."); } }}>Constrain horizontal</button>
-              <button type="button" onClick={() => { try { handleWallUpdate({ end: constrainPlanSegment(selectedWall.start, selectedWall.end, "vertical") }); } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to constrain wall vertically."); } }}>Constrain vertical</button>
+            <div className="plan-opening-actions" aria-label="Persistent wall constraints">
+              <button type="button" aria-pressed={building.wallConstraints?.some(item => item.wallId === selectedWall.id && item.kind === "horizontal") ?? false} onClick={() => toggleWallConstraint("horizontal")}>{building.wallConstraints?.some(item => item.wallId === selectedWall.id && item.kind === "horizontal") ? "Remove horizontal lock" : "Lock horizontal"}</button>
+              <button type="button" aria-pressed={building.wallConstraints?.some(item => item.wallId === selectedWall.id && item.kind === "vertical") ?? false} onClick={() => toggleWallConstraint("vertical")}>{building.wallConstraints?.some(item => item.wallId === selectedWall.id && item.kind === "vertical") ? "Remove vertical lock" : "Lock vertical"}</button>
+              <button type="button" aria-pressed={building.wallConstraints?.some(item => item.wallId === selectedWall.id && item.kind === "angle") ?? false} onClick={() => toggleWallConstraint("angle")}>{building.wallConstraints?.some(item => item.wallId === selectedWall.id && item.kind === "angle") ? "Remove angle lock" : "Lock current angle"}</button>
+              <button type="button" aria-pressed={building.wallConstraints?.some(item => item.wallId === selectedWall.id && item.kind === "length") ?? false} onClick={() => toggleWallConstraint("length")}>{building.wallConstraints?.some(item => item.wallId === selectedWall.id && item.kind === "length") ? "Remove length lock" : "Lock current length"}</button>
             </div>
+            <p className="plan-edit-note">Constraint locks persist with this project and are included in undo/redo. A wall can have one direction lock and one length lock.</p>
             <div className="plan-coordinate-grid" key={selectedWall.id} aria-label="Wall endpoint coordinates">
               <label>Start X<input aria-label="Wall start X in metres" type="number" step="0.25" defaultValue={selectedWall.start[0]} onBlur={event => handleWallUpdate({ start: [Number(event.currentTarget.value), selectedWall.start[1]] })} /></label>
               <label>Start Z<input aria-label="Wall start Z in metres" type="number" step="0.25" defaultValue={selectedWall.start[1]} onBlur={event => handleWallUpdate({ start: [selectedWall.start[0], Number(event.currentTarget.value)] })} /></label>

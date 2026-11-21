@@ -222,16 +222,16 @@ export function applyBuildingEdit(
       if ((building.wallConstraints ?? []).some(item => item.id === command.constraint.id)) throw new Error(`Duplicate wall constraint ID: ${command.constraint.id}`);
       const constraint = { ...command.constraint };
       const candidate = { ...building, wallConstraints: insertAt(building.wallConstraints ?? [], constraint, command.index) };
-      solveWallConstraints(candidate);
-      return { building: candidate, inverse: { type: "wallConstraint.remove", constraintId: constraint.id } };
+      const solved = solveWallConstraints(candidate);
+      return { building: { ...candidate, walls: solved.walls }, inverse: { type: "wallConstraint.remove", constraintId: constraint.id } };
     }
     case "wallConstraint.update": {
       const current = (building.wallConstraints ?? []).find(item => item.id === command.constraintId);
       if (!current) throw new Error(`Unknown wall constraint ID: ${command.constraintId}`);
       const updated = { ...current, ...command.patch, id: current.id };
       const candidate = { ...building, wallConstraints: (building.wallConstraints ?? []).map(item => item.id === current.id ? updated : item) };
-      solveWallConstraints(candidate);
-      return { building: candidate, inverse: { type: "wallConstraint.update", constraintId: current.id, patch: { wallId: current.wallId, kind: current.kind, value: current.value } } };
+      const solved = solveWallConstraints(candidate);
+      return { building: { ...candidate, walls: solved.walls }, inverse: { type: "wallConstraint.update", constraintId: current.id, patch: { wallId: current.wallId, kind: current.kind, value: current.value } } };
     }
     case "wallConstraint.remove": {
       const current = (building.wallConstraints ?? []).find(item => item.id === command.constraintId);
@@ -258,11 +258,13 @@ export function applyBuildingEdit(
         ...building,
         walls: building.walls.map(wall => wall.id === current.id ? updated : wall),
       };
-      for (const opening of candidateBuilding.openings.filter(item => item.hostWallId === current.id)) {
-        validateOpening(opening, candidateBuilding);
+      const solvedBuilding = solveWallConstraints(candidateBuilding);
+      const geometryBuilding = { ...candidateBuilding, walls: solvedBuilding.walls };
+      for (const opening of geometryBuilding.openings.filter(item => item.hostWallId === current.id)) {
+        validateOpening(opening, geometryBuilding);
       }
       return {
-        building: candidateBuilding,
+        building: geometryBuilding,
         inverse: {
           type: "wall.update",
           wallId: current.id,
