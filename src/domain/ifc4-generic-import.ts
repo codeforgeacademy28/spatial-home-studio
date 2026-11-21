@@ -318,25 +318,185 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
     const storeyRef = ref(entity.args[5]), storey = storeyRef ? storeyByEntity.get(storeyRef) : undefined;
     if (storey) for (const productRef of listRefs(entity.args[4])) containingStorey.set(productRef, storey.id);
   }
+
+  const properties = propertyValues(records);
   const walls: Wall[] = [];
-  for (const [id, entity] of records) {
+  const columns: StructuralColumn[] = [];
+  const beams: StructuralBeam[] = [];
+  const foundations: StructuralFoundation[] = [];
+  const slabs: SlabAssembly[] = [];
+  const roofs: RoofAssembly[] = [];
+  const stairs: StairConnection[] = [];
+  const levelFor = (entityId: number, elevation: number) => containingStorey.get(entityId) ??
+    (levels.length === 1 ? levels[0].id : nearestLevel(levels, elevation)?.id);
+  const unsupported: string[] = [];
+  const productName = (entity: StepEntity, fallback: string) => stepString(entity.args[2]) || fallback;
+  const rotationDegrees = (axis: readonly number[]) => Math.atan2(axis[1], axis[0]) * 180 / Math.PI;
+
+  for (const [entityId, entity] of records) {
     if (entity.type !== "IFCWALL" && entity.type !== "IFCWALLSTANDARDCASE") continue;
     const geometry = extrudedRectangle(records, entity);
-    if (!geometry) { warnings.push("Wall " + id + " was skipped: only vertical rectangular IFC Body swept solids are currently supported."); continue; }
-    const containedLevel = containingStorey.get(id);
-    if (!containedLevel && levels.length > 1) { warnings.push("Wall " + id + " was skipped because it has no unambiguous IfcRelContainedInSpatialStructure storey."); continue; }
-    const levelId = containedLevel ?? levels[0].id;
+    if (!geometry) { warnings.push("Wall " + entityId + " was skipped: unsupported Body representation or placement."); continue; }
+    const levelId = levelFor(entityId, geometry.baseElevation);
+    if (!levelId) { warnings.push("Wall " + entityId + " was skipped because its storey is ambiguous."); continue; }
     const role = (stepString(entity.args[4]) + " " + stepString(entity.args[8])).toLowerCase().includes("external") ? "external" : "internal";
     walls.push({
-      id: "ifc-wall-" + (stepString(entity.args[0]) || id),
-      levelId, start: geometry.start as [number, number], end: geometry.end as [number, number],
+      id: "ifc-wall-" + (stepString(entity.args[0]) || entityId), levelId,
+      start: geometry.start as [number, number], end: geometry.end as [number, number],
       thickness: geometry.thickness, height: geometry.height, role,
     });
   }
-  if (!walls.length) warnings.push("No supported rectangular IfcWall Body geometry was imported.");
-  const all = walls.flatMap(wall => [wall.start, wall.end]);
-  const minX = Math.min(0, ...all.map(p => p[0])), minZ = Math.min(0, ...all.map(p => p[1]));
-  const maxX = Math.max(1, ...all.map(p => p[0])), maxZ = Math.max(1, ...all.map(p => p[1]));
+
+  for (const [entityId, entity] of records) {
+    if (!["IFCCOLUMN", "IFCBEAM", "IFCFOOTING"].includes(entity.type)) continue;
+    const geometry = extrudedRectangle(records, entity);
+    if (!geometry) { warnings.push(entity.type + " #" + entityId + " was skipped: only rectangular-profile vertical-extrusion Body solids are supported."); continue; }
+    const levelId = levelFor(entityId, geometry.baseElevation);
+    if (!levelId) { warnings.push(entity.type + " #" + entityId + " was skipped because its storey is ambiguous."); continue; }
+    const sourceId = stepString(properties.get(entityId)?.get("SourceId") ?? "") || stepString(entity.args[0]) || String(entityId);
+    const center = [geometry.origin[0], geometry.origin[1]] as const;
+    const angle = rotationDegrees(geometry.profileAxis);
+    if (entity.type === "IFCCOLUMN") {
+      const axisVertical = Math.abs(geometry.extrusionVector[0]) < 1e-6 && Math.abs(geometry.extrusionVector[1]) < 1e-6 && geometry.extrusionVector[2] > 0;
+      if (!axisVertical) { warnings.push("Column " + sourceId + " was skipped: native column mapping requires a vertical extrusion axis."); continue; }
+      columns.push({
+        id: "ifc-column-" + sourceId, levelId, center,
+        width: geometry.profileLength, depth: geometry.thickness, height: geometry.height,
+        baseElevation: geometry.baseElevation, rotationDegrees: angle,
+      });
+    } else if (entity.type === "IFCFOOTING") {
+      const axisVertical = Math.abs(geometry.extrusionVector[0]) < 1e-6 && Math.abs(geometry.extrusionVector[1]) < 1e-6 && geometry.extrusionVector[2] > 0;
+      if (!axisVertical) { warnings.push("Foundation " + sourceId + " was skipped: native foundation mapping requires a vertical extrusion axis."); continue; }
+      const predefined = entity.args[8] ?? "";
+      const kind = predefined === ".STRIP_FOOTING." ? "strip" : predefined === ".USERDEFINED." ? "raft" : "isolated";
+      foundations.push({
+        id: "ifc-foundation-" + sourceId, levelId, kind, center,
+        width: geometry.profileLength, depth: geometry.thickness, thickness: geometry.height,
+        baseElevation: geometry.baseElevation, rotationDegrees: angle,
+      });
+    } else {
+      const dx = geometry.extrusionVector[0], dy = geometry.extrusionVector[1];
+      const length = Math.hypot(dx, dy);
+      if (length <= 1e-8 || Math.abs(geometry.extrusionVector[2]) > 1e-6) {
+        warnings.push("Beam " + sourceId + " was skipped: native beam mapping requires a horizontal extrusion axis."); continue;
+      }
+      beams.push({
+        id: "ifc-beam-" + sourceId, levelId,
+        start: [geometry.origin[0], geometry.origin[1]],
+        end: [geometry.origin[0] + dx, geometry.origin[1] + dy],
+        width: geometry.profileLength, depth: geometry.thickness,
+        baseElevation: geometry.baseElevation,
+      });
+    }
+  }
+
+  for (const [entityId, entity] of records) {
+    if (entity.type !== "IFCSLAB") continue;
+    const values = properties.get(entityId);
+    if (values?.get("SlabType") === "'LANDING'") continue;
+    const geometry = extrudedRectangle(records, entity);
+    if (!geometry) { warnings.push("Slab #" + entityId + " was skipped: only rectangular-profile extruded Body solids are supported."); continue; }
+    const vertical = Math.abs(geometry.extrusionVector[0]) < 1e-6 && Math.abs(geometry.extrusionVector[1]) < 1e-6 && geometry.extrusionVector[2] > 0;
+    const axisAligned = (Math.abs(geometry.profileAxis[0]) > 1-1e-6 && Math.abs(geometry.profilePerp[1]) > 1-1e-6) ||
+      (Math.abs(geometry.profileAxis[1]) > 1-1e-6 && Math.abs(geometry.profilePerp[0]) > 1-1e-6);
+    if (!vertical || !axisAligned) { warnings.push("Slab #" + entityId + " was skipped: native rectangular slab mapping requires a vertical extrusion and axis-aligned footprint."); continue; }
+    const levelId = levelFor(entityId, geometry.baseElevation);
+    if (!levelId) { warnings.push("Slab #" + entityId + " was skipped because its storey is ambiguous."); continue; }
+    const corners = [-1,1].flatMap(a => [-1,1].map(b => [
+      geometry.origin[0] + a*geometry.profileLength/2*geometry.profileAxis[0] + b*geometry.thickness/2*geometry.profilePerp[0],
+      geometry.origin[1] + a*geometry.profileLength/2*geometry.profileAxis[1] + b*geometry.thickness/2*geometry.profilePerp[1],
+    ]));
+    const bounds = [Math.min(...corners.map(p=>p[0])),Math.min(...corners.map(p=>p[1])),Math.max(...corners.map(p=>p[0])),Math.max(...corners.map(p=>p[1]))] as [number,number,number,number];
+    const sourceId = stepString(values?.get("SourceId") ?? "") || stepString(entity.args[0]) || String(entityId);
+    slabs.push({ id:"ifc-slab-"+sourceId, levelId, bounds, elevationM:geometry.baseElevation, thicknessM:geometry.height });
+  }
+
+  for (const [entityId, entity] of records) {
+    if (entity.type !== "IFCROOF") continue;
+    const points = productMeshPoints(records, entity), bounds = bounds3(points);
+    if (!bounds || points.length < 4) { warnings.push("Roof #" + entityId + " was skipped: no supported triangulated Body geometry."); continue; }
+    const [minX,minY,minZ] = bounds.min, [maxX,maxY,maxZ] = bounds.max;
+    const spanX=maxX-minX, spanY=maxY-minY, rise=maxZ-minZ;
+    if (spanX<=1e-6 || spanY<=1e-6 || rise<0) { warnings.push("Roof #" + entityId + " was skipped: degenerate tessellated bounds."); continue; }
+    const eps=Math.max(1e-5,rise*1e-5);
+    const high=points.filter(point=>point[2]>=maxZ-eps);
+    const low=points.filter(point=>point[2]<=minZ+eps);
+    let kind: RoofAssembly["kind"] | null = null, ridgeDirection: "x"|"z"|undefined;
+    if (rise<=eps) kind="flat";
+    else if (high.length>=2 && (Math.max(...high.map(p=>p[1]))-Math.min(...high.map(p=>p[1]))<eps)) {
+      kind="gable"; ridgeDirection="x";
+    } else if (high.length>=2 && (Math.max(...high.map(p=>p[0]))-Math.min(...high.map(p=>p[0]))<eps)) {
+      kind="gable"; ridgeDirection="z";
+    } else {
+      const highAtMinY=high.every(point=>Math.abs(point[1]-minY)<eps);
+      const highAtMaxY=high.every(point=>Math.abs(point[1]-maxY)<eps);
+      if (highAtMinY) kind="mono-pitch";
+      else if (highAtMaxY) { warnings.push("Roof #" + entityId + " was skipped: mono-pitch high edge orientation is not representable without mirroring."); continue; }
+    }
+    if (!kind) { warnings.push("Roof #" + entityId + " was skipped: tessellation is not a supported flat, mono-pitch or symmetric gable surface."); continue; }
+    const levelId = levelFor(entityId, minZ);
+    if (!levelId) { warnings.push("Roof #" + entityId + " was skipped because its storey is ambiguous."); continue; }
+    const sourceId = stepString(properties.get(entityId)?.get("SourceId") ?? "") || stepString(entity.args[0]) || String(entityId);
+    roofs.push({ id:"ifc-roof-"+sourceId, levelId, kind, bounds:[minX,minY,maxX,maxY], riseM:rise, overhangM:0, ridgeDirection });
+  }
+
+  const aggregateParent = new Map<number, number>();
+  for (const entity of records.values()) if (entity.type === "IFCRELAGGREGATES") {
+    const parent = ref(entity.args[4]);
+    if (parent) for (const child of listRefs(entity.args[5])) aggregateParent.set(child,parent);
+  }
+  for (const [stairId, stairEntity] of records) {
+    if (stairEntity.type !== "IFCSTAIR") continue;
+    const childFlights = [...records.entries()].filter(([id,child]) => child.type === "IFCSTAIRFLIGHT" && aggregateParent.get(id) === stairId);
+    if (!childFlights.length) { warnings.push("Stair #" + stairId + " was not imported: no aggregated IfcStairFlight geometry."); continue; }
+    const stairProps = properties.get(stairId) ?? new Map<string,string>();
+    const headroom = typedNumber(stairProps.get("HeadroomM"));
+    const sourceId = stepString(stairProps.get("SourceId") ?? "") || stepString(stairEntity.args[0]) || String(stairId);
+    if (!headroom || headroom <= 0) { warnings.push("Stair " + sourceId + " was not imported: explicit HeadroomM property is required by the native stair model and cannot be safely inferred."); continue; }
+    const flightRecords = childFlights.map(([id,entity]) => {
+      const mesh = productMeshPoints(records,entity), box = bounds3(mesh), props = properties.get(id) ?? new Map<string,string>();
+      if (!box || mesh.length < 4) return null;
+      const count = number(entity.args[8]) ?? typedNumber(props.get("RiserCount"));
+      const riserHeight = number(entity.args[10]) ?? typedNumber(props.get("RiserHeightM"));
+      const treadDepth = number(entity.args[11]) ?? typedNumber(props.get("TreadDepthM"));
+      if (!count || !riserHeight || !treadDepth || count<=0 || riserHeight<=0 || treadDepth<=0) return null;
+      const dx=box.max[0]-box.min[0],dy=box.max[1]-box.min[1],alongX=dx>=dy;
+      const low=mesh.reduce((best,p)=>p[2]<best[2]?p:best,mesh[0]);
+      const high=mesh.reduce((best,p)=>p[2]>best[2]?p:best,mesh[0]);
+      const centerX=(box.min[0]+box.max[0])/2,centerY=(box.min[1]+box.max[1])/2;
+      const start = alongX ? [high[0]>low[0]?box.min[0]:box.max[0],centerY] as const : [centerX,high[1]>low[1]?box.min[1]:box.max[1]] as const;
+      const end = alongX ? [high[0]>low[0]?box.max[0]:box.min[0],centerY] as const : [centerX,high[1]>low[1]?box.max[1]:box.min[1]] as const;
+      const run = Math.hypot(end[0]-start[0],end[1]-start[1]);
+      if (Math.abs(run-count*treadDepth)>Math.max(0.03,run*0.03)) return null;
+      return { id, entity, box, mesh, flight:{start,end,riserCount:count,treadDepth,riserHeight} as StairFlight,
+        width:alongX?dy:dx, flightIndex:typedNumber(props.get("FlightIndex")) ?? Number.MAX_SAFE_INTEGER };
+    }).filter((item): item is NonNullable<typeof item> => item!==null)
+      .sort((a,b)=>a.flightIndex-b.flightIndex || a.id-b.id);
+    if (!flightRecords.length || flightRecords.length!==childFlights.length) {
+      warnings.push("Stair " + sourceId + " was not imported: one or more flights lack supported tessellation or reconciled riser/run metadata."); continue;
+    }
+    const lowerLevelId = containingStorey.get(stairId) ?? levels[0].id;
+    const lowerLevel = levels.find(level=>level.id===lowerLevelId)!;
+    const totalTop = Math.max(...flightRecords.map(item=>item.box.max[2]));
+    const requestedTo = stepString(stairProps.get("ToLevelId"));
+    const upperLevel = levels.find(level=>level.id===requestedTo) ?? nearestLevel(levels,totalTop,true);
+    if (!upperLevel) { warnings.push("Stair " + sourceId + " was not imported: no upper storey can be resolved."); continue; }
+    const allStairPoints = flightRecords.flatMap(item=>item.mesh);
+    const stairBox = bounds3(allStairPoints)!;
+    const width = Math.max(...flightRecords.map(item=>item.width));
+    const flights = flightRecords.map(item=>item.flight);
+    const totalRisers = flights.reduce((sum,item)=>sum+item.riserCount,0);
+    const totalRun = flights.reduce((sum,item)=>sum+Math.hypot(item.end[0]-item.start[0],item.end[1]-item.start[1]),0);
+    const riserHeight = flights.reduce((sum,item)=>sum+item.riserCount*item.riserHeight,0)/totalRisers;
+    const treadDepth = totalRun/totalRisers;
+    stairs.push({
+      id:"ifc-stair-"+sourceId, fromLevelId:lowerLevelId, toLevelId:upperLevel.id,
+      start:flights[0].start, end:flights[flights.length-1].end, width,
+      riserCount:totalRisers, treadDepth, riserHeight, headroom,
+      flights,
+      openingBounds:[stairBox.min[0],stairBox.min[1],stairBox.max[0],stairBox.max[1]],
+    });
+  }
   const id = "ifc-project-" + (stepString(project.args[0]) || "imported");
   const building: BuildingModel = {
     id, name: projectName, units: "m", levels, walls, openings: [], stairs: [], rooms: [],
