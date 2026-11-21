@@ -682,3 +682,13 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - Keep the precomputed closed-shell preview demo-only; restored/edited projects render their own active wall elements.
 - Cache validated collision models by immutable building identity and storey; replacing the snapshot naturally rebuilds collision geometry.
 - No new dependency. Rounded capsule ends, slab/ceiling, stair-edge, handrail and overhead-solid collision plus browser/device acceptance remain open.
+
+
+## Parametric storey slab thickness (2026-11-13)
+
+- Added optional `Level.slabThickness` in metres; the top face follows storey elevation and the extrusion extends downward. Legacy projects retain the 0.18 m display default.
+- Added a storey-properties field; edits use `level.update`, immutable history and exact inverse restoration. Storey duplication copies an explicitly authored thickness.
+- `FloorSlab` uses per-storey thickness while preserving explicit floor-region islands, courtyard holes and stair-opening voids.
+- Project persistence validates the optional value and remains backward-compatible with version-1 projects without it.
+- Regression tests cover positive-value validation, undo/redo, legacy default preservation and persisted invalid values.
+- This does not establish structural adequacy or code compliance. Independent slab objects, local zones, reinforcement, support/edge conditions, dead-load transfer and engineering review remain open.
