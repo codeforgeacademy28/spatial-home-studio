@@ -154,11 +154,11 @@ function extrudedRectangle(records: Map<number, StepEntity>, product: StepEntity
       if (solid?.type !== "IFCEXTRUDEDAREASOLID") continue;
       const profileId = ref(solid.args[0]), profile = profileId ? records.get(profileId) : undefined;
       if (profile?.type !== "IFCRECTANGLEPROFILEDEF") continue;
-      const length = number(profile.args[4]), thickness = number(profile.args[5]), height = number(solid.args[3]);
+      const length = number(profile.args[3]), thickness = number(profile.args[4]), height = number(solid.args[3]);
       if (!length || !thickness || !height || length <= 0 || thickness <= 0 || height <= 0) continue;
       const objectPlacement = productOrigin(records, ref(product.args[5]));
       const solidPlacement = axisPlacement(records, ref(solid.args[1]));
-      const profilePlacementId = ref(profile.args[3]);
+      const profilePlacementId = ref(profile.args[2]);
       const profilePlacement = profilePlacementId ? records.get(profilePlacementId) : undefined;
       const profileOffset = profilePlacement?.type === "IFCAXIS2PLACEMENT2D" ? point(records, ref(profilePlacement.args[0])) : [0, 0];
       if (!objectPlacement || !solidPlacement || !profileOffset || profileOffset.length < 2) continue;
