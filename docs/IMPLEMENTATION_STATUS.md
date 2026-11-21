@@ -784,3 +784,14 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - Tests use a deterministic test double only. No external engine was invoked and no numerical equivalence is claimed; mapped results remain experimental and not certified.
 - PyNiteFEA 3.2.1 source tag is pinned to immutable Git commit `cfd2cd75f4c8d7141f5cdff250d1362e67668393` as the strongest CI-only candidate; a source-built, fully pinned Python environment and fixture parity are still required. Awatif remains blocked by release/build and mapping gaps.
 - No dependency was added. This branch has no checked-in npm/pnpm/yarn/Bun lockfile; no lockfile was fabricated.
+
+
+## Parametric ceiling solids and walkthrough head-clearance collision (2026-11-16)
+
+- Added canonical storey-relative `CeilingSurface` with soffit elevation offset, positive upward thickness and polygon regions/holes.
+- Added immutable add/update/remove commands, nested-region cloning, validation, undo/redo, storey duplication with remapped IDs and storey-deletion protection.
+- Added persistence round-trip and invalid topology/reference/cross-element ID validation while retaining compatibility with legacy projects without a ceiling collection.
+- Added horizontal ceiling-solid collision by adapting the validated roof prism builder; continuous finite-height body sweeps check all storeys, with immutable-snapshot caching and fail-closed invalid geometry.
+- Added 3D ceiling rendering and inspector controls for name, soffit height and thickness.
+- Reuses existing Three.js r179 ShapeUtils/Earcut and GJK; no new dependency.
+- No structural, fire, acoustic, thermal, statutory headroom, stair-code or accessibility compliance is claimed. Browser/device acceptance and large-model profiling remain outstanding.

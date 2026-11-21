@@ -3,7 +3,7 @@ import { BufferGeometry, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, Pa
 import { Canvas } from "@react-three/fiber";
 import { Environment, Grid, OrbitControls, Text } from "@react-three/drei";
 import { ArrowDownToLine, Box, Check, ChevronDown, CircleHelp, Eye, FileText, Layers3, Lightbulb, Maximize2, MousePointer2, Plus, Ruler, Settings2, Share2, Sofa, Sparkles, Sun, Undo2, Redo2, PanelsTopLeft, ZoomIn } from "lucide-react";
-import { demoBuilding, wallPrism, type BuildingModel, type Level, type LevelId, type RoofSurface, type Wall } from "./domain/building";
+import { demoBuilding, wallPrism, type BuildingModel, type CeilingSurface, type Level, type LevelId, type RoofSurface, type Wall } from "./domain/building";
 import type { StructuralBeam, StructuralColumn, StructuralFoundation, StructuralModel } from "./domain/structural-model";
 import { calculateStructuralQuantitySchedule } from "./domain/structural-model";
 import { structuralQuantityScheduleToCsv } from "./domain/structural-quantities-csv";
@@ -138,6 +138,39 @@ function RoofMesh({ roof, levelElevation, walkthrough = false }: { roof: RoofSur
   </group>;
 }
 
+function CeilingMesh({ ceiling, levelElevation, walkthrough = false }: { ceiling: CeilingSurface; levelElevation: number; walkthrough?: boolean }) {
+  const geometries = useMemo(() => ceiling.regions.map(region => {
+    const shape = new Shape();
+    region.outer.forEach(([x, z], index) => index === 0 ? shape.moveTo(x, z) : shape.lineTo(x, z));
+    shape.closePath();
+    for (const ring of region.holes) {
+      const hole = new Path();
+      ring.forEach(([x, z], index) => index === 0 ? hole.moveTo(x, z) : hole.lineTo(x, z));
+      hole.closePath();
+      shape.holes.push(hole);
+    }
+    const geometry = new ExtrudeGeometry(shape, { depth: ceiling.thickness, bevelEnabled: false, curveSegments: 1 });
+    const position = geometry.attributes.position;
+    for (let index = 0; index < position.count; index++) {
+      const x = position.getX(index);
+      const planZ = position.getY(index);
+      const depth = position.getZ(index);
+      position.setXYZ(index, x, levelElevation + ceiling.elevationOffset + depth, planZ);
+    }
+    position.needsUpdate = true;
+    geometry.computeVertexNormals();
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+    return geometry;
+  }), [ceiling, levelElevation]);
+  useEffect(() => () => geometries.forEach(geometry => geometry.dispose()), [geometries]);
+  return <group>
+    {geometries.map((geometry, index) => <mesh key={index} geometry={geometry} castShadow receiveShadow>
+      <meshStandardMaterial color="#d5d8d1" side={DoubleSide} roughness={0.92} transparent opacity={walkthrough ? 0.16 : 0.48} depthWrite={false} />
+    </mesh>)}
+  </group>;
+}
+
 function StairGuardMesh({ guard }: { guard: StairGuardSegment }) {
   const [sx,sy,sz]=guard.start,[ex,ey,ez]=guard.end;
   const dx=ex-sx,dy=ey-sy,dz=ez-sz;
@@ -267,6 +300,7 @@ function HouseScene({
           <group key={level.id} position={[0, 0, 0]}>
             <FloorSlab building={building} levelId={level.id} elevation={level.elevation} />
             {(building.roofs ?? []).filter(roof => roof.levelId === level.id).map(roof => <RoofMesh key={roof.id} roof={roof} levelElevation={level.elevation} walkthrough={walkthrough} />)}
+            {(building.ceilings ?? []).filter(ceiling => ceiling.levelId === level.id).map(ceiling => <CeilingMesh key={ceiling.id} ceiling={ceiling} levelElevation={level.elevation} walkthrough={walkthrough} />)}
             {(showGeometryPreview || walkthrough) && shellsByLevel[level.id]
               ? shellsByLevel[level.id].faces.filter(face => !(face.kind === "cap" && face.surface === "bottom")).map(face => <WallBoundaryMesh key={face.id} face={face} />)
               : building.walls.filter((w) => w.levelId === level.id).map((wall) => (
@@ -351,6 +385,7 @@ export default function App() {
     building.walls.some(wall => wall.levelId === active.id) ||
     building.rooms.some(room => room.levelId === active.id) ||
     (building.roofs ?? []).some(roof => roof.levelId === active.id) ||
+    (building.ceilings ?? []).some(ceiling => ceiling.levelId === active.id) ||
     building.stairs.some(stair => stair.fromLevelId === active.id || stair.toLevelId === active.id) ||
     activeLevelHasStructuralGeometry;
   const canRemoveActiveLevel = building.levels.length > 1 && !activeLevelHasElements;
@@ -447,6 +482,44 @@ export default function App() {
       thickness: 0.15,
     };
     if (applyEdit({ type: "roof.add", roof })) setViewMode("model");
+  };
+  const addCeiling = () => {
+    const levelWalls = building.walls.filter(wall => wall.levelId === active.id);
+    let regions = active.floorRegions?.length ? active.floorRegions.map(region => ({
+      outer: region.outer.map(point => [point[0], point[1]] as const),
+      holes: region.holes.map(hole => hole.map(point => [point[0], point[1]] as const)),
+    })) : [];
+    if (regions.length === 0) {
+      const boundaryWalls = levelWalls.filter(wall => wall.role === "external");
+      const sourceWalls = boundaryWalls.length ? boundaryWalls : levelWalls;
+      if (sourceWalls.length === 0) {
+        setEditError("Add an explicit floor boundary or wall footprint before creating a ceiling.");
+        return;
+      }
+      const xs = sourceWalls.flatMap(wall => [wall.start[0], wall.end[0]]);
+      const zs = sourceWalls.flatMap(wall => [wall.start[1], wall.end[1]]);
+      const halfThickness = Math.max(...sourceWalls.map(wall => wall.thickness)) / 2;
+      const minX = Math.min(...xs) - halfThickness, maxX = Math.max(...xs) + halfThickness;
+      const minZ = Math.min(...zs) - halfThickness, maxZ = Math.max(...zs) + halfThickness;
+      if (!(maxX - minX > 1e-6) || !(maxZ - minZ > 1e-6)) {
+        setEditError("The active storey does not have a usable ceiling footprint.");
+        return;
+      }
+      regions = [{ outer: [[minX, minZ], [maxX, minZ], [maxX, maxZ], [minX, maxZ]], holes: [] }];
+    }
+    const ceiling: CeilingSurface = {
+      id: "ceiling-" + crypto.randomUUID(),
+      levelId: active.id,
+      name: active.name + " ceiling",
+      regions,
+      // The visible soffit meets the top of the authored wall envelope when
+      // available; otherwise leave a small service zone below floor-to-floor.
+      elevationOffset: levelWalls.length
+        ? Math.max(...levelWalls.map(wall => wall.height))
+        : Math.max(0.1, active.floorToFloor - 0.25),
+      thickness: 0.15,
+    };
+    if (applyEdit({ type: "ceiling.add", ceiling })) setViewMode("model");
   };
   const removeActiveLevel = () => {
     const remaining = building.levels
@@ -622,7 +695,7 @@ export default function App() {
           <div className="level-switch"><button className={showBoth ? "level-choice selected" : "level-choice"} onClick={() => setShowBoth(true)}>All levels</button>{building.levels.map(level => <button key={level.id} className={!showBoth && activeLevel === level.id ? "level-choice selected" : "level-choice"} onClick={() => {setShowBoth(false);setActiveLevel(level.id);}}>{level.name.replace(/ floor$/i, "")}</button>)}</div>
           <div className="tree-list">
             <div className="tree-row tree-root"><ChevronDown size={14}/><Layers3 size={16}/><strong>{building.name}</strong><span className="tree-count">{building.levels.length}</span></div>
-            {building.levels.map((level) => <div key={level.id} className="level-group"><button className={`tree-row level-row ${activeLevel === level.id ? "tree-selected" : ""}`} onClick={() => {setActiveLevel(level.id);setShowBoth(false);}}><ChevronDown size={13}/><Layers3 size={15}/><span>{level.name}</span><span className="tree-count">{building.walls.filter(wall => wall.levelId === level.id).length}</span></button><div className="tree-children"><button className="tree-row child-row" onClick={() => {setSelected("Walls");setViewMode("plan");}}><span className="tree-bullet wall-bullet"/>Walls <span className="tree-count">{building.walls.filter(wall => wall.levelId === level.id).length}</span></button><button className="tree-row child-row" onClick={() => setSelected("Doors & windows")}><span className="tree-bullet opening-bullet"/>Doors & windows <span className="tree-count">{building.openings.filter(opening => building.walls.find(wall => wall.id === opening.hostWallId)?.levelId === level.id).length}</span></button><button className="tree-row child-row" onClick={() => setSelected("Rooms")}><span className="tree-bullet furniture-bullet"/>Rooms <span className="tree-count">{building.rooms.filter(room => room.levelId === level.id).length}</span></button><button className="tree-row child-row" onClick={() => setSelected("Roofs")}><span className="tree-bullet furniture-bullet"/>Roofs <span className="tree-count">{(building.roofs ?? []).filter(roof => roof.levelId === level.id).length}</span></button></div></div>)}
+            {building.levels.map((level) => <div key={level.id} className="level-group"><button className={`tree-row level-row ${activeLevel === level.id ? "tree-selected" : ""}`} onClick={() => {setActiveLevel(level.id);setShowBoth(false);}}><ChevronDown size={13}/><Layers3 size={15}/><span>{level.name}</span><span className="tree-count">{building.walls.filter(wall => wall.levelId === level.id).length}</span></button><div className="tree-children"><button className="tree-row child-row" onClick={() => {setSelected("Walls");setViewMode("plan");}}><span className="tree-bullet wall-bullet"/>Walls <span className="tree-count">{building.walls.filter(wall => wall.levelId === level.id).length}</span></button><button className="tree-row child-row" onClick={() => setSelected("Doors & windows")}><span className="tree-bullet opening-bullet"/>Doors & windows <span className="tree-count">{building.openings.filter(opening => building.walls.find(wall => wall.id === opening.hostWallId)?.levelId === level.id).length}</span></button><button className="tree-row child-row" onClick={() => setSelected("Rooms")}><span className="tree-bullet furniture-bullet"/>Rooms <span className="tree-count">{building.rooms.filter(room => room.levelId === level.id).length}</span></button><button className="tree-row child-row" onClick={() => setSelected("Roofs")}><span className="tree-bullet furniture-bullet"/>Roofs <span className="tree-count">{(building.roofs ?? []).filter(roof => roof.levelId === level.id).length}</span></button><button className="tree-row child-row" onClick={() => setSelected("Ceilings")}><span className="tree-bullet furniture-bullet"/>Ceilings <span className="tree-count">{(building.ceilings ?? []).filter(ceiling => ceiling.levelId === level.id).length}</span></button></div></div>)}
             <button className="add-level" onClick={() => { const index = building.levels.length + 1; const elevation = Math.max(...building.levels.map(level => level.elevation + level.floorToFloor)); const levelId = `level-${crypto.randomUUID()}`; if (applyEdit({ type: "level.add", level: { id: levelId, name: `Level ${index}`, elevation, floorToFloor: 3 } })) { setActiveLevel(levelId); setShowBoth(false); setViewMode("plan"); } }}> <Plus size={14}/> Add a level</button>
           </div>
           <div className="panel-divider"/>
@@ -635,7 +708,7 @@ export default function App() {
             <label>Floor slab thickness (m)<input aria-label="Floor slab thickness in metres" type="number" min="0.01" step="0.01" key={`${active.id}-${active.slabThickness ?? 0.18}`} defaultValue={active.slabThickness ?? 0.18} onBlur={event => { const raw = event.currentTarget.value; const value = Number(raw); const fallback = active.slabThickness ?? 0.18; if (!raw.trim() || !Number.isFinite(value) || value <= 0) event.currentTarget.value = String(fallback); else commitActiveLevelField({ slabThickness: value }, event.currentTarget, String(fallback)); }} /></label>
             <div className="property-note">The slab top follows the storey elevation and its thickness extends downward. This is deterministic display geometry, not a structural slab design or reinforcement check.</div>
             <div className="property-note"><Layers3 size={14}/> "Changing this datum propagates connected structural nodes and member elevations atomically; columns adjust height when their far end remains anchored to another storey. The edit is rejected if a column inverts or a connected stair becomes invalid. Floor-to-floor height remains explicit metadata and does not move adjacent storeys."</div>
-            <button className="plan-delete" type="button" disabled={!canRemoveActiveLevel} title={canRemoveActiveLevel ? "Remove this empty storey" : "Remove walls, rooms, floor boundaries, roofs, structural elements and connected stairs before deleting this storey"} onClick={removeActiveLevel}>Remove empty storey</button>
+            <button className="plan-delete" type="button" disabled={!canRemoveActiveLevel} title={canRemoveActiveLevel ? "Remove this empty storey" : "Remove walls, rooms, floor boundaries, roofs, ceilings, structural elements and connected stairs before deleting this storey"} onClick={removeActiveLevel}>Remove empty storey</button>
           </div>
           <div className="panel-divider"/>
           <div className="properties-head"><div><span className="eyebrow">ARCHITECTURE</span><h2>Roof planes</h2></div><span className="selection-icon"><Layers3 size={15}/></span></div>
@@ -652,6 +725,21 @@ export default function App() {
                 <StructuralNumberField label="Rise / Z (m/m)" step={0.01} value={roof.slopeZ} onCommit={value => applyEdit({ type: "roof.update", roofId: roof.id, patch: { slopeZ: value } })} />
               </div>
               <div className="property-note">Top plane: Y = storey elevation + height at origin + rise/X × ΔX + rise/Z × ΔZ. Thickness is offset along the plane normal. This is architectural display geometry, not a roof-framing, drainage, waterproofing or code check.</div>
+            </div>)}
+          </div>
+          <div className="panel-divider"/>
+          <div className="properties-head"><div><span className="eyebrow">ARCHITECTURE</span><h2>Ceilings</h2></div><span className="selection-icon"><Layers3 size={15}/></span></div>
+          <div className="property-card">
+            <button className="add-level" onClick={addCeiling}><Plus size={14}/> Add horizontal ceiling</button>
+            <div className="property-note">Ceiling soffit height is measured above the active storey datum; positive thickness extends upward. Footprints preserve disconnected regions and courtyard/service voids. This is architectural geometry, not a fire, acoustic, thermal or structural ceiling specification.</div>
+            {(building.ceilings ?? []).filter(ceiling => ceiling.levelId === active.id).map(ceiling => <div className="property-card" key={ceiling.id}>
+              <div className="plan-floor-region-row"><strong>{ceiling.name}</strong><button className="plan-delete" onClick={() => applyEdit({ type: "ceiling.remove", ceilingId: ceiling.id })}>Remove</button></div>
+              <label>Ceiling name<input aria-label={"Ceiling name " + ceiling.id} key={ceiling.id + ceiling.name} defaultValue={ceiling.name} onBlur={event => { const name = event.currentTarget.value.trim(); if (!name || !applyEdit({ type: "ceiling.update", ceilingId: ceiling.id, patch: { name } })) event.currentTarget.value = ceiling.name; }} /></label>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 6 }}>
+                <StructuralNumberField label="Soffit height (m)" value={ceiling.elevationOffset} onCommit={value => applyEdit({ type: "ceiling.update", ceilingId: ceiling.id, patch: { elevationOffset: value } })} />
+                <StructuralNumberField label="Thickness (m)" value={ceiling.thickness} onCommit={value => applyEdit({ type: "ceiling.update", ceilingId: ceiling.id, patch: { thickness: value } })} />
+              </div>
+              <div className="property-note">Walkthrough collision uses the finite-height body against the actual horizontal ceiling solid. It does not certify statutory stair headroom or accessibility.</div>
             </div>)}
           </div>
           <div className="panel-divider"/>

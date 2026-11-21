@@ -889,3 +889,15 @@ GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-h
 - Added fail-closed candidate capability checks for DOFs, supports, member kinds, releases, local roll, nodal/member load forms, partial/linearly varying loads, support reactions, member actions and canonical local axes.
 - Added strict result mapping with immutable source revision, license expression and executable SHA-256; stable node/member IDs/order; SI and finite-vector checks; canonical rolled-axis checks; released-end action checks; residual magnitude/vector consistency; support-derived free-DOF count; and mapper-recomputed per-member/aggregate equilibrium gates.
 - Adapter tests use a deterministic test double only. No external solver dependency or production adapter was added; Awatif and PyNiteFEA remain blocked by documented API/provenance gaps. No dependency lockfile was fabricated.
+
+
+## Unreleased — parametric ceiling solids and walkthrough head-clearance collision (2026-11-16)
+
+- Added canonical storey-relative `CeilingSurface`: authored elevation is the visible soffit above its owning storey datum and positive thickness extends upward.
+- Added immutable add/update/remove ceiling commands, nested-region cloning, atomic validation, undo/redo, storey duplication with remapped ceiling IDs and storey-deletion protection.
+- Added local-project round-trip validation for ceiling dimensions, region topology, overlapping regions, storey references and cross-element IDs while preserving legacy projects without a ceiling collection.
+- Added deterministic horizontal ceiling-solid generation by adapting the existing validated polygon-with-holes triangular-prism builder; disconnected regions and courtyard/service voids are preserved.
+- Integrated continuous finite-height walkthrough collision against ceilings on every storey, with immutable-snapshot caching and fail-closed invalid geometry.
+- Added 3D ceiling rendering and inspector controls for name, soffit height and thickness.
+- Reused existing Three.js r179 ShapeUtils/Earcut and roof-solid GJK implementation; no new dependency or copied third-party source. No structural, fire, acoustic, thermal, stair-code or statutory headroom compliance is claimed.
+- Browser/device acceptance and large-model profiling remain outstanding; multi-plane roofs, arbitrary ceiling openings editing, rounded capsule end-caps and non-planar overhead assemblies remain future work.
