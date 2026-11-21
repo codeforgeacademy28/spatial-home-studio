@@ -33,6 +33,7 @@ describe("building systems domain", () => {
     expect(rows.find(row => row.id === "wall-volume:g-ext-1")?.quantity).toBeCloseTo(10 * 3 * 0.2);
   });
   it("adds slab, foundation and explicitly measured reinforcement/formwork/earthwork rows", () => {
+    const building = { ...demoBuilding, structural: { columns:[], beams:[], foundations:[{id:"foundation-a",levelId:"ground",kind:"isolated" as const,center:[2,2] as const,width:1.5,depth:1.5,thickness:0.4,baseElevation:-0.4}] } };
     const systems: BuildingSystemsModel = {
       slabs:[{id:"slab-a",levelId:"ground",bounds:[0,0,5,4],elevationM:0,thicknessM:0.15,materialId:"concrete"}],
       constructionTakeoffs:[
@@ -41,10 +42,12 @@ describe("building systems domain", () => {
         {id:"earth-a",category:"earthwork",item:"Foundation excavation",unit:"m3",quantity:12.5,basis:"Surveyed excavation volume",sourceElementIds:["g-ext-1"],sourceReference:"Survey S-02"},
       ],
     };
-    expect(validateBuildingSystems(demoBuilding,systems)).toEqual([]);
-    const rows=calculateBuildingQuantities(demoBuilding,systems);
+    expect(validateBuildingSystems(building,systems)).toEqual([]);
+    const rows=calculateBuildingQuantities(building,systems);
     expect(rows.find(row=>row.id==="slab-area:slab-a")?.quantity).toBe(20);
     expect(rows.find(row=>row.id==="slab-volume:slab-a")?.quantity).toBeCloseTo(3);
+    expect(rows.find(row=>row.id==="foundation-footprint:foundation-a")?.quantity).toBe(2.25);
+    expect(rows.find(row=>row.id==="foundation-perimeter:foundation-a")?.quantity).toBe(6);
     expect(rows.find(row=>row.id==="construction:rebar-a")?.quantity).toBe(240);
     expect(rows.find(row=>row.id==="construction:formwork-a")?.unit).toBe("m2");
     expect(rows.find(row=>row.id==="construction:earth-a")?.basis).toContain("Survey S-02");
