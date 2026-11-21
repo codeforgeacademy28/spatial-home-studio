@@ -239,11 +239,10 @@ export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult 
       (building.systems?.roofs?.length ?? 0) + (building.systems?.ceilings?.length ?? 0) +
       (building.systems?.mepComponents?.length ?? 0),
     warnings: [
-      "IFC4 spatial and element entities are emitted with semantic relationships and custom property sets.",
-      "Walls, hosted opening voids and door/window fills have simple IFC swept-solid Body representations. Structural, stair, roof, ceiling, room and MEP product Body geometry is not yet emitted; full geometry remains preserved in the canonical-model property.",
-      "Structural, stair, roof, ceiling and MEP objects currently use IfcBuildingElementProxy; discipline-specific IFC entity mapping remains outstanding.",
-      "Finish assignments and material catalogues are preserved in the canonical-model property but are not yet mapped to IFC material/layer/quantity sets.",
-      "This export is an exchange preview and has not been validated against an independent IFC4 schema validator or third-party BIM authoring tool.",
+      "IFC4 geometry includes wall/opening/door/window swept solids, structural column/beam/foundation prisms, parametric roof surface tessellation and routed MEP polylines.",
+      "Stairs currently have IfcStair/IfcStairFlight semantic decomposition and authored flight properties but no tread/riser Body geometry; ceiling and non-routed MEP device geometry are also not emitted.",
+      "Roof tessellation is a single surface without assembly thickness, layers, fascia, gutters or structural framing. Foundation primitives are not geotechnical or structural design outputs.",
+      "No generic third-party IFC import, independent IFC4 schema validation or external BIM round-trip has been performed.",
     ],
   };
 }
@@ -355,7 +354,7 @@ export function importBuildingFromIfc4(text: string): BuildingModel {
   }
   const globalIds = new Set<string>();
   for (const record of records.values()) {
-    if (["IFCPROJECT","IFCSITE","IFCBUILDING","IFCBUILDINGSTOREY","IFCWALL","IFCOPENINGELEMENT","IFCDOOR","IFCWINDOW","IFCSPACE","IFCBUILDINGELEMENTPROXY","IFCRELAGGREGATES","IFCRELCONTAINEDINSPATIALSTRUCTURE","IFCRELDEFINESBYPROPERTIES","IFCRELVOIDSELEMENT","IFCRELFILLSELEMENT"].includes(record.type)) {
+    if (["IFCPROJECT","IFCSITE","IFCBUILDING","IFCBUILDINGSTOREY","IFCWALL","IFCOPENINGELEMENT","IFCDOOR","IFCWINDOW","IFCSPACE","IFCBUILDINGELEMENTPROXY","IFCCOLUMN","IFCBEAM","IFCFOOTING","IFCSTAIR","IFCSTAIRFLIGHT","IFCROOF","IFCCOVERING","IFCCABLESEGMENT","IFCPIPESEGMENT","IFCDUCTSEGMENT","IFCRELAGGREGATES","IFCRELCONTAINEDINSPATIALSTRUCTURE","IFCRELDEFINESBYPROPERTIES","IFCRELVOIDSELEMENT","IFCRELFILLSELEMENT"].includes(record.type)) {
       const globalId = record.args[0];
       if (!globalId || !/^'[0-9A-Za-z_$]{22}'$/.test(globalId) || globalIds.has(globalId)) throw new Error("IFC file contains an invalid or duplicate GlobalId");
       globalIds.add(globalId);
