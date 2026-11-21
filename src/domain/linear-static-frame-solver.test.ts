@@ -5,7 +5,7 @@ import {
   StructuralSolverError,
 } from "./linear-static-frame-solver";
 import type { StructuralModel, StructuralSupportRestraints } from "./structural-model";
-import { fixedFixedUniformLoadClosedForm, simplySupportedMidspanPointLoadClosedForm, simplySupportedUniformLoadClosedForm } from "./structural-closed-form-benchmarks";
+import { cantileverMemberPointLoadClosedForm, fixedFixedUniformLoadClosedForm, simplySupportedMidspanPointLoadClosedForm, simplySupportedUniformLoadClosedForm } from "./structural-closed-form-benchmarks";
 
 const LEVELS = [{ id: "L0" }];
 const MATERIAL = {
@@ -173,21 +173,37 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
     expect(result.equilibrium.withinTolerance).toBe(true);
   });
 
-  it("matches cantilever response for a transverse point force applied within a member", () => {
+  it("matches cantilever interior member-point-load displacement, rotation, reactions and end action to a closed-form oracle", () => {
     const length = 3;
     const force = -1000;
     const positionRatio = 0.4;
-    const position = length * positionRatio;
+    const reference = cantileverMemberPointLoadClosedForm({
+      load: Math.abs(force), lengthM: length, positionRatio,
+      elasticModulusPa: MATERIAL.elasticModulusPa, inertiaM4: SECTION.inertiaYM4,
+    });
     const model = oneBeam(length, [support("fixed", "n0", FIXED)], [
       { id: "member-point", targetKind: "member", targetId: "b1", kind: "point-force", components: [0, 0, force], positionRatio },
     ]);
     const result = solveLinearStaticFrame(model, LEVELS, "LC1");
     const tip = result.nodeResults.find(node => node.nodeId === "n1")!;
-    const expected = force * position ** 2 * (3 * length - position) /
-      (6 * MATERIAL.elasticModulusPa * SECTION.inertiaYM4);
-    expect(tip.displacementM[2]).toBeCloseTo(expected, 10);
-    expect(result.nodeResults[0].reactionNAndNm.forceN[2]).toBeCloseTo(-force, 7);
+    const fixed = result.nodeResults.find(node => node.nodeId === "n0")!;
+    const member = result.memberResults[0]!;
+
+    expect(Math.abs(tip.displacementM[2])).toBeCloseTo(reference.tipDeflectionMagnitudeM, 10);
+    expect(Math.abs(tip.rotationRad[1])).toBeCloseTo(reference.tipRotationMagnitudeRad, 10);
+    expect(Math.abs(fixed.reactionNAndNm.forceN[2])).toBeCloseTo(reference.supportShearMagnitudeN, 7);
+    expect(Math.abs(fixed.reactionNAndNm.momentNm[1])).toBeCloseTo(reference.supportMomentMagnitudeNm, 7);
+    expect(Math.abs(member.localStartAction[4])).toBeCloseTo(reference.supportMomentMagnitudeNm, 7);
     expect(result.equilibrium.withinTolerance).toBe(true);
+    expect(result.equilibrium.globalForceResidualMagnitudeN).toBeLessThanOrEqual(1e-4);
+    expect(result.equilibrium.globalMomentResidualMagnitudeNm).toBeLessThanOrEqual(1e-4);
+  });
+
+  it("rejects an out-of-span ratio in the cantilever member-point-load oracle", () => {
+    expect(() => cantileverMemberPointLoadClosedForm({
+      load: 1000, lengthM: 3, positionRatio: 1.01,
+      elasticModulusPa: MATERIAL.elasticModulusPa, inertiaM4: SECTION.inertiaYM4,
+    })).toThrow(/position ratio.*\\[0, 1\\]/);
   });
 
   it("rejects member point forces without a finite in-span position", () => {
