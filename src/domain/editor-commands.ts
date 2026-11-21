@@ -272,8 +272,9 @@ function validateLevel(level: Level): void {
     const namesByRoomId = new Map<string, string>();
     for (const assignment of level.roomTopologyAssignments) {
       if (!assignment.sourceRingId.trim() || !assignment.roomId.trim() || !assignment.name.trim() ||
-          typeof assignment.sourceFingerprint !== "string" || !assignment.sourceFingerprint.startsWith("ring-v1:")) {
-        throw new Error("Room-topology assignment requires source ring ID, ring-v1 fingerprint, semantic room ID and name");
+          typeof assignment.sourceFingerprint !== "string" ||
+          (!assignment.sourceFingerprint.startsWith("ring-v1:") && !assignment.sourceFingerprint.startsWith("region-v2:"))) {
+        throw new Error("Room-topology assignment requires source ring ID, supported ring-v1/region-v2 fingerprint, semantic room ID and name");
       }
       if (ringIds.has(assignment.sourceRingId)) throw new Error("Duplicate room-topology source ring ID: " + assignment.sourceRingId);
       ringIds.add(assignment.sourceRingId);

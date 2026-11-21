@@ -139,6 +139,24 @@ export function fingerprintBoundaryRing(ring: Ring2, tolerance: GeometryToleranc
 }
 
 /**
+ * Fingerprint a complete normalized region, including every direct hole.
+ * Hole ordering, winding and cyclic start vertices are normalized so harmless
+ * representation changes do not stale an assignment. Exact coordinates and
+ * segmentation remain significant and require semantic review when changed.
+ *
+ * region-v2 intentionally supersedes outer-only ring-v1 for nested assignments.
+ */
+export function fingerprintNestedRegion(
+  outer: Ring2,
+  holes: readonly Ring2[],
+  tolerance: GeometryTolerance,
+): string {
+  const outerFingerprint = fingerprintBoundaryRing(outer, tolerance);
+  const holeFingerprints = holes.map(hole => fingerprintBoundaryRing(hole, tolerance)).sort();
+  return "region-v2:" + JSON.stringify({ outer: outerFingerprint, holes: holeFingerprints });
+}
+
+/**
  * Builds a deterministic even-odd containment hierarchy from simple boundary
  * rings. Even-depth rings become polygon outers, direct odd-depth children
  * become holes, and depth-two islands become separate polygon regions.

@@ -376,3 +376,19 @@ describe("persisted nested room-topology assignments", () => {
     ]) as unknown as BuildingModel))).toThrow(/conflicting names/i);
   });
 });
+
+
+describe("persisted complete nested-region fingerprints", () => {
+  it("round-trips region-v2 assignments while retaining legacy ring-v1 compatibility", () => {
+    const assignment = {
+      sourceRingId: "ring:outer",
+      sourceFingerprint: 'region-v2:{"outer":"ring-v1:[]","holes":[]}',
+      roomId: "main", name: "Main",
+    };
+    const building = {
+      ...demoBuilding,
+      levels: demoBuilding.levels.map(level => level.id === "ground" ? { ...level, roomTopologyAssignments: [assignment] } : level),
+    };
+    expect(decodeBuildingProject(encodeBuildingProject(building))).toEqual(building);
+  });
+});

@@ -926,3 +926,20 @@ describe("nested room-topology assignment edit history", () => {
     expect(result.building.levels.find(level => level.id === "ground-copy")?.roomTopologyAssignments).toBeUndefined();
   });
 });
+
+
+describe("region-v2 nested room assignment history", () => {
+  it("accepts complete-region fingerprints and preserves them through undo/redo", () => {
+    const assignment = {
+      sourceRingId: "ring:outer",
+      sourceFingerprint: 'region-v2:{"outer":"ring-v1:[]","holes":[]}',
+      roomId: "main", name: "Main",
+    };
+    const history = new BuildingEditHistory(demoBuilding);
+    history.execute({ type: "level.update", levelId: "ground", patch: { roomTopologyAssignments: [assignment] } });
+    expect(history.snapshot.levels.find(level => level.id === "ground")?.roomTopologyAssignments).toEqual([assignment]);
+    history.undo();
+    history.redo();
+    expect(history.snapshot.levels.find(level => level.id === "ground")?.roomTopologyAssignments).toEqual([assignment]);
+  });
+});

@@ -89,7 +89,8 @@ export function decodeBuildingProject(raw: string): BuildingModel {
       const namesByRoomId = new Map<string, string>();
       for (const assignment of level.roomTopologyAssignments) {
         if (!isRecord(assignment) || typeof assignment.sourceRingId !== "string" || !assignment.sourceRingId.trim() ||
-            typeof assignment.sourceFingerprint !== "string" || !assignment.sourceFingerprint.startsWith("ring-v1:") ||
+            typeof assignment.sourceFingerprint !== "string" ||
+            (!assignment.sourceFingerprint.startsWith("ring-v1:") && !assignment.sourceFingerprint.startsWith("region-v2:")) ||
             typeof assignment.roomId !== "string" || !assignment.roomId.trim() ||
             typeof assignment.name !== "string" || !assignment.name.trim()) {
           throw new Error(`Saved project contains an invalid room-topology assignment for storey ${level.id}.`);

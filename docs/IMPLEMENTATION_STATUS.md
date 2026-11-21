@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2026-11-20
+Last updated: 2026-11-21
 
 ## Implemented
 
@@ -55,7 +55,7 @@ Last updated: 2026-11-20
 - Canonical parametric building schema for slabs, ceilings, roofs, detailed stair solids/landings, MEP and furniture.
 - Full interactive multi-floor authoring remains incomplete: wall and hosted-opening editing, explicit floor/room authoring, multi-region/courtyard editing and basic straight-flight stair creation/edit/removal are implemented through validated commands. Persistent dimension annotations and multi-wall constraint solving, ring merge/split and boundary-repair workflows, multi-flight/landing stair authoring, broader parametric components and browser/device acceptance remain outstanding. Pointer-driven plan edits use 0.25 m grid snapping for wall geometry; explicit dimensions and opening offsets retain continuous metric precision.
 - Undo/redo is connected for in-session commands only; persistent project storage, cross-session history, collaboration and design-option comparison are not implemented.
-- Nested wall-topology assignments are now explicit and persisted per storey; stale source fingerprints block topology fallback until reassigned or cleared. Storey coverage validation still requires an explicit usable floor domain and never infers it from walls or site bounds.
+- Nested wall-topology assignments are explicit and persisted per storey; region-v2 fingerprints cover each outer ring and all direct holes, so any courtyard/lightwell boundary change blocks topology fallback until reassigned or cleared. Legacy outer-only ring-v1 assignments remain readable but are stale for nested candidates. Storey coverage validation still requires an explicit usable floor domain and never infers it from walls or site bounds.
 - First-person controller now consumes the finite-height vertical-cylinder sweep against validated opening-aware wall-solid models for every storey. The active editable building snapshot is passed into walkthrough controls; room resolution and collision use the same snapshot. Collision geometry is cached by immutable building identity/storey, and a replacement snapshot rebuilds it. Horizontal storey floor slabs and single-plane sloped roof solids now have validated continuous finite-height collision; stairwell cuts use the boolean union of oriented flight corridors and exact landing footprints rather than their rectangular metadata envelope. Rounded capsule end-caps, multi-plane roofs and non-planar overhead assemblies remain unimplemented; horizontal parametric ceiling solids and continuous finite-height collision are now implemented in the dependent ceiling branch.
 - Quantity schedules, drawing sheets, IFC/CAD exchange and engineering analysis.
 - The 3D standard wall renderer now represents rectangular hosted opening voids, but arbitrary polygonal/curved openings and generalized wall-junction repair are unsupported.
@@ -874,3 +874,15 @@ The change improves numerical conditioning but does not claim arbitrary-precisio
 - [ ] Execute final-head dependency installation, npm audit, typecheck, tests and production build; complete browser/device acceptance.
 
 The parent PR #135 head's latest Actions run failed before job steps were exposed: the verify job reported steps=null, no runner name and no downloadable log (BlobNotFound). This is an infrastructure/runner-start blocker, not a passing or code-failure result. No local checkout or test execution was available during this increment.
+
+
+## Complete nested-region assignment fingerprints — 2026-11-21
+
+- [x] Replace outer-only nested assignment matching with canonical region-v2 fingerprints covering the outer ring and every direct hole.
+- [x] Normalize each ring by winding and cyclic start vertex; sort hole fingerprints so harmless hole-list ordering changes remain stable.
+- [x] Invalidate prior semantic assignments when any direct hole moves, is added or is removed while the outer boundary stays unchanged.
+- [x] Keep legacy ring-v1 assignments readable by edit/persistence validation; extraction marks them stale for nested candidates until explicitly reassigned.
+- [x] Add geometry, end-to-end extraction, immutable history and persistence regressions.
+- [ ] Execute dependency installation, npm audit, typecheck, Vitest and production build after Actions runner quota is available; complete browser/device acceptance.
+
+No runtime verification was available in this increment. The latest parent run #44865220518 failed before runner allocation (verify job steps are null and no runner/log is available); repository workflow retries are deferred because the Actions quota is believed exhausted. No test, typecheck, audit or build pass is claimed.

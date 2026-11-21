@@ -265,7 +265,10 @@ The controller uses a fixed 1.6 m vertical body envelope. These tests are geomet
 - [ ] Assign the outer region to a named semantic room; verify the direct child ring remains a hole only after explicit assignment.
 - [ ] Add a depth-two island; verify it requires its own assignment and remains a separate region/room unless explicitly grouped.
 - [ ] Assign two disjoint nested outer regions to one existing semantic room; verify one room contains two regions and coverage is counted once.
-- [ ] Move a source wall so the normalized boundary changes; verify the old fingerprint is stale and excluded from extracted rooms.
+- [ ] Move an outer source wall so the normalized outer boundary changes; verify the old fingerprint is stale and excluded from extracted rooms.
+- [ ] Move only a direct courtyard/lightwell wall while keeping the outer perimeter fixed; verify the prior assignment becomes stale and coverage reports the resulting gap.
+- [ ] Add or remove a direct hole without changing the outer ring; verify the prior assignment becomes stale.
+- [ ] Reorder direct holes or change ring winding/cyclic start without changing geometry; verify the region-v2 fingerprint remains stable.
 - [ ] Remove a source loop; verify the orphaned assignment is reported and can be cleared.
 - [ ] Undo/redo assignments and reload the local project; verify the mappings persist exactly.
 - [ ] Duplicate the storey; verify assignments are not copied to wall topology with remapped IDs.
