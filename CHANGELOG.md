@@ -982,3 +982,11 @@ GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-h
 - Retain optional compressive and tensile material strengths in the audit envelope; the pinned PyNite Material API accepts optional yield strength only, so compression/tension strengths remain metadata and are not strength checks.
 - Add focused provenance regression, deterministic support-order permutation and semantic-label/restraint-mask independence tests.
 - The focused PyNite model-plan suite now contains 37 authored cases. Execution remains unverified pending a functioning CI runner.
+
+
+## Unreleased — rounded vertical capsule GJK primitive (2026-11-20)
+
+- Added a continuous support-mapped vertical capsule sweep against arbitrary convex solids, with spherical end caps and a central vertical segment.
+- Kept the existing flat-ended cylinder API unchanged; the new primitive validates total height against capsule diameter and reuses the existing local-origin GJK/contact-tolerance pipeline.
+- Added regressions distinguishing rounded-end contact from flat-cylinder contact, central-body overlap, continuous tunnelling and invalid dimensions.
+- This is a geometry primitive only; walkthrough controller and wall-region collision are not yet switched to capsule semantics.

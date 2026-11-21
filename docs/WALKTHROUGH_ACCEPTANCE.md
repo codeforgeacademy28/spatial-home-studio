@@ -256,3 +256,12 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [ ] Compare the same room/wall fixtures at the local origin and at a 1,000,000,000-unit translation; confirm automated area and collision invariants remain within explicit tolerances.
 - [ ] Confirm saved canonical coordinates are not rewritten by the local-origin boolean adapter and CAD provenance retains the original coordinate transform.
 - [ ] Record source coordinate reference system, units, extent, tolerance, browser/device and commit SHA; do not infer survey accuracy from numeric stability alone.
+
+
+## Rounded capsule geometry primitive
+
+- [x] Automated regression: rounded upper/lower end caps do not collide with corner obstacles that only intersect the flat-ended cylinder envelope.
+- [x] Automated regression: the central full-radius body still collides and a continuous capsule sweep cannot tunnel through a convex obstacle.
+- [x] Automated regression: invalid capsule dimensions where total height is smaller than diameter are rejected.
+- [ ] Integrate the same capsule profile across wall, stair, roof, floor and ceiling collision before browser acceptance; do not mix controller profiles between subsystems.
+- [ ] Execute the focused suite and record a successful final-head CI run before promoting this geometry.
