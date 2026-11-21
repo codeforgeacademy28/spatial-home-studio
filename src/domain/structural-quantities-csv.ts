@@ -1,4 +1,5 @@
 import type { StructuralQuantitySchedule } from "./structural-model";
+import { ENGINEERING_DISCLAIMER, ENGINEERING_STATUS, GEOMETRY_DISCLAIMER } from "./engineering-status";
 
 function escapeCsv(value: string): string {
   return /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
@@ -11,6 +12,10 @@ function escapeCsv(value: string): string {
  */
 export function structuralQuantityScheduleToCsv(schedule: StructuralQuantitySchedule): string {
   const lines = [
+    ["report_status", ENGINEERING_STATUS],
+    ["report_label", "PRELIMINARY_NOT_FOR_CONSTRUCTION"],
+    ["engineering_disclaimer", ENGINEERING_DISCLAIMER],
+    ["geometry_disclaimer", GEOMETRY_DISCLAIMER],
     ["element_id", "element_kind", "level_id", "geometric_volume_m3", "material_id", "density_kg_m3", "estimated_mass_kg"].join(","),
     ...schedule.rows.map(row => [
       escapeCsv(row.elementId),
