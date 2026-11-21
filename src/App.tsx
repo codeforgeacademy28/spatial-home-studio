@@ -3,7 +3,7 @@ import { BufferGeometry, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, Pa
 import { Canvas } from "@react-three/fiber";
 import { Environment, Grid, OrbitControls, Text } from "@react-three/drei";
 import { ArrowDownToLine, Box, Check, ChevronDown, CircleHelp, Eye, FileText, Layers3, Lightbulb, Maximize2, MousePointer2, Plus, Ruler, Settings2, Share2, Sofa, Sparkles, Sun, Undo2, Redo2, PanelsTopLeft, ZoomIn } from "lucide-react";
-import { demoBuilding, wallPrism, type BuildingModel, type CeilingSurface, type Level, type LevelId, type RoofSurface, type Wall } from "./domain/building";
+import { demoBuilding, wallPrism, type BuildingModel, type CeilingOpening, type CeilingSurface, type Level, type LevelId, type RoofSurface, type Wall } from "./domain/building";
 import type { StructuralBeam, StructuralColumn, StructuralFoundation, StructuralModel } from "./domain/structural-model";
 import { calculateStructuralQuantitySchedule } from "./domain/structural-model";
 import { structuralQuantityScheduleToCsv } from "./domain/structural-quantities-csv";
@@ -17,6 +17,7 @@ import { PlanEditor } from "./editor/PlanEditor";
 import { buildDemoWallVolumeShells } from "./geometry/demo-wall-volume-shells";
 import { roofSurfacePoint } from "./geometry/roof-plane";
 import { buildFloorSlabCollisionModel } from "./geometry/floor-slab-collision";
+import { buildCeilingPlanRegions } from "./geometry/ceiling-plan-regions";
 import { buildStairFlightGuardSegments, buildStairLandingGuardSegments, type StairGuardSegment, STAIR_TREAD_THICKNESS, STAIR_TREAD_DEPTH_EXTRA, STAIR_RISER_DEPTH, STAIR_LANDING_THICKNESS, STAIR_END_LANDING_DEPTH, STAIR_END_LANDING_WIDTH_MARGIN } from "./geometry/stair-solid-collision";
 import { calculateRoomAreaSchedule } from "./domain/room-quantities";
 import { roomAreaScheduleToCsv } from "./domain/room-quantities-csv";
@@ -139,13 +140,20 @@ function RoofMesh({ roof, levelElevation, walkthrough = false }: { roof: RoofSur
 }
 
 function CeilingMesh({ ceiling, levelElevation, walkthrough = false }: { ceiling: CeilingSurface; levelElevation: number; walkthrough?: boolean }) {
-  const geometries = useMemo(() => ceiling.regions.map(region => {
+  const plan = useMemo(() => {
+    try {
+      return { regions: buildCeilingPlanRegions(ceiling, { linear: 1e-8, area: 1e-10 }), error: false };
+    } catch {
+      return { regions: [], error: true };
+    }
+  }, [ceiling]);
+  const geometries = useMemo(() => plan.regions.map(region => {
     const shape = new Shape();
-    region.outer.forEach(([x, z], index) => index === 0 ? shape.moveTo(x, z) : shape.lineTo(x, z));
+    region.outer.forEach((point, index) => index === 0 ? shape.moveTo(point.x, point.y) : shape.lineTo(point.x, point.y));
     shape.closePath();
     for (const ring of region.holes) {
       const hole = new Path();
-      ring.forEach(([x, z], index) => index === 0 ? hole.moveTo(x, z) : hole.lineTo(x, z));
+      ring.forEach((point, index) => index === 0 ? hole.moveTo(point.x, point.y) : hole.lineTo(point.x, point.y));
       hole.closePath();
       shape.holes.push(hole);
     }
@@ -162,12 +170,13 @@ function CeilingMesh({ ceiling, levelElevation, walkthrough = false }: { ceiling
     geometry.computeBoundingBox();
     geometry.computeBoundingSphere();
     return geometry;
-  }), [ceiling, levelElevation]);
+  }), [plan, ceiling.thickness, ceiling.elevationOffset, levelElevation]);
   useEffect(() => () => geometries.forEach(geometry => geometry.dispose()), [geometries]);
   return <group>
     {geometries.map((geometry, index) => <mesh key={index} geometry={geometry} castShadow receiveShadow>
       <meshStandardMaterial color="#d5d8d1" side={DoubleSide} roughness={0.92} transparent opacity={walkthrough ? 0.16 : 0.48} depthWrite={false} />
     </mesh>)}
+    {plan.error && <Text position={[0, levelElevation + ceiling.elevationOffset, 0]} fontSize={0.16} color="#b91c1c" anchorX="center">Invalid ceiling geometry</Text>}
   </group>;
 }
 
@@ -521,6 +530,44 @@ export default function App() {
     };
     if (applyEdit({ type: "ceiling.add", ceiling })) setViewMode("model");
   };
+  const addCeilingOpening = (ceiling: CeilingSurface) => {
+    const points = ceiling.regions.flatMap(region => region.outer);
+    if (points.length < 3) {
+      setEditError("The ceiling has no usable footprint for a service opening.");
+      return;
+    }
+    const xs = points.map(point => point[0]), zs = points.map(point => point[1]);
+    const minX = Math.min(...xs), maxX = Math.max(...xs);
+    const minZ = Math.min(...zs), maxZ = Math.max(...zs);
+    const id = "ceiling-opening-" + crypto.randomUUID();
+    for (const fx of [0.2, 0.35, 0.5, 0.65, 0.8]) {
+      for (const fz of [0.2, 0.35, 0.5, 0.65, 0.8]) {
+        const opening: CeilingOpening = {
+          id, name: "Service opening",
+          center: [minX + (maxX - minX) * fx, minZ + (maxZ - minZ) * fz],
+          width: 0.3, depth: 0.3, rotationRad: 0,
+        };
+        const openings = [...(ceiling.openings ?? []), opening];
+        try {
+          buildCeilingPlanRegions({ ...ceiling, openings }, { linear: 1e-8, area: 1e-10 });
+          if (applyEdit({ type: "ceiling.update", ceilingId: ceiling.id, patch: { openings } })) return;
+        } catch {
+          // Try the next deterministic candidate point; no project state is changed.
+        }
+      }
+    }
+    setEditError("No clear 0.3 m × 0.3 m service-opening location fits inside this ceiling material.");
+  };
+  const updateCeilingOpening = (ceiling: CeilingSurface, openingId: string, patch: Partial<Omit<CeilingOpening, "id">>) => {
+    const openings = (ceiling.openings ?? []).map(opening =>
+      opening.id === openingId ? { ...opening, ...patch } : opening,
+    );
+    return applyEdit({ type: "ceiling.update", ceilingId: ceiling.id, patch: { openings } });
+  };
+  const removeCeilingOpening = (ceiling: CeilingSurface, openingId: string) => {
+    const openings = (ceiling.openings ?? []).filter(opening => opening.id !== openingId);
+    return applyEdit({ type: "ceiling.update", ceilingId: ceiling.id, patch: { openings } });
+  };
   const removeActiveLevel = () => {
     const remaining = building.levels
       .filter(level => level.id !== active.id)
@@ -739,6 +786,25 @@ export default function App() {
                 <StructuralNumberField label="Soffit height (m)" value={ceiling.elevationOffset} onCommit={value => applyEdit({ type: "ceiling.update", ceilingId: ceiling.id, patch: { elevationOffset: value } })} />
                 <StructuralNumberField label="Thickness (m)" value={ceiling.thickness} onCommit={value => applyEdit({ type: "ceiling.update", ceilingId: ceiling.id, patch: { thickness: value } })} />
               </div>
+              <button className="add-level" onClick={() => addCeilingOpening(ceiling)}><Plus size={13}/> Add 0.3 m service opening</button>
+              {(ceiling.openings ?? []).map(opening => <div className="property-card" key={opening.id}>
+                <div className="plan-floor-region-row">
+                  <strong>{opening.name}</strong>
+                  <button className="plan-delete" onClick={() => removeCeilingOpening(ceiling, opening.id)}>Remove</button>
+                </div>
+                <label>Opening name<input aria-label={"Ceiling opening name " + opening.id} key={opening.id + opening.name} defaultValue={opening.name} onBlur={event => {
+                  const name = event.currentTarget.value.trim();
+                  if (!name || !updateCeilingOpening(ceiling, opening.id, { name })) event.currentTarget.value = opening.name;
+                }} /></label>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 6 }}>
+                  <StructuralNumberField label="Center X (m)" value={opening.center[0]} onCommit={value => updateCeilingOpening(ceiling, opening.id, { center: [value, opening.center[1]] })} />
+                  <StructuralNumberField label="Center Z (m)" value={opening.center[1]} onCommit={value => updateCeilingOpening(ceiling, opening.id, { center: [opening.center[0], value] })} />
+                  <StructuralNumberField label="Width (m)" value={opening.width} onCommit={value => updateCeilingOpening(ceiling, opening.id, { width: value })} />
+                  <StructuralNumberField label="Depth (m)" value={opening.depth} onCommit={value => updateCeilingOpening(ceiling, opening.id, { depth: value })} />
+                  <StructuralNumberField label="Rotation (deg)" step={1} value={opening.rotationRad * 180 / Math.PI} onCommit={value => updateCeilingOpening(ceiling, opening.id, { rotationRad: value * Math.PI / 180 })} />
+                </div>
+              </div>)}
+              <div className="property-note">Rectangular service penetrations are subtracted from the same validated polygon material used by rendering and walkthrough collision. Openings must remain inside ceiling material and cannot overlap. Service routing, fire, acoustic, structural and code requirements are not validated.</div>
               <div className="property-note">Walkthrough collision uses the finite-height body against the actual horizontal ceiling solid. It does not certify statutory stair headroom or accessibility.</div>
             </div>)}
           </div>
