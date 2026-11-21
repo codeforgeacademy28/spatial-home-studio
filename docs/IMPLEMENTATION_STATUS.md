@@ -815,3 +815,13 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - Regression tests are authored for rotated opening area/collision, outside and overlapping openings, command history, duplication and persistence.
 - No new dependency; existing `polyclip-ts` and Three.js geometry are reused.
 - Arbitrary polygonal/pointer-drawn openings, service routing, sleeves/fire-stopping, non-planar ceiling assemblies, browser/device acceptance and professional code review remain outstanding.
+
+
+## PyNite model-plan preflight and runtime-boundary hardening (2026-11-17 to 2026-11-18)
+
+- Added strict runtime validation for unique identities, node/member/support/load references, finite SI properties, support DOF consistency, selected load cases, factor provenance and member-load interval bounds.
+- Reject isolated nodes, duplicate support definitions at one node, malformed source/applied load vectors, invalid optional strengths and malformed top-level/runtime containers before any external worker is invoked.
+- Corrected PyNite material density unit boundary: retain canonical kg/m³ and derive engine `rhoNPerM3` as N/m³ using standard gravity 9.80665 m/s²; added a focused conversion regression.
+- Require exact canonical unit-key set and exactly six DOF-order entries; reject non-object node entries and incomplete release/support structures.
+- Map 3D pinned member-end connections to rx/ry/rz releases while preserving explicit partial releases on rigid ends; reject semi-rigid/unknown connection types and missing connection IDs.
+- The focused serializer suite contains 32 authored Vitest cases. Latest CI run 44320753146 failed before any steps/logs were available; no typecheck, tests or build are claimed passing. No PyNite execution or numerical parity is claimed.
