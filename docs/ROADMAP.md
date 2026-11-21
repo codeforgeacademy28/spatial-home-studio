@@ -826,3 +826,13 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [ ] Integrate capsule semantics consistently into the walkthrough controller, wall-region collision, stair/roof/floor/ceiling queries and spawn validation.
 - [ ] Execute focused/full tests, typecheck, dependency audit and production build.
 - [ ] Complete browser/device acceptance only after every collision subsystem uses the same capsule profile.
+
+
+## Rounded-capsule walkthrough integration (2026-11-20)
+
+- [x] Activate one vertical capsule profile for position checks, spawn selection and movement substeps.
+- [x] Use exact capsule GJK against stair, roof and ceiling convex solids.
+- [x] Replace wall/slab enclosing-cylinder projections with tolerance-bounded varying-radius capsule sweeps, preserving hosted openings, courtyards and stairwell holes.
+- [x] Add upper-cap clearance, central-body collision, continuous sweep, door/jamb and slab-hole regression cases.
+- [ ] Execute focused/full Vitest, typecheck, dependency audit and production build on a functioning runner.
+- [ ] Complete browser/device walkthrough acceptance on desktop and mobile, including stairs, hosted openings, courtyard edges and low ceilings.

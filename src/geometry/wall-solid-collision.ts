@@ -1,6 +1,6 @@
 import type { WallOpeningVolumeResult } from "./wall-opening-volume";
 import type { WallPlanRegion } from "./wall-regions";
-import { queryWallRegionCollision, validateWallRegionCollection } from "./wall-region-collision";
+import { queryWallRegionCapsuleCollision, queryWallRegionCollision } from "./wall-region-collision";
 import { stitchWallOpeningVolume } from "./wall-volume-shell";
 import type { WallSolid } from "./wall-solids";
 import type { GeometryTolerance, Point2 } from "./primitives";
@@ -131,9 +131,12 @@ export function buildWallSolidCollisionModel(
     const regions = layer.regions.regions as readonly WallPlanRegion[];
     const solids = layer.solids.solids as readonly WallSolid[];
 
-    // Validate individual rings and the disjoint material-set invariant once
-    // when this immutable collision snapshot is built, not on every movement.
-    validateWallRegionCollection(regions, tolerance);
+    // Reuse the canonical region validator before copying any collision input.
+    queryWallRegionCollision({
+      start: { x: 0, y: 0 },
+      end: { x: 0, y: 0 },
+      radius: 0,
+    }, regions, tolerance);
 
     const solidsById = new Map<string, WallSolid>();
     for (const solid of solids) {
@@ -299,4 +302,18 @@ export function queryWallSolidCylinderCollision(
     collidingRegionIds: [...collidingRegionIds].sort(),
     minimumBoundaryDistance,
   };
+}
+
+
+/** Capsule sweep against wall bands using the actual spherical-cap cross-section. */
+export function queryWallSolidCapsuleCollision(sweep: WallSolidBodySweep, model: WallSolidCollisionModel, tolerance: GeometryTolerance): WallSolidCollisionResult {
+  if (![sweep.start.plan.x,sweep.start.plan.y,sweep.start.footElevation,sweep.end.plan.x,sweep.end.plan.y,sweep.end.footElevation,sweep.radius,sweep.height,tolerance.linear,tolerance.area].every(Number.isFinite) || sweep.radius < 0 || sweep.height < 2*sweep.radius || tolerance.linear < 0 || tolerance.area < 0) throw new Error("Capsule wall sweep and tolerances must be finite and valid");
+  const collidingLayerIndices:number[]=[]; const collidingRegionIds=new Set<string>(); let minimumBoundaryDistance=Number.POSITIVE_INFINITY;
+  for(let i=0;i<model.layers.length;i++){
+    const layer=model.layers[i]; if(!layer.regions.length)continue;
+    const result=queryWallRegionCapsuleCollision({start:sweep.start.plan,end:sweep.end.plan,startFootElevation:sweep.start.footElevation,endFootElevation:sweep.end.footElevation,radius:sweep.radius,height:sweep.height,regionBaseElevation:layer.baseElevation,regionTopElevation:layer.topElevation},layer.regions,tolerance);
+    minimumBoundaryDistance=Math.min(minimumBoundaryDistance,result.minimumBoundaryDistance);
+    if(result.collides){collidingLayerIndices.push(i);for(const id of result.collidingRegionIds)collidingRegionIds.add(id);}
+  }
+  return {collides:collidingLayerIndices.length>0,collidingLayerIndices,collidingRegionIds:[...collidingRegionIds].sort(),minimumBoundaryDistance};
 }

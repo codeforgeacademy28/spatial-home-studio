@@ -3,10 +3,12 @@ import type { GeometryTolerance } from "./primitives";
 import {
   createCylinderSupportShape,
   createOrientedBoxSupportShape,
+  querySweptVerticalCapsuleAgainstConvexSolid,
   querySweptVerticalCylinderAgainstConvexSolid,
   sweptCylinderOverlapsBounds,
   type ConvexSupportShape,
   type Vec3,
+  type VerticalCapsuleSweep,
   type VerticalCylinderSweep,
 } from "./convex-solid-collision";
 
@@ -594,6 +596,20 @@ export function queryStairSolidCylinderCollision(
     if (!sweptCylinderOverlapsBounds(sweep, solid.shape.bounds, tolerance.linear)) continue;
     testedSolidCount += 1;
     if (querySweptVerticalCylinderAgainstConvexSolid(sweep, solid.shape, tolerance.linear)) collidingSolidIds.push(solid.id);
+  }
+  return { collides: collidingSolidIds.length > 0, collidingSolidIds: collidingSolidIds.sort(), testedSolidCount };
+}
+
+
+/** Exact rounded-capsule sweep against stair treads, landings, posts and guards. */
+export function queryStairSolidCapsuleCollision(sweep: VerticalCapsuleSweep, model: StairSolidCollisionModel, tolerance: GeometryTolerance, options: StairSolidCollisionOptions = {}): StairSolidCollisionResult {
+  const collidingSolidIds: string[] = [];
+  let testedSolidCount = 0;
+  for (const solid of model.solids) {
+    if (options.ignoreWalkableSolids && solid.kind === "walkable") continue;
+    if (!sweptCylinderOverlapsBounds(sweep, solid.shape.bounds, tolerance.linear)) continue;
+    testedSolidCount += 1;
+    if (querySweptVerticalCapsuleAgainstConvexSolid(sweep, solid.shape, tolerance.linear)) collidingSolidIds.push(solid.id);
   }
   return { collides: collidingSolidIds.length > 0, collidingSolidIds: collidingSolidIds.sort(), testedSolidCount };
 }
