@@ -64,7 +64,16 @@ GitHub Actions run 42825438436 passed on commit af749294a02d7ed1316e9d2f18aeabf4
 - Linear first-order static analysis only; no geometric/material nonlinearity, P-Delta, buckling, dynamic/modal, seismic response spectrum, staged construction, temperature, settlement, spring supports or shell/plate elements.
 - Straight prismatic two-node Euler-Bernoulli members only; shear deformation is neglected.
 - Global member point forces at one normalized position and linearly varying member line loads over a full or partial member span are supported. Nonlinear/higher-order load distributions, thermal member loads and member-applied couples remain unsupported.
-- One load case per solve; load combinations are not assembled here.
+## Authored load combinations (2026-11-10)
+
+- `solveLinearStaticFrame` accepts the legacy load-case ID string, an explicit `{ kind: "load-case", id }` selection, or an explicit `{ kind: "load-combination", id }` selection.
+- A combination expands its authored load-case factors in stable load-case-ID order. Nodal forces/moments, positioned member point forces and member distributed-load start/end intensities are all scaled before deterministic load-ID assembly.
+- The result records the exact selection, nullable `loadCaseId` / `loadCombinationId`, and the sorted factor list used. A combination result never masquerades as a single load case.
+- Negative factors are allowed when explicitly authored. Non-finite scaled load components fail with a stable `COMBINATION_LOAD_OVERFLOW` error. Unknown combinations/cases fail without returning results.
+- The combination regression compares against independent closed-form cantilever superposition for a nodal tip force, an interior member point force and a linearly varying distributed load; it also checks support reaction, global equilibrium, factor-order determinism and legacy single-case compatibility.
+- This is linear superposition only. No load factors are generated from IS 456, IS 875, IS 1893 or any other jurisdiction/standard; no design combination, envelope, accidental combination or code compliance is claimed. The UI selection/run workflow is not yet wired to this solver API.
+
+- One explicitly selected load case or authored load combination per solve. Combination factors are applied by linear superposition exactly as stored; the solver does not infer jurisdictional factors, generate design combinations or compute envelopes.
 - Semi-rigid joints and rotational spring stiffness are unsupported and rejected.
 - Foundations/soil and foundation flexibility are not included in the frame stiffness model.
 - Dense solver is deliberately bounded (default 60 nodes / 360 DOFs). The scaled-pivot metric is not a matrix condition number. The computed inverse 1-norm uses a diagonally equilibrated reduced matrix to avoid directly comparing translational and rotational SI scales. It is a floating-point diagnostic, not a rigorous error bound or stability certificate.
@@ -120,3 +129,8 @@ GitHub Actions run 42828679753 completed successfully on commit f087585f87e7e557
 - Uses three-point Gauss-Legendre integration of linearly interpolated intensity times the cubic Euler-Bernoulli Hermite functions. The product is degree four, so this quadrature is exact up to floating-point roundoff for the supported linear intensity profile and partial interval.
 - Adds a cantilever full-span linearly varying transverse-load analytical deflection benchmark, reaction/equilibrium assertions, canonical-model validation and DTO-preservation tests.
 - The Structural Data panel exposes a start/end intensity editor. This is a load-input authoring control, not code-compliant load generation; manual browser/device acceptance remains outstanding.
+
+
+## Load-combination CI verification (2026-11-10)
+
+GitHub Actions PR run 42836585563 passed on commit 3df4b75f61d03492b5e0bb1efe3487ed1af9c956: dependency installation, npm audit (zero vulnerabilities), TypeScript typecheck, 44 test files / 345 tests, and production build. Vite transformed 2,178 modules and completed in 8.54 s. It emitted the existing bundle-size advisory (1,595.26 kB minified, 464.86 kB gzip); the build succeeded. GitHub also emitted a non-fatal Node.js 20 deprecation warning for checkout/setup-node actions. This CI result verifies automated software checks and regression fixtures, not independent structural-engineering validation.

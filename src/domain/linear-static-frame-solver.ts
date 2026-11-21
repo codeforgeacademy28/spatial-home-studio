@@ -4,6 +4,8 @@ import {
   type StructuralColumn,
   type StructuralConnection,
   type StructuralLoad,
+  type StructuralLoadCase,
+  type StructuralLoadFactor,
   type StructuralMaterial,
   type StructuralModel,
   type StructuralNode,
@@ -15,6 +17,11 @@ type Vec3 = readonly [number, number, number];
 type Mat = number[][];
 
 export type StructuralDof = "ux" | "uy" | "uz" | "rx" | "ry" | "rz";
+
+export type LinearFrameAnalysisSelection =
+  | string
+  | { kind: "load-case"; id: string }
+  | { kind: "load-combination"; id: string };
 
 export interface LinearFrameSolverOptions {
   /** Relative scaled-pivot threshold. This is not a condition-number estimate. */
@@ -59,7 +66,12 @@ export interface LinearFrameAnalysisResult {
   engine: "spatial-home-studio-3d-euler-bernoulli-frame";
   status: "solved-experimental";
   stability: "not-certified";
-  loadCaseId: string;
+  analysisSelection: { kind: "load-case" | "load-combination"; id: string };
+  /** Null for combination results; use analysisSelection/loadFactors for the exact source. */
+  loadCaseId: string | null;
+  loadCombinationId: string | null;
+  /** Explicit authored factors applied by linear superposition, sorted by load-case ID. */
+  loadFactors: readonly StructuralLoadFactor[];
   units: "SI";
   nodeResults: readonly FrameNodeResult[];
   memberResults: readonly FrameMemberResult[];
@@ -120,8 +132,9 @@ const LIMITATIONS = [
   "Linear static analysis only; small-displacement, first-order theory.",
   "Prismatic, straight, two-node 3D Euler-Bernoulli frame members; shear deformation is neglected.",
   "Isotropic linear-elastic materials and constant section properties are assumed.",
-  "Uniform global member line loads and nodal point forces/moments are supported.",
-  "Semi-rigid joints, springs, foundations/soil interaction, plates/shells, trusses, variable loads, load combinations, P-Delta, buckling, dynamics, nonlinear materials and code checks are not implemented.",
+  "Nodal point forces/moments, positioned member point forces and linearly varying global member line loads over validated full/partial intervals are supported.",
+  "Authored load-combination factors are applied by linear superposition only; no jurisdictional factors, design combinations or load envelopes are inferred.",
+  "Semi-rigid joints, springs, foundations/soil interaction, plates/shells, trusses, thermal actions, P-Delta, buckling, dynamics, nonlinear materials and code checks are not implemented.",
   "A successful factorization and equilibrium check do not certify stability, strength, serviceability, constructability or code compliance; qualified structural-engineer review is mandatory.",
 ] as const;
 
@@ -709,6 +722,83 @@ function recoverMemberActions(state: ElementState, globalDisplacements: readonly
   };
 }
 
+function resolveLoadSelection(
+  model: StructuralModel,
+  selection: LinearFrameAnalysisSelection,
+): {
+  kind: "load-case" | "load-combination";
+  id: string;
+  factors: StructuralLoadFactor[];
+  loadCases: Array<{ loadCase: StructuralLoadCase; factor: number }>;
+} {
+  const normalized = typeof selection === "string"
+    ? { kind: "load-case" as const, id: selection }
+    : selection;
+  const loadCasesById = new Map((model.loadCases ?? []).map(loadCase => [loadCase.id, loadCase]));
+
+  if (normalized.kind === "load-case") {
+    const loadCase = loadCasesById.get(normalized.id);
+    if (!loadCase) {
+      throw new StructuralSolverError("LOAD_CASE_NOT_FOUND", "Requested load case does not exist", { loadCaseId: normalized.id });
+    }
+    return {
+      kind: "load-case",
+      id: normalized.id,
+      factors: [{ loadCaseId: normalized.id, factor: 1 }],
+      loadCases: [{ loadCase, factor: 1 }],
+    };
+  }
+
+  if (normalized.kind !== "load-combination") {
+    throw new StructuralSolverError("INVALID_ANALYSIS_SELECTION", "Analysis selection must identify a load case or load combination");
+  }
+  const combination = (model.loadCombinations ?? []).find(item => item.id === normalized.id);
+  if (!combination) {
+    throw new StructuralSolverError("LOAD_COMBINATION_NOT_FOUND", "Requested load combination does not exist", { loadCombinationId: normalized.id });
+  }
+
+  const factors = [...combination.factors].sort((a, b) => compareIds(a.loadCaseId, b.loadCaseId));
+  const selected = factors.map(factor => {
+    const loadCase = loadCasesById.get(factor.loadCaseId);
+    if (!loadCase) {
+      throw new StructuralSolverError("UNKNOWN_COMBINATION_CASE", "Load combination references a missing load case", {
+        loadCombinationId: combination.id,
+        loadCaseId: factor.loadCaseId,
+      });
+    }
+    if (!Number.isFinite(factor.factor) || factor.factor === 0) {
+      throw new StructuralSolverError("INVALID_COMBINATION_FACTOR", "Load combination factors must be finite and non-zero", {
+        loadCombinationId: combination.id,
+        loadCaseId: factor.loadCaseId,
+      });
+    }
+    return { loadCase, factor: factor.factor };
+  });
+
+  return {
+    kind: "load-combination",
+    id: combination.id,
+    factors,
+    loadCases: selected,
+  };
+}
+
+function scaleCombinationLoad(load: StructuralLoad, factor: number): StructuralLoad {
+  const components = load.components.map(value => value * factor) as [number, number, number];
+  const endComponents = load.endComponents?.map(value => value * factor) as [number, number, number] | undefined;
+  if (!components.every(Number.isFinite) || (endComponents && !endComponents.every(Number.isFinite))) {
+    throw new StructuralSolverError("COMBINATION_LOAD_OVERFLOW", "Applying the authored load-combination factor produced a non-finite load component", {
+      loadId: load.id,
+      factor,
+    });
+  }
+  return {
+    ...load,
+    components,
+    ...(endComponents ? { endComponents } : {}),
+  };
+}
+
 /**
  * Deterministic linear-static 3D frame solver. The solver accepts only explicit
  * node/member connectivity and explicit material/section properties; it never
@@ -717,7 +807,7 @@ function recoverMemberActions(state: ElementState, globalDisplacements: readonly
 export function solveLinearStaticFrame(
   model: StructuralModel,
   levels: readonly Pick<Level, "id">[],
-  loadCaseId: string,
+  selection: LinearFrameAnalysisSelection,
   options: LinearFrameSolverOptions = {},
 ): LinearFrameAnalysisResult {
   const tolerance = options.relativePivotTolerance ?? 1e-12;
@@ -735,8 +825,10 @@ export function solveLinearStaticFrame(
   if (issues.length > 0) {
     throw new StructuralSolverError("INVALID_STRUCTURAL_MODEL", "Structural model validation failed: " + issues.map(issue => issue.code + " (" + issue.elementId + ")").join(", "), { issueCount: issues.length });
   }
-  const loadCase = (model.loadCases ?? []).find(item => item.id === loadCaseId);
-  if (!loadCase) throw new StructuralSolverError("LOAD_CASE_NOT_FOUND", "Requested load case does not exist", { loadCaseId });
+  const resolvedSelection = resolveLoadSelection(model, selection);
+  const selectedLoads = resolvedSelection.loadCases
+    .flatMap(({ loadCase, factor }) => loadCase.loads.map(load => scaleCombinationLoad(load, factor)))
+    .sort((a, b) => compareIds(a.id, b.id));
   const nodes = [...(model.nodes ?? [])].sort((a, b) => compareIds(a.id, b.id));
   const nodeIds = new Set(nodes.map(node => node.id));
   if (nodes.length === 0) throw new StructuralSolverError("NO_STRUCTURAL_NODES", "At least one explicitly modelled structural node is required");
@@ -761,7 +853,7 @@ export function solveLinearStaticFrame(
   }
 
   const memberIds = new Set(members.map(member => member.id));
-  for (const load of loadCase.loads) {
+  for (const load of selectedLoads) {
     if (!load.components.every(Number.isFinite) ||
         (load.endComponents !== undefined && !load.endComponents.every(Number.isFinite))) {
       throw new StructuralSolverError("INVALID_LOAD_COMPONENTS", "Load start/end components must all be finite", { loadId: load.id });
@@ -806,7 +898,7 @@ export function solveLinearStaticFrame(
 
   const nodesById = new Map(nodes.map(node => [node.id, node]));
   const memberLoads = new Map<string, StructuralLoad[]>();
-  const orderedLoads = [...loadCase.loads].sort((a, b) => compareIds(a.id, b.id));
+  const orderedLoads = selectedLoads;
   for (const load of orderedLoads) {
     if (load.targetKind === "member") {
       const list = memberLoads.get(load.targetId) ?? [];
@@ -938,7 +1030,10 @@ export function solveLinearStaticFrame(
     engine: "spatial-home-studio-3d-euler-bernoulli-frame",
     status: "solved-experimental",
     stability: "not-certified",
-    loadCaseId,
+    analysisSelection: { kind: resolvedSelection.kind, id: resolvedSelection.id },
+    loadCaseId: resolvedSelection.kind === "load-case" ? resolvedSelection.id : null,
+    loadCombinationId: resolvedSelection.kind === "load-combination" ? resolvedSelection.id : null,
+    loadFactors: resolvedSelection.factors,
     units: "SI",
     nodeResults,
     memberResults,
