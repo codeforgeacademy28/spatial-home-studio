@@ -90,7 +90,7 @@ describe("IFC4 exchange", () => {
       "#2=IFCGEOMETRICREPRESENTATIONCONTEXT($,'Model',3,1.E-5,#17,#18);",
       "#3=IFCUNITASSIGNMENT((#4));", "#4=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);",
       "#5=IFCBUILDINGSTOREY('1123456789012345678901',$,'Ground',$,$,$,$,$,.ELEMENT.,0.);",
-      "#6=IFCRELCONTAINEDINSPATIALSTRUCTURE('2123456789012345678901',$,$,$,(#7),#5);",
+      "#6=IFCRELCONTAINEDINSPATIALSTRUCTURE('2123456789012345678901',$,$,$,(#7,#22,#32,#37),#5);",
       "#7=IFCWALL('3123456789012345678901',$,'External wall',$,'EXTERNAL',$,#8,$,.NOTDEFINED.);",
       "#8=IFCPRODUCTDEFINITIONSHAPE($,$,(#9));",
       "#9=IFCSHAPEREPRESENTATION(#2,'Body','SweptSolid',(#10));",
@@ -101,10 +101,29 @@ describe("IFC4 exchange", () => {
       "#16=IFCCARTESIANPOINT((2.,3.,0.));", "#17=IFCAXIS2PLACEMENT3D(#19,#20,#21);",
       "#18=IFCDIRECTION((0.,1.,0.));", "#19=IFCCARTESIANPOINT((0.,0.,0.));",
       "#20=IFCDIRECTION((0.,0.,1.));", "#21=IFCDIRECTION((1.,0.,0.));",
+      "#22=IFCCOLUMN('4123456789012345678901',$,'External column',$,$,$,#23,$,.COLUMN.);",
+      "#23=IFCPRODUCTDEFINITIONSHAPE($,$,(#24));",
+      "#24=IFCSHAPEREPRESENTATION(#2,'Body','SweptSolid',(#25));",
+      "#25=IFCEXTRUDEDAREASOLID(#26,#29,#30,3.);",
+      "#26=IFCRECTANGLEPROFILEDEF(.AREA.,$,#27,0.3,0.4);",
+      "#27=IFCAXIS2PLACEMENT2D(#28,$);",
+      "#28=IFCCARTESIANPOINT((0.,0.));",
+      "#29=IFCAXIS2PLACEMENT3D(#31,$,$);",
+      "#30=IFCDIRECTION((0.,0.,1.));",
+      "#31=IFCCARTESIANPOINT((1.,1.,0.));",
+      "#32=IFCROOF('5123456789012345678901',$,'External flat roof',$,$,$,#33,$,.NOTDEFINED.);",
+      "#33=IFCPRODUCTDEFINITIONSHAPE($,$,(#34));",
+      "#34=IFCSHAPEREPRESENTATION(#2,'Body','Tessellation',(#35));",
+      "#35=IFCTRIANGULATEDFACESET(#36,$,.F.,((1,2,3),(1,3,4)));",
+      "#36=IFCCARTESIANPOINTLIST3D(((0.,0.,3.),(4.,0.,3.),(4.,4.,3.),(0.,4.,3.)));",
+      "#37=IFCPUMP('6123456789012345678901',$,'External pump',$,$,$,$,$,.NOTDEFINED.);",
       "ENDSEC;", "END-ISO-10303-21;",
     ].join("\n");
     const imported = importGenericIfc4(fixture);
-    expect(imported.imported).toMatchObject({ storeys: 1, walls: 1, columns:0, beams:0, foundations:0, slabs:0, stairs:0, roofs:0, mepComponents:0 });
+    expect(imported.imported).toMatchObject({ storeys: 1, walls: 1, columns:1, beams:0, foundations:0, slabs:0, stairs:0, roofs:1, mepComponents:1 });
+    expect(imported.building.structural?.columns[0]).toMatchObject({center:[1,1],width:0.3,depth:0.4,height:3});
+    expect(imported.building.systems?.roofs?.[0]).toMatchObject({kind:"flat",bounds:[0,0,4,4]});
+    expect(imported.building.systems?.mepComponents?.[0]).toMatchObject({discipline:"water-supply",kind:"pump",name:"External pump"});
     expect(imported.building.name).toBe("External IFC project");
     expect(imported.building.levels[0].name).toBe("Ground");
     expect(imported.building.walls[0]).toMatchObject({
