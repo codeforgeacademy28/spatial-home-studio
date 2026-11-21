@@ -1,9 +1,10 @@
-import { useMemo, useState, type MouseEvent, type PointerEvent } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent, type MouseEvent, type PointerEvent } from "react";
 import type { BuildingModel, LevelId, Wall } from "../domain/building";
 import type { HostedOpening } from "../domain/schema";
-import { clientPointToPlan, planWallLength, snapPlanPointToSegments, type PlanBounds, type PlanPoint } from "./plan-editor-geometry";
+import { clientPointToPlan, planWallLength, resizePlanSegment, snapPlanPointToSegments, type PlanBounds, type PlanPoint } from "./plan-editor-geometry";
+import { blueprintPixelToPlan, blueprintSvgMatrix, calibrateBlueprintScale, type BlueprintCalibration, type BlueprintPixel } from "./blueprint-calibration";
 
-type ToolMode = "select" | "wall";
+type ToolMode = "select" | "wall" | "calibrate";
 
 interface PlanEditorProps {
   building: BuildingModel;
@@ -32,6 +33,16 @@ export function PlanEditor({
   const [error, setError] = useState<string | null>(null);
   const [draggingEndpoint, setDraggingEndpoint] = useState<{ wallId: string; endpoint: "start" | "end" } | null>(null);
   const [dragPoint, setDragPoint] = useState<PlanPoint | null>(null);
+  const [blueprintUrl, setBlueprintUrl] = useState<string | null>(null);
+  const [blueprintSize, setBlueprintSize] = useState<{ width: number; height: number } | null>(null);
+  const [blueprintName, setBlueprintName] = useState<string | null>(null);
+  const [blueprintOpacity, setBlueprintOpacity] = useState(0.45);
+  const [calibration, setCalibration] = useState<BlueprintCalibration | null>(null);
+  const [calibrationPoints, setCalibrationPoints] = useState<BlueprintPixel[]>([]);
+  const [knownDistance, setKnownDistance] = useState("5");
+  const [anchorX, setAnchorX] = useState(String(building.siteBounds[0]));
+  const [anchorZ, setAnchorZ] = useState(String(building.siteBounds[1]));
+  const [rotationDegrees, setRotationDegrees] = useState("0");
   const bounds = building.siteBounds;
   const [minX, minZ, maxX, maxZ] = bounds;
   const viewBounds = useMemo<PlanBounds>(() => bounds, [bounds]);
@@ -40,6 +51,46 @@ export function PlanEditor({
   const selectedOpening = building.openings.find(opening => opening.id === selectedOpeningId && building.walls.find(wall => wall.id === opening.hostWallId)?.levelId === activeLevelId) ?? null;
   const width = maxX - minX;
   const depth = maxZ - minZ;
+
+  useEffect(() => () => { if (blueprintUrl) URL.revokeObjectURL(blueprintUrl); }, [blueprintUrl]);
+
+  function handleBlueprintFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) { setError("Choose a PNG, JPEG or WebP blueprint image."); return; }
+    if (file.size > 20 * 1024 * 1024) { setError("Blueprint images must be 20 MB or smaller."); return; }
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      if (blueprintUrl) URL.revokeObjectURL(blueprintUrl);
+      setBlueprintUrl(url); setBlueprintSize({ width: image.naturalWidth, height: image.naturalHeight });
+      setBlueprintName(file.name); setCalibration(null); setCalibrationPoints([]); setMode("select"); setError(null);
+    };
+    image.onerror = () => { URL.revokeObjectURL(url); setError("The selected file could not be decoded as an image."); };
+    image.src = url;
+  }
+
+  function handleCalibrationClick(event: MouseEvent<SVGSVGElement>) {
+    if (!blueprintSize) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const planX = minX + ((event.clientX - rect.left) / rect.width) * width;
+    const planZ = minZ + ((event.clientY - rect.top) / rect.height) * depth;
+    const pixel: BlueprintPixel = [((planX - minX) / width) * blueprintSize.width, ((planZ - minZ) / depth) * blueprintSize.height];
+    setCalibrationPoints(points => points.length >= 2 ? [pixel] : [...points, pixel]);
+    setError(null);
+  }
+
+  function applyBlueprintCalibration() {
+    if (calibrationPoints.length !== 2) { setError("Choose two points on the blueprint first."); return; }
+    try {
+      const scale = calibrateBlueprintScale(calibrationPoints[0], calibrationPoints[1], Number(knownDistance));
+      const x = Number(anchorX), z = Number(anchorZ), degrees = Number(rotationDegrees);
+      if (![x, z, degrees].every(Number.isFinite)) throw new Error("Plan anchor and rotation must be finite numbers.");
+      setCalibration({ pixelOrigin: calibrationPoints[0], planOrigin: [x, z], metresPerPixel: scale, rotationRadians: degrees * Math.PI / 180 });
+      setMode("select"); setError(null);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to calibrate blueprint."); }
+  }
 
   function snapPoint(point: PlanPoint, excludeWallId?: string): PlanPoint {
     return snapPlanPointToSegments(point, walls.filter(wall => wall.id !== excludeWallId).map(wall => ({ start: wall.start, end: wall.end })), 0.15);
@@ -81,6 +132,10 @@ export function PlanEditor({
   }
 
   function handlePlanClick(event: MouseEvent<SVGSVGElement>) {
+    if (mode === "calibrate") {
+      handleCalibrationClick(event);
+      return;
+    }
     if (mode !== "wall") {
       onSelectWall(null);
       onSelectOpening(null);
@@ -133,9 +188,11 @@ export function PlanEditor({
         <div className="plan-tool-group" role="group" aria-label="Plan tools">
           <button className={mode === "select" ? "plan-tool active" : "plan-tool"} onClick={() => chooseMode("select")}>Select</button>
           <button className={mode === "wall" ? "plan-tool active" : "plan-tool"} onClick={() => chooseMode("wall")}>Draw wall</button>
+          <label className="plan-tool plan-upload">Blueprint<input aria-label="Upload blueprint image" type="file" accept="image/png,image/jpeg,image/webp" onChange={handleBlueprintFile} /></label>
+          {blueprintUrl && <button className={mode === "calibrate" ? "plan-tool active" : "plan-tool"} onClick={() => { setCalibration(null); setMode("calibrate"); setCalibrationPoints([]); setError(null); }}>Calibrate image</button>}
         </div>
         <span className="plan-instructions">
-          {mode === "wall" ? firstPoint ? "Choose the wall end point" : "Choose the wall start point" : "Select a wall, drag an endpoint, or choose Draw wall"}
+          {mode === "wall" ? firstPoint ? "Choose the wall end point" : "Choose the wall start point" : mode === "calibrate" ? `Choose calibration point ${calibrationPoints.length + 1} of 2` : "Select a wall, drag an endpoint, or choose Draw wall"}
         </span>
         <span className="plan-grid-label">SNAP 0.25 m</span>
       </div>
@@ -160,6 +217,8 @@ export function PlanEditor({
             </pattern>
           </defs>
           <rect x={minX} y={minZ} width={width} height={depth} fill="#fbfcf9" />
+          {blueprintUrl && blueprintSize && <image href={blueprintUrl} x={0} y={0} width={blueprintSize.width} height={blueprintSize.height} opacity={blueprintOpacity} preserveAspectRatio="none" transform={calibration ? `matrix(${blueprintSvgMatrix(calibration).join(" ")})` : `translate(${minX} ${minZ}) scale(${width / blueprintSize.width} ${depth / blueprintSize.height})`} pointerEvents="none" /> }
+          {calibrationPoints.map((point, index) => <circle key={`calibration-${index}`} cx={calibration ? blueprintPixelToPlan(point, calibration)[0] : minX + point[0] / (blueprintSize?.width ?? 1) * width} cy={calibration ? blueprintPixelToPlan(point, calibration)[1] : minZ + point[1] / (blueprintSize?.height ?? 1) * depth} r="0.12" fill="#d97736" stroke="#fff" strokeWidth="0.04" pointerEvents="none" />)}
           <rect x={minX} y={minZ} width={width} height={depth} fill="url(#plan-grid-minor)" />
           <rect x={minX} y={minZ} width={width} height={depth} fill="url(#plan-grid-major)" />
           {building.rooms.filter(room => room.levelId === activeLevelId && room.boundary).map(room => (
@@ -212,10 +271,28 @@ export function PlanEditor({
           })}
           {firstPoint && <g pointerEvents="none"><circle cx={firstPoint[0]} cy={firstPoint[1]} r="0.09" fill="#2f7650" /><circle cx={firstPoint[0]} cy={firstPoint[1]} r="0.17" fill="none" stroke="#2f7650" strokeWidth="0.025" /></g>}
         </svg>
+        {blueprintUrl && <div className="plan-blueprint-controls"><strong>{blueprintName}</strong><label>Opacity <input aria-label="Blueprint opacity" type="range" min="0.05" max="1" step="0.05" value={blueprintOpacity} onChange={event => setBlueprintOpacity(Number(event.target.value))} /></label><button onClick={() => { if (blueprintUrl) URL.revokeObjectURL(blueprintUrl); setBlueprintUrl(null); setBlueprintSize(null); setBlueprintName(null); setCalibration(null); setCalibrationPoints([]); setMode("select"); }}>Remove</button></div>}
         <div className="plan-north">N ↑</div>
         <div className="plan-scale">All dimensions in metres · schematic plan only</div>
       </div>
       <aside className="plan-inspector">
+        {blueprintUrl && (
+          <div className="plan-blueprint-calibration">
+            <strong>Blueprint alignment</strong>
+            <span>{calibration ? `Calibrated · ${calibration.metresPerPixel.toFixed(5)} m/px` : `Image ${blueprintSize?.width} × ${blueprintSize?.height} px`}</span>
+            {!calibration && <>
+              <p>Choose two points on a dimension line with a known real-world distance.</p>
+              <label>Known distance (m)<input aria-label="Known blueprint distance in metres" type="number" min="0.001" step="0.01" value={knownDistance} onChange={event => setKnownDistance(event.target.value)} /></label>
+              <label>Anchor plan X (m)<input aria-label="Blueprint anchor X in metres" type="number" step="0.1" value={anchorX} onChange={event => setAnchorX(event.target.value)} /></label>
+              <label>Anchor plan Z (m)<input aria-label="Blueprint anchor Z in metres" type="number" step="0.1" value={anchorZ} onChange={event => setAnchorZ(event.target.value)} /></label>
+              <label>Rotation (degrees)<input aria-label="Blueprint rotation in degrees" type="number" step="0.1" value={rotationDegrees} onChange={event => setRotationDegrees(event.target.value)} /></label>
+              <span>{calibrationPoints.length}/2 points selected</span>
+              <button disabled={calibrationPoints.length !== 2} onClick={applyBlueprintCalibration}>Apply calibration</button>
+              <button onClick={() => setCalibrationPoints([])}>Reset points</button>
+            </>}
+            {calibration && <button onClick={() => { setCalibration(null); setCalibrationPoints([]); setMode("calibrate"); }}>Recalibrate</button>}
+          </div>
+        )}
         {selectedOpening ? (
           <>
             <div className="plan-inspector-heading"><strong>{selectedOpening.kind === "door" ? "Door opening" : "Window opening"}</strong><span>hosted opening</span></div>
@@ -230,7 +307,7 @@ export function PlanEditor({
             <div className="plan-inspector-heading"><strong>Wall properties</strong><span>{selectedWall.role}</span></div>
             <label>Thickness (m)<input aria-label="Wall thickness in metres" type="number" min="0.05" max="1" step="0.01" value={selectedWall.thickness} onChange={event => handleWallUpdate({ thickness: Number(event.target.value) })} /></label>
             <label>Height (m)<input aria-label="Wall height in metres" type="number" min="0.5" max="10" step="0.05" value={selectedWall.height} onChange={event => handleWallUpdate({ height: Number(event.target.value) })} /></label>
-            <div className="plan-wall-measure">Length <strong>{formatMetres(planWallLength(selectedWall.start, selectedWall.end))}</strong></div>
+            <label>Wall length (m)<input aria-label="Wall length in metres" type="number" min="0.25" step="0.05" defaultValue={planWallLength(selectedWall.start, selectedWall.end).toFixed(2)} onBlur={event => { const requestedLength = Number(event.currentTarget.value); try { if (!Number.isFinite(requestedLength) || requestedLength < 0.25) throw new Error("Wall length must be at least 0.25 m."); handleWallUpdate({ end: resizePlanSegment(selectedWall.start, selectedWall.end, requestedLength) }); } catch (cause) { event.currentTarget.value = planWallLength(selectedWall.start, selectedWall.end).toFixed(2); setError(cause instanceof Error ? cause.message : "Invalid wall length."); } }} /></label><div className="plan-wall-measure">Measured length <strong>{formatMetres(planWallLength(selectedWall.start, selectedWall.end))}</strong></div>
             <div className="plan-coordinate-grid" key={selectedWall.id} aria-label="Wall endpoint coordinates">
               <label>Start X<input aria-label="Wall start X in metres" type="number" step="0.25" defaultValue={selectedWall.start[0]} onBlur={event => handleWallUpdate({ start: [Number(event.currentTarget.value), selectedWall.start[1]] })} /></label>
               <label>Start Z<input aria-label="Wall start Z in metres" type="number" step="0.25" defaultValue={selectedWall.start[1]} onBlur={event => handleWallUpdate({ start: [selectedWall.start[0], Number(event.currentTarget.value)] })} /></label>
