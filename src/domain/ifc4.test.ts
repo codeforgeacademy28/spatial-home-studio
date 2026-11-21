@@ -58,7 +58,7 @@ describe("IFC4 exchange", () => {
     expect(imported.building.structural?.beams[0]).toMatchObject({start:[1,1],end:[5,1],width:0.25,depth:0.45,baseElevation:2.8});
     expect(imported.building.structural?.foundations[0]).toMatchObject({center:[1,1],width:1.5,depth:1.5,thickness:0.45});
     expect(imported.building.systems?.slabs?.[0]).toMatchObject({bounds:[0,0,8,6],elevationM:-0.2,thicknessM:0.2});
-    expect(imported.building.systems?.roofs?.[0]).toMatchObject({kind:"gable",ridgeDirection:"x",riseM:2});
+    expect(imported.building.systems?.roofs?.[0]).toMatchObject({kind:"gable",ridgeDirection:"x",riseM:2,baseElevationM:6.2});
     expect(imported.building.stairs[0].flights).toHaveLength(2);
     expect(imported.building.stairs[0].landings).toHaveLength(1);
     expect(imported.building.systems?.mepComponents?.[0]).toMatchObject({discipline:"electrical",kind:"cable",route:[{start:[0,1,2],end:[2,3,4]}]});
