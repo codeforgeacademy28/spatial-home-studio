@@ -61,3 +61,18 @@
 - [ ] Versioned project storage and sharing.
 - [ ] Browser performance and accessibility.
 - [ ] AR/VR presentation only after core model and navigation acceptance.
+
+
+## Open-source integration gates (reviewed 2026-11-09)
+
+- [x] Evaluate browser BIM, residential floor-plan editor, IFC and B-rep kernel references; record licences, fit and non-adoption decisions.
+- [ ] Complete the 2D plan editor and connect tools to the immutable domain command/history API before adding another authoring framework.
+- [ ] Prototype selected ThatOpen Components in an isolated branch; verify exact Three.js peer compatibility, React Three Fiber lifecycle, model selection mapping, cleanup, mobile performance and bundle cost.
+- [ ] Build a read-only web-ifc import adapter with schema/unit detection, provenance, explicit unsupported-entity diagnostics and IFC fixtures.
+- [ ] Add IFC export only after canonical mapping and round-trip fixtures pass; report lossy mappings instead of silently dropping data.
+- [ ] Reconcile the OpenGeometry GitHub README 3.0.0 API with the npm package version surfaced during review (2.0.18); do not target an unpublished API.
+- [ ] If a matching release is published, run a time-boxed OpenGeometry WASM kernel spike against existing geometry fixtures; compare solid validity, Boolean behavior, determinism, error bounds, memory, worker delivery and performance before deciding adoption.
+- [ ] Add BCF/IDS review workflows and drawings/schedules as separate adapters/capabilities after stable canonical IDs and IFC mapping.
+- [ ] Complete a clean-install lockfile and transitive dependency licence/security inventory before release.
+
+No external dependency adoption is marked complete by this review. All proof-of-fit tasks remain gated until code, browser and CI evidence exists.

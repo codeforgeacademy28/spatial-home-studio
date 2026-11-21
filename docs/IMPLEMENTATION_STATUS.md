@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2026-11-08
+Last updated: 2026-11-09
 
 ## Implemented
 
@@ -77,3 +77,13 @@ The application remains a design/visualization prototype. No generated geometry 
 - Storey coverage integration increment: explicit `Level.floorRegions` are now the target for validating authored or topology-derived room spaces; missing target boundaries fail with a clear diagnostic. Regression tests cover complete partitions, missing room area and no-inference behavior. GitHub Actions run `42670544836` passed npm audit (0 vulnerabilities), TypeScript typecheck, all 135 tests across 21 files and production build on the complete implementation source and documentation state.
 
 - Semantic nested-room assignment increment: normalized rings now map into canonical RoomSpace records using explicit outer-ring assignments; disjoint regions may be grouped, nested islands are assigned independently and conflicting/missing assignments are rejected. Regression tests added; CI verification is pending.
+
+
+## Open-source architecture review (2026-11-09)
+
+- Reviewed ThatOpen Components (MIT), web-ifc (MPL-2.0), OpenGeometry (MPL-2.0), Bonsai/IfcOpenShell (LGPL/GPL components), OpenPlan3D (MIT) and OpenBIMStudio (MIT) as candidate references.
+- Decision recorded: retain React/Three.js/React Three Fiber and our canonical deterministic model; use external tools only behind isolated viewer, IFC or CAD-kernel adapters.
+- ThatOpen Components is the preferred candidate for a later viewer/coordination proof-of-fit; web-ifc is the preferred candidate for a later loss-aware IFC adapter; OpenGeometry is deferred until the npm 2.0.18 package and GitHub README 3.0.0 source/API discrepancy is reconciled; only then consider a time-boxed B-rep/WASM spike.
+- No package, runtime dependency, copied source or external asset was added in this review. This is deliberate: the repository cannot currently demonstrate clean local installation, bundle impact, peer compatibility, worker/WASM asset loading or format round trips from the GitHub-only environment.
+- PR #42 CI passed on commit 26bd915de15a22b4a9e735f3ad69377ff688a7a2: dependency audit, typecheck, unit tests and production build. This does not verify the new external integration candidates.
+- Browser/device acceptance, IFC round trips, kernel comparison, licence inventory and clean-install lockfile verification remain outstanding.
