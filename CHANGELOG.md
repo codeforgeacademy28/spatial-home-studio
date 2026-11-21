@@ -1112,3 +1112,8 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Added optional IfcOpenShell tooling: a generic IFC-to-neutral-mesh-manifest importer retaining IFC classes, GlobalIds, storey, inherited property sets and world-coordinate tessellation; and a schema/EXPRESS validation plus write/re-open round-trip script.
 - Generic manifest import is not yet integrated into the editable Spatial Home Studio BuildingModel. The bridge deliberately preserves arbitrary external IFC products rather than fabricating native parametric walls/rooms/structure.
 - External validation scripts and TypeScript regression tests are authored but unexecuted. No schema validation, third-party BIM round-trip or geometry-engine import is claimed. Engineering outputs remain preliminary and not for construction.
+
+
+- Expanded IFC4 semantic geometry for structural members, foundations, slabs, stair flights/landings, roofs and routed MEP; mapped MEP devices to discipline-specific IFC entities.
+- Added conservative generic IFC4 storey/wall import, editor file-import flow, project-history reset, and an IfcOpenShell schema/round-trip validation script.
+- Expanded preliminary BOQ with foundation volume and editor-authored source-referenced reinforcement, formwork and earthwork takeoffs. All results remain explicitly preliminary and unvalidated.
