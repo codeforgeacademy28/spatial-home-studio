@@ -974,3 +974,11 @@ GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-h
 - Reworked point-to-segment distance and point-in-ring crossing comparisons to use segment-relative values, and made sweep midpoint calculation overflow-resistant.
 - Added 16 deterministic sub-millimetre gap fixtures at local and 1,000,000,000-unit translated coordinates with collision attribution, boundary distance and region-order invariance checks.
 - No dependency added. CI, browser and georeferenced CAD acceptance remain outstanding.
+
+
+## Unreleased — PyNite support and material provenance (2026-11-20)
+
+- Retain canonical support IDs and semantic support kinds beside the exact six-DOF restraint mask so future reactions can be traced to authored supports without inferring restraints from labels.
+- Retain optional compressive and tensile material strengths in the audit envelope; the pinned PyNite Material API accepts optional yield strength only, so compression/tension strengths remain metadata and are not strength checks.
+- Add focused provenance regression, deterministic support-order permutation and semantic-label/restraint-mask independence tests.
+- The focused PyNite model-plan suite now contains 37 authored cases. Execution remains unverified pending a functioning CI runner.
