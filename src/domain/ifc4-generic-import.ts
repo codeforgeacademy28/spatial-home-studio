@@ -69,7 +69,21 @@ function ref(value: string | undefined): number | null {
   return match ? Number(match[1]) : null;
 }
 function listRefs(value: string | undefined): number[] {
-  return [...(value ?? "").matchAll(/#(\d+)/g)].map(match => Number(match[1]));
+  return [...(value ?? "").matchAll(/#(\\d+)/g)].map(match => Number(match[1]));
+}
+function references(value: string): number[] {
+  const result:number[]=[];
+  let quoted=false;
+  for(let i=0;i<value.length;i++){
+    if(value[i]==="'"){
+      if(quoted&&value[i+1]==="'"){i++;continue;}
+      quoted=!quoted;continue;
+    }
+    if(quoted||value[i]!=="#")continue;
+    let finish=i+1;while(/[0-9]/.test(value[finish]??""))finish++;
+    if(finish>i+1){result.push(Number(value.slice(i+1,finish)));i=finish-1;}
+  }
+  return result;
 }
 function stepString(value: string | undefined): string {
   if (!value || value === "$" || value === "*") return "";
@@ -194,6 +208,18 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
   const records = parseEntities(text);
   const projects = [...records.entries()].filter(([, entity]) => entity.type === "IFCPROJECT");
   if (projects.length !== 1) throw new Error("Generic IFC import requires exactly one IfcProject");
+  for (const [id, entity] of records) for (const argument of entity.args) {
+    for (const reference of references(argument)) if (!records.has(reference)) {
+      throw new Error(`IFC entity #${id} contains a dangling reference to #${reference}`);
+    }
+  }
+  const rootedTypes = new Set(["IFCPROJECT","IFCSITE","IFCBUILDING","IFCBUILDINGSTOREY","IFCWALL","IFCWALLSTANDARDCASE","IFCOPENINGELEMENT","IFCDOOR","IFCWINDOW","IFCSPACE","IFCCOLUMN","IFCBEAM","IFCFOOTING","IFCSLAB","IFCSTAIR","IFCSTAIRFLIGHT","IFCROOF","IFCCOVERING","IFCRELCONTAINEDINSPATIALSTRUCTURE","IFCRELAGGREGATES"]);
+  const globalIds = new Set<string>();
+  for (const entity of records.values()) if (rootedTypes.has(entity.type)) {
+    const globalId=stepString(entity.args[0]);
+    if(!/^[0-9A-Za-z_$]{22}$/.test(globalId)||globalIds.has(globalId)) throw new Error("IFC file contains an invalid or duplicate GlobalId");
+    globalIds.add(globalId);
+  }
   const project = projects[0][1];
   const unitAssignment = [...records.values()].find(entity => entity.type === "IFCUNITASSIGNMENT");
   const unitRefs = listRefs(unitAssignment?.args[0]);
