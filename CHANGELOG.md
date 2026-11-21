@@ -395,3 +395,9 @@
 - Added stable structural prism-volume CSV export with per-element rows and totals.
 - Added tests for CSV escaping, deterministic ordering, totals and empty schedules.
 - Exported volumes remain preliminary geometric estimates, not a certified structural BOQ.
+
+## Unreleased — structural connectivity screening
+
+- Added deterministic geometric diagnostics for beam endpoint contact with column footprints and column contact with foundation envelopes, including rotated rectangular footprints and configurable metric tolerance.
+- Added structural-inspector warnings for missing geometric support contacts and regression tests for connected/disconnected members, elevation mismatch, rotated footprints, invalid tolerances, determinism and immutability.
+- Explicitly scoped this as preliminary geometry screening, not structural analysis, load-path validation or code compliance.

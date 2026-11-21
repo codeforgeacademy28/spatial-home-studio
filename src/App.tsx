@@ -7,6 +7,7 @@ import { demoBuilding, wallPrism, type BuildingModel, type LevelId, type Wall } 
 import type { StructuralBeam, StructuralColumn, StructuralFoundation, StructuralModel } from "./domain/structural-model";
 import { calculateStructuralQuantitySchedule } from "./domain/structural-model";
 import { structuralQuantityScheduleToCsv } from "./domain/structural-quantities-csv";
+import { diagnoseStructuralConnectivity } from "./domain/structural-connectivity";
 import { BuildingEditHistory, type BuildingEditCommand } from "./domain/editor-commands";
 import { loadBuildingProject, saveBuildingProject } from "./domain/project-storage";
 import { PlanEditor } from "./editor/PlanEditor";
@@ -318,6 +319,7 @@ export default function App() {
   const undoEdit = () => { const next = history.undo(); setBuilding(next); setHasUnsavedChanges(true); setShowGeometryPreview(false); };
   const redoEdit = () => { const next = history.redo(); setBuilding(next); setHasUnsavedChanges(true); setShowGeometryPreview(false); };
   const structuralModel: StructuralModel = building.structural ?? { columns: [], beams: [], foundations: [] };
+  const structuralConnectivityIssues = useMemo(() => diagnoseStructuralConnectivity(structuralModel), [structuralModel]);
   const updateStructural = (model: StructuralModel) => applyEdit({ type: "structural.set", model });
   const activeLevelWalls = building.walls.filter(wall => wall.levelId === activeLevel);
   const structuralCenter = (() => {
@@ -420,6 +422,13 @@ export default function App() {
               <button className="soft-button" onClick={addStructuralFoundation}>+ Foundation</button>
             </div>
             <div className="property-note">Concept geometry only. Members are saved locally and participate in undo/redo.</div>
+            <div className="property-note" role="status">
+              Connectivity screen · {structuralConnectivityIssues.length === 0 ? "No geometric support gaps detected" : `${structuralConnectivityIssues.length} geometric support gap(s) detected`}
+            </div>
+            {structuralConnectivityIssues.length > 0 && <ul aria-label="Structural connectivity diagnostics" style={{ margin: "6px 0 10px", paddingLeft: 18, color: "#8a5427", fontSize: 11 }}>
+              {structuralConnectivityIssues.map((issue, index) => <li key={issue.code + issue.elementId + index}>{issue.message}</li>)}
+            </ul>}
+            <div className="property-note">Screening only: geometric endpoint/footprint and elevation checks; not a load-path, structural adequacy or code-compliance assessment.</div>
             {structuralModel.columns.filter(item => item.levelId === activeLevel).map(item => <div className="property-card" key={item.id}>
               <div className="plan-floor-region-row"><strong>Column · {item.id.slice(0, 12)}</strong><button className="plan-delete" onClick={() => removeStructuralElement("column", item.id)}>Remove</button></div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 6 }}>
