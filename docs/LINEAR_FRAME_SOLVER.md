@@ -201,3 +201,6 @@ For each member, the solver now checks recovered local end actions against the m
 This is a recovery/load-conversion consistency check based on the current element stiffness, equivalent-load and recovered-action calculations. It is not a second solver, independent certification of the element formulation, stability proof or structural safety check. The solver remains experimental and non-certifying.
 
 The structural CSV exports per-member residual vectors/magnitudes and the aggregate member-action flag. Its metadata row is aligned with named CSV header columns; every output row is checked against the fixed schema width before serialization.
+
+
+Integration note: this ordered master integration requires its own CI run; the source PR's passing CI is historical evidence only.
