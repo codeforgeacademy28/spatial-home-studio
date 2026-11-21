@@ -421,3 +421,10 @@ The walkthrough derives a validated `WallSolidCollisionModel` for each immutable
 The controller body is modelled as a vertically oriented cylinder with plan radius `WALK_RADIUS` and height `WALK_BODY_HEIGHT` (currently 1.6 m). Each movement substep sends the complete start/end pose to `queryWallSolidCylinderCollision` for every storey containing walls. This catches adjacent-storey wall bands during stair traversal and vertical sweeps through walls even when both endpoint poses are clear. Diagonal movement retains deterministic axis sliding.
 
 The collision query is exact only for the stated vertical-cylinder body and vertical prismatic wall bands. It is not a rounded capsule: cap taper, slab/floor/ceiling collision, stair treads/edges, handrails and other non-wall solids remain separate work. It does not provide physical human-body, egress, accessibility, building-code or construction-safety validation. Browser/device acceptance remains outstanding.
+
+
+## Parametric storey slab thickness
+
+`Level.slabThickness` is an optional positive metre value. The 3D floor slab uses the storey's explicit `floorRegions` (outer rings, courtyard holes and stair-opening voids) and extrudes downward from the storey elevation by this thickness. When the field is absent, the renderer preserves the legacy 0.18 m display thickness; project schema version 1 remains backward-compatible. The storey properties panel edits the value through the canonical `level.update` command, so undo/redo and immutable project snapshots retain it. Storey duplication copies an explicitly authored thickness.
+
+This is parametric architectural display geometry only. It does not calculate reinforcement, one-way/two-way action, punching shear, deflection, bearing, fire rating, waterproofing, construction joints, edge support or code compliance. Independent slab objects, local thickness zones, openings beyond current floor-region/stair voids, structural load transfer and qualified engineering review remain separate work.
