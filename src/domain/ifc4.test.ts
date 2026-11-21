@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { demoBuilding } from "./building";
 import { exportBuildingToIfc4, importBuildingFromIfc4 } from "./ifc4";
+import { importGenericIfc4 } from "./ifc4-generic-import";
 
 describe("IFC4 exchange", () => {
   it("writes IFC4 spatial hierarchy, semantic products and a loss-aware canonical property", () => {
@@ -50,6 +51,40 @@ describe("IFC4 exchange", () => {
       expect(exported.text).toContain("=" + entity + "(");
     }
     expect(exported.warnings.some(warning => warning.includes("Stair flights emit"))).toBe(true);
+  });
+  it("imports generic IFC4 storeys and rectangular wall swept solids without the SHS payload", () => {
+    const fixture = [
+      "ISO-10303-21;", "HEADER;", "FILE_DESCRIPTION(('ViewDefinition [CoordinationView]'),'2;1');",
+      "FILE_SCHEMA(('IFC4'));", "ENDSEC;", "DATA;",
+      "#1=IFCPROJECT('0123456789012345678901',$,'External IFC project',$,$,$,$,(#2),#3);",
+      "#2=IFCGEOMETRICREPRESENTATIONCONTEXT($,'Model',3,1.E-5,#17,#18);",
+      "#3=IFCUNITASSIGNMENT((#4));", "#4=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);",
+      "#5=IFCBUILDINGSTOREY('1123456789012345678901',$,'Ground',$,$,$,$,$,.ELEMENT.,0.);",
+      "#6=IFCRELCONTAINEDINSPATIALSTRUCTURE('2123456789012345678901',$,$,$,(#7),#5);",
+      "#7=IFCWALL('3123456789012345678901',$,'External wall',$,'EXTERNAL',$,#8,$,.NOTDEFINED.);",
+      "#8=IFCPRODUCTDEFINITIONSHAPE($,$,(#9));",
+      "#9=IFCSHAPEREPRESENTATION(#2,'Body','SweptSolid',(#10));",
+      "#10=IFCEXTRUDEDAREASOLID(#11,#14,#15,3.);",
+      "#11=IFCRECTANGLEPROFILEDEF(.AREA.,$,#12,4.,0.2);",
+      "#12=IFCAXIS2PLACEMENT2D(#13,$);", "#13=IFCCARTESIANPOINT((0.,0.));",
+      "#14=IFCAXIS2PLACEMENT3D(#16,$,$);", "#15=IFCDIRECTION((0.,0.,1.));",
+      "#16=IFCCARTESIANPOINT((2.,3.,0.));", "#17=IFCAXIS2PLACEMENT3D(#19,#20,#21);",
+      "#18=IFCDIRECTION((0.,1.,0.));", "#19=IFCCARTESIANPOINT((0.,0.,0.));",
+      "#20=IFCDIRECTION((0.,0.,1.));", "#21=IFCDIRECTION((1.,0.,0.));",
+      "ENDSEC;", "END-ISO-10303-21;",
+    ].join("\n");
+    const imported = importGenericIfc4(fixture);
+    expect(imported.imported).toEqual({ storeys: 1, walls: 1 });
+    expect(imported.building.name).toBe("External IFC project");
+    expect(imported.building.levels[0].name).toBe("Ground");
+    expect(imported.building.walls[0]).toMatchObject({
+      start: [0, 3], end: [4, 3], thickness: 0.2, height: 3, role: "external",
+    });
+    expect(imported.warnings.some(warning => warning.includes("excludes openings"))).toBe(true);
+  });
+  it("rejects generic IFC files with non-metre units rather than silently mis-scaling geometry", () => {
+    const exported = exportBuildingToIfc4(demoBuilding).text.replace(".METRE.", ".MILLI.,$");
+    expect(() => importGenericIfc4(exported)).toThrow(/requires SI metre/);
   });
   it("rejects generic IFC files rather than silently inventing canonical geometry", () => {
     expect(() => importBuildingFromIfc4("ISO-10303-21;HEADER;FILE_SCHEMA(('IFC4'));ENDSEC;DATA;ENDSEC;END-ISO-10303-21;")).toThrow(/IfcProject|canonical-model property/);
