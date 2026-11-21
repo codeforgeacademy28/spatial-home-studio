@@ -81,3 +81,10 @@ A benchmark passing is necessary, not sufficient. A qualified structural enginee
 ## Explicit non-claims
 
 This evaluation does not integrate or certify a solver. A frame-only linear-static result cannot certify a complete building, foundations, slabs, walls, seismic performance, fire/egress, constructability or local code compliance. A clean solve is not proof of structural safety.
+
+
+## Current implementation and reference-fixture update (2026-11-11)
+
+The repository contains an experimental deterministic in-repository 3D Euler-Bernoulli frame solver, explicit load-case/load-combination selection, numerical/equilibrium diagnostics and deterministic audit CSV export. It is not an external solver integration and remains non-certifying.
+
+Regression fixtures compare selected simply supported and fixed-fixed uniform-load beam responses against independently tabulated closed-form equations. They record SI units, global/local sign conventions, boundary conditions and tolerances in `docs/STRUCTURAL_REFERENCE_BENCHMARKS.md`. These selected cases do not establish broad solver correctness or replace comparison against a second implementation. Independent cross-solver comparison and qualified review remain release gates.

@@ -742,3 +742,15 @@
 
 - Extended deterministic structural result CSV with solver identity/status, condition-estimate method, conditioning warning, pivot interpretation, explicit limitations, free-DOF residual maxima and component-wise global equilibrium residuals.
 - Repeated audit metadata on each node/member record to preserve context when rows are filtered or extracted; retained fixed-width schema, deterministic ordering, finite-number rejection and spreadsheet formula neutralization.
+
+
+## Unreleased — independent structural beam reference fixtures
+
+- Added solver-level regression comparisons for simply supported and fixed-fixed beams under full-span uniform loading, using separate closed-form oracle functions and publicly documented reference equations.
+- Verified support reactions, simple-support end-moment boundary conditions, fixed-end moment magnitudes, a statics-derived midspan moment and global equilibrium.
+- Documented fixture assumptions, SI units, global/local sign conventions, provenance and comparison tolerances.
+- No external solver dependency was added; cross-solver validation and qualified structural-engineer review remain open.
+
+## CI verification (2026-11-11)
+
+GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/42955820855) passed on commit `d33d665223decfc6e56e5281c5994c3bbc5de44d`: dependency installation and npm audit reported 0 vulnerabilities; typecheck, 46 test files / 355 tests, and production build passed. The build retained a non-blocking bundle-size advisory (1,624.61 kB minified / 474.38 kB gzip), and Node emitted a non-fatal `punycode` deprecation warning. These historical CI results do not verify the current integration commit.

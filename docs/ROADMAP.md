@@ -549,3 +549,11 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [x] Include full solver identity, status, numerical diagnostic method/warnings, solver limitations and component-wise equilibrium residuals in deterministic CSV output.
 - [ ] Add independently sourced reference-result fixtures with documented model assumptions, sign conventions, units and comparison tolerances.
 - [ ] Run the full CI pipeline and browser/device download acceptance for the extended CSV schema.
+
+
+## Structural reference benchmark verification update (2026-11-11)
+
+- [x] Add independently sourced simply-supported and fixed-fixed uniform-load reference fixtures with documented assumptions, sign conventions, SI units and comparison tolerances; solver-level reactions/end actions are regression-tested.
+- [ ] Compare identical portal-frame and multi-storey-frame inputs/results against a separately licensed, pinned reference solver.
+- [ ] Run current CI and complete browser/device acceptance for structural authoring, analysis execution, diagnostics and result export.
+- [ ] Obtain qualified structural-engineer review before any real-project structural use or compliance claim.

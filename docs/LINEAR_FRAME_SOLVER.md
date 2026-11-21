@@ -160,3 +160,12 @@ GitHub Actions PR run 42836585563 passed on commit 3df4b75f61d03492b5e0bb1efe348
 - The audit fields are repeated on node/member rows so filtering or extracting individual records does not detach engineering limitations and diagnostics from the result record. The metadata-only row remains available for an analysis with no entity rows.
 - CSV schema remains deterministic with fixed-width records; identifiers and audit text are quoted and formula-neutralized, while non-finite numeric values fail closed.
 - This improves traceability only. It does not add independent validation, code checking, engineering approval or a structural safety claim.
+
+
+## Independently sourced reference fixtures (2026-11-11)
+
+- Added solver-level comparisons for simply supported and fixed-fixed prismatic beams under full-span uniform load. Fixtures use a separate closed-form oracle module and public beam-reference formulas; the solver is not used to generate expected values.
+- Checks include both vertical support reactions, simple-support zero end moments, fixed-end moment magnitudes, a simply-supported midspan moment recovered independently from statics, and global equilibrium.
+- Reference model: 4 m beam, E = 200 GPa, Iz = 1.2e-5 m^4 and 2 kN/m downward global-Y load. The beam runs along global +X with local +y along global +Y and local +z along global +Z.
+- Comparison tolerance is max(1e-7 in the result unit, 1e-8 times the reference magnitude); simple-support end moments use an absolute 1e-7 N·m tolerance.
+- These are analytical beam-reference comparisons, not cross-solver validation. The 3D frame solver remains experimental; independent reference-engine comparison and qualified engineering review remain release gates.

@@ -627,3 +627,11 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - The audit fields are repeated on node/member rows so filtering or extracting individual records does not detach engineering limitations and diagnostics from the result record. The metadata-only row remains available for an analysis with no entity rows.
 - CSV schema remains deterministic with fixed-width records; identifiers and audit text are quoted and formula-neutralized, while non-finite numeric values fail closed.
 - This improves traceability only. It does not add independent validation, code checking, engineering approval or a structural safety claim.
+
+
+## Structural reference benchmark verification update (2026-11-11)
+
+- Added solver-level regression comparisons for simply supported and fixed-fixed full-span uniform-load beams against separately implemented closed-form oracle functions and public reference equations.
+- Verified vertical support reactions, simply-supported zero end moments, fixed-end moment magnitudes, a statics-derived simply-supported midspan moment, zero-free-DOF fixed-fixed handling and global equilibrium.
+- Recorded fixture inputs, sign conventions, assumptions, source provenance and comparison tolerances in `docs/STRUCTURAL_REFERENCE_BENCHMARKS.md`.
+- This is analytical reference verification for two beam cases only. Independent second-solver comparison, portal/multi-storey frame fixtures, browser/device acceptance and qualified structural-engineer review remain outstanding.
