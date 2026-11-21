@@ -1117,3 +1117,9 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Expanded IFC4 semantic geometry for structural members, foundations, slabs, stair flights/landings, roofs and routed MEP; mapped MEP devices to discipline-specific IFC entities.
 - Added conservative generic IFC4 storey/wall import, editor file-import flow, project-history reset, and an IfcOpenShell schema/round-trip validation script.
 - Expanded preliminary BOQ with foundation volume and editor-authored source-referenced reinforcement, formwork and earthwork takeoffs. All results remain explicitly preliminary and unvalidated.
+
+
+- Added generic IFC4 import for metric storeys and rectangular wall solids, with an editor file-import flow, nested placement handling and fail-closed entity/reference checks.
+- Added discipline-specific MEP IFC entities and stair landing surface geometry.
+- Added foundation volume and a UI for source-referenced measured reinforcement, formwork and earthwork BOQ rows.
+- Added an IfcOpenShell schema/round-trip validation script; it remains unexecuted. All engineering outputs remain preliminary.
