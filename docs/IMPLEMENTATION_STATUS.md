@@ -207,3 +207,9 @@ The application remains a design/visualization prototype. No generated geometry 
 - Added deterministic command-layer validation requiring an intermediate landing between every consecutive flight pair, indexed by cumulative risers.
 - Validates that both adjacent flight endpoints reach the landing footprint, and rejects duplicate, orphaned, endpoint-indexed or disconnected landings.
 - Regression tests cover missing, displaced and duplicate landings. This does not certify stair usability, structural adequacy, headroom, guards, handrails or local code compliance.
+
+## Quarter-turn stair flight editing
+
+- Added left/right 90-degree outgoing-flight rotation at an authored intermediate landing, preserving the landing centre, flight length, riser count and total rise.
+- Added inspector actions for each intermediate landing; edits commit through canonical stair update commands and therefore participate in undo/redo and local autosave.
+- Recomputed a conservative axis-aligned opening envelope to include rotated flight/landing footprints. Exact polygonal slab openings, route fit, full 3D collision/headroom, structural checks and browser/device acceptance remain open.

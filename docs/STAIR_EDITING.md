@@ -29,3 +29,10 @@ The domain command checks stable IDs, distinct existing storeys, ascending eleva
 - Every adjacent pair of authored flights must have exactly one intermediate landing at the cumulative riser index.
 - Both flight endpoints must fall within the landing footprint plus half the stair width; disconnected runs and orphan/duplicate intermediate landings are rejected atomically.
 - This is a geometric connectivity check, not a walking-surface, structural, headroom, handrail or jurisdictional compliance certification.
+
+## Quarter-turn flight editing
+
+- Select a stair with an intermediate landing. The stair inspector exposes **Turn left 90°** and **Turn right 90°** for each landing that has an outgoing flight.
+- The operation rotates the outgoing flight's start/end around the fixed landing centre, preserving its run length, riser count, tread depth and rise. The canonical `stair.update` command validates the result and shared undo/redo remains available.
+- The upper-storey opening bounds are expanded to include the rotated flight and landing footprints. They remain an axis-aligned bounding rectangle, not an exact rotated polygonal opening; this may remove more slab than necessary.
+- This is a quarter-turn geometry edit, not a complete switchback route planner. It does not solve stairwell fit, headroom, guard/handrail collisions, structural support, egress or local code compliance.
