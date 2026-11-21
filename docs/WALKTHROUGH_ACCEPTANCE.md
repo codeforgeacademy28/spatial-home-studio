@@ -63,3 +63,11 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [ ] Compare identical portal-frame and multi-storey-frame inputs/results against a separately licensed, pinned reference solver.
 - [ ] Complete browser/device acceptance for structural authoring, analysis execution, diagnostics and result export.
 - [ ] Obtain qualified structural-engineer review before any real-project structural use or compliance claim.
+
+
+## Room coverage region-set checks
+
+- [ ] Confirm a target floor domain with two overlapping polygon regions is rejected with an explicit diagnostic rather than double-counted.
+- [ ] Confirm a single room containing overlapping polygon regions is rejected atomically.
+- [ ] Confirm edge-adjacent target regions and an island strictly inside a parent region's courtyard hole are accepted.
+- [ ] Confirm overlap between distinct room IDs is reported separately from overlap within one room's region collection.
