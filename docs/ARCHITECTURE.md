@@ -452,3 +452,16 @@ The geometry adapter validates simple outer/hole rings, rejects positive-area ov
 The walkthrough checks every storey's slab model during each bounded movement substep, including while traversing stairs. Wall and slab models are cached by immutable `BuildingModel` identity; replacing a project snapshot rebuilds both. Invalid floor topology or stair-opening geometry fails closed. The renderer consumes the same validated, boolean-subtracted regions so displayed stair openings and collision openings do not drift.
 
 This is collision against horizontal storey floor slabs only. It does not cover sloped roofs, ceilings, stair treads/risers, landings, handrails, overhead solids, rounded capsule end-caps, structural slab design, waterproofing, fire-egress or accessibility compliance. Browser/device acceptance remains a separate release gate.
+
+
+## Sloped roof solid collision
+
+The walkthrough roof collision adapter reconstructs each canonical single-plane `RoofSurface` at its owning storey elevation. It validates outer/hole rings and cross-region overlap, triangulates each polygon-with-holes using the existing Three.js r179 `ShapeUtils.triangulateShape` (Earcut) API, verifies summed triangle area against canonical plan area, and extrudes each triangle along the exact roof normal by configured normal thickness. The six vertices of each resulting triangular prism define that convex solid.
+
+For each movement substep, the controller's finite-height vertical cylinder is swept continuously along its 3D line segment. A deterministic GJK support-mapping query tests that convex swept body against each convex triangular roof prism; it is not reduced to endpoint poses or fixed sampling. A plan/height AABB is used only as a conservative broad-phase rejection. Roof collision snapshots are cached by immutable `BuildingModel` identity and invalid/unsupported roof geometry fails closed.
+
+The body is shrunk once by the explicit linear geometry tolerance before GJK so mere roof-face contact is treated as non-penetrating, matching the slab collision contract. GJK uses a smaller scale-aware numerical tolerance in a prism-centred local frame; it does not apply the contact margin a second time, and large plan translations do not inflate the numerical tolerance. The model supports disconnected regions, courtyard holes and nested islands represented as separate regions. Walkthrough rendering shows roof solids translucently so overhead collision geometry is visible.
+
+Three.js is an existing declared dependency; its r179 `ShapeUtils` implementation delegates to Earcut and is covered by the upstream MIT licence. No new package or copied third-party source was added. Collision models retain plain numeric vertices, not Three.js scene objects.
+
+This is collision for the explicitly modelled single-plane, constant-normal-thickness triangular-prism roof solid and linearly swept vertical-cylinder body, subject to declared tolerance and GJK's fail-closed iteration policy. It does not cover ceilings, roof openings, gable/hip/multi-plane assemblies, stair treads/risers, landings, rails, arbitrary curved surfaces or rounded capsule end-caps. It is not a roof framing, drainage, wind/snow, waterproofing, structural or building-code check. Browser/device acceptance and large-model profiling remain outstanding.
