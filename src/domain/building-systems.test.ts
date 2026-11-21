@@ -31,6 +31,7 @@ describe("building systems domain", () => {
     const wall = rows.find(row => row.id === "wall-area:g-ext-1")!;
     expect(wall.quantity).toBeCloseTo(10 * 3 - 0.9 * 2.1);
     expect(rows.find(row => row.id === "wall-volume:g-ext-1")?.quantity).toBeCloseTo(10 * 3 * 0.2);
+    expect(rows.find(row => row.id === "formwork-wall-faces:g-ext-1")?.quantity).toBeCloseTo(2 * (10 * 3 - 0.9 * 2.1));
   });
   it("adds slab, foundation and explicitly measured reinforcement/formwork/earthwork rows", () => {
     const building = { ...demoBuilding, structural: {
