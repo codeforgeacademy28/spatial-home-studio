@@ -964,3 +964,13 @@ GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-h
 - Preserved source load-case/load-combination selection identity, source beam/column kind, authored local-axis roll, both-end connection IDs/types and explicit release flags, plus material/section provenance.
 - Rejected duplicate source connection IDs across member ends and added focused serializer regressions.
 - No PyNite execution or numerical parity is claimed. CI attempts failed before job steps; all 35 serializer cases remain authored but unverified.
+
+
+## Unreleased — large-coordinate planar geometry conditioning (2026-11-20)
+
+- Added deterministic acute/near-parallel wall-offset angle-sweep fixtures at 2°, 5°, 10°, 30°, 150°, 175° and 178°, checking bounded miter fallback, finite coordinates, translation invariance at a 1,000,000,000-unit origin and input-order determinism.
+- Reworked signed ring area to accumulate cross products relative to the first vertex, preventing catastrophic cancellation for small polygons at large absolute coordinates.
+- Added deterministic minimum-coordinate local origins for polygon boolean operations; joined-wall region validation and complete room-coverage union/difference calculations now share local coordinates without changing canonical model coordinates.
+- Reworked point-to-segment distance and point-in-ring crossing comparisons to use segment-relative values, and made sweep midpoint calculation overflow-resistant.
+- Added 16 deterministic sub-millimetre gap fixtures at local and 1,000,000,000-unit translated coordinates with collision attribution, boundary distance and region-order invariance checks.
+- No dependency added. CI, browser and georeferenced CAD acceptance remain outstanding.
