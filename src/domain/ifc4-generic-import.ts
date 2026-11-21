@@ -1,4 +1,5 @@
 import type { BuildingModel, Level, Wall, StairConnection, StairFlight, StairLanding } from "./building";
+import type { HostedOpening } from "./schema";
 import type { StructuralModel, StructuralColumn, StructuralBeam, StructuralFoundation } from "./structural-model";
 import type { BuildingSystemsModel, RoofAssembly, SlabAssembly } from "./building-systems";
 
@@ -351,6 +352,8 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
 
   const properties = propertyValues(records);
   const walls: Wall[] = [];
+  const openings: HostedOpening[] = [];
+  const nativeWallByIfcId = new Map<number, { wall: Wall; geometry: NonNullable<ReturnType<typeof extrudedRectangle>> }>();
   const columns: StructuralColumn[] = [];
   const beams: StructuralBeam[] = [];
   const foundations: StructuralFoundation[] = [];
@@ -361,6 +364,18 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
   const levelFor = (entityId: number, elevation: number) => containingStorey.get(entityId) ??
     (levels.length === 1 ? levels[0].id : nearestLevel(levels, elevation)?.id);
   const productName = (entity: StepEntity, fallback: string) => stepString(entity.args[2]) || fallback;
+  const materialByProduct = new Map<number, string>();
+  const materialNames = new Map<number, string>();
+  for (const [materialId, material] of records) if (material.type === "IFCMATERIAL") {
+    const name = stepString(material.args[0]).trim();
+    if (name) materialNames.set(materialId, "ifc-material:" + name);
+  }
+  for (const relation of records.values()) if (relation.type === "IFCRELASSOCIATESMATERIAL") {
+    const materialId = ref(relation.args[5]), materialName = materialId ? materialNames.get(materialId) : undefined;
+    if (!materialName) continue;
+    for (const productId of listRefs(relation.args[4])) materialByProduct.set(productId, materialName);
+  }
+
   const rotationDegrees = (axis: readonly number[]) => Math.atan2(axis[1], axis[0]) * 180 / Math.PI;
 
   for (const [entityId, entity] of records) {
@@ -370,10 +385,50 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
     const levelId = levelFor(entityId, geometry.baseElevation);
     if (!levelId) { warnings.push("Wall " + entityId + " was skipped because its storey is ambiguous."); continue; }
     const role = (stepString(entity.args[4]) + " " + stepString(entity.args[8])).toLowerCase().includes("external") ? "external" : "internal";
-    walls.push({
+    const nativeWall: Wall = {
       id: "ifc-wall-" + (stepString(entity.args[0]) || entityId), levelId,
       start: geometry.start as [number, number], end: geometry.end as [number, number],
       thickness: geometry.thickness, height: geometry.height, role,
+    };
+    walls.push(nativeWall);
+    nativeWallByIfcId.set(entityId, { wall: nativeWall, geometry });
+  }
+
+  const fillKindByOpening = new Map<number, "door" | "window">();
+  for (const relation of records.values()) if (relation.type === "IFCRELFILLSELEMENT") {
+    const openingId = ref(relation.args[4]), fillId = ref(relation.args[5]);
+    const fill = fillId ? records.get(fillId) : undefined;
+    if (openingId && fill?.type === "IFCDOOR") fillKindByOpening.set(openingId, "door");
+    else if (openingId && fill?.type === "IFCWINDOW") fillKindByOpening.set(openingId, "window");
+  }
+  for (const relation of records.values()) {
+    if (relation.type !== "IFCRELVOIDSELEMENT") continue;
+    const hostId = ref(relation.args[4]), openingId = ref(relation.args[5]);
+    const host = hostId ? nativeWallByIfcId.get(hostId) : undefined;
+    const openingEntity = openingId ? records.get(openingId) : undefined;
+    if (!host || openingEntity?.type !== "IFCOPENINGELEMENT") {
+      warnings.push("IFC void relationship was not mapped: host must be a supported wall and opening must be IfcOpeningElement.");
+      continue;
+    }
+    const geometry = extrudedRectangle(records, openingEntity);
+    if (!geometry) { warnings.push("Opening #" + openingId + " was skipped: supported rectangular swept Body geometry is required."); continue; }
+    const wallDx = host.wall.end[0] - host.wall.start[0], wallDz = host.wall.end[1] - host.wall.start[1];
+    const wallLength = Math.hypot(wallDx, wallDz);
+    const axisDot = Math.abs((geometry.profileAxis[0] * wallDx + geometry.profileAxis[1] * wallDz) / wallLength);
+    const width = axisDot >= 0.9 ? geometry.profileLength : axisDot <= 0.1 ? geometry.thickness : 0;
+    const offset = ((geometry.origin[0] - host.wall.start[0]) * wallDx + (geometry.origin[1] - host.wall.start[1]) * wallDz) / wallLength;
+    const sillHeight = geometry.baseElevation - host.geometry.baseElevation;
+    const height = geometry.height;
+    const kind = fillKindByOpening.get(openingId!) ?? "door";
+    if (!width || width <= 0 || offset - width / 2 < -1e-4 || offset + width / 2 > wallLength + 1e-4 ||
+      sillHeight < -1e-4 || sillHeight + height > host.wall.height + 1e-4) {
+      warnings.push("Opening #" + openingId + " was skipped: its projected width, offset or vertical extent does not fit the host wall.");
+      continue;
+    }
+    openings.push({
+      id: "ifc-opening-" + (stepString(openingEntity.args[0]) || openingId),
+      kind, hostWallId: host.wall.id, offset: Math.max(0, Math.min(wallLength, offset)),
+      width, sillHeight: Math.max(0, sillHeight), height,
     });
   }
 
@@ -456,7 +511,7 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
     ]));
     const bounds = [Math.min(...corners.map(p=>p[0])),Math.min(...corners.map(p=>p[1])),Math.max(...corners.map(p=>p[0])),Math.max(...corners.map(p=>p[1]))] as [number,number,number,number];
     const sourceId = stepString(values?.get("SourceId") ?? "") || stepString(entity.args[0]) || String(entityId);
-    slabs.push({ id:"ifc-slab-"+sourceId, levelId, bounds, elevationM:geometry.baseElevation, thicknessM:geometry.height });
+    slabs.push({ id:"ifc-slab-"+sourceId, levelId, bounds, elevationM:geometry.baseElevation, thicknessM:geometry.height, ...(materialByProduct.get(entityId)?{materialId:materialByProduct.get(entityId)}:{}) });
   }
 
   for (const [entityId, entity] of records) {
@@ -495,7 +550,7 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
     const levelId = levelFor(entityId, minZ);
     if (!levelId) { warnings.push("Roof #" + entityId + " was skipped because its storey is ambiguous."); continue; }
     const sourceId = stepString(properties.get(entityId)?.get("SourceId") ?? "") || stepString(entity.args[0]) || String(entityId);
-    roofs.push({ id:"ifc-roof-"+sourceId, levelId, kind, bounds:[minX,minY,maxX,maxY], riseM:rise, baseElevationM:minZ, overhangM:0, ridgeDirection });
+    roofs.push({ id:"ifc-roof-"+sourceId, levelId, kind, bounds:[minX,minY,maxX,maxY], riseM:rise, baseElevationM:minZ, overhangM:0, ridgeDirection, ...(materialByProduct.get(entityId)?{materialId:materialByProduct.get(entityId)}:{}) });
   }
 
   for (const [stairId, stairEntity] of records) {
@@ -671,6 +726,6 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
   if(!stairs.length)warnings.push("No complete native stair connections were imported; stair assemblies require aggregated flight meshes and an explicit HeadroomM property.");
   if(!roofs.length)warnings.push("No supported flat, mono-pitch or symmetric gable IfcRoof tessellation was imported.");
   if(!mepComponents.length)warnings.push("No recognized MEP product classes were imported.");
-  warnings.push("Generic IFC import excludes openings/fills, spaces, arbitrary profiles, mapped representations, boolean clipping, non-metre units, ceilings and finishes. Supported rectangular swept solids, roof meshes, stair flights and MEP products are mapped into native elements; unsupported products are reported rather than fabricated.");
-  return { building, warnings, imported: { storeys: storeyEntities.length, walls: walls.length, columns:columns.length, beams:beams.length, foundations:foundations.length, slabs:slabs.length, stairs:stairs.length, roofs:roofs.length, mepComponents:mepComponents.length } };
+  warnings.push("Generic IFC import supports hosted rectangular void openings on mapped walls and direct IfcMaterial associations on mapped structural/slab/roof products. Unsupported fills, material layer/profile sets, spaces, arbitrary profiles, mapped representations, boolean clipping, non-metre units, ceilings and finishes are reported rather than fabricated.");
+  return { building, warnings, imported: { storeys: storeyEntities.length, walls: walls.length, openings: openings.length, columns:columns.length, beams:beams.length, foundations:foundations.length, slabs:slabs.length, stairs:stairs.length, roofs:roofs.length, mepComponents:mepComponents.length } };
 }
