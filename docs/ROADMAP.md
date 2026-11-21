@@ -749,3 +749,15 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [x] Map 3D pinned ends to rx/ry/rz releases; preserve explicit partial releases on rigid ends; reject semi-rigid/unknown connections.
 - [ ] Obtain successful CI execution of typecheck, unit tests and production build; prior Actions attempts failed before runner assignment.
 - [ ] Build/execute the pinned-source PyNite worker and compare reactions/member actions/residuals with independent fixtures.
+
+
+## Parametric door leaf follow-up (2026-11-18)
+
+- [x] Add optional hosted door-leaf pose: hinge side, signed swing direction, open angle and thickness.
+- [x] Share deterministic oriented-box geometry across plan, 3D rendering and continuous walkthrough collision.
+- [x] Add immutable nested edit cloning, validation, local persistence and legacy-opening compatibility.
+- [ ] Add door frames, jambs, stops, thresholds, hinges/hardware, latching and frame clearances.
+- [ ] Add pointer-based hinge placement, handing previews and door-swing arcs in plan.
+- [ ] Add window frames, glazing, mullions, opening operation and collision policy.
+- [ ] Add door/window schedules, quantity integration and manufacturer-backed component catalogues.
+- [ ] Fire/smoke/acoustic ratings and jurisdiction-specific egress/door compliance require sourced standards and qualified review; no compliance is claimed by the geometric leaf model.
