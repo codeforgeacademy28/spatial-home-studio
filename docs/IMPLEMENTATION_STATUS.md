@@ -653,3 +653,11 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - Added regression cases for overlapping target regions, overlapping regions within one room, valid nested islands and adjacent target partitions.
 - Existing `polyclip-ts` is reused; no dependency changes.
 - Browser/device acceptance and the broader joined-wall/room coverage checklist remain outstanding.
+
+
+## Interior member point-load reference increment (2026-11-12)
+
+- [x] Added `cantileverMemberPointLoadClosedForm` as an independent SI oracle for a transverse point load at a normalized member position.
+- [x] Compare solved tip displacement and rotation, fixed support shear and moment, recovered member-start local moment, and global equilibrium residuals.
+- [x] Reject non-finite or out-of-span oracle position ratios.
+- [ ] Validate the same member point-load case against a separately executed reference solver and extend to rotated/multi-member models.
