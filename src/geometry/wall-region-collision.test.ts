@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { buildWallNetwork, type WallBaseline } from "./wall-network";
 import { buildWallOffsetPanels } from "./wall-offsets";
-import { unionWallOffsetPanels } from "./wall-regions";
-import { queryWallRegionCollision } from "./wall-region-collision";
+import { unionWallOffsetPanels, type WallPlanRegion } from "./wall-regions";
+import { queryWallRegionCollision, validateWallRegionCollection } from "./wall-region-collision";
 
 const tolerance = { linear: 1e-8, area: 1e-10 };
 const baseline = (id: string, ax: number, ay: number, bx: number, by: number): WallBaseline => ({
@@ -13,6 +13,67 @@ function buildRegions(input: WallBaseline[]) {
   const walls = input.map(item => ({ id: item.id, thickness: 0.2 }));
   return unionWallOffsetPanels(buildWallOffsetPanels(network, walls).panels, tolerance).regions;
 }
+
+function rectangleRegion(id: string, left: number, bottom: number, right: number, top: number): WallPlanRegion {
+  return {
+    id,
+    outer: [
+      { x: left, y: bottom }, { x: right, y: bottom },
+      { x: right, y: top }, { x: left, y: top },
+    ],
+    holes: [],
+    area: (right - left) * (top - bottom),
+    sourceEdgeIds: [],
+    sourceWallIds: [id],
+  };
+}
+
+describe("validateWallRegionCollection", () => {
+  it("rejects positive-area overlap instead of accepting independently valid but duplicated wall material", () => {
+    expect(() => validateWallRegionCollection([
+      rectangleRegion("first", 0, 0, 2, 2),
+      rectangleRegion("second", 1, 0, 3, 2),
+    ], tolerance)).toThrow(/positive-area overlap/);
+  });
+
+  it("accepts adjacent joined regions that share an edge without overlapping in area", () => {
+    expect(() => validateWallRegionCollection([
+      rectangleRegion("west", 0, 0, 1, 1),
+      rectangleRegion("east", 1, 0, 2, 1),
+    ], tolerance)).not.toThrow();
+  });
+
+  it("accepts a disconnected island occupying a parent region's explicit hole", () => {
+    const donut: WallPlanRegion = {
+      id: "donut",
+      outer: [
+        { x: 0, y: 0 }, { x: 10, y: 0 },
+        { x: 10, y: 10 }, { x: 0, y: 10 },
+      ],
+      holes: [[
+        { x: 3, y: 3 }, { x: 3, y: 7 },
+        { x: 7, y: 7 }, { x: 7, y: 3 },
+      ]],
+      area: 84,
+      sourceEdgeIds: [],
+      sourceWallIds: ["donut"],
+    };
+    expect(() => validateWallRegionCollection([
+      donut,
+      rectangleRegion("island", 4, 4, 6, 6),
+    ], tolerance)).not.toThrow();
+  });
+
+  it("rejects duplicate IDs and region area metadata that disagrees with ring geometry", () => {
+    const first = rectangleRegion("same", 0, 0, 1, 1);
+    expect(() => validateWallRegionCollection([
+      first, { ...rectangleRegion("same", 2, 0, 3, 1) },
+    ], tolerance)).toThrow(/duplicate wall region ID/);
+    expect(() => validateWallRegionCollection([
+      { ...first, area: 2 },
+    ], tolerance)).toThrow(/area does not match/);
+  });
+});
 
 describe("queryWallRegionCollision", () => {
   it("blocks a swept footprint at an L-mitre without extending the wall to infinity", () => {
