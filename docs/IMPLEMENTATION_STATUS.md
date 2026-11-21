@@ -905,3 +905,6 @@ The TypeScript serializer is an input mapping only. It does not invoke PyNite, p
 - The `verify` job returned `steps: null`; the step-list endpoint returned `[]`, and log retrieval returned HTTP 404 `BlobNotFound`.
 - A failed-job rerun was accepted, but its second job attempt also failed before exposing any steps.
 - Dependency installation/audit, TypeScript typecheck, Vitest and production build did not execute. The 38 focused serializer tests are authored, not passing/verified. No code-level failure cause can be established from the available logs.
+
+
+- Final documentation-inclusive PR #269 head `3cb33a47f112949625896180d921c036a593533d` was checked by Actions run [44913472533](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44913472533), which completed with failure before any steps were exposed. The `verify` job had `steps: null`; the step-list endpoint returned `[]`. The earlier code-bearing run [44913221282](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44913221282) and its failed-job rerun also failed before steps. No typecheck, tests, audit or production build ran for the final head.
