@@ -883,3 +883,12 @@ CI remains blocked before job steps; dependency installation, audit, typecheck, 
 - Preserved optional compressive and tensile material strengths in the audit envelope; PyNite's pinned Material API accepts optional yield strength only, so compression/tension strengths remain metadata and no strength check is implied.
 - Added a regression for deterministic support provenance ordering and optional material-strength retention; focused serializer suite now contains 37 authored cases, including support-order permutation and label-versus-restraint independence.
 - CI execution remains unverified; no typecheck, tests, audit or production build is claimed passing.
+
+
+## Rounded vertical capsule collision primitive (2026-11-20)
+
+- Added a support-mapped vertical capsule sweep against convex solids, represented as a swept path segment plus a vertical capsule core and spherical radius.
+- Kept the existing flat-ended cylinder API unchanged and rejected capsule dimensions where total height is smaller than its diameter.
+- Added focused regressions for upper/lower rounded-end clearance, central-body collision, continuous sweep tunnelling and invalid dimensions.
+- The walkthrough controller and wall-region collision still use the prior cylinder envelope; capsule semantics are not yet active in navigation.
+- CI verification remains outstanding because Actions fails before workflow steps; no tests/typecheck/build are claimed passing.
