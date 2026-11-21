@@ -205,7 +205,7 @@ export function validateBuildingSystems(building: BuildingModel, systems: Buildi
     register(takeoff.id);
     if(!takeoff.item.trim()||!takeoff.basis.trim()||!takeoff.sourceReference.trim()||!finiteNonNegative(takeoff.quantity)||
       !["reinforcement","formwork","earthwork"].includes(takeoff.category)||!["m","m2","m3","each","kg"].includes(takeoff.unit)||
-      !takeoff.sourceElementIds.length||takeoff.sourceElementIds.some(id=>!knownSourceIds.has(id))||
+      !Array.isArray(takeoff.sourceElementIds)||takeoff.sourceElementIds.length===0||takeoff.sourceElementIds.some(id=>typeof id!=="string"||!knownSourceIds.has(id))||
       new Set(takeoff.sourceElementIds).size!==takeoff.sourceElementIds.length){
       issues.push({code:"INVALID_CONSTRUCTION_TAKEOFF",elementId:takeoff.id,message:"Construction takeoff requires a supported category/unit, finite quantity, explicit basis/reference and existing unique source element IDs."});
     }
@@ -370,12 +370,14 @@ export function calculateBuildingQuantities(building: BuildingModel, systems: Bu
     }
   }
   for(const slab of systems.slabs??[]){
-    const [x0,z0,x1,z1]=slab.bounds,area=(x1-x0)*(z1-z0);
+    const [x0,z0,x1,z1]=slab.bounds,area=(x1-x0)*(z1-z0),volume=area*slab.thicknessM;
+    if(!Number.isFinite(area)||!Number.isFinite(volume))throw new Error(`Slab quantity overflows for ${slab.id}`);
     rows.push({id:`slab-area:${slab.id}`,discipline:"structural",item:"Slab plan area",unit:"m2",quantity:area,basis:"rectangular plan footprint; no openings, edge rebates or slope allowance",sourceElementIds:[slab.id],...(slab.materialId?{materialId:slab.materialId}:{})});
-    rows.push({id:`slab-volume:${slab.id}`,discipline:"structural",item:"Slab geometric concrete volume",unit:"m3",quantity:area*slab.thicknessM,basis:"rectangular plan area × authored slab thickness; no openings, beams, drops or waste deduction",sourceElementIds:[slab.id],...(slab.materialId?{materialId:slab.materialId}:{})});
+    rows.push({id:`slab-volume:${slab.id}`,discipline:"structural",item:"Slab geometric concrete volume",unit:"m3",quantity:volume,basis:"rectangular plan area × authored slab thickness; no openings, beams, drops or waste deduction",sourceElementIds:[slab.id],...(slab.materialId?{materialId:slab.materialId}:{})});
   }
   if(building.structural) for(const foundation of building.structural.foundations){
     const area=foundation.width*foundation.depth;
+    if(!Number.isFinite(area))throw new Error(`Foundation quantity overflows for ${foundation.id}`);
     rows.push({id:`foundation-footprint:${foundation.id}`,discipline:"structural",item:"Foundation plan footprint area",unit:"m2",quantity:area,basis:"authored rectangular foundation dimensions; not an excavation or bearing-area design",sourceElementIds:[foundation.id],...(foundation.materialId?{materialId:foundation.materialId}:{})});
     rows.push({id:`foundation-perimeter:${foundation.id}`,discipline:"structural",item:"Foundation plan perimeter",unit:"m",quantity:2*(foundation.width+foundation.depth),basis:"rectangular plan perimeter; not a formwork takeoff",sourceElementIds:[foundation.id]});
   }
