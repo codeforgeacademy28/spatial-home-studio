@@ -157,3 +157,10 @@ The selected-wall inspector may update a wall metric length without moving its s
 ## Hosted opening drag interaction
 
 Opening markers expose a pointer drag target. The editor projects the pointer onto the canonical host-wall baseline, centers the opening on that projection, and clamps its offset to `[0, hostLength - openingWidth]`. A preview is rendered during pointer movement; a single `opening.update` command is issued on release. Existing domain validation rejects overlap, invalid host extents and vertical violations atomically. The projection helper is renderer-independent and does not use the 0.25 m wall-drawing snap grid.
+
+
+## Interactive floor-boundary and semantic room authoring
+
+The 2D plan editor can draw one simple outer floor ring for the active storey and create named semantic room polygons. Polygon vertices are snapped to the editor's 0.25 m interaction grid, normalized to counter-clockwise winding and validated as simple rings before they are submitted. Room and storey boundary changes use immutable `room.*` and `level.update` commands with deep-cloned inverse history operations.
+
+An explicit `Level.floorRegions` collection is authoritative for the floor slab mesh; each region outer ring and its holes are extruded into the 3D slab, with stair openings also cut from the slab. If no explicit floor region exists, the legacy wall-extents rectangle remains a clearly limited fallback for the demo. The current UI replaces the active storey's floor region collection with one drawn outer ring; it does not yet offer hole editing, multiple-region management, automatic coverage repair or construction compliance. Room polygon authoring creates one region per room; the canonical model continues to support disjoint regions and holes for future imported/advanced authoring.

@@ -254,3 +254,12 @@
 - Added pointer-driven repositioning of existing hosted openings along their wall baseline, with a live preview and endpoint clamping.
 - Commit once on pointer release through the existing validated edit/history command; overlapping cuts remain rejected atomically.
 - Added projection/clamping tests for horizontal and vertical hosts, endpoints and invalid geometry.
+
+
+## Unreleased — floor boundary and semantic room authoring
+
+- Added 2D polygon drawing for explicit per-storey floor boundaries and named semantic rooms.
+- Added room selection, rename and delete controls; changes flow through validated immutable edit commands with undo/redo.
+- Added deterministic polygon normalization and self-intersection/degeneracy tests.
+- Updated the 3D floor slab to consume explicit floor-region outer rings and holes, retaining the demo wall-bounds fallback only when no explicit floor boundary is authored.
+- Documented remaining courtyard/hole editing, disjoint-region management, nested-ring assignment UI and browser acceptance.
