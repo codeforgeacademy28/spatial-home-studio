@@ -94,15 +94,30 @@ export interface RoofSurface {
 }
 
 /**
+ * A rectangular ceiling penetration in plan coordinates. Rotation is radians
+ * counter-clockwise in the X/Z plan. IDs are stable building-element IDs.
+ */
+export interface CeilingOpening {
+  id: string;
+  name: string;
+  center: readonly [number, number];
+  width: number;
+  depth: number;
+  rotationRad: number;
+}
+
+/**
  * Horizontal storey-relative ceiling solid. elevationOffset is the visible
  * soffit elevation above the owning storey datum; thickness extends upward.
  * Regions use plan X/Z coordinates and preserve disconnected regions/voids.
+ * Optional rectangular openings are boolean-subtracted from the material.
  */
 export interface CeilingSurface {
   id: string;
   levelId: LevelId;
   name: string;
   regions: readonly RoomBoundaryRegion[];
+  openings?: readonly CeilingOpening[];
   elevationOffset: number;
   thickness: number;
 }
