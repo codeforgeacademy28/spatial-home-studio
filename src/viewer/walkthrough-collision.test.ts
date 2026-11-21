@@ -491,3 +491,67 @@ describe("stair solid walkthrough collision integration", () => {
     )).toBe(false);
   });
 });
+
+
+
+describe("finite-height ceiling walkthrough collision", () => {
+  const base = {
+    ...demoBuilding,
+    levels: [demoBuilding.levels[0]],
+    walls: [],
+    openings: [],
+    stairs: [],
+    rooms: [],
+  };
+  const ceiling = {
+    id: "walk-ceiling",
+    levelId: "ground",
+    name: "Walkthrough ceiling",
+    regions: [{ outer: [[0, 0], [4, 0], [4, 4], [0, 4]] as const, holes: [] as const }],
+    elevationOffset: 2.2,
+    thickness: 0.15,
+  };
+
+  it("allows exact soffit contact but blocks finite-body penetration", () => {
+    const building = { ...base, ceilings: [ceiling] };
+    expect(isWalkPositionClear(2, 2, building, "ground", WALK_RADIUS, 1.6)).toBe(true);
+    // Eye at the 2.2 m soffit is exact non-penetrating contact from below.
+    expect(isWalkPositionClear(2, 2, building, "ground", WALK_RADIUS, 2.2)).toBe(true);
+    // A body fully above the 2.35 m top face is also clear.
+    expect(isWalkPositionClear(2, 2, building, "ground", WALK_RADIUS, 4.0)).toBe(true);
+    // Eye 2.4 m gives the 1.6 m body a 0.8 m foot datum, penetrating the 2.2 m soffit.
+    expect(isWalkPositionClear(2, 2, building, "ground", WALK_RADIUS, 2.4)).toBe(false);
+  });
+
+  it("preserves courtyard voids but blocks when the body reaches the ceiling boundary", () => {
+    const building = {
+      ...base,
+      ceilings: [{
+        ...ceiling,
+        regions: [{
+          outer: [[0, 0], [4, 0], [4, 4], [0, 4]] as const,
+          holes: [[[1, 1], [1, 3], [3, 3], [3, 1]] as const],
+        }],
+      }],
+    };
+    expect(isWalkPositionClear(2, 2, building, "ground", WALK_RADIUS, 2.4)).toBe(true);
+    expect(isWalkPositionClear(1.05, 2, building, "ground", WALK_RADIUS, 2.4)).toBe(false);
+  });
+
+  it("blocks a continuous vertical sweep that passes through an overhead ceiling", () => {
+    const building = { ...base, ceilings: [ceiling] };
+    const below = { x: 2, z: 2, y: 1.6 };
+    const raised = { x: 2, z: 2, y: 2.4 };
+    expect(isWalkPositionClear(below.x, below.z, building, "ground", WALK_RADIUS, below.y)).toBe(true);
+    expect(isWalkSweepClear(below, raised, building, "ground")).toBe(false);
+  });
+
+  it("fails closed for malformed ceilings and rebuilds after immutable snapshot replacement", () => {
+    const blocked = { ...base, ceilings: [ceiling] };
+    expect(isWalkPositionClear(2, 2, blocked, "ground", WALK_RADIUS, 2.4)).toBe(false);
+    const moved = { ...blocked, ceilings: [{ ...ceiling, elevationOffset: 3 }] };
+    expect(isWalkPositionClear(2, 2, moved, "ground", WALK_RADIUS, 2.4)).toBe(true);
+    const invalid = { ...base, ceilings: [{ ...ceiling, thickness: 0 }] };
+    expect(isWalkPositionClear(2, 2, invalid, "ground", WALK_RADIUS, 1.6)).toBe(false);
+  });
+});
