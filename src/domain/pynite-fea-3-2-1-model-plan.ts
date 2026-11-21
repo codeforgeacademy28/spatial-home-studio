@@ -13,10 +13,10 @@ import {
  * serializable model plan; it does not execute Python or claim solver results.
  */
 export const PYNITE_FEA_VERSION = "3.2.1" as const;
-export const PYNITE_FEA_SOURCE_REVISION = "cfd2cd75f4c8d7141f5cdff250d1362e67668393" as const;
+export const PYNITE_FEA_SOURCE_REVISION = "88787712a4b0ff2269d266dbef75612e7f8802a9" as const;
 export const PYNITE_FEA_LICENSE = "MIT" as const;
 export const PYNITE_FEA_SOURCE_URL =
-  "https://github.com/JWock82/Pynite/tree/cfd2cd75f4c8d7141f5cdff250d1362e67668393" as const;
+  "https://github.com/JWock82/Pynite/tree/88787712a4b0ff2269d266dbef75612e7f8802a9" as const;
 export const PYNITE_FEA_ANALYSIS_COMBINATION = "__SHS_SELECTED_ANALYSIS__" as const;
 /** Exact SI standard gravity used to convert canonical mass density into PyNite rho (weight density). */
 export const PYNITE_SI_STANDARD_GRAVITY_M_PER_S2 = 9.80665 as const;
@@ -37,6 +37,8 @@ export interface PyNiteMaterialDefinition {
   densityKgPerM3: number;
   /** PyNite Material.rho in this SI plan: weight density (N/m^3), not mass density. */
   rhoNPerM3: number;
+  /** Authored material provenance; retained for audit and not passed to PyNite's numerical API. */
+  source: string | null;
   yieldStrengthPa?: number;
 }
 
@@ -46,6 +48,8 @@ export interface PyNiteSectionDefinition {
   inertiaYM4: number;
   inertiaZM4: number;
   torsionalConstantM4: number;
+  /** Authored section provenance; retained for audit and not passed to PyNite's numerical API. */
+  source: string | null;
 }
 
 export interface PyNiteMemberDefinition {
@@ -57,6 +61,21 @@ export interface PyNiteMemberDefinition {
   lengthM: number;
   /** PyNite's FEModel3D.add_member rotation argument is in degrees. */
   rotationDegrees: number;
+  /** Canonical member kind retained because PyNite represents both as frame members. */
+  sourceKind: "beam" | "column";
+  /** Authored local +X roll retained separately from the PyNite basis-offset rotation. */
+  sourceLocalAxisRollRad: number;
+  /** Source connection identity/type and explicit releases, before pinned-end expansion. */
+  startConnection: {
+    id: string;
+    type: "rigid" | "pinned";
+    explicitReleases: { rx: boolean; ry: boolean; rz: boolean };
+  };
+  endConnection: {
+    id: string;
+    type: "rigid" | "pinned";
+    explicitReleases: { rx: boolean; ry: boolean; rz: boolean };
+  };
 }
 
 export interface PyNiteSupportDefinition {
@@ -115,6 +134,11 @@ export interface PyNiteFEA321ModelPlan {
     licenseExpression: typeof PYNITE_FEA_LICENSE;
     sourceUrl: typeof PYNITE_FEA_SOURCE_URL;
     execution: "not-executed";
+  };
+  /** Original UI/model selection identity; the worker uses the fixed internal combo name only for execution. */
+  sourceAnalysisSelection: {
+    kind: "load-case" | "load-combination";
+    id: string;
   };
   units: "SI";
   nodes: readonly PyNiteNodeDefinition[];
@@ -430,6 +454,7 @@ function validatePyNitePlanInput(input: StructuralFrameAdapterInput): void {
 
   const memberById = new Map<string, StructuralFrameAdapterInput["members"][number]>();
   const connectedNodeIds = new Set<string>();
+  const connectionIds = new Set<string>();
   for (const member of input.members) {
     if (!member || typeof member !== "object") {
       throw new StructuralFrameAdapterError("PYNITE_INVALID_MEMBER", "Every PyNite member entry must be an object");
@@ -444,8 +469,20 @@ function validatePyNitePlanInput(input: StructuralFrameAdapterInput): void {
     if (member.kind !== "beam" && member.kind !== "column") {
       throw new StructuralFrameAdapterError("PYNITE_INVALID_MEMBER_KIND", "PyNite frame members must be beams or columns", { memberId: member.id });
     }
-    assertNonEmptyId(member.startConnectionId, "Start connection", "PYNITE_INVALID_CONNECTION_ID");
-    assertNonEmptyId(member.endConnectionId, "End connection", "PYNITE_INVALID_CONNECTION_ID");
+    for (const [end, connectionId] of [
+      ["start", member.startConnectionId],
+      ["end", member.endConnectionId],
+    ] as const) {
+      assertNonEmptyId(connectionId, end + " connection", "PYNITE_INVALID_CONNECTION_ID");
+      if (connectionIds.has(connectionId)) {
+        throw new StructuralFrameAdapterError(
+          "PYNITE_DUPLICATE_CONNECTION_ID",
+          "Every member end must retain a unique source connection ID",
+          { memberId: member.id, connectionId, end },
+        );
+      }
+      connectionIds.add(connectionId);
+    }
     if (!["rigid", "pinned"].includes(member.startConnectionType) ||
         !["rigid", "pinned"].includes(member.endConnectionType)) {
       throw new StructuralFrameAdapterError("PYNITE_INVALID_CONNECTION_TYPE", "Only explicit rigid or pinned member-end connections are supported; semi-rigid joints require rotational spring stiffness", { memberId: member.id });
@@ -678,6 +715,18 @@ export function createPyNiteFEA321ModelPlan(
         member.localAxisRollRad,
         member.id,
       ),
+      sourceKind: member.kind,
+      sourceLocalAxisRollRad: member.localAxisRollRad,
+      startConnection: {
+        id: member.startConnectionId,
+        type: member.startConnectionType,
+        explicitReleases: { ...member.startReleases },
+      },
+      endConnection: {
+        id: member.endConnectionId,
+        type: member.endConnectionType,
+        explicitReleases: { ...member.endReleases },
+      },
     };
   });
 
@@ -720,6 +769,7 @@ export function createPyNiteFEA321ModelPlan(
       poissonRatio: material.poissonRatio,
       densityKgPerM3: material.densityKgPerM3,
       rhoNPerM3,
+      source: material.source,
     };
     if (material.yieldStrengthPa !== null && material.yieldStrengthPa !== undefined) {
       definition.yieldStrengthPa = material.yieldStrengthPa;
@@ -733,6 +783,7 @@ export function createPyNiteFEA321ModelPlan(
     inertiaYM4: section.inertiaYM4,
     inertiaZM4: section.inertiaZM4,
     torsionalConstantM4: section.torsionalConstantM4,
+    source: section.source,
   }));
 
   const supports = [...input.supports].sort((a, b) => compareIds(a.id, b.id)).map(support => ({
@@ -780,6 +831,10 @@ export function createPyNiteFEA321ModelPlan(
       licenseExpression: PYNITE_FEA_LICENSE,
       sourceUrl: PYNITE_FEA_SOURCE_URL,
       execution: "not-executed",
+    },
+    sourceAnalysisSelection: {
+      kind: input.analysis.kind,
+      id: input.analysis.id,
     },
     units: "SI",
     nodes: nodeDefinitions,
