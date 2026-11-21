@@ -28,6 +28,8 @@ jobs:
           cache: pip
       - name: Install IfcOpenShell
         run: python -m pip install -r scripts/ifc/requirements.txt
+      - name: Run independent geometry comparison unit benchmarks
+        run: python -m unittest discover -s scripts/ifc -p 'test_*.py' -v
       - name: Download independent IFC4 reference model
         run: |
           curl --fail --location --retry 3 --max-time 180 \
