@@ -149,3 +149,19 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [ ] Walk along roof eaves and courtyard edges; confirm no tunnelling or unexpected blocking beyond tolerance.
 - [ ] Confirm invalid roof geometry prevents walkthrough movement and surfaces the existing diagnostic.
 - [ ] Record browser/device, commit SHA and test date before promoting the stacked changes.
+
+
+## Stair tread, landing and guard-solid collision
+
+- [x] Automated regression: canonical stair dimensions and clipped flight-guard segment IDs/geometry are shared by renderer and collision builder.
+- [x] Automated regression: continuous body sweeps collide with treads/risers outside an active stair path.
+- [x] Automated regression: active stair/landing traversal treats analytic tread/riser surfaces as support while retaining rail/post collision.
+- [x] Automated regression: lateral escape through a flight handrail is blocked.
+- [x] Automated regression: continuous switchback-landing transfer is not blocked by flight-side rails/posts overlapping the landing footprint.
+- [x] Automated regression: vertical sweeps through guard posts are blocked.
+- [x] Automated regression: malformed stair dimensions and opening envelopes fail closed.
+- [ ] In a browser, traverse each flight in both directions and across every intermediate landing; verify no snagging or floating.
+- [ ] Attempt lateral movement through both flight rails and around landing ends; confirm all stairwell edges are protected.
+- [ ] Check guard clearance at flight starts/ends, switchback landings and stacked stairs from every storey.
+- [ ] Record browser/device, commit SHA and test date before promoting the stacked changes.
+- The current active-stair path bypasses its own tread/riser/landing collision because elevation is analytically interpolated. It is not a rigid-body stair solver and does not certify stair, handrail, guard, egress or accessibility compliance.
