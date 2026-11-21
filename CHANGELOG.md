@@ -955,3 +955,12 @@ GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-h
 - Reject positive-area overlap between distinct region solids while preserving edge-sharing adjacency and islands occupying explicit parent holes.
 - Reused the existing polyclip-ts boolean kernel; no dependency was added.
 - Added regression tests for overlapping, adjacent and nested-island region sets, duplicate IDs, area metadata mismatch and malformed collision-volume input.
+
+
+## Unreleased — PyNite source-provenance envelope and refreshed source pin (2026-11-19)
+
+- Refreshed PyNiteFEA 3.2.1 source pin to upstream immutable commit `88787712a4b0ff2269d266dbef75612e7f8802a9` after reviewing nine intervening commits; adapter API/formulation files are unchanged.
+- Recorded the refreshed upstream 3.2.1 uv.lock/pyproject pairing and the separate-lock/source-checkout strategy for a Python 3.11 worker.
+- Preserved source load-case/load-combination selection identity, source beam/column kind, authored local-axis roll, both-end connection IDs/types and explicit release flags, plus material/section provenance.
+- Rejected duplicate source connection IDs across member ends and added focused serializer regressions.
+- No PyNite execution or numerical parity is claimed. CI attempts failed before job steps; all 35 serializer cases remain authored but unverified.
