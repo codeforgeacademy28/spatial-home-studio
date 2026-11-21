@@ -18,6 +18,8 @@ export const PYNITE_FEA_LICENSE = "MIT" as const;
 export const PYNITE_FEA_SOURCE_URL =
   "https://github.com/JWock82/Pynite/tree/cfd2cd75f4c8d7141f5cdff250d1362e67668393" as const;
 export const PYNITE_FEA_ANALYSIS_COMBINATION = "__SHS_SELECTED_ANALYSIS__" as const;
+/** Exact SI standard gravity used to convert canonical mass density into PyNite rho (weight density). */
+export const PYNITE_SI_STANDARD_GRAVITY_M_PER_S2 = 9.80665 as const;
 
 export interface PyNiteNodeDefinition {
   name: string;
@@ -31,7 +33,10 @@ export interface PyNiteMaterialDefinition {
   elasticModulusPa: number;
   shearModulusPa: number;
   poissonRatio: number;
+  /** Canonical source mass density retained for provenance (kg/m^3). */
   densityKgPerM3: number;
+  /** PyNite Material.rho in this SI plan: weight density (N/m^3), not mass density. */
+  rhoNPerM3: number;
   yieldStrengthPa?: number;
 }
 
@@ -365,6 +370,239 @@ function appendLoadOperations(
   });
 }
 
+
+function assertNonEmptyId(value: string, label: string, code: string): void {
+  if (typeof value !== "string" || value.trim().length === 0) {
+    throw new StructuralFrameAdapterError(code, label + " must have a non-empty stable ID");
+  }
+}
+
+function assertFiniteVector(values: readonly number[], label: string, details: Readonly<Record<string, string | number>> = {}): void {
+  if (values.length !== 3 || values.some(value => !Number.isFinite(value))) {
+    throw new StructuralFrameAdapterError("PYNITE_INVALID_LOAD_VECTOR", label + " must contain exactly three finite SI components", details);
+  }
+}
+
+function assertScaledVector(
+  source: readonly number[],
+  applied: readonly number[],
+  factor: number,
+  label: string,
+  loadId: string,
+): void {
+  assertFiniteVector(source, label + " source", { loadId });
+  assertFiniteVector(applied, label + " applied", { loadId });
+  for (let index = 0; index < 3; index++) {
+    const expectedRaw = source[index] * factor;
+    const expected = Object.is(expectedRaw, -0) ? 0 : expectedRaw;
+    const actual = applied[index];
+    const tolerance = 1e-12 * Math.max(1, Math.abs(expected));
+    if (!Number.isFinite(expected) || Math.abs(actual - expected) > tolerance) {
+      throw new StructuralFrameAdapterError(
+        "PYNITE_LOAD_FACTOR_MISMATCH",
+        label + " applied components do not match the source components and selected combination factor",
+        { loadId, component: index, factor },
+      );
+    }
+  }
+}
+
+/**
+ * Validates the public serializer boundary even when callers construct the
+ * engine-neutral contract directly instead of using createStructuralFrameAdapterInput.
+ * No malformed references or non-finite properties may reach a Python worker.
+ */
+function validatePyNitePlanInput(input: StructuralFrameAdapterInput): void {
+  const nodeById = new Map<string, StructuralFrameAdapterInput["nodes"][number]>();
+  for (const node of input.nodes) {
+    if (!node || typeof node !== "object") {
+      throw new StructuralFrameAdapterError("PYNITE_INVALID_NODE", "Every node entry must be an object");
+    }
+    assertNonEmptyId(node.id, "Node", "PYNITE_INVALID_NODE_ID");
+    if (nodeById.has(node.id)) {
+      throw new StructuralFrameAdapterError("PYNITE_DUPLICATE_NODE_ID", "Node IDs must be unique in a PyNite model plan", { nodeId: node.id });
+    }
+    if (!Array.isArray(node.positionM) || node.positionM.length !== 3 || node.positionM.some(value => !Number.isFinite(value))) {
+      throw new StructuralFrameAdapterError("PYNITE_INVALID_NODE_COORDINATE", "Node coordinates must be finite SI metres", { nodeId: node.id });
+    }
+    nodeById.set(node.id, node);
+  }
+
+  const memberById = new Map<string, StructuralFrameAdapterInput["members"][number]>();
+  const connectedNodeIds = new Set<string>();
+  for (const member of input.members) {
+    if (!member || typeof member !== "object") {
+      throw new StructuralFrameAdapterError("PYNITE_INVALID_MEMBER", "Every PyNite member entry must be an object");
+    }
+    assertNonEmptyId(member.id, "Member", "PYNITE_INVALID_MEMBER_ID");
+    if (memberById.has(member.id)) {
+      throw new StructuralFrameAdapterError("PYNITE_DUPLICATE_MEMBER_ID", "Member IDs must be unique in a PyNite model plan", { memberId: member.id });
+    }
+    if (!nodeById.has(member.startNodeId) || !nodeById.has(member.endNodeId) || member.startNodeId === member.endNodeId) {
+      throw new StructuralFrameAdapterError("PYNITE_MEMBER_NODE_MISSING", "Every member must reference two distinct existing nodes", { memberId: member.id });
+    }
+    if (member.kind !== "beam" && member.kind !== "column") {
+      throw new StructuralFrameAdapterError("PYNITE_INVALID_MEMBER_KIND", "PyNite frame members must be beams or columns", { memberId: member.id });
+    }
+    assertNonEmptyId(member.startConnectionId, "Start connection", "PYNITE_INVALID_CONNECTION_ID");
+    assertNonEmptyId(member.endConnectionId, "End connection", "PYNITE_INVALID_CONNECTION_ID");
+    if (!["rigid", "pinned"].includes(member.startConnectionType) ||
+        !["rigid", "pinned"].includes(member.endConnectionType)) {
+      throw new StructuralFrameAdapterError("PYNITE_INVALID_CONNECTION_TYPE", "Only explicit rigid or pinned member-end connections are supported; semi-rigid joints require rotational spring stiffness", { memberId: member.id });
+    }
+    if (!member.material || typeof member.material !== "object") {
+      throw new StructuralFrameAdapterError("PYNITE_INVALID_MATERIAL", "Every member must reference a material definition", { memberId: member.id });
+    }
+    if (!member.section || typeof member.section !== "object") {
+      throw new StructuralFrameAdapterError("PYNITE_INVALID_SECTION", "Every member must reference a section definition", { memberId: member.id });
+    }
+    assertNonEmptyId(member.material.id, "Material", "PYNITE_INVALID_MATERIAL");
+    assertNonEmptyId(member.section.id, "Section", "PYNITE_INVALID_SECTION");
+    if (!Number.isFinite(member.localAxisRollRad)) {
+      throw new StructuralFrameAdapterError("PYNITE_INVALID_MEMBER_ROLL", "Member roll must be finite radians", { memberId: member.id });
+    }
+    const releaseAxes = ["rx", "ry", "rz"] as const;
+    for (const [end, releases] of [["start", member.startReleases], ["end", member.endReleases]] as const) {
+      if (!releases || typeof releases !== "object" ||
+          releaseAxes.some(axis => typeof releases[axis] !== "boolean")) {
+        throw new StructuralFrameAdapterError(
+          "PYNITE_INVALID_MEMBER_RELEASE",
+          "Both member ends must define boolean rx, ry and rz release flags",
+          { memberId: member.id, end },
+        );
+      }
+    }
+    const material = member.material;
+    const shearModulusPa = material.elasticModulusPa / (2 * (1 + material.poissonRatio));
+    const rhoNPerM3 = material.densityKgPerM3 * PYNITE_SI_STANDARD_GRAVITY_M_PER_S2;
+    if (![material.elasticModulusPa, material.poissonRatio, material.densityKgPerM3, shearModulusPa, rhoNPerM3].every(Number.isFinite) ||
+        material.elasticModulusPa <= 0 || material.poissonRatio <= -1 || material.poissonRatio >= 0.5 ||
+        material.densityKgPerM3 <= 0 || shearModulusPa <= 0 ||
+        [material.compressiveStrengthPa, material.tensileStrengthPa, material.yieldStrengthPa].some(value =>
+          value !== null && value !== undefined && (!Number.isFinite(value) || value <= 0))) {
+      throw new StructuralFrameAdapterError("PYNITE_INVALID_MATERIAL", "Material properties and optional strengths must be finite, positive SI values with a valid isotropic Poisson ratio", { materialId: material.id });
+    }
+    const section = member.section;
+    if (![section.areaM2, section.inertiaYM4, section.inertiaZM4, section.torsionalConstantM4].every(Number.isFinite) ||
+        section.areaM2 <= 0 || section.inertiaYM4 <= 0 || section.inertiaZM4 <= 0 || section.torsionalConstantM4 <= 0) {
+      throw new StructuralFrameAdapterError("PYNITE_INVALID_SECTION", "Section area, both second moments and torsional constant must be finite positive SI values", { sectionId: section.id });
+    }
+    memberById.set(member.id, member);
+    connectedNodeIds.add(member.startNodeId);
+    connectedNodeIds.add(member.endNodeId);
+  }
+  const isolatedNodeIds = [...nodeById.keys()].filter(id => !connectedNodeIds.has(id)).sort(compareIds);
+  if (isolatedNodeIds.length) {
+    throw new StructuralFrameAdapterError("PYNITE_ISOLATED_NODE", "Every plan node must belong to at least one frame member", { nodeIds: isolatedNodeIds.join(",") });
+  }
+
+  const supportIds = new Set<string>();
+  const supportedNodeIds = new Set<string>();
+  for (const support of input.supports) {
+    if (!support || typeof support !== "object") {
+      throw new StructuralFrameAdapterError("PYNITE_INVALID_SUPPORT", "Every support entry must be an object");
+    }
+    assertNonEmptyId(support.id, "Support", "PYNITE_INVALID_SUPPORT");
+    if (supportIds.has(support.id)) {
+      throw new StructuralFrameAdapterError("PYNITE_DUPLICATE_SUPPORT_ID", "Support IDs must be unique", { supportId: support.id });
+    }
+    supportIds.add(support.id);
+    if (!nodeById.has(support.nodeId)) {
+      throw new StructuralFrameAdapterError("PYNITE_SUPPORT_NODE_MISSING", "Support references a node that is not in the model plan", { supportId: support.id, nodeId: support.nodeId });
+    }
+    if (!["fixed", "pinned", "roller", "custom"].includes(support.kind)) {
+      throw new StructuralFrameAdapterError("PYNITE_INVALID_SUPPORT", "Support kind must be fixed, pinned, roller or custom", { supportId: support.id });
+    }
+    if (supportedNodeIds.has(support.nodeId)) {
+      throw new StructuralFrameAdapterError("PYNITE_DUPLICATE_SUPPORT_NODE", "A node may have only one support definition; combine its restraints before serialization", { nodeId: support.nodeId });
+    }
+    supportedNodeIds.add(support.nodeId);
+    if (!Array.isArray(support.restraintMask) || !Array.isArray(support.restrainedDofs) ||
+        support.restraintMask.length !== 6 || support.restraintMask.some(value => typeof value !== "boolean") ||
+        !support.restraintMask.some(Boolean)) {
+      throw new StructuralFrameAdapterError("PYNITE_INVALID_SUPPORT_MASK", "Support must define six boolean global restraints and restrain at least one DOF", { supportId: support.id });
+    }
+    const expectedDofs = STRUCTURAL_FRAME_DOF_ORDER.filter((_, index) => support.restraintMask[index]);
+    if (support.restrainedDofs.length !== expectedDofs.length ||
+        expectedDofs.some((dof, index) => support.restrainedDofs[index] !== dof)) {
+      throw new StructuralFrameAdapterError("PYNITE_SUPPORT_DOF_MISMATCH", "Support restrainedDofs must exactly match the six-entry restraint mask in canonical order", { supportId: support.id });
+    }
+  }
+
+  assertNonEmptyId(input.analysis.id, "Analysis selection", "PYNITE_INVALID_ANALYSIS_SELECTION");
+  if (input.analysis.kind !== "load-case" && input.analysis.kind !== "load-combination") {
+    throw new StructuralFrameAdapterError("PYNITE_INVALID_ANALYSIS_SELECTION", "Analysis selection must be a load case or load combination");
+  }
+  if (!input.analysis.loadFactors.length) {
+    throw new StructuralFrameAdapterError("PYNITE_INVALID_LOAD_COMBINATION", "At least one selected load-case factor is required");
+  }
+  const factors = new Map<string, number>();
+  for (const item of input.analysis.loadFactors) {
+    if (!item || typeof item !== "object") {
+      throw new StructuralFrameAdapterError("PYNITE_INVALID_LOAD_COMBINATION", "Every load-case factor must be an object");
+    }
+    assertNonEmptyId(item.loadCaseId, "Load case", "PYNITE_INVALID_LOAD_COMBINATION");
+    if (!Number.isFinite(item.factor) || item.factor === 0 || factors.has(item.loadCaseId)) {
+      throw new StructuralFrameAdapterError("PYNITE_INVALID_LOAD_COMBINATION", "Selected load-case factors must be unique, finite and non-zero", { loadCaseId: item.loadCaseId });
+    }
+    factors.set(item.loadCaseId, item.factor);
+  }
+  if (input.analysis.kind === "load-case" &&
+      (input.analysis.loadFactors.length !== 1 || input.analysis.loadFactors[0].loadCaseId !== input.analysis.id || input.analysis.loadFactors[0].factor !== 1)) {
+    throw new StructuralFrameAdapterError("PYNITE_INVALID_LOAD_CASE_SELECTION", "A selected load case must contain exactly its own case with factor 1");
+  }
+
+  const loadIds = new Set<string>();
+  for (const load of input.loads) {
+    if (!load || typeof load !== "object" ||
+        !["node-force", "node-moment", "member-point-force", "member-distributed-force"].includes(load.kind)) {
+      throw new StructuralFrameAdapterError("PYNITE_INVALID_LOAD", "Every load entry must use a supported canonical load kind");
+    }
+    assertNonEmptyId(load.sourceLoadId, "Load", "PYNITE_INVALID_LOAD_ID");
+    assertNonEmptyId(load.sourceLoadCaseId, "Load case", "PYNITE_INVALID_LOAD_ID");
+    if (loadIds.has(load.sourceLoadId)) {
+      throw new StructuralFrameAdapterError("PYNITE_DUPLICATE_LOAD_ID", "Load IDs must be unique in a selected analysis", { loadId: load.sourceLoadId });
+    }
+    loadIds.add(load.sourceLoadId);
+    const selectedFactor = factors.get(load.sourceLoadCaseId);
+    if (selectedFactor === undefined) {
+      throw new StructuralFrameAdapterError("PYNITE_LOAD_CASE_NOT_SELECTED", "A load references a case absent from the selected analysis factors", { loadId: load.sourceLoadId, loadCaseId: load.sourceLoadCaseId });
+    }
+    if (!Number.isFinite(load.factorApplied) || load.factorApplied !== selectedFactor) {
+      throw new StructuralFrameAdapterError("PYNITE_LOAD_FACTOR_MISMATCH", "Load factor provenance must exactly match its selected load-case factor", { loadId: load.sourceLoadId, loadCaseId: load.sourceLoadCaseId });
+    }
+    if (load.kind === "node-force" || load.kind === "node-moment") {
+      if (!nodeById.has(load.targetNodeId)) {
+        throw new StructuralFrameAdapterError("PYNITE_LOAD_TARGET_MISSING", "Nodal load references a node absent from the model plan", { loadId: load.sourceLoadId, nodeId: load.targetNodeId });
+      }
+      assertScaledVector(
+        load.sourceComponents,
+        load.kind === "node-force" ? load.appliedForceN : load.appliedMomentNm,
+        selectedFactor,
+        "Nodal load",
+        load.sourceLoadId,
+      );
+      continue;
+    }
+    if (!memberById.has(load.targetMemberId)) {
+      throw new StructuralFrameAdapterError("PYNITE_LOAD_TARGET_MISSING", "Member load references a member absent from the model plan", { loadId: load.sourceLoadId, memberId: load.targetMemberId });
+    }
+    if (load.kind === "member-point-force") {
+      if (!Number.isFinite(load.positionRatio) || load.positionRatio < 0 || load.positionRatio > 1) {
+        throw new StructuralFrameAdapterError("PYNITE_INVALID_MEMBER_LOAD_POSITION", "Member point-load position must be finite and within [0,1]", { loadId: load.sourceLoadId });
+      }
+      assertScaledVector(load.sourceComponents, load.appliedForceN, selectedFactor, "Member point load", load.sourceLoadId);
+      continue;
+    }
+    if (!Number.isFinite(load.startRatio) || !Number.isFinite(load.endRatio) ||
+        load.startRatio < 0 || load.endRatio > 1 || load.startRatio >= load.endRatio) {
+      throw new StructuralFrameAdapterError("PYNITE_INVALID_MEMBER_LOAD_INTERVAL", "Distributed member-load interval must satisfy 0 <= start < end <= 1", { loadId: load.sourceLoadId });
+    }
+    assertScaledVector(load.sourceStartIntensityNPerM, load.appliedStartIntensityNPerM, selectedFactor, "Distributed load start", load.sourceLoadId);
+    assertScaledVector(load.sourceEndIntensityNPerM, load.appliedEndIntensityNPerM, selectedFactor, "Distributed load end", load.sourceLoadId);
+  }
+}
+
 /**
  * Builds a deterministic, SI PyNiteFEA 3.2.1 model-construction plan.
  * It maps the unscaled source loads to source load cases and applies authored
@@ -373,14 +611,32 @@ function appendLoadOperations(
 export function createPyNiteFEA321ModelPlan(
   input: StructuralFrameAdapterInput,
 ): PyNiteFEA321ModelPlan {
-  const unitsMatch = Object.entries(STRUCTURAL_FRAME_ADAPTER_UNITS).every(
-    ([key, value]) => input.units[key as keyof typeof STRUCTURAL_FRAME_ADAPTER_UNITS] === value,
-  );
+  // Treat the public boundary as untrusted runtime data: JSON callers can
+  // bypass TypeScript and must receive a stable adapter error, not a TypeError.
+  if (!input || typeof input !== "object" ||
+      !input.units || typeof input.units !== "object" || Array.isArray(input.units) ||
+      !input.coordinateConvention || typeof input.coordinateConvention !== "object" ||
+      !Array.isArray(input.coordinateConvention.nodeDofOrder) ||
+      !Array.isArray(input.nodes) || !Array.isArray(input.members) ||
+      !Array.isArray(input.supports) || !Array.isArray(input.loads) ||
+      !input.analysis || typeof input.analysis !== "object" ||
+      !Array.isArray(input.analysis.loadFactors)) {
+    throw new StructuralFrameAdapterError(
+      "PYNITE_INPUT_SHAPE_INVALID",
+      "PyNite model-plan input must contain units, coordinate convention, node/member/support/load arrays and an analysis with load factors",
+    );
+  }
+
+  const unitsMatch = Object.keys(input.units).length === Object.keys(STRUCTURAL_FRAME_ADAPTER_UNITS).length &&
+    Object.entries(STRUCTURAL_FRAME_ADAPTER_UNITS).every(
+      ([key, value]) => input.units[key as keyof typeof STRUCTURAL_FRAME_ADAPTER_UNITS] === value,
+    );
   const convention = input.coordinateConvention;
   const coordinatesMatch = convention.globalX === "plan-x" &&
     convention.globalY === "elevation" &&
     convention.globalZ === "plan-z" &&
     convention.localAxes === STRUCTURAL_FRAME_LOCAL_AXIS_CONVENTION &&
+    convention.nodeDofOrder.length === STRUCTURAL_FRAME_DOF_ORDER.length &&
     convention.nodeDofOrder.every((dof, index) => dof === STRUCTURAL_FRAME_DOF_ORDER[index]);
   if (input.contractVersion !== 1 || !unitsMatch || !coordinatesMatch) {
     throw new StructuralFrameAdapterError("PYNITE_INPUT_CONTRACT_UNSUPPORTED", "PyNite plan requires the complete canonical contract v1 SI unit and coordinate/DOF conventions");
@@ -388,6 +644,8 @@ export function createPyNiteFEA321ModelPlan(
   if (input.nodes.length === 0 || input.members.length === 0) {
     throw new StructuralFrameAdapterError("PYNITE_EMPTY_FRAME", "PyNite plan requires at least one node and one frame member");
   }
+
+  validatePyNitePlanInput(input);
 
   const nodes = [...input.nodes].sort((a, b) => compareIds(a.id, b.id));
   const nodeDefinitions = nodes.map(node => ({
@@ -447,9 +705,12 @@ export function createPyNiteFEA321ModelPlan(
   }
   const materials = [...materialsById.values()].sort((a, b) => compareIds(a.id, b.id)).map(material => {
     const shearModulusPa = material.elasticModulusPa / (2 * (1 + material.poissonRatio));
-    if (![material.elasticModulusPa, material.poissonRatio, material.densityKgPerM3, shearModulusPa].every(Number.isFinite) ||
+    // PyNite Material.rho is weight density (N/m^3), while the canonical
+    // structural model stores mass density (kg/m^3).
+    const rhoNPerM3 = material.densityKgPerM3 * PYNITE_SI_STANDARD_GRAVITY_M_PER_S2;
+    if (![material.elasticModulusPa, material.poissonRatio, material.densityKgPerM3, shearModulusPa, rhoNPerM3].every(Number.isFinite) ||
         material.elasticModulusPa <= 0 || material.poissonRatio <= -1 || material.poissonRatio >= 0.5 ||
-        material.densityKgPerM3 <= 0 || shearModulusPa <= 0) {
+        material.densityKgPerM3 <= 0 || shearModulusPa <= 0 || rhoNPerM3 <= 0) {
       throw new StructuralFrameAdapterError("PYNITE_INVALID_MATERIAL", "PyNite isotropic material conversion requires finite E, density and Poisson ratio in the valid range", { materialId: material.id });
     }
     const definition: PyNiteMaterialDefinition = {
@@ -458,8 +719,9 @@ export function createPyNiteFEA321ModelPlan(
       shearModulusPa,
       poissonRatio: material.poissonRatio,
       densityKgPerM3: material.densityKgPerM3,
+      rhoNPerM3,
     };
-    if (material.yieldStrengthPa !== null) {
+    if (material.yieldStrengthPa !== null && material.yieldStrengthPa !== undefined) {
       definition.yieldStrengthPa = material.yieldStrengthPa;
     }
     return definition;
@@ -480,11 +742,17 @@ export function createPyNiteFEA321ModelPlan(
 
   const releases = [...input.members].sort((a, b) => compareIds(a.id, b.id)).map(member => ({
     memberName: member.id,
+    // A 3D pinned connection releases all three local rotational DOFs.
+    // Explicit releases on rigid connections remain independently supported.
     flags: [
       false, false, false,
-      member.startReleases.rx, member.startReleases.ry, member.startReleases.rz,
+      member.startReleases.rx || member.startConnectionType === "pinned",
+      member.startReleases.ry || member.startConnectionType === "pinned",
+      member.startReleases.rz || member.startConnectionType === "pinned",
       false, false, false,
-      member.endReleases.rx, member.endReleases.ry, member.endReleases.rz,
+      member.endReleases.rx || member.endConnectionType === "pinned",
+      member.endReleases.ry || member.endConnectionType === "pinned",
+      member.endReleases.rz || member.endConnectionType === "pinned",
     ] as const,
   }));
 
