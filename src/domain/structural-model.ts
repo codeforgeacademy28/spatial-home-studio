@@ -13,6 +13,7 @@ export interface StructuralColumn {
   baseElevation: number;
   rotationDegrees?: number;
   materialId?: string;
+  sectionId?: string;
 }
 
 export interface StructuralBeam {
@@ -24,6 +25,7 @@ export interface StructuralBeam {
   depth: number;
   baseElevation: number;
   materialId?: string;
+  sectionId?: string;
 }
 
 export interface StructuralFoundation {
@@ -117,6 +119,17 @@ export interface StructuralLoadCombination {
 }
 
 /** Optional modelling arrays keep projects authored by earlier schemas compatible. */
+export interface StructuralSection {
+  id: string;
+  name: string;
+  /** SI section properties about the member's declared local axes. */
+  areaM2: number;
+  inertiaYM4: number;
+  inertiaZM4: number;
+  torsionalConstantM4: number;
+  source?: string;
+}
+
 export interface StructuralModel {
   columns: readonly StructuralColumn[];
   beams: readonly StructuralBeam[];
@@ -127,6 +140,7 @@ export interface StructuralModel {
   materials?: readonly StructuralMaterial[];
   loadCases?: readonly StructuralLoadCase[];
   loadCombinations?: readonly StructuralLoadCombination[];
+  sections?: readonly StructuralSection[];
 }
 
 export interface StructuralModelIssue {
@@ -178,6 +192,8 @@ export function validateStructuralModel(
   const ids = new Set<string>();
   const materials = model.materials ?? [];
   const materialsById = new Map(materials.map(material => [material.id, material]));
+  const sections = model.sections ?? [];
+  const sectionsById = new Map(sections.map(section => [section.id, section]));
   const register = (id: string, kind: string) => {
     if (!id.trim()) issues.push({ code: "EMPTY_ID", elementId: id, message: `${kind} ID cannot be empty` });
     else if (ids.has(id)) issues.push({ code: "DUPLICATE_ID", elementId: id, message: `Duplicate structural element ID: ${id}` });
@@ -191,6 +207,7 @@ export function validateStructuralModel(
     register(column.id, "column");
     checkLevel(column.id, column.levelId);
     if (column.materialId && !materialsById.has(column.materialId)) issues.push({ code: "UNKNOWN_MATERIAL", elementId: column.id, message: `Column references missing material ${column.materialId}` });
+    if (column.sectionId && !sectionsById.has(column.sectionId)) issues.push({ code: "UNKNOWN_SECTION", elementId: column.id, message: `Column references missing section ${column.sectionId}` });
     if (!finitePair(column.center) || !positiveFinite(column.width, column.depth, column.height) ||
         !Number.isFinite(column.baseElevation) ||
         (column.rotationDegrees !== undefined && !Number.isFinite(column.rotationDegrees))) {
@@ -205,6 +222,7 @@ export function validateStructuralModel(
       ? Math.hypot(beam.end[0] - beam.start[0], beam.end[1] - beam.start[1])
       : 0;
     if (beam.materialId && !materialsById.has(beam.materialId)) issues.push({ code: "UNKNOWN_MATERIAL", elementId: beam.id, message: `Beam references missing material ${beam.materialId}` });
+    if (beam.sectionId && !sectionsById.has(beam.sectionId)) issues.push({ code: "UNKNOWN_SECTION", elementId: beam.id, message: `Beam references missing section ${beam.sectionId}` });
     if (!finitePair(beam.start) || !finitePair(beam.end) || !Number.isFinite(length) || length <= EPSILON ||
         !positiveFinite(beam.width, beam.depth) || !Number.isFinite(beam.baseElevation)) {
       issues.push({ code: "INVALID_BEAM_GEOMETRY", elementId: beam.id, message: "Beam requires a non-degenerate finite baseline, finite elevation and positive finite width/depth" });
@@ -234,10 +252,10 @@ export function validateStructuralModel(
     }
   }
 
-  const memberById = new Map<string, { kind: StructuralElementKind; levelId: string; expected: Partial<Record<StructuralMemberEnd, readonly [number, number]>> }>();
-  for (const item of model.columns) memberById.set(item.id, { kind: "column", levelId: item.levelId, expected: { base: item.center, top: item.center } });
-  for (const item of model.beams) memberById.set(item.id, { kind: "beam", levelId: item.levelId, expected: { start: item.start, end: item.end } });
-  for (const item of model.foundations) memberById.set(item.id, { kind: "foundation", levelId: item.levelId, expected: { center: item.center } });
+  const memberById = new Map<string, { kind: StructuralElementKind; levelId: string; expected: Partial<Record<StructuralMemberEnd, readonly [number, number]>>; expectedElevation: Partial<Record<StructuralMemberEnd, number>> }>();
+  for (const item of model.columns) memberById.set(item.id, { kind: "column", levelId: item.levelId, expected: { base: item.center, top: item.center }, expectedElevation: { base: item.baseElevation, top: item.baseElevation + item.height } });
+  for (const item of model.beams) memberById.set(item.id, { kind: "beam", levelId: item.levelId, expected: { start: item.start, end: item.end }, expectedElevation: { start: item.baseElevation, end: item.baseElevation } });
+  for (const item of model.foundations) memberById.set(item.id, { kind: "foundation", levelId: item.levelId, expected: { center: item.center }, expectedElevation: { center: item.baseElevation } });
   const attachedEnds = new Set<string>();
   for (const connection of connections) {
     register(connection.id, "connection");
@@ -262,10 +280,15 @@ export function validateStructuralModel(
     if (attachedEnds.has(key)) issues.push({ code: "DUPLICATE_MEMBER_CONNECTION", elementId: connection.id, message: "A member end may connect to only one node" });
     attachedEnds.add(key);
     if (node) {
-      if (node.levelId !== member.levelId) issues.push({ code: "CONNECTION_LEVEL_MISMATCH", elementId: connection.id, message: "Connected node and member must belong to the same storey" });
+      const isColumnTop = member.kind === "column" && connection.memberEnd === "top";
+      if (node.levelId !== member.levelId && !isColumnTop) issues.push({ code: "CONNECTION_LEVEL_MISMATCH", elementId: connection.id, message: "Connected node and member must belong to the same storey, except a column top may connect to the next storey node" });
       const expected = member.expected[connection.memberEnd];
       if (expected && Math.hypot(node.position[0] - expected[0], node.position[1] - expected[1]) > 0.02) {
         issues.push({ code: "CONNECTION_POSITION_MISMATCH", elementId: connection.id, message: "Connected node must coincide with the member end within 0.02 m" });
+      }
+      const expectedElevation = member.expectedElevation[connection.memberEnd];
+      if (expectedElevation !== undefined && Math.abs(node.elevation - expectedElevation) > 0.02) {
+        issues.push({ code: "CONNECTION_ELEVATION_MISMATCH", elementId: connection.id, message: "Connected node elevation must coincide with the member end within 0.02 m" });
       }
     }
   }
@@ -290,6 +313,12 @@ export function validateStructuralModel(
         !Number.isFinite(material.poissonRatio) || material.poissonRatio <= -1 || material.poissonRatio >= 0.5 ||
         [material.compressiveStrengthPa, material.tensileStrengthPa, material.yieldStrengthPa].some(value => value !== undefined && (!Number.isFinite(value) || value <= 0))) {
       issues.push({ code: "INVALID_MATERIAL", elementId: material.id, message: "Material requires a name, supported category, positive density/modulus, valid Poisson ratio and positive optional strengths" });
+    }
+  }
+  for (const section of sections) {
+    register(section.id, "section");
+    if (!section.name.trim() || !positiveFinite(section.areaM2, section.inertiaYM4, section.inertiaZM4, section.torsionalConstantM4)) {
+      issues.push({ code: "INVALID_SECTION", elementId: section.id, message: "Section requires a name and positive finite SI area, both second moments of area and torsional constant" });
     }
   }
   const memberIds = new Set([...model.columns, ...model.beams, ...model.foundations].map(item => item.id));
