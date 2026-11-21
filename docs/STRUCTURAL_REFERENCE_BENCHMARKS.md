@@ -123,3 +123,26 @@ Reference equations:
 - Midspan deflection magnitude: δ = PL³/(48EI) = 0.002777777777777778 m.
 
 Automated comparison checks both support reactions, the solved centre-node displacement, adjacent member-end bending moments, reaction sum and global equilibrium. The split-member model makes midspan displacement an actual solved degree of freedom. This remains a small-deflection linear-elastic regression case, not a general frame validation.
+
+
+## Fixture D — cantilever with an interior member point load
+
+| Input | Value |
+|---|---:|
+| Cantilever length L | 3 m |
+| Transverse point-load magnitude P | 1,000 N |
+| Load position a/L | 0.4 |
+| Load position a | 1.2 m from the fixed end |
+| Elastic modulus E | 200,000,000,000 Pa |
+| Second moment Iy | 0.000008 m⁴ |
+| Applied global load | [0, 0, -1,000] N on member b1 |
+| Support | All six DOFs fixed at n0 |
+
+Reference equations:
+
+- Tip deflection magnitude: δ = P a² (3L − a) / (6EI) = 0.00117 m.
+- Tip rotation magnitude: θ = P a² / (2EI) = 0.00045 rad.
+- Fixed support shear magnitude: V = P = 1,000 N.
+- Fixed support moment magnitude: M = Pa = 1,200 N·m.
+
+The independent oracle validates a finite normalized position in [0, 1]. Solver regression compares tip translation/rotation, support shear/moment, recovered local member start moment, and global force/moment equilibrium. This is a single straight cantilever fixture, not arbitrary point-load placement in multi-member or rotated frames.

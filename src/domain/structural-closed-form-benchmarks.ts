@@ -49,6 +49,30 @@ export function cantileverTipPointLoadClosedForm(input: BeamBenchmarkInput) {
 }
 
 /** Cantilever with a uniform load over its full span. */
+
+export interface CantileverMemberPointLoadBenchmarkInput extends BeamBenchmarkInput {
+  /** Normalized distance from the fixed end, inclusive range [0, 1]. */
+  positionRatio: number;
+}
+
+/** Cantilever with a transverse point load applied at an interior member position. */
+export function cantileverMemberPointLoadClosedForm(input: CantileverMemberPointLoadBenchmarkInput) {
+  positiveFinite([input.load, input.lengthM, input.elasticModulusPa, input.inertiaM4], "Cantilever member point-load");
+  if (!Number.isFinite(input.positionRatio) || input.positionRatio < 0 || input.positionRatio > 1) {
+    throw new RangeError("Cantilever point-load position ratio must be finite and within [0, 1]");
+  }
+  const { load: P, lengthM: L, elasticModulusPa: E, inertiaM4: I, positionRatio } = input;
+  const a = L * positionRatio;
+  return {
+    caseId: "cantilever-member-point-load",
+    loadPositionM: a,
+    tipDeflectionMagnitudeM: P * a ** 2 * (3 * L - a) / (6 * E * I),
+    tipRotationMagnitudeRad: P * a ** 2 / (2 * E * I),
+    supportShearMagnitudeN: P,
+    supportMomentMagnitudeNm: P * a,
+  } as const;
+}
+
 export function cantileverUniformLoadClosedForm(input: BeamBenchmarkInput) {
   positiveFinite([input.load, input.lengthM, input.elasticModulusPa, input.inertiaM4], "Cantilever uniform-load");
   const { load: w, lengthM: L, elasticModulusPa: E, inertiaM4: I } = input;

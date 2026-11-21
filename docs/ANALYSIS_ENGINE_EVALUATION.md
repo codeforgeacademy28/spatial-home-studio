@@ -97,3 +97,10 @@ No external solver is approved for product runtime integration or automated cros
 Awatif's reviewed source/package version boundary, distributable, WASM build reproducibility, local-axis roll, torsional release and member-load mappings remain unresolved. PyNiteFEA requires an isolated, pinned artifact and verified SI/axis/release/load mapping before it can serve as an independent reference. Frame3DD (GPL-3.0), OpenSees (commercial-use permission constraints) and AGPL candidates require separate legal review. No third-party dependency is approved by this review.
 
 Any adapter must preserve six DOFs, SI units, explicit supports, releases, loads and stable result IDs, and reject unsupported semantics rather than silently dropping them. Identical portal/multi-storey models must be compared against a separately executed reference engine before engineering use.
+
+
+## Current upstream compatibility re-check (2026-11-12)
+
+No external solver is approved for product runtime integration or automated cross-solver acceptance. Awatif remains a browser-oriented prototype candidate, blocked by the published release/package boundary, Vite/Three.js compatibility delta, non-portable WASM build path, and incomplete member-load/torsional-release mappings. PyNiteFEA 3.2.1 is a possible isolated CI reference, subject to artifact hash/source review and exact SI/axis/release/load parity. Frame3DD and OpenSees require separate licence review before redistribution or commercial use.
+
+Any adapter must preserve six DOFs, SI units, explicit supports, releases, loads and stable result IDs, and reject unsupported semantics rather than silently dropping them. Identical portal/multi-storey models must be compared against a separately executed reference engine before engineering use. No external dependency or adapter is approved by this review.

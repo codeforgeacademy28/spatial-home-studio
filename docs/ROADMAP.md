@@ -569,3 +569,11 @@ These items are not marked complete by the documentation audit. Preserve explici
 
 
 - [x] Reject positive-area overlap inside target and per-room multipolygon region collections before union-based coverage arithmetic; preserve adjacent partitions and islands inside parent holes.
+
+
+## Interior member point-load reference increment (2026-11-12)
+
+- [x] Add an independent cantilever interior member point-load oracle and compare displacement, rotation, support reactions, member-end action and equilibrium.
+- [x] Reject non-finite or out-of-range oracle position ratios.
+- [ ] Pin and validate a separate reference solver in an isolated CI harness.
+- [ ] Extend cross-solver parity to rotated members, multiple members and portal/multi-storey frames.

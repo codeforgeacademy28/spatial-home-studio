@@ -177,3 +177,11 @@ GitHub Actions PR run 42836585563 passed on commit 3df4b75f61d03492b5e0bb1efe348
 - The solver is compared against the separate closed-form oracle for both 1 kN support reactions, 2 kN·m midspan bending moment and the 4 m beam's midspan displacement (SI units).
 - The centre displacement is an actual solved DOF because the beam is split into two members at midspan; moment is checked from both adjacent member-end actions. The support reaction sum is checked against the applied point load.
 - This exercises shared-node stiffness assembly and point-load transfer across adjacent elements. It does not validate arbitrary multi-member frames.
+
+
+## Interior member point-load reference increment (2026-11-12)
+
+- Added an independent closed-form oracle for a cantilever with a transverse point load at normalized position 0.4 (1.2 m) along a 3 m member.
+- For P = 1 kN, E = 200 GPa and Iy = 8×10⁻⁶ m⁴, reference tip deflection is 0.00117 m, tip rotation 0.00045 rad, fixed shear 1,000 N and fixed moment 1,200 N·m.
+- Regression compares tip displacement/rotation, support force/moment, recovered member-start local moment and global force/moment residuals. Non-finite or out-of-range position ratios are rejected.
+- This improves verification of the existing member-point-load equivalent-load and force-recovery path; it does not add a new element formulation or establish cross-solver validity.
