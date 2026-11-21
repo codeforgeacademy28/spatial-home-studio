@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { BuildingModel } from "../domain/building";
 import { buildBoq, calculateBuildingQuantities, type MepComponentKind, type MepDiscipline, type RoofKind, type FinishSurface } from "../domain/building-systems";
 import { buildingBoqToCsv } from "../domain/building-boq-csv";
 import { exportBuildingToIfc4 } from "../domain/ifc4";
+import { importGenericIfc4 } from "../domain/ifc4-generic-import";
 
 const disciplines: Record<MepDiscipline, readonly MepComponentKind[]> = {
   electrical: ["distribution-board", "light", "socket", "switch", "cable"],
@@ -18,11 +19,12 @@ const styles = {
   button: { width: "100%", padding: "7px 9px", border: "1px solid #cbd6ca", borderRadius: 5, background: "#f4f7f2", color: "#29382f", fontSize: 11, cursor: "pointer" } as const,
 };
 
-export function BuildingSystemsPanel({ building, activeLevelId, onUpdate }: {
+export function BuildingSystemsPanel({ building, activeLevelId, onUpdate, onImport }: {
   building: BuildingModel;
   activeLevelId: string;
   onUpdate: (next: BuildingModel) => boolean | void;
 }) {
+  const importInput = useRef<HTMLInputElement>(null);
   const systems = building.systems ?? {};
   const [roofKind, setRoofKind] = useState<RoofKind>("gable");
   const [roofRise, setRoofRise] = useState("2");
@@ -111,6 +113,22 @@ export function BuildingSystemsPanel({ building, activeLevelId, onUpdate }: {
     downloadText("spatial-home-studio-preliminary-boq.csv", buildingBoqToCsv(boq), "text/csv;charset=utf-8");
     setMessage("Preliminary BOQ CSV exported with measurement basis and source IDs.");
   }
+  function importIfcFile(file: File | undefined) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const imported = importGenericIfc4(String(reader.result ?? ""));
+        const accepted = onImport(imported.building);
+        if (accepted === false) { setMessage("IFC import was rejected by the project editor."); return; }
+        setMessage(`Imported ${imported.imported.storeys} storeys and ${imported.imported.walls} rectangular walls. ${imported.warnings.join(" ")}`);
+      } catch (error) {
+        setMessage(error instanceof Error ? error.message : "Generic IFC4 import failed.");
+      }
+    };
+    reader.onerror = () => setMessage("Could not read the selected IFC file.");
+    reader.readAsText(file);
+  }
   function exportIfc() {
     try {
       const exported = exportBuildingToIfc4(building);
@@ -163,6 +181,8 @@ export function BuildingSystemsPanel({ building, activeLevelId, onUpdate }: {
         <div style={{ fontSize: 11, color: "#69756b", margin: "5px 0" }}>{quantities.length} measurable rows · unsourced rates are blank</div>
         <button type="button" style={styles.button} onClick={exportQuantities}>Export quantity / BOQ CSV</button>
         <button type="button" style={styles.button} onClick={exportIfc}>Export IFC4 semantic preview</button>
+        <button type="button" style={styles.button} onClick={() => importInput.current?.click()}>Import generic IFC4 (storeys + walls)</button>
+        <input ref={importInput} type="file" accept=".ifc,application/step" style={{ display: "none" }} onChange={event => { importIfcFile(event.currentTarget.files?.[0]); event.currentTarget.value = ""; }} />
       </>}
       <div style={{ fontSize: 10, lineHeight: 1.45, color: "#9a6427", marginTop: 7 }}>Concept quantities only. No statutory measurement rules, MEP sizing, code compliance, fire strategy, labor, reinforcement or professional approval are implied. Validate geometry and rates independently.</div>
     </div>
