@@ -260,7 +260,7 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
       endConnection: {
         id: "c1",
         type: "pinned",
-        explicitReleases: { rx: false, ry: false, rz: false },
+        explicitReleases: { rx: false, ry: true, rz: false },
       },
     });
   });
