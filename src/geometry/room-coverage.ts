@@ -4,6 +4,7 @@ import {
   classifySegmentIntersection,
   pointInRing,
   signedRingArea,
+  minimumCoordinateOrigin,
   validateSimpleRing,
   type GeometryTolerance,
   type Point2,
@@ -101,10 +102,12 @@ function validateRegion(region: RoomCoverageRegion, label: string, tolerance: Ge
   return area;
 }
 
-function polygonGeometry(regions: readonly RoomCoverageRegion[]): Geom {
+function polygonGeometry(regions: readonly RoomCoverageRegion[], origin: Point2): Geom {
+  const local = (point: Point2): [number, number] =>
+    [point.x - origin.x, point.y - origin.y];
   return regions.map(region => [
-    region.outer.map(point => [point.x, point.y] as [number, number]),
-    ...region.holes.map(hole => hole.map(point => [point.x, point.y] as [number, number])),
+    region.outer.map(local),
+    ...region.holes.map(hole => hole.map(local)),
   ]) as MultiPolygon;
 }
 
@@ -116,17 +119,19 @@ function unionGeometry(geometries: readonly Geom[]): Geom {
 
 /**
  * Validates that a polygon collection is a true multi-region set before using
- * its union for coverage arithmetic. Adjacent boundaries and islands in holes
- * are valid; positive-area overlap is rejected rather than hidden by union.
+ * its union for coverage arithmetic. Region boundaries may be adjacent, and an
+ * island may sit inside another region's hole, but positive-area overlap is
+ * rejected instead of being silently hidden by the union operation.
  */
 function unionValidatedRegions(
   regions: readonly RoomCoverageRegion[],
   regionAreas: readonly number[],
   label: string,
   tolerance: GeometryTolerance,
+  origin: Point2,
 ): Geom {
   if (regions.length === 0) throw new Error(`${label} must contain at least one polygon region`);
-  const geometry = unionGeometry([polygonGeometry(regions)]);
+  const geometry = unionGeometry([polygonGeometry(regions, origin)]);
   const summedArea = regionAreas.reduce((sum, area) => sum + area, 0);
   const overlapArea = Math.max(0, summedArea - geometryArea(geometry));
   const overlapTolerance = Math.max(tolerance.area, summedArea * 1e-9);
@@ -178,21 +183,31 @@ export function validateRoomBoundaryCoverage(
   const targetRegionAreas = target.regions.map((region, index) =>
     validateRegion(region, `Target region ${index + 1}`, tolerance),
   );
-  const targetGeometry = unionValidatedRegions(
-    target.regions, targetRegionAreas, "Target boundary", tolerance,
-  );
   const ids = new Set<string>();
-  const perSpace: Geom[] = [];
-  let summedSpaceArea = 0;
-  for (const space of [...spaces].sort((a, b) => a.id.localeCompare(b.id))) {
+  const validatedSpaces = [...spaces].sort((a, b) => a.id.localeCompare(b.id)).map(space => {
     if (!space.id.trim() || ids.has(space.id)) throw new Error(`Missing or duplicate room ID: ${space.id}`);
     ids.add(space.id);
     if (space.regions.length === 0) throw new Error(`Room ${space.id} must contain at least one polygon region`);
     const regionAreas = space.regions.map((region, index) =>
       validateRegion(region, `Room ${space.id} region ${index + 1}`, tolerance),
     );
+    return { space, regionAreas };
+  });
+
+  // All polygon booleans share one deterministic local frame; canonical source
+  // coordinates remain unchanged for editing, rendering and provenance.
+  const origin = minimumCoordinateOrigin([
+    ...target.regions,
+    ...validatedSpaces.flatMap(entry => entry.space.regions),
+  ].flatMap(region => [region.outer, ...region.holes]));
+  const targetGeometry = unionValidatedRegions(
+    target.regions, targetRegionAreas, "Target boundary", tolerance, origin,
+  );
+  const perSpace: Geom[] = [];
+  let summedSpaceArea = 0;
+  for (const { space, regionAreas } of validatedSpaces) {
     const roomGeometry = unionValidatedRegions(
-      space.regions, regionAreas, `Room ${space.id}`, tolerance,
+      space.regions, regionAreas, `Room ${space.id}`, tolerance, origin,
     );
     perSpace.push(roomGeometry);
     summedSpaceArea += geometryArea(roomGeometry);
