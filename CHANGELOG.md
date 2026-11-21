@@ -1148,10 +1148,12 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 ## IFC geometry fidelity and automated preliminary takeoffs (2026-11-21)
 
 - Native MEP route coordinates are now converted between viewer Y-up and IFC Z-up conventions; device insertion points round-trip through IFC product placements and render as location markers.
-- IFC beam profile placement is centered at the native section elevation; generic import converts its IFC section center back to native beam soffit/base elevation and fails closed on rolled cross-sections that the native beam primitive cannot represent.
+- IFC beam profile placement preserves the native member reference-line elevation and local-axis roll; generic import recovers both from the swept profile orientation.
 - Native roof assemblies now support an explicit absolute base elevation so generic IFC roof meshes retain their world height instead of being snapped to a storey top.
 - Added visible slab prism rendering in the 3D model and aligned mono-pitch roof high-edge orientation with IFC export.
 - BOQ now derives column side, beam three-face, slab soffit/edge and foundation side formwork from authored geometry. Explicit surveyed vertical-sided excavation prisms generate auditable earthwork volume rows. Reinforcement remains measured bar-schedule input, never an assumed ratio.
 - Added tests for external-style IFC4 column/roof/MEP imports, MEP coordinate/device placement round-trip, beam/roof elevations and deterministic formwork/excavation quantities. CI execution and independent IfcOpenShell external round-trip remain pending.
 
 - Added a dedicated GitHub Actions interoperability workflow that fetches the independent AC20-FZK-Haus IFC4 reference sample at runtime and runs IfcOpenShell validation plus geometry/semantic round-trip checks. This job is authored but has not yet completed successfully.
+
+- Extended the generic beam mapping regression to verify a non-zero local-axis roll survives IFC export/import.
