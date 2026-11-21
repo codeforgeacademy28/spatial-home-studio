@@ -6,6 +6,7 @@ import { unionWallOffsetPanels } from "../geometry/wall-regions";
 import { buildWallOpeningVolume } from "../geometry/wall-opening-volume";
 import { buildWallSolidCollisionModel, queryWallSolidCylinderCollision, type WallSolidCollisionModel } from "../geometry/wall-solid-collision";
 import { buildFloorSlabCollisionModel, queryFloorSlabCylinderCollision, type FloorSlabCollisionModel } from "../geometry/floor-slab-collision";
+import { buildRoofSolidCollisionModel, queryRoofSolidCylinderCollision, type RoofSolidCollisionModel } from "../geometry/roof-solid-collision";
 
 export const WALK_EYE_HEIGHT = 1.6;
 /** The controller uses a vertical cylinder from floor contact to eye height. */
@@ -304,11 +305,33 @@ function getLevelFloorSlabCollisionGeometry(
   return geometry;
 }
 
+interface BuildingRoofCollisionGeometry { valid: boolean; models: readonly RoofSolidCollisionModel[] }
+const roofCollisionCache = new WeakMap<BuildingModel, BuildingRoofCollisionGeometry>();
+
+function getBuildingRoofCollisionGeometry(building: BuildingModel): BuildingRoofCollisionGeometry {
+  const cached = roofCollisionCache.get(building);
+  if (cached) return cached;
+  try {
+    const models = (building.roofs ?? []).map(roof => {
+      const level = building.levels.find(candidate => candidate.id === roof.levelId);
+      if (!level) throw new Error(`Roof ${roof.id} references an unknown storey`);
+      return buildRoofSolidCollisionModel(roof, level.elevation, WALK_GEOMETRY_TOLERANCE);
+    });
+    const geometry = { valid: true, models: Object.freeze(models) };
+    roofCollisionCache.set(building, geometry);
+    return geometry;
+  } catch {
+    const geometry = { valid: false, models: Object.freeze([]) };
+    roofCollisionCache.set(building, geometry);
+    return geometry;
+  }
+}
+
 /**
  * Tests a complete finite-height body sweep against every storey's validated
- * wall-solid and horizontal floor-slab models. This matters on stairs: the body
- * may overlap a wall band or slab prism belonging to a storey above or below
- * the currently selected plan level. Slab face contact is non-penetrating.
+ * wall-solid, horizontal floor-slab and sloped roof-solid models. This matters
+ * on stairs and beneath pitched roofs: the body may overlap geometry owned by
+ * any storey. Slab/roof contact within the declared tolerance is non-penetrating.
  *
  * The caller supplies immutable BuildingModel snapshots. A new snapshot has a
  * new WeakMap identity and therefore cannot reuse geometry cached for an edit.
@@ -379,10 +402,25 @@ export function isWalkSweepClear(
       return false;
     }
   }
+  const roofGeometry = getBuildingRoofCollisionGeometry(building);
+  if (!roofGeometry.valid) return false;
+  for (const model of roofGeometry.models) {
+    try {
+      const result = queryRoofSolidCylinderCollision({
+        start: { plan: { x: from.x, y: from.z }, footElevation: from.y - WALK_BODY_HEIGHT },
+        end: { plan: { x: to.x, y: to.z }, footElevation: to.y - WALK_BODY_HEIGHT },
+        radius,
+        height: WALK_BODY_HEIGHT,
+      }, model, WALK_GEOMETRY_TOLERANCE);
+      if (result.collides) return false;
+    } catch {
+      return false;
+    }
+  }
   return true;
 }
 
-/** True when the complete finite-height controller body clears all storeys' wall solids. */
+/** True when the complete finite-height controller body clears all storeys' wall, slab and roof solids. */
 export function isWalkPositionClear(
   x: number,
   z: number,
