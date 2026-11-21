@@ -49,7 +49,7 @@ describe("IFC4 exchange", () => {
     for (const entity of ["IFCCOLUMN","IFCBEAM","IFCFOOTING","IFCSLAB","IFCSTAIR","IFCSTAIRFLIGHT","IFCROOF","IFCCABLESEGMENT","IFCPOLYLINE","IFCTRIANGULATEDFACESET"]) {
       expect(exported.text).toContain("=" + entity + "(");
     }
-    expect(exported.warnings.some(warning => warning.includes("Stairs currently"))).toBe(true);
+    expect(exported.warnings.some(warning => warning.includes("Stair flights emit"))).toBe(true);
   });
   it("rejects generic IFC files rather than silently inventing canonical geometry", () => {
     expect(() => importBuildingFromIfc4("ISO-10303-21;HEADER;FILE_SCHEMA(('IFC4'));ENDSEC;DATA;ENDSEC;END-ISO-10303-21;")).toThrow(/IfcProject|canonical-model property/);
