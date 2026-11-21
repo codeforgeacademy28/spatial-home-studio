@@ -754,3 +754,10 @@
 ## CI verification (2026-11-11)
 
 GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/42955820855) passed on commit `d33d665223decfc6e56e5281c5994c3bbc5de44d`: dependency installation and npm audit reported 0 vulnerabilities; typecheck, 46 test files / 355 tests, and production build passed. The build retained a non-blocking bundle-size advisory (1,624.61 kB minified / 474.38 kB gzip), and Node emitted a non-fatal `punycode` deprecation warning. These historical CI results do not verify the current integration commit.
+
+
+## Unreleased — simply supported midspan point-load verification
+
+- Added a two-member/three-node simply supported beam regression with a central nodal point load.
+- Compared support reactions, solved midspan displacement and both adjacent member-end moment magnitudes against an independent closed-form oracle; checked reaction sum and global equilibrium.
+- Re-reviewed solver candidates against primary source, package and licence evidence. No external solver dependency or product adapter was added because package/API and member-load/release mappings remain unresolved.
