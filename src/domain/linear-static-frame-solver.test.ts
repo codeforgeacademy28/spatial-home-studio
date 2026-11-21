@@ -69,6 +69,10 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
     expect(result.nodeResults.find(node => node.nodeId === "n0")!.reactionNAndNm.forceN[0]).toBeCloseTo(-force, 7);
     expect(result.equilibrium.withinTolerance).toBe(true);
     expect(result.memberResults[0].localStartAction[0]).toBeCloseTo(-force, 7);
+    expect(result.numericalDiagnostics.estimatedEquilibratedConditionNumber1).toBeGreaterThanOrEqual(1);
+    expect(Number.isFinite(result.numericalDiagnostics.estimatedEquilibratedConditionNumber1)).toBe(true);
+    expect(result.numericalDiagnostics.conditionEstimateMethod).toContain("Hager 1-norm");
+    expect(result.numericalDiagnostics.conditioningWarning).toBeNull();
   });
 
   it("matches the cantilever tip deflection under a transverse point load", () => {

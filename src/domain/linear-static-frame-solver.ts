@@ -68,6 +68,9 @@ export interface LinearFrameAnalysisResult {
     freeDofCount: number;
     minimumScaledPivot: number;
     pivotThreshold: number;
+    estimatedEquilibratedConditionNumber1: number;
+    conditionEstimateMethod: string;
+    conditioningWarning: string | null;
     pivotMetricNote: string;
   };
   limitations: readonly string[];
@@ -222,6 +225,94 @@ function multiplyVector(a: Mat, b: readonly number[]): number[] {
 
 function addInto(target: number[], source: readonly number[]): void {
   for (let i = 0; i < target.length; i++) target[i] += source[i];
+}
+
+/**
+ * Hager 1-norm inverse estimator on a diagonally equilibrated stiffness matrix.
+ * This is a deterministic estimate, not a certified bound or stability proof.
+ */
+function estimateEquilibratedCondition1(matrix: Mat): number {
+  const n = matrix.length;
+  if (n === 0) return 1;
+  const diagonal = matrix.map((row, index) => row[index]);
+  if (diagonal.some(value => !Number.isFinite(value) || value <= 0)) return Number.POSITIVE_INFINITY;
+  const scaled = matrix.map((row, i) => row.map((value, j) => value / Math.sqrt(diagonal[i] * diagonal[j])));
+  let norm1 = 0;
+  for (let column = 0; column < n; column++) {
+    let sum = 0;
+    for (let row = 0; row < n; row++) sum += Math.abs(scaled[row][column]);
+    norm1 = Math.max(norm1, sum);
+  }
+  if (!Number.isFinite(norm1) || norm1 === 0) return Number.POSITIVE_INFINITY;
+
+  // P*A = L*U; permutation[i] is the original row at factored row i.
+  const lu = scaled.map(row => [...row]);
+  const permutation = Array.from({ length: n }, (_, i) => i);
+  let matrixScale = 0;
+  for (const row of lu) for (const value of row) matrixScale = Math.max(matrixScale, Math.abs(value));
+  if (!Number.isFinite(matrixScale) || matrixScale === 0) return Number.POSITIVE_INFINITY;
+  for (let column = 0; column < n; column++) {
+    let pivotRow = column;
+    for (let row = column + 1; row < n; row++) {
+      if (Math.abs(lu[row][column]) > Math.abs(lu[pivotRow][column])) pivotRow = row;
+    }
+    if (Math.abs(lu[pivotRow][column]) <= Number.EPSILON * matrixScale * n) return Number.POSITIVE_INFINITY;
+    if (pivotRow !== column) {
+      [lu[column], lu[pivotRow]] = [lu[pivotRow], lu[column]];
+      [permutation[column], permutation[pivotRow]] = [permutation[pivotRow], permutation[column]];
+    }
+    for (let row = column + 1; row < n; row++) {
+      lu[row][column] /= lu[column][column];
+      for (let j = column + 1; j < n; j++) lu[row][j] -= lu[row][column] * lu[column][j];
+    }
+  }
+
+  const solveFactored = (rhs: readonly number[], transposeSystem: boolean): number[] => {
+    const value = [...rhs];
+    if (!transposeSystem) {
+      const permuted = permutation.map(originalRow => value[originalRow]);
+      for (let row = 0; row < n; row++) {
+        for (let column = 0; column < row; column++) permuted[row] -= lu[row][column] * permuted[column];
+      }
+      for (let row = n - 1; row >= 0; row--) {
+        for (let column = row + 1; column < n; column++) permuted[row] -= lu[row][column] * permuted[column];
+        permuted[row] /= lu[row][row];
+      }
+      return permuted;
+    }
+    // Solve U^T*y=b, L^T*z=y, then x=P^T*z.
+    for (let row = 0; row < n; row++) {
+      for (let column = 0; column < row; column++) value[row] -= lu[column][row] * value[column];
+      value[row] /= lu[row][row];
+    }
+    for (let row = n - 1; row >= 0; row--) {
+      for (let column = row + 1; column < n; column++) value[row] -= lu[column][row] * value[column];
+    }
+    const result = Array(n).fill(0);
+    permutation.forEach((originalRow, factoredRow) => { result[originalRow] = value[factoredRow]; });
+    return result;
+  };
+
+  let inverseNormEstimate = 0;
+  let vector = Array(n).fill(1 / n);
+  for (let iteration = 0; iteration < 8; iteration++) {
+    const inverseProduct = solveFactored(vector, false);
+    const estimate = inverseProduct.reduce((sum, value) => sum + Math.abs(value), 0);
+    if (!Number.isFinite(estimate)) return Number.POSITIVE_INFINITY;
+    inverseNormEstimate = Math.max(inverseNormEstimate, estimate);
+    const signs = inverseProduct.map(value => value >= 0 ? 1 : -1);
+    const transposeProduct = solveFactored(signs, true);
+    let index = 0;
+    for (let i = 1; i < n; i++) {
+      if (Math.abs(transposeProduct[i]) > Math.abs(transposeProduct[index])) index = i;
+    }
+    const directional = transposeProduct.reduce((sum, value, i) => sum + value * vector[i], 0);
+    if (Math.abs(transposeProduct[index]) <= directional + 1e-12) break;
+    vector = Array(n).fill(0);
+    vector[index] = 1;
+  }
+  const condition = norm1 * inverseNormEstimate;
+  return Number.isFinite(condition) ? Math.max(1, condition) : Number.POSITIVE_INFINITY;
 }
 
 /** Scaled partial-pivot Gaussian elimination. The reported pivot metric is not a condition number. */
@@ -665,6 +756,7 @@ export function solveLinearStaticFrame(
   const free = Array.from({ length: dofCount }, (_, index) => index).filter(index => !fixed.has(index));
   const reducedStiffness = free.map(i => free.map(j => globalStiffness[i][j]));
   const reducedLoads = free.map(index => globalLoads[index]);
+  const estimatedCondition = estimateEquilibratedCondition1(reducedStiffness);
   const solved = solveDense(reducedStiffness, reducedLoads, tolerance);
   const displacements = Array(dofCount).fill(0);
   free.forEach((globalDof, index) => { displacements[globalDof] = solved.solution[index]; });
@@ -741,6 +833,9 @@ export function solveLinearStaticFrame(
       freeDofCount: free.length,
       minimumScaledPivot: solved.minimumScaledPivot,
       pivotThreshold: tolerance,
+      estimatedEquilibratedConditionNumber1: estimatedCondition,
+      conditionEstimateMethod: "Hager 1-norm inverse estimator on diagonally equilibrated reduced stiffness",
+      conditioningWarning: !Number.isFinite(estimatedCondition) ? "Condition estimate is unresolved; do not interpret the solution as numerically reliable." : estimatedCondition >= 1e10 ? "Estimated equilibrated condition number is high (>= 1e10); results may be sensitive to input precision and modelling assumptions." : null,
       pivotMetricNote: "Minimum scaled elimination pivot; a screening metric only, not a matrix condition number or stability certificate.",
     },
     limitations: [...LIMITATIONS],
