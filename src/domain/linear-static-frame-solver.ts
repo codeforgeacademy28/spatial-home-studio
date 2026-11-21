@@ -409,18 +409,46 @@ function localStiffness(length: number, material: StructuralMaterial, section: S
   return k;
 }
 
-function equivalentUniformLoad(length: number, axes: { x: Vec3; y: Vec3; z: Vec3 }, load: Vec3): number[] {
+function equivalentUniformLoad(
+  length: number,
+  axes: { x: Vec3; y: Vec3; z: Vec3 },
+  load: Vec3,
+  startRatio = 0,
+  endRatio = 1,
+): number[] {
   const qx = dot(axes.x, load);
   const qy = dot(axes.y, load);
   const qz = dot(axes.z, load);
   const p = Array(12).fill(0);
-  p[0] = p[6] = qx * length / 2;
-  p[1] = p[7] = qy * length / 2;
-  p[5] = qy * length ** 2 / 12;
-  p[11] = -qy * length ** 2 / 12;
-  p[2] = p[8] = qz * length / 2;
-  p[4] = -qz * length ** 2 / 12;
-  p[10] = qz * length ** 2 / 12;
+  // Two-point Gauss-Legendre integration exactly integrates the cubic
+  // Euler-Bernoulli Hermite shape functions over this constant-intensity span.
+  const gauss = [-1 / Math.sqrt(3), 1 / Math.sqrt(3)];
+  const halfSpan = (endRatio - startRatio) / 2;
+  const centre = (endRatio + startRatio) / 2;
+  for (const point of gauss) {
+    const ratio = centre + halfSpan * point;
+    const r2 = ratio * ratio;
+    const r3 = r2 * ratio;
+    const axialStart = 1 - ratio;
+    const axialEnd = ratio;
+    const n1 = 1 - 3 * r2 + 2 * r3;
+    const n2 = length * (ratio - 2 * r2 + r3);
+    const n3 = 3 * r2 - 2 * r3;
+    const n4 = length * (-r2 + r3);
+    const nz2 = -n2;
+    const nz4 = -n4;
+    const weight = length * halfSpan;
+    p[0] += qx * axialStart * weight;
+    p[6] += qx * axialEnd * weight;
+    p[1] += qy * n1 * weight;
+    p[5] += qy * n2 * weight;
+    p[7] += qy * n3 * weight;
+    p[11] += qy * n4 * weight;
+    p[2] += qz * n1 * weight;
+    p[4] += qz * nz2 * weight;
+    p[8] += qz * n3 * weight;
+    p[10] += qz * nz4 * weight;
+  }
   return p;
 }
 
@@ -582,7 +610,7 @@ function buildElementState(
   const stiffness = localStiffness(length, member.material, member.section);
   const localLoad = Array(12).fill(0);
   for (const load of distributedLoads) {
-    const p = equivalentUniformLoad(length, axes, load.components);
+    const p = equivalentUniformLoad(length, axes, load.components, load.startRatio ?? 0, load.endRatio ?? 1);
     addInto(localLoad, p);
   }
   const releases = releaseDofs(member.startConnection, member.endConnection);
@@ -691,6 +719,22 @@ export function solveLinearStaticFrame(
 
   const memberIds = new Set(members.map(member => member.id));
   for (const load of loadCase.loads) {
+    if (!load.components.every(Number.isFinite)) {
+      throw new StructuralSolverError("INVALID_LOAD_COMPONENTS", "Load components must all be finite", { loadId: load.id });
+    }
+    if (load.targetKind === "member" && load.kind !== "distributed-force") {
+      throw new StructuralSolverError("UNSUPPORTED_MEMBER_LOAD_KIND", "Only distributed-force loads may target frame members", { loadId: load.id });
+    }
+    if (load.targetKind === "node" && (load.startRatio !== undefined || load.endRatio !== undefined)) {
+      throw new StructuralSolverError("MEMBER_LOAD_INTERVAL_ON_NODE", "Member load interval ratios cannot be applied to nodal loads", { loadId: load.id });
+    }
+    if (load.kind === "distributed-force") {
+      const startRatio = load.startRatio ?? 0;
+      const endRatio = load.endRatio ?? 1;
+      if (!Number.isFinite(startRatio) || !Number.isFinite(endRatio) || startRatio < 0 || endRatio > 1 || endRatio <= startRatio) {
+        throw new StructuralSolverError("INVALID_MEMBER_LOAD_INTERVAL", "Distributed member load interval must satisfy 0 <= startRatio < endRatio <= 1", { loadId: load.id, startRatio, endRatio });
+      }
+    }
     if (load.targetKind === "member" && !memberIds.has(load.targetId)) {
       throw new StructuralSolverError("UNSUPPORTED_MEMBER_LOAD_TARGET", "Distributed loads can target only connected beam or column frame members", { loadId: load.id, targetId: load.targetId });
     }

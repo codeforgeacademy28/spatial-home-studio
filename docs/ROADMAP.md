@@ -510,3 +510,8 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [x] Add known-spectrum 2x2 condition-number tests (exact equilibrated values 3 and 19), plus malformed/singular matrix handling. Broader matrix-spectrum and large-system validation remains open.
 - [ ] Add larger sparse-system support and browser worker/performance tests.
 - [ ] Add second-order, buckling, dynamic, shell/plate, semi-rigid/spring, load-combination and local-code design capabilities with qualified engineering review.
+
+
+
+- [x] Add partial-span constant-intensity member distributed loads using exact two-point Gauss integration of Euler-Bernoulli element interpolation, with analytical cantilever deflection and equilibrium tests.
+- [ ] Add member point loads and variable/trapezoidal distributed loads with independently checked consistent nodal actions.
