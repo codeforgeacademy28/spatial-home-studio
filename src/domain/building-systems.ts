@@ -380,6 +380,9 @@ export function calculateBuildingQuantities(building: BuildingModel, systems: Bu
     if(!Number.isFinite(area))throw new Error(`Foundation quantity overflows for ${foundation.id}`);
     rows.push({id:`foundation-footprint:${foundation.id}`,discipline:"structural",item:"Foundation plan footprint area",unit:"m2",quantity:area,basis:"authored rectangular foundation dimensions; not an excavation or bearing-area design",sourceElementIds:[foundation.id],...(foundation.materialId?{materialId:foundation.materialId}:{})});
     rows.push({id:`foundation-perimeter:${foundation.id}`,discipline:"structural",item:"Foundation plan perimeter",unit:"m",quantity:2*(foundation.width+foundation.depth),basis:"rectangular plan perimeter; not a formwork takeoff",sourceElementIds:[foundation.id]});
+    const volume=area*foundation.thickness;
+    if(!Number.isFinite(volume))throw new Error(`Foundation volume overflows for ${foundation.id}`);
+    rows.push({id:`foundation-volume:${foundation.id}`,discipline:"structural",item:"Foundation geometric volume",unit:"m3",quantity:volume,basis:"authored rectangular plan area × foundation thickness; excludes blinding, pedestals, steps, reinforcement, excavation and waste",sourceElementIds:[foundation.id],...(foundation.materialId?{materialId:foundation.materialId}:{})});
   }
   for(const takeoff of systems.constructionTakeoffs??[]){
     rows.push({id:`construction:${takeoff.id}`,discipline:takeoff.category==="earthwork"?"architecture":"structural",item:takeoff.item,unit:takeoff.unit,quantity:takeoff.quantity,basis:takeoff.basis+"; user-supplied measured takeoff; source "+takeoff.sourceReference,sourceElementIds:takeoff.sourceElementIds});
