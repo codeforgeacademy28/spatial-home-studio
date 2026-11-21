@@ -1244,3 +1244,13 @@ MEP (electrical/plumbing/drainage/HVAC/fire), parametric roof/ceiling assemblies
 - Generic IFC import replaces the active project and resets its undo/redo history; the import is deliberately limited and must be reviewed and completed before use.
 - All IFC geometry, imported models, quantities and costs remain preliminary and not for construction. No structural adequacy, code compliance, geotechnical design or quantity certification is implied.
 - Added tests for generic IFC4 wall/storey import, non-metre rejection, structural geometry semantics, stair landings, discipline-specific MEP entities, foundation volume and project-history reset. Tests remain authored but unexecuted.
+
+
+### IFC import and BOQ follow-through (2026-11-21)
+
+- Added `src/domain/ifc4-generic-import.ts` and an editor file-import action. The importer validates IFC4 STEP entity syntax, duplicate IDs, dangling references, rooted GlobalIds and SI metre units. It imports storey elevations and supported vertical rectangular `IfcWall` swept solids, including supported nested local placements. It refuses ambiguous multi-storey wall containment and reports unsupported elements rather than fabricating native objects.
+- Importing a generic IFC replaces the active project and deliberately clears prior-project undo/redo history. Only storeys and supported walls are converted to editable native elements; generic openings/fills, spaces, arbitrary profiles, mapped representations, structural members, stairs, roofs, ceilings, materials, finishes and MEP are not yet converted.
+- IFC4 export now includes semantic MEP device classes and stair landing top-surface tessellation in addition to previously documented structural, roof, stair-flight and routed MEP geometry. Landing thickness and other omitted construction detail remain explicit limitations.
+- Added an independent IfcOpenShell EXPRESS validation and write/reopen script. It has not been executed, and no schema-validity or external BIM round-trip pass is claimed.
+- Added geometric foundation volume to preliminary BOQ. Added editor entry for user-measured reinforcement, formwork and earthwork quantities with source model element, unit, basis and source document/revision reference. These are auditable measured inputs, not inferred design quantities.
+- All imported/exported geometry, takeoffs and costs remain preliminary and not for construction. Tests are authored but not executed.
