@@ -990,3 +990,13 @@ GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-h
 - Kept the existing flat-ended cylinder API unchanged; the new primitive validates total height against capsule diameter and reuses the existing local-origin GJK/contact-tolerance pipeline.
 - Added regressions distinguishing rounded-end contact from flat-cylinder contact, central-body overlap, continuous tunnelling and invalid dimensions.
 - This is a geometry primitive only; walkthrough controller and wall-region collision are not yet switched to capsule semantics.
+
+
+## Unreleased — rounded-capsule walkthrough integration (2026-11-20)
+
+- Switched walkthrough movement, spawn validation and bounded substeps to a single vertical capsule body profile across walls, floor slabs, stairs, roofs and ceilings.
+- Stair, roof and ceiling convex-prism queries use exact support-mapped capsule GJK with spherical end caps.
+- Replaced conservative constant-radius wall/slab polygon adapters with tolerance-bounded varying-radius capsule queries that derive horizontal clearance from the capsule's vertical cross-section against each wall/slab elevation band.
+- Added deterministic recursive segment-to-boundary distance bounds, preserving joined wall openings and slab courtyard/stairwell holes. Unresolved uncertainty is conservatively treated as contact at the declared linear tolerance, with a defensive recursion-depth cap.
+- Added regressions for upper-cap clearance, central-body collision, continuous sweeps, hosted door passage, jamb clearance and slab courtyard holes.
+- No statutory headroom, egress, accessibility or structural compliance is implied. Tests remain authored but unexecuted pending a functioning CI runner.
