@@ -307,3 +307,11 @@ See `docs/ANALYSIS_ENGINE_EVALUATION.md`. Awatif 3.4.0 is the preferred MIT-lice
 ## Hosted opening schedule
 
 `calculateOpeningSchedule` derives rows from `BuildingModel.openings` and their host walls. It reports opening rectangular area (width × height), sill/head heights, host/storey identity and aggregate door/window counts and areas. `openingScheduleToCsv` uses locale-independent three-decimal values, CSV escaping and an explicit `authored-hosted-opening-rectangle` basis. It does not infer door/window product specifications, frame/reveal deductions, glazing U-values, hardware or installation waste.
+
+
+## Structural analysis readiness boundary
+
+The `structural-analysis-readiness` domain adapter is a conservative preflight only. It delegates model integrity checks to `validateStructuralModel`, then requires explicit material and analytical section references, one node attachment for each beam/column end, rigid or pinned connection idealizations, explicit supports, and supported distributed-load targets. It sorts diagnostics deterministically and distinguishes blockers from warnings. It does not assemble or solve a stiffness system, infer material/section values, calculate support reactions or member forces, detect mechanisms, or establish structural adequacy. A support record is not a stability proof; a future solver must perform a numerical rank/mechanism check and be independently benchmarked before results can be exposed.
+
+
+The structural analysis readiness preflight is surfaced in `StructuralDataPanel` beside material, section and load authoring. Blockers and warnings are visible to the user and are derived from the current canonical building levels and structural model on render. The gate blocks empty frame models, missing member data/end links, unsupported joint/load assumptions, and supports that are not attached to any frame-connected node. This remains a preflight contract only; it must not be presented as solver output or structural certification.
