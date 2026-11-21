@@ -338,7 +338,7 @@ No external dependency adoption is marked complete by this review. All proof-of-
 ## Structural analysis input preflight
 
 - Implement a conservative deterministic preflight for a future linear-static 3D frame adapter.
-- Require explicit materials, SI section properties, node connections at all beam/column ends, supported rigid/pinned idealizations, explicit supports and beam-only distributed loads.
+- Require explicit materials, SI section properties, node connections at all beam/column ends, supported rigid/pinned idealizations, explicit supports and beam/column distributed loads.
 - Surface missing load cases/combinations and foundations-as-envelopes as warnings; do not infer code factors or soil stiffness.
 - Next: independently verified solver, mechanism/rank detection, load/result mapping and professional review. Preflight completion does not mean structural analysis is implemented.
 
@@ -396,3 +396,6 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [x] Delete unused materials/sections and unreferenced load cases/combinations with dependency guards.
 - [ ] Add reviewed manufacturer/standard material and section catalogues with versioned provenance, axis orientation and shear properties.
 - [ ] Add import/export and shared team libraries with conflict-safe versioning.
+
+
+- [x] Accept and map explicit distributed member loads on both beams and columns, including generated column self-weight.

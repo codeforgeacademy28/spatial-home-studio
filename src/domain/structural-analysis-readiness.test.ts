@@ -121,17 +121,18 @@ describe("structural analysis readiness", () => {
     expect(isStructuralAnalysisInputReady(model, levels)).toBe(false);
   });
 
-  it("blocks distributed loads applied to columns in the initial beam-load adapter", () => {
+  it("allows distributed loads on columns and beams in the frame adapter", () => {
     const base = validFrame();
-    const model: StructuralModel = { ...base, loadCases: [{
+    const columnLoad: StructuralModel = { ...base, loadCases: [{
       id: "dead", name: "Dead", category: "dead",
       loads: [{
         id: "column-load", targetKind: "member", targetId: "column-1",
         kind: "distributed-force", components: [0, -100, 0],
       }],
     }] };
-    expect(diagnoseStructuralAnalysisReadiness(model, levels)
-      .map(issue => issue.code)).toContain("DISTRIBUTED_LOAD_TARGET_UNSUPPORTED");
+    expect(diagnoseStructuralAnalysisReadiness(columnLoad, levels)
+      .map(issue => issue.code)).not.toContain("DISTRIBUTED_LOAD_TARGET_UNSUPPORTED");
+    expect(isStructuralAnalysisInputReady(columnLoad, levels)).toBe(true);
   });
 
   it("returns deterministic diagnostics independent of authored collection order", () => {
