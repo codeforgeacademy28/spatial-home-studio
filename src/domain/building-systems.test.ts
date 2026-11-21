@@ -32,6 +32,27 @@ describe("building systems domain", () => {
     expect(wall.quantity).toBeCloseTo(10 * 3 - 0.9 * 2.1);
     expect(rows.find(row => row.id === "wall-volume:g-ext-1")?.quantity).toBeCloseTo(10 * 3 * 0.2);
   });
+  it("adds slab, foundation and explicitly measured reinforcement/formwork/earthwork rows", () => {
+    const systems: BuildingSystemsModel = {
+      slabs:[{id:"slab-a",levelId:"ground",bounds:[0,0,5,4],elevationM:0,thicknessM:0.15,materialId:"concrete"}],
+      constructionTakeoffs:[
+        {id:"rebar-a",category:"reinforcement",item:"Slab reinforcement",unit:"kg",quantity:240,basis:"Approved bar bending schedule quantity",sourceElementIds:["slab-a"],sourceReference:"BBS-01 rev B"},
+        {id:"formwork-a",category:"formwork",item:"Slab edge formwork",unit:"m2",quantity:2.7,basis:"Measured shutter contact area",sourceElementIds:["slab-a"],sourceReference:"Takeoff sheet T-04"},
+        {id:"earth-a",category:"earthwork",item:"Foundation excavation",unit:"m3",quantity:12.5,basis:"Surveyed excavation volume",sourceElementIds:["g-ext-1"],sourceReference:"Survey S-02"},
+      ],
+    };
+    expect(validateBuildingSystems(demoBuilding,systems)).toEqual([]);
+    const rows=calculateBuildingQuantities(demoBuilding,systems);
+    expect(rows.find(row=>row.id==="slab-area:slab-a")?.quantity).toBe(20);
+    expect(rows.find(row=>row.id==="slab-volume:slab-a")?.quantity).toBeCloseTo(3);
+    expect(rows.find(row=>row.id==="construction:rebar-a")?.quantity).toBe(240);
+    expect(rows.find(row=>row.id==="construction:formwork-a")?.unit).toBe("m2");
+    expect(rows.find(row=>row.id==="construction:earth-a")?.basis).toContain("Survey S-02");
+  });
+  it("rejects construction takeoffs without source traceability", () => {
+    const takeoff = {id:"earth-invalid",category:"earthwork" as const,item:"Excavation",unit:"m3" as const,quantity:4,basis:"Measured",sourceElementIds:["missing"],sourceReference:"Survey"};
+    expect(validateBuildingSystems(demoBuilding,{constructionTakeoffs:[takeoff]}).map(issue=>issue.code)).toContain("INVALID_CONSTRUCTION_TAKEOFF");
+  });
   it("only prices BOQ lines with dated, sourced INR rates", () => {
     const rows = calculateBuildingQuantities(demoBuilding);
     const boq = buildBoq(rows, [{ itemId:rows[0].id, currency:"INR", ratePerUnit:500, sourceName:"User supplied schedule", sourceReference:"Rate sheet rev A", observedOn:"2026-11-21" }]);
