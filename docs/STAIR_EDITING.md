@@ -59,3 +59,10 @@ The domain command checks stable IDs, distinct existing storeys, ascending eleva
 Landing-perimeter rails and posts are generated around lower, intermediate and upper landing footprints from deterministic convex flight-corridor intersections. Lower/upper end-landing openings extend to the floor-side edge; intermediate landing gaps are limited to actual flight-corridor intersections. Renderer and collision share the same segment descriptors. This is not a code-compliant guard design.
 
 Exact polygonal stairwell opening boundaries remain outstanding; the current opening is still an axis-aligned conservative envelope and browser acceptance is required.
+
+
+## Exact stairwell opening geometry
+
+The slab cutout is generated from the same canonical flight corridors and landing footprints used by stair collision/rendering; it is not the full `openingBounds` rectangle. Flight corridors are oriented polygons expanded to the rail-centreline envelope. Lower, intermediate and upper landings use their actual axis-aligned box footprints.
+
+The footprint union must remain inside the legacy bounds envelope and be fully contained in the destination floor domain. Separate stair openings may touch but may not overlap in positive area. Legacy single-flight projects are supported without a schema migration. User-authored arbitrary polygonal opening editing is not yet implemented.
