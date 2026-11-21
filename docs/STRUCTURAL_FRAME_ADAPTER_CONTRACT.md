@@ -36,6 +36,8 @@ Contract version: `1`.
 
 - Start/base and end/top connection records remain distinct; the adapter does not collapse different end conditions into one member-wide connection type.
 - All three local rotational release flags are preserved independently at both ends: `rx` (torsion), `ry` and `rz` (flexure).
+- The explicit per-axis release flags are authoritative for the numerical model. The `rigid`/`pinned` connection type is retained as semantic/provenance metadata and capability gating; it does not synthesize or override release flags.
+- Canonical validation requires a pinned connection to author at least one release flag. A full three-axis pin must explicitly set all three flags true; a partial release remains partial regardless of the connection label.
 - An absent release object is normalized to all three flags false, matching the canonical model's fully restrained default.
 - Semi-rigid joints are rejected because no rotational spring stiffness is present in the current model contract. They are not approximated as rigid or pinned.
 - Foundations and foundation connections are rejected by this frame-only contract. They are not silently omitted from an external frame request.
@@ -177,3 +179,8 @@ These are input-integrity checks only. They do not execute PyNite, estimate cond
 ## PyNite SI material density mapping (2026-11-17)
 
 The canonical model density is mass density in kg/m^3. The pinned PyNiteFEA source uses Material.rho as weight density in its self-weight path (rho*A -> force per member length) and divides rho*L*A by gravity in its consistent-mass path. The engine-specific model plan therefore retains densityKgPerM3 and emits rhoNPerM3 = densityKgPerM3 * 9.80665 for the PyNite rho argument. A future modal worker must use gravity=9.80665 m/s^2. The current linear-static plan does not generate self-weight loads automatically. This avoids a silent factor-of-g conversion and prevents implicit self-weight duplication.
+
+
+## Explicit release-mask authority correction (2026-11-21)
+
+The PyNite model-plan serializer now follows the engine-neutral contract and canonical `StructuralConnection.endReleases` values exactly. It no longer expands a `pinned` label into three releases. A pinned end with no explicit rotational release is rejected; if a three-axis pin is intended, all three local flags must be authored. The mapper checks returned end actions against those same explicit flags. This prevents a descriptive connection label from silently changing the stiffness model.

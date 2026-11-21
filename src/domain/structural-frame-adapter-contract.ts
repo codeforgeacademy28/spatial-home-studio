@@ -234,7 +234,7 @@ function connectionFor(
   return connection;
 }
 
-function releases(connection: StructuralConnection): Readonly<Record<StructuralFrameRelease, boolean>> {
+/** Connection type is retained separately; only authored per-axis flags define releases. */\nfunction releases(connection: StructuralConnection): Readonly<Record<StructuralFrameRelease, boolean>> {
   return {
     rx: connection.endReleases?.rx ?? false,
     ry: connection.endReleases?.ry ?? false,

@@ -70,7 +70,7 @@ export interface PyNiteMemberDefinition {
   sourceKind: "beam" | "column";
   /** Authored local +X roll retained separately from the PyNite basis-offset rotation. */
   sourceLocalAxisRollRad: number;
-  /** Source connection identity/type and explicit releases, before pinned-end expansion. */
+  /** Source connection identity/type and explicit releases; the connection label never synthesizes release flags. */
   startConnection: {
     id: string;
     type: "rigid" | "pinned";
@@ -508,12 +508,22 @@ function validatePyNitePlanInput(input: StructuralFrameAdapterInput): void {
       throw new StructuralFrameAdapterError("PYNITE_INVALID_MEMBER_ROLL", "Member roll must be finite radians", { memberId: member.id });
     }
     const releaseAxes = ["rx", "ry", "rz"] as const;
-    for (const [end, releases] of [["start", member.startReleases], ["end", member.endReleases]] as const) {
+    for (const [end, releases, connectionType] of [
+      ["start", member.startReleases, member.startConnectionType],
+      ["end", member.endReleases, member.endConnectionType],
+    ] as const) {
       if (!releases || typeof releases !== "object" ||
           releaseAxes.some(axis => typeof releases[axis] !== "boolean")) {
         throw new StructuralFrameAdapterError(
           "PYNITE_INVALID_MEMBER_RELEASE",
           "Both member ends must define boolean rx, ry and rz release flags",
+          { memberId: member.id, end },
+        );
+      }
+      if (connectionType === "pinned" && !releaseAxes.some(axis => releases[axis])) {
+        throw new StructuralFrameAdapterError(
+          "PYNITE_PINNED_RELEASES_REQUIRED",
+          "A pinned connection must author at least one explicit local rotational release; the connection label does not expand the release mask",
           { memberId: member.id, end },
         );
       }
@@ -810,17 +820,17 @@ export function createPyNiteFEA321ModelPlan(
 
   const releases = [...input.members].sort((a, b) => compareIds(a.id, b.id)).map(member => ({
     memberName: member.id,
-    // A 3D pinned connection releases all three local rotational DOFs.
-    // Explicit releases on rigid connections remain independently supported.
+    // The canonical per-axis release flags are authoritative for every connection type.
+    // Connection type remains provenance/capability metadata and never expands the mask.
     flags: [
       false, false, false,
-      member.startReleases.rx || member.startConnectionType === "pinned",
-      member.startReleases.ry || member.startConnectionType === "pinned",
-      member.startReleases.rz || member.startConnectionType === "pinned",
+      member.startReleases.rx,
+      member.startReleases.ry,
+      member.startReleases.rz,
       false, false, false,
-      member.endReleases.rx || member.endConnectionType === "pinned",
-      member.endReleases.ry || member.endConnectionType === "pinned",
-      member.endReleases.rz || member.endConnectionType === "pinned",
+      member.endReleases.rx,
+      member.endReleases.ry,
+      member.endReleases.rz,
     ] as const,
   }));
 

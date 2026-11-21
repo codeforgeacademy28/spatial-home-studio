@@ -889,3 +889,11 @@ The TypeScript serializer is an input mapping only. It does not invoke PyNite, p
 - [x] Verify reversing canonical support input order produces an identical serialized plan.
 - [x] Verify changing a support's semantic label changes provenance only and never rewrites its explicit six-DOF restraint mask.
 - [ ] Execute focused/full Vitest, typecheck, dependency audit and production build; CI runner-start failures remain unresolved.
+
+
+## PyNite explicit release-mask authority correction (2026-11-21)
+
+- Reconciled the PyNite-specific model plan with the canonical `StructuralConnection` contract: explicit local `rx/ry/rz` release flags are the numerical instructions; the `rigid`/`pinned` label is preserved separately and does not synthesize extra releases.
+- Removed the previous automatic expansion of every pinned label to all three rotational releases. A pinned end with no explicit release is rejected at the public serializer boundary, matching canonical validation. A full three-axis pin must explicitly author all three release flags.
+- Added a regression for a pinned end with only `ry` released and a negative case for a pinned end with no explicit releases. The focused PyNite model-plan suite contains 38 authored cases.
+- This is input-contract consistency only. No PyNite worker or external numerical result is introduced. CI must execute typecheck, tests, audit and production build before this change is verified; the inherited PR #136 run failed before any workflow steps were exposed.

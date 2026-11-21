@@ -32,7 +32,7 @@ function makeInput(overrides: Partial<StructuralFrameAdapterInput> = {}): Struct
     endConnectionType: "pinned",
     localAxisRollRad: 0.2,
     startReleases: { rx: true, ry: false, rz: true },
-    endReleases: { rx: false, ry: false, rz: false },
+    endReleases: { rx: false, ry: true, rz: false },
     material: {
       id: "steel",
       elasticModulusPa: 200e9,
@@ -265,7 +265,7 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
     });
   });
 
-  it("maps rigid-end partial releases and expands a pinned end to all three rotational releases", () => {
+  it("maps explicit rotational releases exactly without expanding a pinned connection label", () => {
     const plan = createPyNiteFEA321ModelPlan(makeInput());
     expect(plan.supports).toEqual([{
       supportId: "support-1",
@@ -275,8 +275,18 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
     }]);
     expect(plan.releases).toEqual([{
       memberName: "beam-1",
-      flags: [false, false, false, true, false, true, false, false, false, true, true, true],
+      flags: [false, false, false, true, false, true, false, false, false, false, true, false],
     }]);
+  });
+
+  it("rejects a pinned connection with no explicit rotational release", () => {
+    const base = makeInput();
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
+      members: [{
+        ...base.members[0],
+        endReleases: { rx: false, ry: false, rz: false },
+      }],
+    })), "PYNITE_PINNED_RELEASES_REQUIRED");
   });
 
   it("preserves support identities and material strength provenance independently of solver restraints", () => {
