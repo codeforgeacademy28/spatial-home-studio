@@ -52,3 +52,10 @@ The domain command checks stable IDs, distinct existing storeys, ascending eleva
 - The walkthrough continuously sweeps its finite-height vertical cylinder against these solids. While on a validated stair/landing path, the analytic stair-progress controller treats that stair's treads, risers and landings as support surfaces; rails/posts remain blocking. Outside the active path all stair solids block.
 - The current geometry does not include guardrails around landing perimeters or exact polygonal stairwell opening boundaries. A user may still reach an unguarded landing/opening edge; browser acceptance is required.
 - This is collision geometry, not a stair/handrail/guard/headroom, structural, fire-egress, accessibility or jurisdictional compliance check.
+
+
+## Landing-perimeter guard geometry
+
+Landing-perimeter rails and posts are generated around lower, intermediate and upper landing footprints from deterministic convex flight-corridor intersections. Lower/upper end-landing openings extend to the floor-side edge; intermediate landing gaps are limited to actual flight-corridor intersections. Renderer and collision share the same segment descriptors. This is not a code-compliant guard design.
+
+Exact polygonal stairwell opening boundaries remain outstanding; the current opening is still an axis-aligned conservative envelope and browser acceptance is required.
