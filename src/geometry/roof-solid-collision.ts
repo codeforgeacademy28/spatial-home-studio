@@ -5,7 +5,7 @@ import { signedRingArea, type GeometryTolerance, type Point2 } from "./primitive
 import { roofSurfacePoint } from "./roof-plane";
 import { queryWallRegionCollision } from "./wall-region-collision";
 import type { WallPlanRegion } from "./wall-regions";
-import { createConvexPolyhedronSupportShape, querySweptVerticalCylinderAgainstConvexSolid, sweptCylinderOverlapsBounds, type ConvexSupportShape, type VerticalCylinderPose, type VerticalCylinderSweep, type Vec3 } from "./convex-solid-collision";
+import { createConvexPolyhedronSupportShape, querySweptVerticalCapsuleAgainstConvexSolid, querySweptVerticalCylinderAgainstConvexSolid, sweptCylinderOverlapsBounds, type ConvexSupportShape, type VerticalCapsuleSweep, type VerticalCylinderPose, type VerticalCylinderSweep, type Vec3 } from "./convex-solid-collision";
 
 export type RoofBodyPose = VerticalCylinderPose;
 export type RoofBodySweep = VerticalCylinderSweep;
@@ -53,5 +53,14 @@ export function queryRoofSolidCylinderCollision(sweep:RoofBodySweep,model:RoofSo
  if(![sweep.start.plan.x,sweep.start.plan.y,sweep.start.footElevation,sweep.end.plan.x,sweep.end.plan.y,sweep.end.footElevation,sweep.radius,sweep.height,tolerance.linear,tolerance.area].every(Number.isFinite)||sweep.radius<0||sweep.height<=0||tolerance.linear<0||tolerance.area<0||sweep.height<=2*tolerance.linear)throw new Error("Roof body sweep and geometry tolerances must be finite and valid");
  const collidingPrismIds:string[]=[];let testedPrismCount=0;
  for(const prism of model.prisms){if(!sweptCylinderOverlapsBounds(sweep,prism.bounds,tolerance.linear))continue;testedPrismCount++;if(querySweptVerticalCylinderAgainstConvexSolid(sweep,prism,tolerance.linear))collidingPrismIds.push(prism.id);}
+ return{collides:collidingPrismIds.length>0,collidingPrismIds:collidingPrismIds.sort(),testedPrismCount};
+}
+
+
+/** Exact support-mapped rounded-capsule query against roof convex prisms. */
+export function queryRoofSolidCapsuleCollision(sweep:VerticalCapsuleSweep,model:RoofSolidCollisionModel,tolerance:GeometryTolerance):RoofSolidCollisionResult{
+ if(![sweep.start.plan.x,sweep.start.plan.y,sweep.start.footElevation,sweep.end.plan.x,sweep.end.plan.y,sweep.end.footElevation,sweep.radius,sweep.height,tolerance.linear,tolerance.area].every(Number.isFinite)||sweep.radius<0||sweep.height<2*sweep.radius||tolerance.linear<0||tolerance.area<0||sweep.height<=2*tolerance.linear)throw new Error("Roof capsule sweep and geometry tolerances must be finite and valid");
+ const collidingPrismIds:string[]=[];let testedPrismCount=0;
+ for(const prism of model.prisms){if(!sweptCylinderOverlapsBounds(sweep,prism.bounds,tolerance.linear))continue;testedPrismCount++;if(querySweptVerticalCapsuleAgainstConvexSolid(sweep,prism,tolerance.linear))collidingPrismIds.push(prism.id);}
  return{collides:collidingPrismIds.length>0,collidingPrismIds:collidingPrismIds.sort(),testedPrismCount};
 }
