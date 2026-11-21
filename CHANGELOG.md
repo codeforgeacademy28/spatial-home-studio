@@ -26,6 +26,14 @@
 - Retained React/Three.js/React Three Fiber and the deterministic canonical model; no runtime dependencies or external source were added.
 - PR #42 CI passed dependency audit, TypeScript typecheck, unit tests and production build. External integration and browser acceptance remain unverified.
 
+## Unreleased — persistent per-wall geometric constraints
+
+- Added backward-compatible canonical wall constraint records for horizontal, vertical, fixed-angle and fixed-length constraints.
+- Added a deterministic fixed-start solver that applies direction before length, independent of constraint-record order, and rejects dangling, duplicate or conflicting constraints.
+- Added immutable add/update/remove commands with undo/redo and guards against deleting walls referenced by constraints.
+- Extended browser-local project decoding and regression tests to validate persisted constraint records.
+- Connected-wall propagation, global constraint solving, room-topology preservation and editor-panel authoring remain future work.
+
 # Changelog
 
 ## Unreleased — semantic assignment of nested room boundaries

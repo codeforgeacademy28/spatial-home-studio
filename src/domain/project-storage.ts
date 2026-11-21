@@ -61,6 +61,26 @@ export function decodeBuildingProject(raw: string): BuildingModel {
     }
     wallIds.add(wall.id);
   }
+  if (value.wallConstraints !== undefined) {
+    if (!Array.isArray(value.wallConstraints)) throw new Error("Saved project contains invalid wall constraints.");
+    const constraintIds = new Set<string>();
+    const directionWalls = new Set<string>();
+    const lengthWalls = new Set<string>();
+    for (const constraint of value.wallConstraints) {
+      if (!isRecord(constraint) || typeof constraint.id !== "string" || !constraint.id.trim() || constraintIds.has(constraint.id) ||
+          typeof constraint.wallId !== "string" || !wallIds.has(constraint.wallId) ||
+          !["horizontal", "vertical", "angle", "length"].includes(String(constraint.kind)) ||
+          (constraint.kind === "angle" && (typeof constraint.value !== "number" || !Number.isFinite(constraint.value))) ||
+          (constraint.kind === "length" && (typeof constraint.value !== "number" || !Number.isFinite(constraint.value) || constraint.value < 0.25)) ||
+          ((constraint.kind === "horizontal" || constraint.kind === "vertical") && constraint.value !== undefined)) {
+        throw new Error("Saved project contains an invalid wall constraint.");
+      }
+      constraintIds.add(constraint.id);
+      const seen = constraint.kind === "length" ? lengthWalls : directionWalls;
+      if (seen.has(constraint.wallId)) throw new Error("Saved project contains conflicting wall constraints.");
+      seen.add(constraint.wallId);
+    }
+  }
   for (const room of value.rooms) {
     if (!isRecord(room) || typeof room.id !== "string" || !room.id.trim() ||
         typeof room.levelId !== "string" || !levelIds.has(room.levelId) ||

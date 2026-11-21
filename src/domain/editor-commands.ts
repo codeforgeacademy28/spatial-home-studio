@@ -1,11 +1,15 @@
 import type { HostedOpening } from "./schema";
-import type { BuildingModel, Level, RoomSpace, StairConnection, Wall } from "./building";
+import type { BuildingModel, Level, RoomSpace, StairConnection, Wall, WallConstraint } from "./building";
+import { solveWallConstraints } from "./wall-constraints";
 import { validateRoomBoundaryCoverage } from "../geometry/room-coverage";
 
 export type BuildingEditCommand =
   | { type: "wall.add"; wall: Wall; index?: number }
   | { type: "wall.update"; wallId: string; patch: Partial<Omit<Wall, "id">> }
   | { type: "wall.remove"; wallId: string }
+  | { type: "wallConstraint.add"; constraint: WallConstraint; index?: number }
+  | { type: "wallConstraint.update"; constraintId: string; patch: Partial<Omit<WallConstraint, "id">> }
+  | { type: "wallConstraint.remove"; constraintId: string }
   | { type: "level.add"; level: Level; index?: number }
   | { type: "level.update"; levelId: string; patch: Partial<Omit<Level, "id">> }
   | { type: "room.add"; room: RoomSpace; index?: number }
@@ -104,6 +108,11 @@ function cloneCommand(command: BuildingEditCommand): BuildingEditCommand {
       return { ...command, opening: cloneOpening(command.opening) };
     case "opening.update":
       return { ...command, patch: { ...command.patch } };
+    case "wallConstraint.add":
+      return { ...command, constraint: { ...command.constraint } };
+    case "wallConstraint.update":
+      return { ...command, patch: { ...command.patch } };
+    case "wallConstraint.remove":
     case "wall.remove":
     case "level.remove":
     case "room.remove":
@@ -209,6 +218,26 @@ export function applyBuildingEdit(
   command: BuildingEditCommand,
 ): BuildingEditResult {
   switch (command.type) {
+    case "wallConstraint.add": {
+      if ((building.wallConstraints ?? []).some(item => item.id === command.constraint.id)) throw new Error(`Duplicate wall constraint ID: ${command.constraint.id}`);
+      const constraint = { ...command.constraint };
+      const candidate = { ...building, wallConstraints: insertAt(building.wallConstraints ?? [], constraint, command.index) };
+      solveWallConstraints(candidate);
+      return { building: candidate, inverse: { type: "wallConstraint.remove", constraintId: constraint.id } };
+    }
+    case "wallConstraint.update": {
+      const current = (building.wallConstraints ?? []).find(item => item.id === command.constraintId);
+      if (!current) throw new Error(`Unknown wall constraint ID: ${command.constraintId}`);
+      const updated = { ...current, ...command.patch, id: current.id };
+      const candidate = { ...building, wallConstraints: (building.wallConstraints ?? []).map(item => item.id === current.id ? updated : item) };
+      solveWallConstraints(candidate);
+      return { building: candidate, inverse: { type: "wallConstraint.update", constraintId: current.id, patch: { wallId: current.wallId, kind: current.kind, value: current.value } } };
+    }
+    case "wallConstraint.remove": {
+      const current = (building.wallConstraints ?? []).find(item => item.id === command.constraintId);
+      if (!current) throw new Error(`Unknown wall constraint ID: ${command.constraintId}`);
+      return { building: { ...building, wallConstraints: (building.wallConstraints ?? []).filter(item => item.id !== current.id) }, inverse: { type: "wallConstraint.add", constraint: { ...current }, index: (building.wallConstraints ?? []).findIndex(item => item.id === current.id) } };
+    }
     case "wall.add": {
       if (building.walls.some(wall => wall.id === command.wall.id)) {
         throw new Error(`Duplicate wall ID: ${command.wall.id}`);
@@ -253,6 +282,9 @@ export function applyBuildingEdit(
       if (!wall) throw new Error(`Unknown wall ID: ${command.wallId}`);
       if (building.openings.some(opening => opening.hostWallId === wall.id)) {
         throw new Error(`Cannot remove wall ${wall.id} while hosted openings still reference it`);
+      }
+      if (building.wallConstraints?.some(constraint => constraint.wallId === wall.id)) {
+        throw new Error(`Cannot remove wall ${wall.id} while wall constraints still reference it`);
       }
       return {
         building: { ...building, walls: building.walls.filter(item => item.id !== wall.id) },

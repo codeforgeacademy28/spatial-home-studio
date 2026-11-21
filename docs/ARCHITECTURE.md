@@ -190,3 +190,10 @@ The plan editor currently supports deterministic one-wall orthogonal alignment a
 ## Local project persistence
 
 The current app persists the canonical BuildingModel in browser local storage using a versioned JSON envelope. The decoder validates core model shape and key references before hydration. Invalid/unsupported stored data is not automatically overwritten. Autosave follows successful immutable model updates, undo and redo. The storage adapter is intentionally isolated from the domain model; it is not a cloud persistence or collaboration layer, and edit-history stacks are not serialized.
+
+
+## Persistent wall constraints
+
+The canonical building model may carry optional `wallConstraints` records for backward-compatible projects. The first supported constraint set is deliberately per-wall: horizontal, vertical, fixed direction angle (degrees) and fixed length (metres). `solveWallConstraints` anchors each constrained wall at its authored start point and applies direction before length, so output does not depend on constraint record ordering. A wall may have at most one direction constraint and one length constraint; duplicate IDs, missing wall references and conflicting constraints fail atomically. Immutable edit commands support add/update/remove and undo/redo, and project decoding validates persisted records.
+
+This is not yet a general parametric CAD solver. It does not propagate constraints through shared endpoints, preserve room topology, solve wall networks globally, or infer design intent. The current plan editor does not yet expose a constraint authoring panel; the domain and persistence API are implemented and tested.

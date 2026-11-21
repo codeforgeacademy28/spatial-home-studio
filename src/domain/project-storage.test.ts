@@ -48,3 +48,24 @@ describe("versioned local project storage", () => {
       .toThrow(/quota/);
   });
 });
+
+
+describe("persisted wall constraints", () => {
+  it("round-trips valid persistent wall constraints", () => {
+    const building = { ...demoBuilding, wallConstraints: [
+      { id: "wall-horizontal", wallId: "g-ext-1", kind: "horizontal" as const },
+      { id: "wall-length", wallId: "g-ext-2", kind: "length" as const, value: 8 },
+    ] };
+    expect(decodeBuildingProject(encodeBuildingProject(building)).wallConstraints).toEqual(building.wallConstraints);
+  });
+
+  it("rejects dangling and conflicting persisted constraints", () => {
+    const dangling = { ...demoBuilding, wallConstraints: [{ id: "bad", wallId: "missing", kind: "horizontal" as const }] };
+    expect(() => decodeBuildingProject(encodeBuildingProject(dangling))).toThrow(/invalid wall constraint/);
+    const conflicting = { ...demoBuilding, wallConstraints: [
+      { id: "h", wallId: "g-ext-1", kind: "horizontal" as const },
+      { id: "v", wallId: "g-ext-1", kind: "vertical" as const },
+    ] };
+    expect(() => decodeBuildingProject(encodeBuildingProject(conflicting))).toThrow(/conflicting wall constraints/);
+  });
+});
