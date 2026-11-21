@@ -1,4 +1,5 @@
 import type { BuildingModel, RoomBoundaryRegion, RoomSpace } from "./building";
+import { ENGINEERING_DISCLAIMER, ENGINEERING_STATUS, GEOMETRY_DISCLAIMER } from "./engineering-status";
 
 export interface DxfExportOptions {
   /** Decimal places used for metric coordinates. Defaults to 6. */
