@@ -518,11 +518,23 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
     const totalRun = flights.reduce((sum,item)=>sum+Math.hypot(item.end[0]-item.start[0],item.end[1]-item.start[1]),0);
     const riserHeight = flights.reduce((sum,item)=>sum+item.riserCount*item.riserHeight,0)/totalRisers;
     const treadDepth = totalRun/totalRisers;
+    const landingRecords = [...records.entries()].filter(([childId,child]) => child.type === "IFCSLAB" && aggregateParent.get(childId) === stairId);
+    const landings: StairLanding[] = [];
+    for (const [landingId,landingEntity] of landingRecords) {
+      const mesh=productMeshPoints(records,landingEntity),box=bounds3(mesh),landingProps=properties.get(landingId)??new Map<string,string>();
+      if(!box)continue;
+      landings.push({
+        center:[(box.min[0]+box.max[0])/2,(box.min[1]+box.max[1])/2],
+        width:box.max[0]-box.min[0],depth:box.max[1]-box.min[1],
+        elevation:box.max[2]-lowerLevel.elevation,
+        riserIndex:typedNumber(landingProps.get("RiserIndex"))??0,
+      });
+    }
     stairs.push({
       id:"ifc-stair-"+sourceId, fromLevelId:lowerLevelId, toLevelId:upperLevel.id,
       start:flights[0].start, end:flights[flights.length-1].end, width,
       riserCount:totalRisers, treadDepth, riserHeight, headroom,
-      flights,
+      flights, landings,
       openingBounds:[stairBox.min[0],stairBox.min[1],stairBox.max[0],stairBox.max[1]],
     });
   }
