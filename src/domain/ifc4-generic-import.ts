@@ -728,7 +728,7 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
   const structural: StructuralModel = { columns, beams, foundations };
   const systems: BuildingSystemsModel = { slabs, roofs, mepComponents };
   const building: BuildingModel = {
-    id, name: projectName, units: "m", levels, walls, openings: [], stairs, rooms: [],
+    id, name: projectName, units: "m", levels, walls, openings, stairs, rooms: [],
     ...(columns.length||beams.length||foundations.length?{structural}:{}),
     ...(slabs.length||roofs.length||mepComponents.length?{systems}:{}),
     siteBounds: [minX, minZ, maxX, maxZ],
