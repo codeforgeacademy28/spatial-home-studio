@@ -729,3 +729,13 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [ ] Verify PyNite result signs, node reactions/displacements, local member end actions and canonical axes; independently recompute global/member residuals.
 - [ ] Cross-validate closed-form beam/bar and portal/multi-storey frame cases; establish defensible conditioning semantics.
 - [ ] Keep PyNite CI-only; browser/WASM integration and qualified engineering review remain outstanding.
+
+
+## Parametric ceiling service openings (2026-11-17)
+
+- [x] Add stable-ID rectangular ceiling openings with centre, width, depth and plan rotation.
+- [x] Share one canonical boolean material builder between ceiling rendering and collision; validate topology, containment and non-overlap.
+- [x] Integrate immutable command history, persistence, inspector controls and nested ID remapping during storey duplication.
+- [ ] Add arbitrary polygonal/pointer-drawn openings and coordination with ducts, pipes, sleeves and fire-stopping.
+- [ ] Reassess the maintenance status of the existing polyclip-ts dependency before expanding to more complex CAD topology.
+- [ ] Complete browser/device acceptance and qualified services/fire/code review.
