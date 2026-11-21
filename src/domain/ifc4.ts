@@ -304,9 +304,9 @@ export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult 
       (building.systems?.mepComponents?.length ?? 0),
     warnings: [
       "IFC4 geometry includes wall/opening/door/window swept solids, structural column/beam/foundation/slab prisms, parametric roof surface tessellation and routed MEP polylines.",
-      "Stair flights emit tread-top and riser surface tessellation and authored landings emit top-surface tessellation only; tread/landing thickness, undersides, stringers and handrails are not emitted. MEP devices carry discipline-specific IFC entity semantics but no Body geometry unless a route is authored.",
+      "Stair flights emit tread-top and riser surface tessellation and authored landings emit top-surface tessellation only; tread/landing thickness, undersides, stringers and handrails are not emitted. MEP devices carry discipline-specific IFC entity semantics but non-routed devices and ceilings still have no Body representations.",
       "Roof tessellation is a single surface without assembly thickness, layers, fascia, gutters or structural framing. Foundation primitives are not geotechnical or structural design outputs.",
-      "No generic third-party IFC import, independent IFC4 schema validation or external BIM round-trip has been performed. All exported quantities and geometry remain preliminary.",
+      "Generic IFC4 import is now available only for metre-based storeys and vertical rectangular IfcWall swept solids; openings, arbitrary profiles, structural members, stairs, roofs, ceilings, materials and MEP are not imported. Independent schema validation and external BIM round-trip have not yet been run. All exported quantities and geometry remain preliminary.",
     ],
   };
 }
