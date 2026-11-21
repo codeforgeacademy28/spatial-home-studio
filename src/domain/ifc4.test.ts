@@ -18,6 +18,7 @@ describe("IFC4 exchange", () => {
     expect(exported.text).toContain("=IFCWINDOW(");
     expect(exported.text).toContain("Pset_SpatialHomeStudio_CanonicalModel");
     expect(exported.warnings.some(item => item.includes("Body representations"))).toBe(true);
+    expect(exported.warnings.some(item => item.includes("Generic IFC4 import is now available"))).toBe(true);
   });
   it("round-trips the canonical model without dropping supported SHS data", () => {
     const building = { ...demoBuilding, systems: { mepComponents: [{
