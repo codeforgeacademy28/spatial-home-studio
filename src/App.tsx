@@ -5,7 +5,7 @@ import { Environment, Grid, OrbitControls, Text } from "@react-three/drei";
 import { ArrowDownToLine, Box, Check, ChevronDown, CircleHelp, Eye, FileText, Layers3, Lightbulb, Maximize2, MousePointer2, Plus, Ruler, Settings2, Share2, Sofa, Sparkles, Sun, Undo2, Redo2, PanelsTopLeft, ZoomIn } from "lucide-react";
 import { demoBuilding, wallPrism, type BuildingModel, type Level, type LevelId, type Wall } from "./domain/building";
 import type { StructuralBeam, StructuralColumn, StructuralFoundation, StructuralModel } from "./domain/structural-model";
-import type { CeilingAssembly, MepComponent, RoofAssembly } from "./domain/building-systems";
+import type { CeilingAssembly, MepComponent, RoofAssembly, SlabAssembly } from "./domain/building-systems";
 import { calculateStructuralQuantitySchedule } from "./domain/structural-model";
 import { structuralQuantityScheduleToCsv } from "./domain/structural-quantities-csv";
 import { diagnoseStructuralConnectivity } from "./domain/structural-connectivity";
@@ -128,7 +128,7 @@ function MepRouteMesh({ component }: { component: MepComponent }) {
   </mesh>)}</group>;
 }
 
-function RoofMesh({ roof, elevation }: { roof: RoofAssembly; elevation: number }) {
+function SlabMesh({ slab }: { slab: SlabAssembly }) {\n  const [x0,z0,x1,z1]=slab.bounds;\n  return <mesh position={[(x0+x1)/2,slab.elevationM+slab.thicknessM/2,(z0+z1)/2]} castShadow receiveShadow>\n    <boxGeometry args={[x1-x0,slab.thicknessM,z1-z0]} />\n    <meshStandardMaterial color="#9b9a91" roughness={0.9} />\n  </mesh>;\n}\n\nfunction RoofMesh({ roof, elevation }: { roof: RoofAssembly; elevation: number }) {
   const geometry = useMemo(() => {
     const [x0, z0, x1, z1] = roof.bounds;
     const overhang = roof.overhangM;
@@ -340,7 +340,7 @@ function HouseScene({
         ))}
       </group>
       <StairMesh building={building} />
-      <StructuralMesh building={building} visibleLevelIds={levels.map(level => level.id)} />
+      <StructuralMesh building={building} visibleLevelIds={levels.map(level => level.id)} />\n      {(building.systems?.slabs ?? []).filter(slab => levels.some(level => level.id === slab.levelId)).map(slab => <SlabMesh key={slab.id} slab={slab} />)}
       {(building.systems?.ceilings ?? []).filter(ceiling => levels.some(level => level.id === ceiling.levelId)).map(ceiling => <CeilingMesh key={ceiling.id} ceiling={ceiling} />)}
       {(building.systems?.mepComponents ?? []).filter(component => levels.some(level => level.id === component.levelId)).map(component => <MepRouteMesh key={component.id} component={component} />)}
       {(building.systems?.roofs ?? []).filter(roof => levels.some(level => level.id === roof.levelId)).map(roof => {
