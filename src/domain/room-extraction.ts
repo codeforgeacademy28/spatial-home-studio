@@ -1,4 +1,4 @@
-import type { BuildingModel, LevelId, RoomBoundaryRegion, RoomSpace } from "./building";
+import type { BuildingModel, LevelId, RoomBoundaryRegion, RoomSpace, RoomTopologyAssignment } from "./building";
 import { buildWallNetwork, type WallNetworkIssue } from "../geometry/wall-network";
 import {
   validateRoomBoundaryCoverage,
@@ -7,7 +7,7 @@ import {
   type RoomCoverageSpace,
   type RoomCoverageTarget,
 } from "../geometry/room-coverage";
-import { buildRegionsFromNestedRings } from "../geometry/nested-room-rings";
+import { buildRegionsFromNestedRings, fingerprintBoundaryRing, type NestedRingOptions } from "../geometry/nested-room-rings";
 import type { GeometryTolerance, Point2 } from "../geometry/primitives";
 
 export const DEFAULT_ROOM_GEOMETRY_TOLERANCE: GeometryTolerance = {
@@ -15,10 +15,22 @@ export const DEFAULT_ROOM_GEOMETRY_TOLERANCE: GeometryTolerance = {
   area: 1e-9,
 };
 
+export interface RoomTopologyCandidate {
+  sourceOuterRingId: string;
+  sourceHoleRingIds: readonly string[];
+  sourceFingerprint: string;
+  region: RoomBoundaryRegion;
+  assignment?: RoomTopologyAssignment;
+  status: "unassigned" | "current" | "stale";
+}
+
 export interface RoomExtractionResult {
   levelId: LevelId;
   rooms: RoomSpace[];
   issues: WallNetworkIssue[];
+  candidates: RoomTopologyCandidate[];
+  semanticAssignmentsRequired: string[];
+  staleAssignmentRingIds: string[];
   coverage?: RoomCoverageReport;
   valid: boolean;
 }
@@ -31,6 +43,8 @@ export interface LevelRoomCoverageResult {
   valid: boolean | null;
   coverage?: RoomCoverageReport;
   topologyIssues: WallNetworkIssue[];
+  semanticAssignmentsRequired: readonly string[];
+  staleAssignmentRingIds: readonly string[];
 }
 
 function toPoint(point: readonly [number, number]): Point2 {
@@ -78,12 +92,11 @@ function issueFromError(message: string, error: unknown): WallNetworkIssue {
 }
 
 /**
- * Extract bounded room faces and normalize their shared-edge/nested topology.
- * Shared edges are accepted only for adjacent faces with opposite interior
- * sides; point-only contacts and touching nested rings remain invalid.
- *
- * Ring depth is geometric, not semantic: courtyard-vs-room intent still needs
- * authored assignment. Generated names are placeholders, never classifications.
+ * Extract bounded wall faces and normalize shared-edge/nested topology.
+ * Simple non-nested faces may receive generic placeholder names. Nested rings
+ * are ambiguous: geometry alone cannot decide whether a child is a courtyard
+ * void or an independently assigned room. Every even-depth outer region must
+ * have a current, explicit per-storey semantic assignment.
  */
 export function extractRoomsFromWallTopology(
   building: BuildingModel,
@@ -91,7 +104,7 @@ export function extractRoomsFromWallTopology(
   tolerance: GeometryTolerance = DEFAULT_ROOM_GEOMETRY_TOLERANCE,
 ): RoomExtractionResult {
   const level = building.levels.find(item => item.id === levelId);
-  if (!level) throw new Error(`Unknown storey ID: ${levelId}`);
+  if (!level) throw new Error("Unknown storey ID: " + levelId);
   const walls = building.walls.filter(wall => wall.levelId === levelId);
   const network = buildWallNetwork(
     walls.map(wall => ({
@@ -103,28 +116,92 @@ export function extractRoomsFromWallTopology(
   );
   const issues = [...network.issues];
   let rooms: RoomSpace[] = [];
+  let candidates: RoomTopologyCandidate[] = [];
+  let semanticAssignmentsRequired: string[] = [];
+  const staleAssignmentIds = new Set<string>();
+
   if (network.valid) {
     try {
-      const regions = buildRegionsFromNestedRings(
+      const normalized = buildRegionsFromNestedRings(
         network.rooms.map(room => ({ id: room.id, points: room.boundary })),
         tolerance,
         { allowSharedBoundaries: true },
       );
-      rooms = regions.map((region, index): RoomSpace => {
-        const planRegion: RoomBoundaryRegion = {
-          outer: region.outer.map(point => [point.x, point.y] as const),
-          holes: region.holes.map(hole => hole.map(point => [point.x, point.y] as const)),
-        };
-        return {
-          id: `topology:${levelId}:${index + 1}`,
-          levelId,
-          name: `Room ${index + 1}`,
-          regions: [planRegion],
-          ...(planRegion.holes.length === 0 ? { boundary: planRegion.outer } : {}),
-        };
-      });
+      const assignments = level.roomTopologyAssignments ?? [];
+      const assignmentByRing = new Map<string, RoomTopologyAssignment>();
+      for (const assignment of assignments) {
+        if (!assignment.sourceRingId.trim() || !assignment.roomId.trim() || !assignment.name.trim() ||
+            typeof assignment.sourceFingerprint !== "string" || !assignment.sourceFingerprint.startsWith("ring-v1:") ||
+            assignmentByRing.has(assignment.sourceRingId)) {
+          throw new Error("Storey contains an invalid or duplicate nested room-topology assignment");
+        }
+        assignmentByRing.set(assignment.sourceRingId, assignment);
+      }
+
+      const hasNestedRings = normalized.some(region => region.holes.length > 0);
+      if (!hasNestedRings) {
+        for (const assignment of assignments) staleAssignmentIds.add(assignment.sourceRingId);
+        rooms = normalized.map((region, index): RoomSpace => {
+          const planRegion: RoomBoundaryRegion = {
+            outer: region.outer.map(point => [point.x, point.y] as const),
+            holes: [],
+          };
+          return {
+            id: "topology:" + levelId + ":" + (index + 1),
+            levelId,
+            name: "Room " + (index + 1),
+            regions: [planRegion],
+            boundary: planRegion.outer,
+          };
+        });
+      } else {
+        const currentOuterIds = new Set(normalized.map(region => region.sourceOuterRingId));
+        for (const assignment of assignments) {
+          if (!currentOuterIds.has(assignment.sourceRingId)) staleAssignmentIds.add(assignment.sourceRingId);
+        }
+
+        const grouped = new Map<string, { name: string; regions: RoomBoundaryRegion[] }>();
+        candidates = normalized.map(region => {
+          const planRegion: RoomBoundaryRegion = {
+            outer: region.outer.map(point => [point.x, point.y] as const),
+            holes: region.holes.map(hole => hole.map(point => [point.x, point.y] as const)),
+          };
+          const sourceFingerprint = fingerprintBoundaryRing(region.outer, tolerance);
+          const assignment = assignmentByRing.get(region.sourceOuterRingId);
+          const status = !assignment ? "unassigned"
+            : assignment.sourceFingerprint === sourceFingerprint ? "current" : "stale";
+          if (status !== "current") semanticAssignmentsRequired.push(region.sourceOuterRingId);
+          if (status === "stale") staleAssignmentIds.add(region.sourceOuterRingId);
+
+          if (status === "current" && assignment) {
+            const existing = grouped.get(assignment.roomId);
+            if (existing && existing.name !== assignment.name) {
+              throw new Error("Conflicting names assigned to semantic room " + assignment.roomId);
+            }
+            const group = existing ?? { name: assignment.name, regions: [] };
+            group.regions.push(planRegion);
+            grouped.set(assignment.roomId, group);
+          }
+
+          return {
+            sourceOuterRingId: region.sourceOuterRingId,
+            sourceHoleRingIds: region.sourceHoleRingIds,
+            sourceFingerprint,
+            region: planRegion,
+            ...(assignment ? { assignment } : {}),
+            status,
+          };
+        });
+
+        rooms = [...grouped.entries()]
+          .sort(([first], [second]) => first.localeCompare(second))
+          .map(([id, group]) => ({ id, levelId, name: group.name, regions: group.regions }));
+      }
     } catch (error) {
-      issues.push(issueFromError("Nested room-boundary normalization failed", error));
+      issues.push(issueFromError("Nested room-boundary normalization or semantic assignment failed", error));
+      rooms = [];
+      candidates = [];
+      semanticAssignmentsRequired = [];
     }
   }
 
@@ -140,13 +217,18 @@ export function extractRoomsFromWallTopology(
       issues.push(issueFromError("Room coverage validation failed", error));
     }
   }
+  const staleAssignmentRingIds = [...staleAssignmentIds].sort();
   const invalidTopology = !network.valid || issues.some(issue => issue.code === "INVALID_FACE");
+  const semanticAssignmentsValid = semanticAssignmentsRequired.length === 0 && staleAssignmentRingIds.length === 0;
   return {
     levelId,
     rooms,
     issues,
+    candidates,
+    semanticAssignmentsRequired: [...new Set(semanticAssignmentsRequired)].sort(),
+    staleAssignmentRingIds,
     ...(coverage ? { coverage } : {}),
-    valid: !invalidTopology && (coverage?.valid ?? true),
+    valid: !invalidTopology && semanticAssignmentsValid && (coverage?.valid ?? true),
   };
 }
 
@@ -181,13 +263,17 @@ export function validateLevelRoomCoverage(
     ? extractRoomsFromWallTopology(building, levelId, tolerance)
     : undefined;
   const rooms = authored.length > 0 ? authored : extracted!.rooms;
+  const semanticAssignmentsRequired = extracted?.semanticAssignmentsRequired ?? [];
+  const staleAssignmentRingIds = extracted?.staleAssignmentRingIds ?? [];
   if (!level.floorRegions || level.floorRegions.length === 0) {
     return {
       levelId,
       source,
       rooms,
       valid: null,
-      ...(extracted ? { topologyIssues: extracted.issues } : { topologyIssues: [] }),
+      topologyIssues: extracted?.issues ?? [],
+      semanticAssignmentsRequired,
+      staleAssignmentRingIds,
     };
   }
   const coverage = validateRoomBoundaryCoverage(
@@ -202,6 +288,8 @@ export function validateLevelRoomCoverage(
     valid: coverage.valid && (extracted?.valid ?? true),
     coverage,
     topologyIssues: extracted?.issues ?? [],
+    semanticAssignmentsRequired,
+    staleAssignmentRingIds,
   };
 }
 
@@ -234,8 +322,9 @@ export function assignNestedBoundaryRingsToRooms(
   rings: readonly { id: string; points: readonly Point2[] }[],
   assignments: Readonly<Record<string, NestedRoomAssignment>>,
   tolerance: GeometryTolerance = DEFAULT_ROOM_GEOMETRY_TOLERANCE,
+  options: NestedRingOptions = {},
 ): RoomSpace[] {
-  const normalized = buildRegionsFromNestedRings(rings, tolerance);
+  const normalized = buildRegionsFromNestedRings(rings, tolerance, options);
   const grouped = new Map<string, { name: string; regions: RoomBoundaryRegion[] }>();
   for (const region of normalized) {
     const assignment = assignments[region.sourceOuterRingId];

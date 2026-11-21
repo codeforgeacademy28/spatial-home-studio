@@ -83,6 +83,26 @@ export function decodeBuildingProject(raw: string): BuildingModel {
         (typeof level.slabThickness !== "number" || !Number.isFinite(level.slabThickness) || level.slabThickness <= 0)) {
       throw new Error(`Saved project contains invalid slab thickness for storey ${level.id}.`);
     }
+    if (level.roomTopologyAssignments !== undefined) {
+      if (!Array.isArray(level.roomTopologyAssignments)) throw new Error("Saved project contains invalid room-topology assignments.");
+      const ringIds = new Set<string>();
+      const namesByRoomId = new Map<string, string>();
+      for (const assignment of level.roomTopologyAssignments) {
+        if (!isRecord(assignment) || typeof assignment.sourceRingId !== "string" || !assignment.sourceRingId.trim() ||
+            typeof assignment.sourceFingerprint !== "string" || !assignment.sourceFingerprint.startsWith("ring-v1:") ||
+            typeof assignment.roomId !== "string" || !assignment.roomId.trim() ||
+            typeof assignment.name !== "string" || !assignment.name.trim()) {
+          throw new Error(`Saved project contains an invalid room-topology assignment for storey ${level.id}.`);
+        }
+        if (ringIds.has(assignment.sourceRingId)) throw new Error("Saved project contains duplicate room-topology source ring IDs.");
+        ringIds.add(assignment.sourceRingId);
+        const previousName = namesByRoomId.get(assignment.roomId);
+        if (previousName !== undefined && previousName !== assignment.name) {
+          throw new Error("Saved project contains conflicting names for one semantic room ID.");
+        }
+        namesByRoomId.set(assignment.roomId, assignment.name);
+      }
+    }
     levelIds.add(level.id);
   }
   const wallIds = new Set<string>();

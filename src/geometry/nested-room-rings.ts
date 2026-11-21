@@ -116,6 +116,29 @@ function validateRingPair(
 }
 
 /**
+ * Fingerprint a simple ring after normalizing winding and start vertex.
+ * Exact vertices are retained deliberately: topology/segmentation changes
+ * invalidate semantic assignments and require review.
+ */
+export function fingerprintBoundaryRing(ring: Ring2, tolerance: GeometryTolerance): string {
+  const validation = validateSimpleRing(ring, tolerance);
+  if (!validation.valid) {
+    throw new Error("Cannot fingerprint an invalid boundary ring: " + validation.errors.join("; "));
+  }
+  const normalized = validation.signedArea > 0 ? [...ring] : [...ring].reverse();
+  let startIndex = 0;
+  for (let index = 1; index < normalized.length; index += 1) {
+    const candidate = normalized[index];
+    const current = normalized[startIndex];
+    if (candidate.x < current.x || (candidate.x === current.x && candidate.y < current.y)) {
+      startIndex = index;
+    }
+  }
+  const canonical = [...normalized.slice(startIndex), ...normalized.slice(0, startIndex)];
+  return "ring-v1:" + JSON.stringify(canonical.map(point => [point.x, point.y]));
+}
+
+/**
  * Builds a deterministic even-odd containment hierarchy from simple boundary
  * rings. Even-depth rings become polygon outers, direct odd-depth children
  * become holes, and depth-two islands become separate polygon regions.
