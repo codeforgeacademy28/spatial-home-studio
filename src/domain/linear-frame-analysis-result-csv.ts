@@ -51,6 +51,7 @@ export function linearFrameAnalysisResultToCsv(result: LinearFrameAnalysisResult
     result.equilibrium.freeDofMomentResidualMaxNm, ...result.equilibrium.globalForceResidualN,
     ...result.equilibrium.globalMomentResidualNm, result.equilibrium.memberForceResidualMaxN,
     result.equilibrium.memberMomentResidualMaxNm, result.equilibrium.memberActionsWithinTolerance,
+    ENGINEERING_STATUS, "PRELIMINARY_NOT_FOR_CONSTRUCTION", ENGINEERING_DISCLAIMER,
   ];
   const metadata = [
     "analysis", result.analysisSelection.kind, result.analysisSelection.id, factors, result.units, result.stability,
