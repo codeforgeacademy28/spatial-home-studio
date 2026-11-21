@@ -275,7 +275,7 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
     expect(() => cantileverMemberPointLoadClosedForm({
       load: 1000, lengthM: 3, positionRatio: 1.01,
       elasticModulusPa: MATERIAL.elasticModulusPa, inertiaM4: SECTION.inertiaYM4,
-    })).toThrow(/position ratio.*\\[0, 1\\]/);
+    })).toThrow(/position ratio.*\[0, 1\]/);
   });
 
   it("rejects member point forces without a finite in-span position", () => {
@@ -505,6 +505,20 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
   it("rejects an unrestrained frame mechanism and returns conditioning context in the error", () => {
     const model = oneBeam(2, [], [
       { id: "load", targetKind: "node", targetId: "n1", kind: "point-force", components: [0, 0, -1] },
+    ]);
+    let caught: StructuralSolverError | undefined;
+    try {
+      solveLinearStaticFrame(model, LEVELS, "LC1");
+    } catch (error) {
+      caught = error as StructuralSolverError;
+    }
+    expect(caught).toBeInstanceOf(StructuralSolverError);
+    expect(caught!.code).toBe("SINGULAR_OR_MECHANISM");
+    expect(caught!.details.estimatedEquilibratedConditionNumber1).toBe(Number.POSITIVE_INFINITY);
+    expect(caught!.details.conditionEstimateMethod).toContain("Computed 1-norm");
+    expect(caught!.details.conditioningWarning).toContain("factorization was rejected");
+  });
+
   it("applies authored load-combination factors to nodal, member-point and varying member loads", () => {
     const length = 3;
     const pointPosition = 0.4;
@@ -628,20 +642,6 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
     expect(() => solveLinearStaticFrame(huge, LEVELS, { kind: "load-combination", id: "overflow" })).toThrowError(
       expect.objectContaining({ code: "COMBINATION_LOAD_OVERFLOW" }),
     );
-  });
-
-    ]);
-    let caught: StructuralSolverError | undefined;
-    try {
-      solveLinearStaticFrame(model, LEVELS, "LC1");
-    } catch (error) {
-      caught = error as StructuralSolverError;
-    }
-    expect(caught).toBeInstanceOf(StructuralSolverError);
-    expect(caught!.code).toBe("SINGULAR_OR_MECHANISM");
-    expect(caught!.details.estimatedEquilibratedConditionNumber1).toBe(Number.POSITIVE_INFINITY);
-    expect(caught!.details.conditionEstimateMethod).toContain("Computed 1-norm");
-    expect(caught!.details.conditioningWarning).toContain("factorization was rejected");
   });
 
   it("rejects missing explicit material or section data and semi-rigid joints", () => {
