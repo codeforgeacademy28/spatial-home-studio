@@ -305,3 +305,11 @@ The application remains a design/visualization prototype. No generated geometry 
 - Validation checks globally unique topology/member IDs, dangling references, member-kind/end compatibility, same-storey attachment, plan coincidence within 0.02 m, duplicate member-end attachments, duplicate supports per node, and valid non-empty restraint sets.
 - Topology records are deep-cloned through canonical structural commands and round-trip through version-1 browser-local project persistence while remaining optional for older structural projects.
 - This is a topology and boundary-condition data model only. It does not calculate stiffness, force transfer, reactions, stability, member capacity or code compliance. UI authoring for topology is the next milestone.
+
+
+## Unreleased — interactive structural topology authoring
+
+- Added plan-view structural node markers and a node inspector for member-end connections and support conditions.
+- Selected columns, beams and foundations can create associated endpoint/base/top/centre nodes and typed member connections; connection idealization is explicitly selected by the user.
+- Node inspector allows changing connection type and adding/removing fixed, pinned or roller support presets with explicit six-DOF restraints. Deleting a member removes its connections and prunes orphaned nodes/supports; moving a connected member is blocked until connected-member propagation is supported.
+- These are idealized model inputs only; no physical connection detailing or structural analysis is performed.

@@ -430,3 +430,11 @@
 - Added deterministic validation for dangling references, incompatible member ends, duplicate links/supports, storey mismatches and 0.02 m plan attachment tolerance.
 - Added topology deep cloning and project persistence tests.
 - No structural analysis or engineering adequacy is inferred from these records.
+
+
+## Unreleased — interactive structural topology
+
+- Added plan-view node markers and member endpoint/base/top/centre node authoring.
+- Added editable rigid/pinned/semi-rigid connection labels and fixed/pinned/roller support restraint presets.
+- Added dependent topology cleanup on member/node deletion and guarded movement of connected members.
+- Connection and support records remain idealized user inputs; no engineering analysis or certification is implied.
