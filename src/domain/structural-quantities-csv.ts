@@ -14,6 +14,7 @@ export function structuralQuantityScheduleToCsv(schedule: StructuralQuantitySche
   const lines = [
     ["report_status", ENGINEERING_STATUS],
     ["report_label", "PRELIMINARY_NOT_FOR_CONSTRUCTION"],
+    ["report_label", "PRELIMINARY_NOT_FOR_CONSTRUCTION"],
     ["engineering_disclaimer", ENGINEERING_DISCLAIMER],
     ["geometry_disclaimer", GEOMETRY_DISCLAIMER],
     ["element_id", "element_kind", "level_id", "geometric_volume_m3", "material_id", "density_kg_m3", "estimated_mass_kg"].join(","),
