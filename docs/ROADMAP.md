@@ -188,3 +188,8 @@ No external dependency adoption is marked complete by this review. All proof-of-
 ### Construction quantities
 - [x] Add a deterministic preliminary per-wall gross/net volume schedule with hosted opening deductions and tests.
 - [ ] Produce authoritative unioned-solid quantities, material/finish schedules, waste factors, lintel/reinforcement quantities and reviewed BOQ rules.
+
+### Wall finish quantities
+- [x] Report gross, opening-deducted and net wall-face areas for one face and both faces.
+- [x] Reject intersecting hosted opening rectangles before volume/area aggregation.
+- [ ] Account for wall junction unions, reveal returns, material layers, finish-specific sides, waste and BOQ measurement standards.

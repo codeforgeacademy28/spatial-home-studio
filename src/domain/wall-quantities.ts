@@ -9,6 +9,10 @@ export interface WallQuantityRow {
   thickness: number;
   height: number;
   grossVolume: number;
+  grossFaceArea: number;
+  openingFaceArea: number;
+  netFaceArea: number;
+  bothFacesNetArea: number;
   openingIds: readonly string[];
   openingVolume: number;
   netVolume: number;
@@ -23,6 +27,10 @@ export interface WallQuantityTakeoff {
     grossVolume: number;
     openingVolume: number;
     netVolume: number;
+    grossFaceArea: number;
+    openingFaceArea: number;
+    netFaceArea: number;
+    bothFacesNetArea: number;
   };
 }
 
@@ -32,8 +40,9 @@ export interface WallQuantityTakeoff {
  * Each wall is estimated as centreline length × thickness × height; hosted
  * door/window voids are deducted as width × host thickness × opening height.
  * This is a per-wall run estimate, not a boolean-unioned building quantity:
- * intersecting wall junctions may be counted more than once. It excludes
- * finishes, waste, lintels, reinforcement, mortar and material density.
+ * intersecting wall junctions may be counted more than once. It also reports
+ * net area for one wall face and both faces, useful as a preliminary finish
+ * area. It excludes waste, lintels, reinforcement, mortar and material density.
  */
 export function calculateWallQuantityTakeoff(building: Pick<BuildingModel, "walls" | "openings">): WallQuantityTakeoff {
   const wallById = new Map<string, Wall>();
@@ -63,6 +72,15 @@ export function calculateWallQuantityTakeoff(building: Pick<BuildingModel, "wall
       throw new Error(`Opening ${opening.id} has invalid dimensions or exceeds host wall ${host.id}`);
     }
     const list = openingsByWall.get(host.id) ?? [];
+    for (const existing of list) {
+      const horizontalOverlap = Math.min(existing.offset + existing.width, opening.offset + opening.width) -
+        Math.max(existing.offset, opening.offset);
+      const verticalOverlap = Math.min(existing.sillHeight + existing.height, opening.sillHeight + opening.height) -
+        Math.max(existing.sillHeight, opening.sillHeight);
+      if (horizontalOverlap > 1e-8 && verticalOverlap > 1e-8) {
+        throw new Error(`Openings ${existing.id} and ${opening.id} overlap on host wall ${host.id}`);
+      }
+    }
     list.push(opening);
     openingsByWall.set(host.id, list);
   }
@@ -72,6 +90,8 @@ export function calculateWallQuantityTakeoff(building: Pick<BuildingModel, "wall
     const grossVolume = length * wall.thickness * wall.height;
     const hosted = openingsByWall.get(wall.id) ?? [];
     const openingVolume = hosted.reduce((sum, opening) => sum + opening.width * wall.thickness * opening.height, 0);
+    const grossFaceArea = length * wall.height;
+    const openingFaceArea = hosted.reduce((sum, opening) => sum + opening.width * opening.height, 0);
     if (openingVolume > grossVolume + Math.max(1e-8, grossVolume * 1e-9)) {
       throw new Error(`Hosted openings remove more volume than wall ${wall.id} contains`);
     }
@@ -83,6 +103,10 @@ export function calculateWallQuantityTakeoff(building: Pick<BuildingModel, "wall
       thickness: wall.thickness,
       height: wall.height,
       grossVolume,
+      grossFaceArea,
+      openingFaceArea,
+      netFaceArea: Math.max(0, grossFaceArea - openingFaceArea),
+      bothFacesNetArea: Math.max(0, grossFaceArea - openingFaceArea) * 2,
       openingIds: hosted.map(opening => opening.id).sort(),
       openingVolume,
       netVolume: Math.max(0, grossVolume - openingVolume),
@@ -94,7 +118,11 @@ export function calculateWallQuantityTakeoff(building: Pick<BuildingModel, "wall
     grossVolume: sum.grossVolume + row.grossVolume,
     openingVolume: sum.openingVolume + row.openingVolume,
     netVolume: sum.netVolume + row.netVolume,
-  }), { wallCount: 0, grossVolume: 0, openingVolume: 0, netVolume: 0 });
+    grossFaceArea: sum.grossFaceArea + row.grossFaceArea,
+    openingFaceArea: sum.openingFaceArea + row.openingFaceArea,
+    netFaceArea: sum.netFaceArea + row.netFaceArea,
+    bothFacesNetArea: sum.bothFacesNetArea + row.bothFacesNetArea,
+  }), { wallCount: 0, grossVolume: 0, openingVolume: 0, netVolume: 0, grossFaceArea: 0, openingFaceArea: 0, netFaceArea: 0, bothFacesNetArea: 0 });
 
   return { units: "m", method: "wall-centreline-prism-minus-hosted-openings", rows, totals };
 }
