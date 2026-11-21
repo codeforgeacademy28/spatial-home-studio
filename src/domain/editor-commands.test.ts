@@ -876,3 +876,53 @@ describe("parametric window assembly edit history", () => {
     })).toThrow(/window frame\/glazing assembly/i);
   });
 });
+
+describe("nested room-topology assignment edit history", () => {
+  const assignment = {
+    sourceRingId: "ring:outer",
+    sourceFingerprint: "ring-v1:[[0,0],[4,0],[4,4],[0,4]]",
+    roomId: "courtyard-suite",
+    name: "Courtyard suite",
+  };
+
+  it("deep-clones, validates and restores assignments through level update undo/redo", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    history.execute({
+      type: "level.update",
+      levelId: "ground",
+      patch: { roomTopologyAssignments: [assignment] },
+    });
+    expect(history.snapshot.levels.find(level => level.id === "ground")?.roomTopologyAssignments).toEqual([assignment]);
+    history.undo();
+    expect(history.snapshot.levels.find(level => level.id === "ground")?.roomTopologyAssignments).toBeUndefined();
+    history.redo();
+    expect(history.snapshot.levels.find(level => level.id === "ground")?.roomTopologyAssignments).toEqual([assignment]);
+    expect(() => history.execute({
+      type: "level.update",
+      levelId: "ground",
+      patch: { roomTopologyAssignments: [assignment, assignment] },
+    })).toThrow(/duplicate room-topology source ring/i);
+  });
+
+  it("does not copy source-ring assignments when duplicating a storey with remapped wall IDs", () => {
+    const source = {
+      ...demoBuilding,
+      levels: demoBuilding.levels.map(level => level.id === "ground"
+        ? { ...level, roomTopologyAssignments: [assignment] }
+        : level),
+    };
+    const result = applyBuildingEdit(source, {
+      type: "level.duplicate",
+      sourceLevelId: "ground",
+      duplicateLevel: {
+        id: "ground-copy",
+        name: "Ground copy",
+        elevation: 6.2,
+        floorToFloor: 3.2,
+        roomTopologyAssignments: [assignment],
+      },
+      idPrefix: "copy-",
+    });
+    expect(result.building.levels.find(level => level.id === "ground-copy")?.roomTopologyAssignments).toBeUndefined();
+  });
+});

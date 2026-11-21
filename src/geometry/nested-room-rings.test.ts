@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { validateRoomBoundaryCoverage } from "./room-coverage";
-import { buildRegionsFromNestedRings, type SourceBoundaryRing } from "./nested-room-rings";
+import { buildRegionsFromNestedRings, fingerprintBoundaryRing, type SourceBoundaryRing } from "./nested-room-rings";
 
 const tolerance = { linear: 1e-8, area: 1e-10 };
 const ring = (id: string, left: number, bottom: number, right: number, top: number, clockwise = false): SourceBoundaryRing => {
@@ -80,5 +80,23 @@ describe("shared room-boundary validation", () => {
       ring("outer", 0, 0, 10, 10),
       ring("nested-touching-hole", 0, 3, 4, 7),
     ], tolerance, { allowSharedBoundaries: true })).toThrow(/intersect or touch/);
+  });
+});
+
+describe("nested boundary source fingerprints", () => {
+  const fingerprintTolerance = { linear: 1e-8, area: 1e-10 };
+  const fingerprintRing = [
+    { x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 3 }, { x: 0, y: 3 },
+  ];
+
+  it("is invariant to cyclic start vertex and winding direction", () => {
+    const rotated = [...fingerprintRing.slice(2), ...fingerprintRing.slice(0, 2)];
+    expect(fingerprintBoundaryRing(rotated, fingerprintTolerance)).toBe(fingerprintBoundaryRing(fingerprintRing, fingerprintTolerance));
+    expect(fingerprintBoundaryRing([...fingerprintRing].reverse(), fingerprintTolerance)).toBe(fingerprintBoundaryRing(fingerprintRing, fingerprintTolerance));
+  });
+
+  it("changes when a source boundary coordinate changes", () => {
+    const changed = fingerprintRing.map((point, index) => index === 2 ? { ...point, x: 4.5 } : point);
+    expect(fingerprintBoundaryRing(changed, fingerprintTolerance)).not.toBe(fingerprintBoundaryRing(fingerprintRing, fingerprintTolerance));
   });
 });
