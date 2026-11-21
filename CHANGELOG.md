@@ -1174,3 +1174,6 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Generic IFC import regression fixtures now include a wall opening/door fill, direct material association and indexed polygonal roof geometry.
 - All new IFC geometry and BOQ outputs remain preliminary; unsupported topology, slab/roof voids, mapped representations, non-rectangular profiles and construction-specific assumptions are not silently approximated.
 - CI execution remains required before any test or interoperability pass is claimed.
+
+- Excavation takeoffs now accept explicit working-space allowance per side and horizontal-to-vertical side batter, with prismoidal volume integration for linearly varying rectangular sections; defaults remain zero allowance/vertical sides and exclude shoring, swell, haulage and groundwater control.
+- Added regression coverage for battered excavation volumes and rejection of invalid BBS inputs; GitHub Actions execution is still blocked before job steps and no test pass is claimed.
