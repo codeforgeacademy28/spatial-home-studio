@@ -1153,3 +1153,5 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Added visible slab prism rendering in the 3D model and aligned mono-pitch roof high-edge orientation with IFC export.
 - BOQ now derives column side, beam three-face, slab soffit/edge and foundation side formwork from authored geometry. Explicit surveyed vertical-sided excavation prisms generate auditable earthwork volume rows. Reinforcement remains measured bar-schedule input, never an assumed ratio.
 - Added tests for external-style IFC4 column/roof/MEP imports, MEP coordinate/device placement round-trip, beam/roof elevations and deterministic formwork/excavation quantities. CI execution and independent IfcOpenShell external round-trip remain pending.
+
+- Added a dedicated GitHub Actions interoperability workflow that fetches the independent AC20-FZK-Haus IFC4 reference sample at runtime and runs IfcOpenShell validation plus geometry/semantic round-trip checks. This job is authored but has not yet completed successfully.
