@@ -59,3 +59,13 @@ This remains an engineering prototype. It is not construction-certified output.
 The query consumes already-unioned wall regions, not individual centreline capsules or overlapping offset panels. It therefore follows the same deterministic L/T/cross join policy as the wall-solid pipeline. The operation validates ring winding and simplicity, hole containment/non-intersection and area accounting before collision evaluation.
 
 **Scope boundary:** this is a plan-view swept-disc primitive, not yet wired into the first-person controller. The caller must filter regions by vertical overlap and account for hosted door/window openings at the relevant elevation; the current wall-region type is a footprint, not a height/opening-aware navigation solid. It does not validate stairs, handrails, headroom, structural safety or building-code compliance.
+
+
+## Room-boundary coverage validation
+
+`validateRoomBoundaryCoverage` in `src/geometry/room-coverage.ts` compares the boolean union of room polygons with an explicitly supplied target floor/usable-area domain. It reports uncovered area, room area outside the target and overlap between distinct room IDs separately, each with square-metre area totals and an explicit area tolerance. A room may contain multiple disjoint regions; each region may contain holes. A nested island is represented as another region inside a containing hole, avoiding ambiguous ring-depth inference.
+
+The validator checks ring simplicity, winding, strict hole containment, hole intersections and non-positive geometry before running deterministic polygon-set operations. It does not infer the target floor boundary, assign semantic room names, or prove that extracted room faces are architecturally correct. Connecting it to each storey's extracted wall topology and deriving the target domain from the approved floor/slab model remain integration work.
+
+
+The `validateWallNetworkRoomCoverage` adapter accepts bounded `RoomBoundary` faces from `buildWallNetwork` and runs the same coverage checks against an explicit target. An open wall network that extracts no bounded faces therefore reports the uncovered target area rather than silently treating the empty room set as complete. The target and extracted centreline faces must use the same plan-coordinate convention; this adapter does not offset room rings for wall thickness.
