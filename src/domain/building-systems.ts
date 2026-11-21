@@ -111,8 +111,25 @@ export interface ConstructionTakeoff {
   sourceElementIds: readonly string[];
   sourceReference: string;
 }
+/** One explicit bar-bending-schedule row. No bar count, length, bend allowance or steel density is inferred. */
+export interface ReinforcementBarSchedule {
+  id: string;
+  sourceElementId: string;
+  barMark: string;
+  diameterMm: number;
+  /** Straight/cut length before the separately authored bend allowance, metres per bar. */
+  straightLengthM: number;
+  bendCount: number;
+  /** Total additional length for all bends in one bar, metres; explicitly supplied from the BBS. */
+  bendAllowanceM: number;
+  quantity: number;
+  /** Explicit mass per metre from the adopted bar schedule/material specification (kg/m). */
+  massPerMkg: number;
+  sourceReference: string;
+}
 export interface BuildingSystemsModel {
   slabs?: readonly SlabAssembly[];
+  reinforcementBarSchedules?: readonly ReinforcementBarSchedule[];
   constructionTakeoffs?: readonly ConstructionTakeoff[];
   excavations?: readonly ExcavationAssembly[];
   roofs?: readonly RoofAssembly[];
@@ -227,6 +244,24 @@ export function validateBuildingSystems(building: BuildingModel, systems: Buildi
       issues.push({code:"INVALID_EXCAVATION_GEOMETRY",elementId:excavation.id,message:"Excavation requires a valid level, ordered plan bounds, positive explicit cut depth and unique existing source element IDs."});
     }
     knownSourceIds.add(excavation.id);
+  }
+  for (const bar of systems.reinforcementBarSchedules ?? []) {
+    register(bar.id);
+    if (!bar.barMark.trim() || !bar.sourceReference.trim() ||
+      !knownSourceIds.has(bar.sourceElementId) ||
+      !finitePositive(bar.diameterMm) || !finitePositive(bar.straightLengthM) ||
+      !Number.isSafeInteger(bar.bendCount) || bar.bendCount < 0 ||
+      !finiteNonNegative(bar.bendAllowanceM) ||
+      !Number.isSafeInteger(bar.quantity) || bar.quantity < 1 ||
+      !finitePositive(bar.massPerMkg)) {
+      issues.push({ code: "INVALID_REINFORCEMENT_BAR_SCHEDULE", elementId: bar.id,
+        message: "BBS row requires an existing source element, bar mark, positive diameter/straight length/mass per metre, whole positive count, explicit non-negative bend count/allowance and source reference." });
+    }
+    const totalLength = bar.quantity * (bar.straightLengthM + bar.bendAllowanceM);
+    const totalMass = totalLength * bar.massPerMkg;
+    if (!Number.isFinite(totalLength) || !Number.isFinite(totalMass)) {
+      issues.push({ code: "REINFORCEMENT_QUANTITY_OVERFLOW", elementId: bar.id, message: "BBS length or mass exceeds the supported numeric range." });
+    }
   }
   for(const takeoff of systems.constructionTakeoffs??[]){
     register(takeoff.id);
@@ -433,6 +468,14 @@ export function calculateBuildingQuantities(building: BuildingModel, systems: Bu
     const volume=(x1-x0)*(z1-z0)*(excavation.topElevationM-excavation.bottomElevationM);
     if(!Number.isFinite(volume))throw new Error("Excavation quantity overflows for "+excavation.id);
     rows.push({id:"earthwork-excavation:"+excavation.id,discipline:"architecture",item:"Rectangular vertical-sided excavation volume",unit:"m3",quantity:volume,basis:"explicit surveyed plan area × authored top-to-bottom cut depth; vertical sides, no working space, side slopes, shoring or swell assumed",sourceElementIds:[excavation.id,...excavation.sourceElementIds]});
+  }
+  for (const bar of systems.reinforcementBarSchedules ?? []) {
+    const totalLength = bar.quantity * (bar.straightLengthM + bar.bendAllowanceM);
+    const totalMass = totalLength * bar.massPerMkg;
+    const basis = `BBS ${bar.barMark}: ${bar.quantity} bars × (${bar.straightLengthM} m straight + ${bar.bendAllowanceM} m explicit bend allowance/bar); Ø${bar.diameterMm} mm; ${bar.bendCount} bends/bar; explicit mass ${bar.massPerMkg} kg/m; source ${bar.sourceReference}`;
+    rows.push({ id: `rebar-length:${bar.id}`, discipline: "structural", item: `Reinforcement cut length — ${bar.barMark}`, unit: "m", quantity: totalLength, basis, sourceElementIds: [bar.sourceElementId, bar.id] });
+    rows.push({ id: `rebar-count:${bar.id}`, discipline: "structural", item: `Reinforcement bar count — ${bar.barMark}`, unit: "each", quantity: bar.quantity, basis, sourceElementIds: [bar.sourceElementId, bar.id] });
+    rows.push({ id: `rebar-weight:${bar.id}`, discipline: "structural", item: `Reinforcement mass — ${bar.barMark} Ø${bar.diameterMm} mm`, unit: "kg", quantity: totalMass, basis, sourceElementIds: [bar.sourceElementId, bar.id] });
   }
   for(const takeoff of systems.constructionTakeoffs??[]){
     rows.push({id:`construction:${takeoff.id}`,discipline:takeoff.category==="earthwork"?"architecture":"structural",item:takeoff.item,unit:takeoff.unit,quantity:takeoff.quantity,basis:takeoff.basis+"; user-supplied measured takeoff; source "+takeoff.sourceReference,sourceElementIds:takeoff.sourceElementIds});
