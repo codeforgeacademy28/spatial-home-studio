@@ -37,13 +37,13 @@ describe("IFC4 exchange", () => {
     const building = {
       ...demoBuilding,
       structural: {
-        columns: [{ id:"c-1", levelId:"ground", center:[1,1] as const, width:0.3, depth:0.4, height:3, baseElevation:0 }],
+        columns: [{ id:"c-1", levelId:"ground", center:[1,1] as const, width:0.3, depth:0.4, height:3, baseElevation:0, materialId:"C30 concrete" }],
         beams: [{ id:"b-1", levelId:"ground", start:[1,1] as const, end:[5,1] as const, width:0.25, depth:0.45, baseElevation:2.8, localAxisRollRadians:0.2 }],
         foundations: [{ id:"f-1", levelId:"ground", kind:"isolated" as const, center:[1,1] as const, width:1.5, depth:1.5, thickness:0.45, baseElevation:-0.45 }],
       },
       systems: {
-        slabs: [{id:"slab-1",levelId:"ground",bounds:[0,0,8,6] as const,elevationM:-0.2,thicknessM:0.2}],
-        roofs: [{ id:"r-1", levelId:"first", kind:"gable" as const, ridgeDirection:"x" as const, bounds:[0,0,8,6] as const, riseM:2, overhangM:0.3 }],
+        slabs: [{id:"slab-1",levelId:"ground",bounds:[0,0,8,6] as const,elevationM:-0.2,thicknessM:0.2,materialId:"RCC" }],
+        roofs: [{ id:"r-1", levelId:"first", kind:"gable" as const, ridgeDirection:"x" as const, bounds:[0,0,8,6] as const, riseM:2, overhangM:0.3, materialId:"Roof tile" }],
         mepComponents: [{ id:"cable-1", discipline:"electrical" as const, kind:"cable" as const, levelId:"ground", name:"Lighting circuit", route:[{start:[0,1,2] as const,end:[2,3,4] as const}] }],
       },
     };
@@ -52,13 +52,18 @@ describe("IFC4 exchange", () => {
       expect(exported.text).toContain("=" + entity + "(");
     }
     expect(exported.warnings.some(warning => warning.includes("Stair flights emit"))).toBe(true);
+    expect(exported.text).toContain("=IFCMATERIAL(");
+    expect(exported.text).toContain("=IFCRELASSOCIATESMATERIAL(");
     const imported = importGenericIfc4(exported.text);
     expect(imported.imported).toMatchObject({columns:1,beams:1,foundations:1,slabs:1,stairs:1,roofs:1,mepComponents:1});
     expect(imported.building.structural?.columns[0]).toMatchObject({center:[1,1],width:0.3,depth:0.4,height:3});
+    expect(imported.building.structural?.columns[0].materialId).toBe("ifc-material:C30 concrete");
     expect(imported.building.structural?.beams[0]).toMatchObject({start:[1,1],end:[5,1],width:0.25,depth:0.45,baseElevation:2.8,localAxisRollRadians:0.2});
     expect(imported.building.structural?.foundations[0]).toMatchObject({center:[1,1],width:1.5,depth:1.5,thickness:0.45});
     expect(imported.building.systems?.slabs?.[0]).toMatchObject({bounds:[0,0,8,6],elevationM:-0.2,thicknessM:0.2});
+    expect(imported.building.systems?.slabs?.[0].materialId).toBe("ifc-material:RCC");
     expect(imported.building.systems?.roofs?.[0]).toMatchObject({kind:"gable",ridgeDirection:"x",riseM:2,baseElevationM:6.2});
+    expect(imported.building.systems?.roofs?.[0].materialId).toBe("ifc-material:Roof tile");
     expect(imported.building.stairs[0].flights).toHaveLength(2);
     expect(imported.building.stairs[0].landings).toHaveLength(1);
     expect(imported.building.systems?.mepComponents?.[0]).toMatchObject({discipline:"electrical",kind:"cable",route:[{start:[0,1,2],end:[2,3,4]}]});
