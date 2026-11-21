@@ -544,5 +544,15 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 
 ## Follow-on frame conditioning diagnostics (2026-11-10)
 
-- Replaced the bounded Hager inverse-norm iteration with a computed inverse 1-norm using every column from one LU factorization of the diagonally equilibrated reduced stiffness matrix.
-- Added known-spectrum 2x2 tests with exact condition numbers 3 and 19, plus malformed and singular matrix tests. The result remains a floating-point diagnostic, not a stability certificate.
+- Added a computed floating-point inverse 1-norm condition diagnostic from all LU inverse columns on the diagonally equilibrated reduced stiffness matrix, with unresolved/high (>= 1e10) warning metadata.
+- The value is a floating-point condition diagnostic, not a rigorous error bound, stability certificate or solver acceptance gate. Known-spectrum 2x2 fixtures verify exact equilibrated condition numbers 3 and 19; malformed and singular matrices return an unresolved estimate.
+
+
+## Frame solver benchmark and singular-diagnostic follow-up (2026-11-10)
+
+- Added independent closed-form regression fixtures for a simply supported beam under full-span uniform load and a fixed-fixed beam under full-span uniform load, including deflections, reactions, support moments, internal member-action continuity and global equilibrium.
+- Added a synthetic axial series-chain fixture with a 10¹⁰ axial-stiffness ratio to exercise the high-condition warning after diagonal equilibration.
+- Singular/mechanism solver errors now include the condition estimate, estimator identity and a non-certifying warning in structured error details; rejected systems still return no displacements or reactions.
+- Extended solver-candidate review with Stabileo: browser Rust/WASM and 2D/3D frame/truss scope are attractive, but its repository declares AGPL-3.0 and does not document a standalone TypeScript/npm solver API. It is not integrated.
+- GitHub Actions run 42831296463 passed on code-bearing commit c94598e292ad557848b14b4970103bf00fe769a8: dependency install/audit (zero vulnerabilities), TypeScript typecheck, 44 test files / 339 tests, and production build (2,178 modules, 6.85 s). Vite emitted its existing >500 kB chunk advisory; Node punycode and Actions Node 20 deprecation warnings were non-fatal. A documentation-only verification record follows this code-bearing commit.
+- Remaining: broader matrix-spectrum and large-system validation, independent reference-engine comparison on identical models, sparse solving, browser worker/performance tests and qualified engineering review.

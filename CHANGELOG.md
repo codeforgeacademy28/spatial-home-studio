@@ -671,10 +671,23 @@
 
 ## Unreleased — frame conditioning diagnostics
 
-- Added a deterministic Hager 1-norm inverse estimate on diagonally equilibrated reduced frame stiffness, including unresolved/high-conditioning warning metadata and focused regression coverage. This remains a diagnostic estimate, not a certified condition number or stability assessment.
+- Added a diagonally equilibrated computed inverse 1-norm condition diagnostic using all LU inverse columns, with unresolved/high-conditioning warning metadata. This remains a floating-point diagnostic, not a rigorous error bound or stability assessment.
 
 
-## Unreleased — verified frame conditioning benchmarks
+## Unreleased — frame solver benchmark and singular-diagnostic follow-up
 
-- Replaced the bounded Hager iteration (which can materially underestimate some small-matrix condition numbers) with a computed inverse 1-norm using all inverse columns from one LU factorization of the diagonally equilibrated reduced stiffness matrix.
-- Added known-spectrum regression fixtures with exact equilibrated 1-norm condition numbers 3 and 19, plus malformed and singular matrix handling. The value remains a floating-point diagnostic, not a stability certificate.
+- Added full-span uniform-load closed-form benchmarks for simply supported and fixed-fixed beams, checking midspan deflections, reactions, end moments, internal member-action continuity and global equilibrium.
+- Added a synthetic 10¹⁰ axial-stiffness-ratio series chain to exercise the equilibrated conditioning warning.
+- Added condition-estimate context to singular/mechanism errors while preserving fail-closed behavior and returning no partial structural result.
+- Expanded solver provenance review to include the browser Rust/WASM Stabileo engine; its AGPL-3.0 license and lack of a documented standalone TypeScript solver API prevent integration without a separate legal/runtime decision.
+- Independent cross-solver validation, broader matrix-spectrum and large-system validation, sparse solving and professional engineering review remain open.
+
+
+## Unreleased — known-spectrum frame condition-number verification
+
+- Replaced the bounded Hager inverse-norm iteration with a computed inverse 1-norm using all columns from one LU factorization of the diagonally equilibrated reduced stiffness matrix.
+- Added exact 2x2 known-spectrum condition-number tests (3 and 19), plus malformed, non-finite and singular matrix handling.
+- Kept the diagnostic out of the solver's acceptance gate; it does not certify stability or structural adequacy.
+
+
+- GitHub Actions run 42831296463 passed on code-bearing commit c94598e292ad557848b14b4970103bf00fe769a8: 44 test files / 339 tests, TypeScript typecheck, zero reported npm vulnerabilities and production build. Existing Vite chunk-size and Node deprecation warnings were non-fatal.

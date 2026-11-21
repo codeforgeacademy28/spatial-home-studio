@@ -115,6 +115,7 @@ interface ElementState {
 
 const DOF_PER_NODE = 6;
 const RELEASE_TOLERANCE = 1e-12;
+const CONDITION_ESTIMATE_METHOD = "Computed 1-norm condition estimate from LU inverse columns on diagonally equilibrated reduced stiffness";
 const LIMITATIONS = [
   "Linear static analysis only; small-displacement, first-order theory.",
   "Prismatic, straight, two-node 3D Euler-Bernoulli frame members; shear deformation is neglected.",
@@ -752,7 +753,20 @@ export function solveLinearStaticFrame(
   const reducedStiffness = free.map(i => free.map(j => globalStiffness[i][j]));
   const reducedLoads = free.map(index => globalLoads[index]);
   const estimatedCondition = estimateEquilibratedConditionNumber1(reducedStiffness);
-  const solved = solveDense(reducedStiffness, reducedLoads, tolerance);
+  let solved: { solution: number[]; minimumScaledPivot: number };
+  try {
+    solved = solveDense(reducedStiffness, reducedLoads, tolerance);
+  } catch (error) {
+    if (error instanceof StructuralSolverError && error.code === "SINGULAR_OR_MECHANISM") {
+      throw new StructuralSolverError(error.code, error.message, {
+        ...error.details,
+        estimatedEquilibratedConditionNumber1: estimatedCondition,
+        conditionEstimateMethod: CONDITION_ESTIMATE_METHOD,
+        conditioningWarning: "Reduced stiffness factorization was rejected. The condition estimate is diagnostic only and cannot certify or disprove structural stability.",
+      });
+    }
+    throw error;
+  }
   const displacements = Array(dofCount).fill(0);
   free.forEach((globalDof, index) => { displacements[globalDof] = solved.solution[index]; });
 
@@ -829,7 +843,7 @@ export function solveLinearStaticFrame(
       minimumScaledPivot: solved.minimumScaledPivot,
       pivotThreshold: tolerance,
       estimatedEquilibratedConditionNumber1: estimatedCondition,
-      conditionEstimateMethod: "Computed 1-norm condition estimate from LU inverse columns on diagonally equilibrated reduced stiffness",
+      conditionEstimateMethod: CONDITION_ESTIMATE_METHOD,
       conditioningWarning: !Number.isFinite(estimatedCondition) ? "Condition estimate is unresolved; do not interpret the solution as numerically reliable." : estimatedCondition >= 1e10 ? "Estimated equilibrated condition number is high (>= 1e10); results may be sensitive to input precision and modelling assumptions." : null,
       pivotMetricNote: "Minimum scaled elimination pivot; a screening metric only, not a matrix condition number or stability certificate.",
     },
