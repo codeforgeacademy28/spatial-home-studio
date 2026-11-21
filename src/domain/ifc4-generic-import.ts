@@ -192,6 +192,69 @@ function extrudedRectangle(records: Map<number, StepEntity>, product: StepEntity
   return null;
 }
 
+
+function tupleList(value: string | undefined): number[][] {
+  if (!value?.startsWith("(") || !value.endsWith(")")) return [];
+  return splitArgs(value.slice(1, -1)).map(item => tuple(item)).filter((item): item is number[] => !!item && item.length >= 3);
+}
+function typedNumber(value: string | undefined): number | null {
+  if (!value) return null;
+  const match = /(?:IFCREAL|IFCLENGTHMEASURE|IFCPOSITIVELENGTHMEASURE|IFCINTEGER|IFCNUMBER)\\(([-+0-9.Ee]+)\\)/.exec(value);
+  return match ? number(match[1]) : number(value);
+}
+function propertyValues(records: Map<number, StepEntity>): Map<number, Map<string, string>> {
+  const result = new Map<number, Map<string, string>>();
+  for (const relation of records.values()) {
+    if (relation.type !== "IFCRELDEFINESBYPROPERTIES") continue;
+    const propertySetId = ref(relation.args[5]);
+    const propertySet = propertySetId ? records.get(propertySetId) : undefined;
+    if (propertySet?.type !== "IFCPROPERTYSET") continue;
+    const values = new Map<string, string>();
+    for (const propertyId of listRefs(propertySet.args[4])) {
+      const property = records.get(propertyId);
+      if (property?.type !== "IFCPROPERTYSINGLEVALUE") continue;
+      const name = stepString(property.args[0]);
+      if (name) values.set(name, property.args[2] ?? "");
+    }
+    for (const ownerId of listRefs(relation.args[4])) result.set(ownerId, new Map([...(result.get(ownerId) ?? new Map()), ...values]));
+  }
+  return result;
+}
+function productMeshPoints(records: Map<number, StepEntity>, product: StepEntity): number[][] {
+  const shapeId = ref(product.args[6]), shape = shapeId ? records.get(shapeId) : undefined;
+  if (shape?.type !== "IFCPRODUCTDEFINITIONSHAPE") return [];
+  const placement = productOrigin(records, ref(product.args[5]));
+  if (!placement) return [];
+  const cross = (a:number[],b:number[]) => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const y = cross(placement.z, placement.x);
+  const points: number[][] = [];
+  for (const repId of listRefs(shape.args[2])) {
+    const rep = records.get(repId);
+    if (rep?.type !== "IFCSHAPEREPRESENTATION" || stepString(rep.args[1]).toLowerCase() !== "body") continue;
+    for (const itemId of listRefs(rep.args[3])) {
+      const mesh = records.get(itemId);
+      if (mesh?.type !== "IFCTRIANGULATEDFACESET") continue;
+      const pointListId = ref(mesh.args[0]), pointList = pointListId ? records.get(pointListId) : undefined;
+      if (pointList?.type !== "IFCCARTESIANPOINTLIST3D") continue;
+      for (const local of tupleList(pointList.args[0])) {
+        const world = placement.origin.map((origin,i) => origin + placement.x[i]*local[0] + y[i]*local[1] + placement.z[i]*local[2]);
+        if (world.every(Number.isFinite)) points.push(world);
+      }
+    }
+  }
+  return points;
+}
+function bounds3(points: readonly number[][]) {
+  if (!points.length) return null;
+  return {
+    min: [0,1,2].map(axis => Math.min(...points.map(point => point[axis]))),
+    max: [0,1,2].map(axis => Math.max(...points.map(point => point[axis]))),
+  };
+}
+function nearestLevel(levels: readonly Level[], elevation: number, above = false): Level | undefined {
+  return levels.filter(level => above ? level.elevation > elevation + 1e-5 : level.elevation <= elevation + 1e-5)
+    .sort((a,b) => Math.abs(a.elevation-elevation)-Math.abs(b.elevation-elevation))[0];
+}
 export interface GenericIfc4ImportResult {
   building: BuildingModel;
   warnings: readonly string[];
