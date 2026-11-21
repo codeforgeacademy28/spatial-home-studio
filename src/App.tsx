@@ -345,7 +345,7 @@ function HouseScene({
       {(building.systems?.mepComponents ?? []).filter(component => levels.some(level => level.id === component.levelId)).map(component => <MepRouteMesh key={component.id} component={component} />)}
       {(building.systems?.roofs ?? []).filter(roof => levels.some(level => level.id === roof.levelId)).map(roof => {
         const level = building.levels.find(item => item.id === roof.levelId)!;
-        return <RoofMesh key={roof.id} roof={roof} elevation={level.elevation + level.floorToFloor} />;
+        return <RoofMesh key={roof.id} roof={roof} elevation={roof.baseElevationM ?? level.elevation + level.floorToFloor} />;
       })}
       <Grid position={[5, -0.12, 4]} args={[30, 30]} cellSize={1} cellThickness={0.5} cellColor="#c5c9c0" sectionSize={5} sectionThickness={1} sectionColor="#aeb8ac" fadeDistance={30} infiniteGrid />
       <Environment preset="city" />
