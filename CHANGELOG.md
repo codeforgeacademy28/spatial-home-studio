@@ -19,6 +19,13 @@
 - Added door/window shell tests for head/sill caps, no-opening shells, contiguous bands and empty volumes.
 - Full vertex-link manifold proof, junction-adjacent openings and per-wall height variation remain outstanding.
 
+## Unreleased — junction-adjacent hosted openings
+
+- Added host-specific clipping from original offset panels, so door/window cuts remove only the host wall's material and preserve intersecting branch/cross walls.
+- Added a T-junction regression test for a door ending exactly at the junction; the host wall is cut while the branch wall remains.
+- Preserved conservative clearance behavior for callers that do not supply source panels and added exact source edge/wall attribution after clipping.
+- Some L-mitre endpoint placements and mixed wall heights remain unsupported.
+
 ## Unreleased — volumetric hosted openings
 
 - Subtract hosted door/window plan footprints from wall regions only between each opening's sill and head elevations.
