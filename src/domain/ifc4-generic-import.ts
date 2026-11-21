@@ -433,6 +433,11 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
     }
   }
 
+  const aggregateParent = new Map<number, number>();
+  for (const entity of records.values()) if (entity.type === "IFCRELAGGREGATES") {
+    const parent = ref(entity.args[4]);
+    if (parent) for (const child of listRefs(entity.args[5])) aggregateParent.set(child,parent);
+  }
   for (const [entityId, entity] of records) {
     if (entity.type !== "IFCSLAB") continue;
     const values = properties.get(entityId);
@@ -493,11 +498,6 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
     roofs.push({ id:"ifc-roof-"+sourceId, levelId, kind, bounds:[minX,minY,maxX,maxY], riseM:rise, baseElevationM:minZ, overhangM:0, ridgeDirection });
   }
 
-  const aggregateParent = new Map<number, number>();
-  for (const entity of records.values()) if (entity.type === "IFCRELAGGREGATES") {
-    const parent = ref(entity.args[4]);
-    if (parent) for (const child of listRefs(entity.args[5])) aggregateParent.set(child,parent);
-  }
   for (const [stairId, stairEntity] of records) {
     if (stairEntity.type !== "IFCSTAIR") continue;
     const childFlights = [...records.entries()].filter(([id,child]) => child.type === "IFCSTAIRFLIGHT" && aggregateParent.get(id) === stairId);
