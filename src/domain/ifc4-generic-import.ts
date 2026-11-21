@@ -204,13 +204,20 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
   const projectName = stepString(project.args[2]) || "Imported IFC4 project";
   const warnings: string[] = [];
   const storeyEntities = [...records.entries()].filter(([, entity]) => entity.type === "IFCBUILDINGSTOREY");
+  const storeyElevations = storeyEntities.map(([, entity]) => number(entity.args[9]) ?? productOrigin(records, ref(entity.args[5]))?.origin[2] ?? 0);
   const levels: Level[] = storeyEntities.map(([id, entity], index) => {
     const globalId = stepString(entity.args[0]);
     const levelId = "ifc-level-" + (globalId || id);
-    const elevation = number(entity.args[9]) ?? 0;
-    return { id: levelId, name: stepString(entity.args[2]) || "Storey " + (index + 1), elevation, floorToFloor: 3 };
+    const nextElevation = storeyElevations[index + 1];
+    const previousElevation = storeyElevations[index - 1];
+    const floorToFloor = nextElevation !== undefined && nextElevation > storeyElevations[index]
+      ? nextElevation - storeyElevations[index]
+      : previousElevation !== undefined && storeyElevations[index] > previousElevation
+        ? storeyElevations[index] - previousElevation : 0;
+    if (floorToFloor === 0) warnings.push("Storey " + (stepString(entity.args[2]) || id) + " has no derivable floor-to-floor height; it is set to zero and must be authored.");
+    return { id: levelId, name: stepString(entity.args[2]) || "Storey " + (index + 1), elevation: storeyElevations[index], floorToFloor };
   });
-  if (!levels.length) levels.push({ id: "ifc-level-0", name: "Imported storey", elevation: 0, floorToFloor: 3 });
+  if (!levels.length) levels.push({ id: "ifc-level-0", name: "Imported storey", elevation: 0, floorToFloor: 0 });
   const storeyByEntity = new Map<number, Level>();
   storeyEntities.forEach(([id], index) => storeyByEntity.set(id, levels[index]));
   const containingStorey = new Map<number, string>();
@@ -223,8 +230,10 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
   for (const [id, entity] of records) {
     if (entity.type !== "IFCWALL" && entity.type !== "IFCWALLSTANDARDCASE") continue;
     const geometry = extrudedRectangle(records, entity);
-    if (!geometry) { warnings.push("Wall " + id + " was skipped: only rectangular IFC Body swept solids are currently supported."); continue; }
-    const levelId = containingStorey.get(id) ?? levels[0].id;
+    if (!geometry) { warnings.push("Wall " + id + " was skipped: only vertical rectangular IFC Body swept solids are currently supported."); continue; }
+    const containedLevel = containingStorey.get(id);
+    if (!containedLevel && levels.length > 1) { warnings.push("Wall " + id + " was skipped because it has no unambiguous IfcRelContainedInSpatialStructure storey."); continue; }
+    const levelId = containedLevel ?? levels[0].id;
     const role = (stepString(entity.args[4]) + " " + stepString(entity.args[8])).toLowerCase().includes("external") ? "external" : "internal";
     walls.push({
       id: "ifc-wall-" + (stepString(entity.args[0]) || id),
