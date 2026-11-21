@@ -731,3 +731,9 @@
 - Records the exact selection and factor list in solver results; rejects missing selections and non-finite scaled loads deterministically.
 - Added independent closed-form cantilever superposition, support-reaction/equilibrium, factor-order determinism, negative-factor, overflow and backward-compatibility tests.
 - No jurisdictional load factors, automatic design combinations, load envelopes, code compliance or structural adequacy are inferred; UI run/selection integration and human engineering review remain outstanding.
+
+## Unreleased — structural analysis result export
+
+- Added deterministic CSV export for the exact experimental frame-analysis result, including selection/load factors, SI node displacements and reactions, member-end actions, local axes, equilibrium residuals and numerical diagnostics.
+- Added stable row ordering, CSV quoting, spreadsheet-formula neutralization and non-finite-value rejection.
+- Invalidates displayed analysis results when structural model or storey definitions change.
