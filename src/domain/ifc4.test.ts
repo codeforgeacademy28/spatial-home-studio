@@ -40,12 +40,13 @@ describe("IFC4 exchange", () => {
         foundations: [{ id:"f-1", levelId:"ground", kind:"isolated" as const, center:[1,1] as const, width:1.5, depth:1.5, thickness:0.45, baseElevation:-0.45 }],
       },
       systems: {
+        slabs: [{id:"slab-1",levelId:"ground",bounds:[0,0,8,6] as const,elevationM:-0.2,thicknessM:0.2}],
         roofs: [{ id:"r-1", levelId:"first", kind:"gable" as const, ridgeDirection:"x" as const, bounds:[0,0,8,6] as const, riseM:2, overhangM:0.3 }],
         mepComponents: [{ id:"cable-1", discipline:"electrical" as const, kind:"cable" as const, levelId:"ground", name:"Lighting circuit", route:[{start:[0,0,2] as const,end:[2,0,2] as const}] }],
       },
     };
     const exported = exportBuildingToIfc4(building);
-    for (const entity of ["IFCCOLUMN","IFCBEAM","IFCFOOTING","IFCSTAIR","IFCSTAIRFLIGHT","IFCROOF","IFCCABLESEGMENT","IFCPOLYLINE","IFCTRIANGULATEDFACESET"]) {
+    for (const entity of ["IFCCOLUMN","IFCBEAM","IFCFOOTING","IFCSLAB","IFCSTAIR","IFCSTAIRFLIGHT","IFCROOF","IFCCABLESEGMENT","IFCPOLYLINE","IFCTRIANGULATEDFACESET"]) {
       expect(exported.text).toContain("=" + entity + "(");
     }
     expect(exported.warnings.some(warning => warning.includes("Stairs currently"))).toBe(true);
