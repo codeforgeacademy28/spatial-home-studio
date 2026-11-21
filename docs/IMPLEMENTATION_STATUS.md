@@ -725,3 +725,13 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - Updated the 3D floor renderer to consume the same validated boolean-subtracted regions as collision, and to display an invalid-slab diagnostic rather than a permissive fallback.
 - Regression coverage includes courtyard holes, multiple/disjoint regions, shared-edge union, overlap rejection, opening containment/overlap, top/underside contact, vertical tunnelling, stairwell passage, degenerate wall-envelope fallback and cache invalidation.
 - No new dependency. Sloped roof/ceiling, stair tread/landing, rail, overhead and rounded capsule collision plus browser/device acceptance remain outstanding. This is not a structural slab design or code-compliance check.
+
+
+## Diagonal plan-axis axial benchmark (2026-11-14)
+
+- [x] Add a closed-form axial-bar regression for members rotated 45°, 90° and 135° in the plan X/Z plane.
+- [x] Compare rotated global tip displacement and fixed-support reaction vectors, recovered local axis and local axial end actions.
+- [x] Require per-member and global equilibrium checks for every rotated case.
+- [ ] Extend coordinate-invariance coverage to distributed loads, mixed-axis bending, rolled sections and multi-member frames.
+- [ ] Complete an independently executed second-solver comparison after candidate artifact provenance is verified.
+- [ ] Browser/device and worker acceptance remains outstanding.

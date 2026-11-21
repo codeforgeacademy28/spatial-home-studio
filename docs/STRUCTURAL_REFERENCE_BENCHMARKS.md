@@ -155,3 +155,21 @@ Every successful frame fixture now checks each member independently in its local
 The analysis-level equilibrium result records maximum member force/moment residuals and requires every member check to pass in addition to existing free-DOF and global force/moment checks. The audit CSV includes the same per-member residual vectors and aggregate maxima.
 
 Regression assertions exercise axial-bar, cantilever, partial/varying distributed-load, member point-load, simply-supported, released-end and rolled-axis cases. This checks member action recovery and equivalent-load consistency across those fixtures. It is not independent cross-solver verification; the external reference-engine gate remains open.
+
+
+## Fixture F — diagonal plan-axis axial member and coordinate invariance
+
+| Input | Value |
+|---|---:|
+| Member length | 2 m |
+| Axial tension | 1,000 N |
+| Elastic modulus | 200,000,000,000 Pa |
+| Cross-sectional area | 0.01 m² |
+| Plan orientations | 45°, 90° and 135° from global +X toward global +Z |
+| Start support | All six global DOFs fixed |
+| End node | All six DOFs free |
+| Applied load | Global X/Z vector aligned with the member's local +X axis |
+
+The independent axial-bar oracle gives \\(\delta = PL/(EA) = 0.000001\\,m\\). For each plan orientation, the regression compares the solved global tip-displacement vector and fixed-support reaction vector with the rotated closed-form axial response. It also checks the member local +X axis, local start/end axial actions, absence of non-axial member actions within numerical tolerance, member free-body equilibrium and global equilibrium.
+
+This fixture targets the global-to-local transformation and result mapping for horizontal members that are not aligned with a global plan axis. It does not cover arbitrary inclined 3D members, eccentricity, torsion-coupled sections or a second solver. The reference is the elementary axial-bar solution, not a certification of frame adequacy.

@@ -5,7 +5,7 @@ import {
   StructuralSolverError,
 } from "./linear-static-frame-solver";
 import type { StructuralModel, StructuralSupportRestraints } from "./structural-model";
-import { cantileverMemberPointLoadClosedForm, fixedFixedUniformLoadClosedForm, simplySupportedMidspanPointLoadClosedForm, simplySupportedUniformLoadClosedForm } from "./structural-closed-form-benchmarks";
+import { axialBarClosedForm, cantileverMemberPointLoadClosedForm, fixedFixedUniformLoadClosedForm, simplySupportedMidspanPointLoadClosedForm, simplySupportedUniformLoadClosedForm } from "./structural-closed-form-benchmarks";
 
 const LEVELS = [{ id: "L0" }];
 const MATERIAL = {
@@ -127,6 +127,63 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
     expect(Number.isFinite(result.numericalDiagnostics.estimatedEquilibratedConditionNumber1)).toBe(true);
     expect(result.numericalDiagnostics.conditionEstimateMethod).toContain("Computed 1-norm");
     expect(result.numericalDiagnostics.conditioningWarning).toBeNull();
+  });
+
+
+  it("maps a diagonal plan-axis axial bar through global loads, local axes, displacements and reactions", () => {
+    const length = 2;
+    const force = 1_000;
+    const reference = axialBarClosedForm({
+      forceN: force, lengthM: length, areaM2: SECTION.areaM2,
+      elasticModulusPa: MATERIAL.elasticModulusPa,
+    });
+
+    for (const angle of [Math.PI / 4, Math.PI / 2, 3 * Math.PI / 4]) {
+      const directionX = Math.cos(angle);
+      const directionZ = Math.sin(angle);
+      const endX = length * directionX;
+      const endZ = length * directionZ;
+      const nodes = [
+        { id: "n0", levelId: "L0", position: [0, 0] as const, elevation: 0 },
+        { id: "n1", levelId: "L0", position: [endX, endZ] as const, elevation: 0 },
+      ];
+      const beams = [{
+        id: "diagonal-bar", levelId: "L0", start: [0, 0] as const, end: [endX, endZ] as const,
+        width: 0.1, depth: 0.2, baseElevation: 0, materialId: "steel", sectionId: "section",
+      }];
+      const connections = [
+        { id: "start", nodeId: "n0", memberKind: "beam" as const, memberId: "diagonal-bar", memberEnd: "start" as const, type: "rigid" as const },
+        { id: "end", nodeId: "n1", memberKind: "beam" as const, memberId: "diagonal-bar", memberEnd: "end" as const, type: "rigid" as const },
+      ];
+      const model = beamModel(nodes, beams, connections, [support("fixed", "n0", FIXED)], [{
+        id: "global-axial-force", targetKind: "node", targetId: "n1", kind: "point-force",
+        components: [force * directionX, 0, force * directionZ],
+      }]);
+
+      const result = solveLinearStaticFrame(model, LEVELS, "LC1");
+      expectMemberActionsBalanced(result);
+      const tip = result.nodeResults.find(node => node.nodeId === "n1")!;
+      const base = result.nodeResults.find(node => node.nodeId === "n0")!;
+      const member = result.memberResults[0]!;
+
+      expect(tip.displacementM[0]).toBeCloseTo(reference.displacementMagnitudeM * directionX, 11);
+      expect(tip.displacementM[1]).toBeCloseTo(0, 11);
+      expect(tip.displacementM[2]).toBeCloseTo(reference.displacementMagnitudeM * directionZ, 11);
+      expect(base.reactionNAndNm.forceN[0]).toBeCloseTo(-force * directionX, 7);
+      expect(base.reactionNAndNm.forceN[1]).toBeCloseTo(0, 7);
+      expect(base.reactionNAndNm.forceN[2]).toBeCloseTo(-force * directionZ, 7);
+
+      expect(member.localAxes.x[0]).toBeCloseTo(directionX, 11);
+      expect(member.localAxes.x[1]).toBeCloseTo(0, 11);
+      expect(member.localAxes.x[2]).toBeCloseTo(directionZ, 11);
+      expect(member.localStartAction[0]).toBeCloseTo(-force, 7);
+      expect(member.localEndAction[0]).toBeCloseTo(force, 7);
+      for (const index of [1, 2, 3, 4, 5]) {
+        expect(Math.abs(member.localStartAction[index])).toBeLessThanOrEqual(1e-7);
+        expect(Math.abs(member.localEndAction[index])).toBeLessThanOrEqual(1e-7);
+      }
+      expect(result.equilibrium.withinTolerance).toBe(true);
+    }
   });
 
   it("matches the cantilever tip deflection under a transverse point load", () => {

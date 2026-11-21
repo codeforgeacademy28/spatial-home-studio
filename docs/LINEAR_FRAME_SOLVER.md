@@ -204,3 +204,10 @@ The structural CSV exports per-member residual vectors/magnitudes and the aggreg
 
 
 Integration note: this ordered master integration requires its own CI run; the source PR's passing CI is historical evidence only.
+
+
+## Diagonal-member coordinate-mapping regression (2026-11-14)
+
+A solver regression rotates the same 2 m, 1,000 N axial-tension member through 45°, 90° and 135° in the global plan X/Z plane. The independent reference is \\(PL/(EA)\\), with SI inputs (N, m, Pa, m²). It compares global tip translations and fixed-support reactions against the rotated axial response, checks the recovered local member axis and local axial end actions, and requires member and global equilibrium checks to pass.
+
+This is a coordinate transformation/result-mapping regression for horizontal members that are not aligned with a global plan axis. The current beam/column geometry does not author arbitrary spatially inclined members, so no such capability is implied. The in-repository solver remains experimental; this fixture is not independent second-solver validation or engineering approval.
