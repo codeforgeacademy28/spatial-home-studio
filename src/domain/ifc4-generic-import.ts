@@ -538,6 +538,70 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
       openingBounds:[stairBox.min[0],stairBox.min[1],stairBox.max[0],stairBox.max[1]],
     });
   }
+
+  const mepClassMap: Record<string,{discipline:"electrical"|"water-supply"|"drainage"|"hvac"|"fire";kind:"distribution-board"|"light"|"socket"|"switch"|"cable"|"pump"|"tank"|"valve"|"pipe"|"drain"|"fixture"|"air-handler"|"duct"|"diffuser"|"exhaust-fan"|"detector"|"alarm"|"sprinkler"}> = {
+    IFCCABLESEGMENT:{discipline:"electrical",kind:"cable"},
+    IFCPIPESEGMENT:{discipline:"water-supply",kind:"pipe"},
+    IFCDUCTSEGMENT:{discipline:"hvac",kind:"duct"},
+    IFCELECTRICDISTRIBUTIONBOARD:{discipline:"electrical",kind:"distribution-board"},
+    IFCLIGHTFIXTURE:{discipline:"electrical",kind:"light"},
+    IFCOUTLET:{discipline:"electrical",kind:"socket"},
+    IFCSWITCHINGDEVICE:{discipline:"electrical",kind:"switch"},
+    IFCPUMP:{discipline:"water-supply",kind:"pump"},
+    IFCTANK:{discipline:"water-supply",kind:"tank"},
+    IFCVALVE:{discipline:"water-supply",kind:"valve"},
+    IFCSANITARYTERMINAL:{discipline:"water-supply",kind:"fixture"},
+    IFCUNITARYEQUIPMENT:{discipline:"hvac",kind:"air-handler"},
+    IFCAIRTERMINAL:{discipline:"hvac",kind:"diffuser"},
+    IFCFAN:{discipline:"hvac",kind:"exhaust-fan"},
+    IFCSENSOR:{discipline:"fire",kind:"detector"},
+    IFCALARM:{discipline:"fire",kind:"alarm"},
+    IFCFIRESUPPRESSIONTERMINAL:{discipline:"fire",kind:"sprinkler"},
+  };
+  for(const [entityId,entity] of records){
+    const mapping=mepClassMap[entity.type];
+    if(!mapping)continue;
+    const props=properties.get(entityId)??new Map<string,string>();
+    const name=productName(entity,entity.type.replace(/^IFC/,""));
+    const sourceId=typedText(props.get("SourceId"))||stepString(entity.args[0])||String(entityId);
+    const routePoints=productPolylinePoints(records,entity);
+    const route=routePoints.slice(1).map((point,index)=>({start:routePoints[index] as [number,number,number],end:point as [number,number,number]}));
+    const placement=productOrigin(records,ref(entity.args[5]));
+    const elevation=routePoints.length?routePoints[0][2]:(placement?placement.origin[2]:0);
+    const levelId=levelFor(entityId,elevation);
+    if(!levelId){warnings.push("MEP product "+sourceId+" was skipped because its storey is ambiguous.");continue;}
+    const disciplineText=typedText(props.get("Discipline"));
+    const kindText=typedText(props.get("ComponentKind"));
+    const disciplines=["electrical","water-supply","drainage","hvac","fire"];
+    const kinds=["distribution-board","light","socket","switch","cable","pump","tank","valve","pipe","drain","fixture","air-handler","duct","diffuser","exhaust-fan","detector","alarm","sprinkler","fire-hose","extinguisher"];
+    const discipline=disciplines.includes(disciplineText)?disciplineText as typeof mapping.discipline:mapping.discipline;
+    const kind=kinds.includes(kindText)?kindText as typeof mapping.kind:mapping.kind;
+    const unitText=typedText(props.get("Unit"));
+    const unit=["each","m","m2","m3"].includes(unitText)?unitText as "each"|"m"|"m2"|"m3":undefined;
+    const voltage=typedNumber(props.get("VoltageV"));
+    const power=typedNumber(props.get("PowerW"));
+    const current=typedNumber(props.get("CurrentA"));
+    const diameter=typedNumber(props.get("NominalDiameterMm"));
+    const flow=typedNumber(props.get("FlowM3PerS"));
+    const fireClass=typedText(props.get("FireClassification"));
+    mepComponents.push({
+      id:"ifc-mep-"+sourceId,discipline,kind,levelId,name,
+      ...(route.length?{route}:{}),
+      ...(unit?{unit}:{}),
+      ...(voltage!==null||power!==null||current!==null?{electrical:{
+        ...(voltage!==null&&voltage>0?{voltageV:voltage}:{}),
+        ...(power!==null&&power>0?{powerW:power}:{}),
+        ...(current!==null&&current>0?{currentA:current}:{}),
+      }}:{}),
+      ...(diameter!==null||flow!==null?{fluid:{
+        ...(diameter!==null&&diameter>0?{nominalDiameterMm:diameter}:{}),
+        ...(flow!==null&&flow>0?{flowM3PerS:flow}:{}),
+      }}:{}),
+      ...(fireClass?{fire:{classification:fireClass}}:{}),
+    });
+    if(["IFCCABLESEGMENT","IFCPIPESEGMENT","IFCDUCTSEGMENT"].includes(entity.type)&&!route.length)
+      warnings.push("Routed MEP "+sourceId+" has no supported IfcPolyline Body and was imported as a semantic component without route geometry.");
+  }
   const id = "ifc-project-" + (stepString(project.args[0]) || "imported");
   const building: BuildingModel = {
     id, name: projectName, units: "m", levels, walls, openings: [], stairs: [], rooms: [],
