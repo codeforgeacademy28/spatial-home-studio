@@ -11,6 +11,7 @@ import {
   getPyNiteFEA321MemberRotationDegrees,
   PYNITE_FEA_ANALYSIS_COMBINATION,
   PYNITE_FEA_SOURCE_REVISION,
+  PYNITE_SI_STANDARD_GRAVITY_M_PER_S2,
 } from "./pynite-fea-3-2-1-model-plan";
 
 function expectErrorCode(action: () => unknown, code: string): void {
@@ -31,7 +32,7 @@ function makeInput(overrides: Partial<StructuralFrameAdapterInput> = {}): Struct
     endConnectionType: "pinned",
     localAxisRollRad: 0.2,
     startReleases: { rx: true, ry: false, rz: true },
-    endReleases: { rx: false, ry: true, rz: false },
+    endReleases: { rx: false, ry: false, rz: false },
     material: {
       id: "steel",
       elasticModulusPa: 200e9,
@@ -225,6 +226,7 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
       shearModulusPa: 200e9 / 2.6,
       poissonRatio: 0.3,
       densityKgPerM3: 7850,
+      rhoNPerM3: 7850 * PYNITE_SI_STANDARD_GRAVITY_M_PER_S2,
       yieldStrengthPa: 250e6,
     }]);
     expect(plan.sections[0]).toEqual({
@@ -236,7 +238,7 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
     });
   });
 
-  it("maps six global support restraints and all six rotational end-release flags exactly", () => {
+  it("maps rigid-end partial releases and expands a pinned end to all three rotational releases", () => {
     const plan = createPyNiteFEA321ModelPlan(makeInput());
     expect(plan.supports).toEqual([{
       nodeName: "n0",
@@ -244,7 +246,7 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
     }]);
     expect(plan.releases).toEqual([{
       memberName: "beam-1",
-      flags: [false, false, false, true, false, true, false, false, false, false, true, false],
+      flags: [false, false, false, true, false, true, false, false, false, true, true, true],
     }]);
   });
 
@@ -381,4 +383,207 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
     });
     expectErrorCode(() => createPyNiteFEA321ModelPlan(input), "PYNITE_INVALID_LOAD_COMBINATION");
   });
+
+  it("rejects non-finite node coordinates before producing a worker plan", () => {
+    const base = makeInput();
+    const input = makeInput({
+      nodes: base.nodes.map(node => node.id === "n1" ? { ...node, positionM: [Number.POSITIVE_INFINITY, 0, 0] as const } : node),
+    });
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(input), "PYNITE_INVALID_NODE_COORDINATE");
+  });
+
+  it("rejects duplicate node and member identities instead of allowing map overwrites", () => {
+    const base = makeInput();
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
+      nodes: [...base.nodes, { ...base.nodes[0] }],
+    })), "PYNITE_DUPLICATE_NODE_ID");
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
+      members: [base.members[0], { ...base.members[0] }],
+    })), "PYNITE_DUPLICATE_MEMBER_ID");
+  });
+
+  it("rejects non-finite or non-positive section properties at the public serializer boundary", () => {
+    const member = makeInput().members[0];
+    const input = makeInput({
+      members: [{ ...member, section: { ...member.section, inertiaYM4: Number.NaN } }],
+    });
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(input), "PYNITE_INVALID_SECTION");
+  });
+
+  it("rejects non-finite optional material strengths instead of serializing invalid values", () => {
+    const member = makeInput().members[0];
+    const input = makeInput({
+      members: [{ ...member, material: { ...member.material, yieldStrengthPa: Number.POSITIVE_INFINITY } }],
+    });
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(input), "PYNITE_INVALID_MATERIAL");
+  });
+
+  it("rejects supports that reference absent nodes or disagree with their canonical DOF list", () => {
+    const support = makeInput().supports[0];
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
+      supports: [{ ...support, nodeId: "missing-node" }],
+    })), "PYNITE_SUPPORT_NODE_MISSING");
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
+      supports: [{ ...support, restrainedDofs: ["ux"] as const }],
+    })), "PYNITE_SUPPORT_DOF_MISMATCH");
+  });
+
+  it("rejects a second support definition on the same node before PyNite can overwrite it", () => {
+    const support = makeInput().supports[0];
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
+      supports: [support, { ...support, id: "support-2" }],
+    })), "PYNITE_DUPLICATE_SUPPORT_NODE");
+  });
+
+  it("rejects nodal loads whose target node is absent from the model plan", () => {
+    const input = makeInput({
+      loads: makeInput().loads.map(load => load.kind === "node-force"
+        ? { ...load, targetNodeId: "missing-node" }
+        : load),
+    });
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(input), "PYNITE_LOAD_TARGET_MISSING");
+  });
+
+  it("rejects loads outside the selected combination and stale factor provenance", () => {
+    const base = makeInput();
+    const outsideSelection = makeInput({
+      loads: base.loads.map(load => load.sourceLoadId === "load-node-force"
+        ? { ...load, sourceLoadCaseId: "LC-NOT-SELECTED" }
+        : load),
+    });
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(outsideSelection), "PYNITE_LOAD_CASE_NOT_SELECTED");
+
+    const staleFactor = makeInput({
+      loads: base.loads.map(load => load.kind === "node-force"
+        ? { ...load, factorApplied: 2 }
+        : load),
+    });
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(staleFactor), "PYNITE_LOAD_FACTOR_MISMATCH");
+  });
+
+  it("rejects inconsistent applied nodal components rather than exporting source loads with a different factor", () => {
+    const input = makeInput({
+      loads: makeInput().loads.map(load => load.kind === "node-force"
+        ? { ...load, appliedForceN: [999, -30, 0] as const }
+        : load),
+    });
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(input), "PYNITE_LOAD_FACTOR_MISMATCH");
+  });
+
+  it("rejects member point-load positions and distributed intervals outside the supported physical span", () => {
+    const base = makeInput();
+    const pointOutside = makeInput({
+      loads: base.loads.map(load => load.kind === "member-point-force"
+        ? { ...load, positionRatio: 1.01 }
+        : load),
+    });
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(pointOutside), "PYNITE_INVALID_MEMBER_LOAD_POSITION");
+
+    const invalidInterval = makeInput({
+      loads: base.loads.map(load => load.kind === "member-distributed-force"
+        ? { ...load, startRatio: 0.75, endRatio: 0.75 }
+        : load),
+    });
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(invalidInterval), "PYNITE_INVALID_MEMBER_LOAD_INTERVAL");
+  });
+
+  it("rejects orphan nodes instead of emitting an unconnected external degree of freedom", () => {
+    const base = makeInput();
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
+      nodes: [...base.nodes, { id: "orphan", positionM: [10, 0, 0] as const }],
+    })), "PYNITE_ISOLATED_NODE");
+  });
+
+
+  it("requires a load-case selection to contain exactly its own case at factor one", () => {
+    const input = makeInput({
+      analysis: {
+        kind: "load-case",
+        id: "LC-A",
+        loadFactors: [{ loadCaseId: "LC-B", factor: 1.5 }],
+      },
+    });
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(input), "PYNITE_INVALID_LOAD_CASE_SELECTION");
+  });
+
+
+  it("converts canonical mass density to PyNite's SI weight-density rho", () => {
+    const material = createPyNiteFEA321ModelPlan(makeInput()).materials[0];
+    expect(material.densityKgPerM3).toBe(7850);
+    expect(material.rhoNPerM3).toBeCloseTo(7850 * 9.80665, 10);
+    expect(PYNITE_SI_STANDARD_GRAVITY_M_PER_S2).toBe(9.80665);
+  });
+
+  it("rejects malformed root containers with a stable adapter error instead of leaking TypeError", () => {
+    const base = makeInput();
+    expectErrorCode(() => createPyNiteFEA321ModelPlan({
+      ...base, units: undefined,
+    } as unknown as StructuralFrameAdapterInput), "PYNITE_INPUT_SHAPE_INVALID");
+    expectErrorCode(() => createPyNiteFEA321ModelPlan({
+      ...base, coordinateConvention: undefined,
+    } as unknown as StructuralFrameAdapterInput), "PYNITE_INPUT_SHAPE_INVALID");
+    expectErrorCode(() => createPyNiteFEA321ModelPlan({
+      ...base, nodes: undefined,
+    } as unknown as StructuralFrameAdapterInput), "PYNITE_INPUT_SHAPE_INVALID");
+    expectErrorCode(() => createPyNiteFEA321ModelPlan({
+      ...base, analysis: undefined,
+    } as unknown as StructuralFrameAdapterInput), "PYNITE_INPUT_SHAPE_INVALID");
+  });
+
+  it("requires all three explicit rotational release flags at both member ends", () => {
+    const member = makeInput().members[0];
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
+      members: [{
+        ...member,
+        startReleases: { rx: true, ry: false } as unknown as typeof member.startReleases,
+      }],
+    })), "PYNITE_INVALID_MEMBER_RELEASE");
+  });
+
+  it("rejects semi-rigid or unknown connection types before serializing a pinned end", () => {
+    const member = makeInput().members[0];
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
+      members: [{
+        ...member,
+        startConnectionType: "semi-rigid" as unknown as typeof member.startConnectionType,
+      }],
+    })), "PYNITE_INVALID_CONNECTION_TYPE");
+  });
+
+  it("rejects missing material and section objects with stable adapter errors", () => {
+    const member = makeInput().members[0];
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
+      members: [{ ...member, material: null as unknown as typeof member.material }],
+    })), "PYNITE_INVALID_MATERIAL");
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
+      members: [{ ...member, section: null as unknown as typeof member.section }],
+    })), "PYNITE_INVALID_SECTION");
+  });
+
+  it("rejects malformed support, load and node records before property access", () => {
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
+      supports: [{
+        ...makeInput().supports[0],
+        restraintMask: null as unknown as StructuralFrameAdapterInput["supports"][number]["restraintMask"],
+      }],
+    })), "PYNITE_INVALID_SUPPORT_MASK");
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
+      loads: [null as unknown as StructuralFrameAdapterInput["loads"][number]],
+    })), "PYNITE_INVALID_LOAD");
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
+      nodes: [null as unknown as StructuralFrameAdapterInput["nodes"][number]],
+    })), "PYNITE_INVALID_NODE");
+  });
+
+  it("requires the exact six-entry canonical DOF order and rejects an empty array", () => {
+    const base = makeInput();
+    expectErrorCode(() => createPyNiteFEA321ModelPlan({
+      ...base,
+      coordinateConvention: {
+        ...base.coordinateConvention,
+        nodeDofOrder: [] as unknown as typeof base.coordinateConvention.nodeDofOrder,
+      },
+    }), "PYNITE_INPUT_CONTRACT_UNSUPPORTED");
+  });
+
 });
