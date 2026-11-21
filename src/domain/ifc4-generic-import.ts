@@ -187,7 +187,7 @@ function extrudedRectangle(records: Map<number, StepEntity>, product: StepEntity
       const end=[origin[0]+ux*length/2,origin[1]+uy*length/2];
       const profilePerpWorld = objectX.map((value,i) => value*localY[0] + objectY[i]*localY[1] + objectZ[i]*localY[2]);
       const extrusionWorld = objectX.map((value,i) => value*solidPlacement.z[0] + objectY[i]*solidPlacement.z[1] + objectZ[i]*solidPlacement.z[2]);
-      return { start, end, thickness, height, baseElevation: origin[2], origin, profileAxis: [ux, uy], profilePerp: [profilePerpWorld[0], profilePerpWorld[1]], profilePerp3: profilePerpWorld, extrusionVector: extrusionWorld.map(value => value*height), profileLength: length };
+      return { start, end, thickness, height, baseElevation: origin[2], origin, profileAxis: [ux, uy], profileAxis3: axis.map(value=>value/axisNorm), profilePerp: [profilePerpWorld[0], profilePerpWorld[1]], profilePerp3: profilePerpWorld, extrusionVector: extrusionWorld.map(value => value*height), profileLength: length };
     }
   }
   return null;
@@ -412,16 +412,23 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
     } else {
       const dx = geometry.extrusionVector[0], dy = geometry.extrusionVector[1];
       const length = Math.hypot(dx, dy);
+      const axis=[dx/length,dy/length,0];
+      const reference=[-axis[1],axis[0],0];
+      const vertical=[0,0,1];
+      const dot=(a:readonly number[],b:readonly number[])=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
       if (length <= 1e-8 || Math.abs(geometry.extrusionVector[2]) > 1e-6 ||
-          Math.abs(Math.abs(geometry.profilePerp3[2])-1) > 1e-6) {
-        warnings.push("Beam " + sourceId + " was skipped: native beam mapping requires a horizontal member axis and an unrolled vertical rectangular section."); continue;
+          Math.abs(dot(geometry.profileAxis3,axis))>1e-5 || Math.abs(dot(geometry.profilePerp3,axis))>1e-5 ||
+          Math.abs(dot(geometry.profileAxis3,geometry.profilePerp3))>1e-5) {
+        warnings.push("Beam " + sourceId + " was skipped: swept profile axes are not an orthogonal horizontal-member cross-section."); continue;
       }
+      const roll=Math.atan2(dot(geometry.profileAxis3,vertical),dot(geometry.profileAxis3,reference));
       beams.push({
         id: "ifc-beam-" + sourceId, levelId,
         start: [geometry.origin[0], geometry.origin[1]],
         end: [geometry.origin[0] + dx, geometry.origin[1] + dy],
         width: geometry.profileLength, depth: geometry.thickness,
         baseElevation: geometry.origin[2],
+        ...(Math.abs(roll)>1e-8?{localAxisRollRadians:roll}:{}),
       });
     }
   }
