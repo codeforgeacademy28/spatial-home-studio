@@ -76,6 +76,9 @@ describe("persisted structural model", () => {
     columns: [{ id: "column-1", levelId: "ground", center: [1, 1] as const, width: 0.3, depth: 0.3, height: 3, baseElevation: 0 }],
     beams: [{ id: "beam-1", levelId: "ground", start: [1, 1] as const, end: [4, 1] as const, width: 0.25, depth: 0.45, baseElevation: 2.5 }],
     foundations: [{ id: "foundation-1", levelId: "ground", kind: "isolated" as const, center: [1, 1] as const, width: 1.2, depth: 1.2, thickness: 0.4, baseElevation: -0.4 }],
+    nodes: [{ id: "node-1", levelId: "ground", position: [1, 1] as const, elevation: 0 }],
+    connections: [{ id: "connection-1", nodeId: "node-1", memberKind: "column" as const, memberId: "column-1", memberEnd: "base" as const, type: "rigid" as const }],
+    supports: [{ id: "support-1", nodeId: "node-1", kind: "fixed" as const, restraints: { ux: true, uy: true, uz: true, rx: true, ry: true, rz: true } }],
   };
 
   it("round-trips structural members without changing legacy projects", () => {

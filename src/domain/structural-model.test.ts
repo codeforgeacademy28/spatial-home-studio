@@ -44,6 +44,40 @@ describe("deterministic structural primitives", () => {
     expect(issues.map(issue => issue.code)).toEqual(expect.arrayContaining(["INVALID_BEAM_GEOMETRY", "INVALID_FOUNDATION_GEOMETRY"]));
   });
 
+  it("validates structural nodes, member-end connections and support restraints", () => {
+    const topology: StructuralModel = {
+      ...model,
+      nodes: [{ id: "node-1", levelId: "ground", position: [0, 0], elevation: 2.75 }],
+      connections: [{ id: "connection-1", nodeId: "node-1", memberKind: "beam", memberId: "b1", memberEnd: "start", type: "pinned" }],
+      supports: [{ id: "support-1", nodeId: "node-1", kind: "fixed", restraints: { ux: true, uy: true, uz: true, rx: true, ry: true, rz: true } }],
+    };
+    expect(validateStructuralModel(topology, demoBuilding.levels)).toEqual([]);
+    const dangling = { ...topology, connections: [{ ...topology.connections![0], memberId: "missing" }] };
+    expect(validateStructuralModel(dangling, demoBuilding.levels).map(issue => issue.code)).toContain("DANGLING_CONNECTION_MEMBER");
+    const misplaced = { ...topology, nodes: [{ ...topology.nodes![0], position: [0.5, 0] as const }] };
+    expect(validateStructuralModel(misplaced, demoBuilding.levels).map(issue => issue.code)).toContain("CONNECTION_POSITION_MISMATCH");
+    const unrestrained = { ...topology, supports: [{ ...topology.supports![0], restraints: { ux: false, uy: false, uz: false, rx: false, ry: false, rz: false } }] };
+    expect(validateStructuralModel(unrestrained, demoBuilding.levels).map(issue => issue.code)).toContain("INVALID_SUPPORT_RESTRAINTS");
+  });
+
+  it("rejects duplicate member-end connections and duplicate supports at one node", () => {
+    const topology: StructuralModel = {
+      ...model,
+      nodes: [{ id: "node-1", levelId: "ground", position: [0, 0], elevation: 2.75 }],
+      connections: [
+        { id: "connection-1", nodeId: "node-1", memberKind: "beam", memberId: "b1", memberEnd: "start", type: "pinned" },
+        { id: "connection-2", nodeId: "node-1", memberKind: "beam", memberId: "b1", memberEnd: "start", type: "rigid" },
+      ],
+      supports: [
+        { id: "support-1", nodeId: "node-1", kind: "fixed", restraints: { ux: true, uy: true, uz: true, rx: true, ry: true, rz: true } },
+        { id: "support-2", nodeId: "node-1", kind: "pinned", restraints: { ux: true, uy: true, uz: true, rx: false, ry: false, rz: false } },
+      ],
+    };
+    const codes = validateStructuralModel(topology, demoBuilding.levels).map(issue => issue.code);
+    expect(codes).toContain("DUPLICATE_MEMBER_CONNECTION");
+    expect(codes).toContain("DUPLICATE_NODE_SUPPORT");
+  });
+
   it("does not mutate source geometry and remains deterministic", () => {
     const before = JSON.stringify(model);
     const first = calculateStructuralQuantitySchedule(model, demoBuilding.levels);

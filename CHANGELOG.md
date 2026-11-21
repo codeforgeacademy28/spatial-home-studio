@@ -422,3 +422,11 @@
 - Completed structural placement click handling for columns, beams and isolated foundations.
 - Added selection, whole-member drag preview/commit, coordinate/dimension editing and deletion in the plan inspector.
 - Preserved canonical validation/history/autosave by routing edits through the structural model command.
+
+
+## Unreleased — structural nodes, connections and support conditions
+
+- Added a legacy-compatible structural topology model for nodes, member-end connection types and explicit six-DOF support restraints.
+- Added deterministic validation for dangling references, incompatible member ends, duplicate links/supports, storey mismatches and 0.02 m plan attachment tolerance.
+- Added topology deep cloning and project persistence tests.
+- No structural analysis or engineering adequacy is inferred from these records.

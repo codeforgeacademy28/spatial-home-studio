@@ -37,10 +37,49 @@ export interface StructuralFoundation {
 }
 
 /** Renderer-neutral, metric structural primitives. These are geometric quantities, not a structural design. */
+export interface StructuralNode {
+  id: string;
+  levelId: string;
+  position: readonly [number, number];
+  elevation: number;
+}
+
+export type StructuralConnectionType = "rigid" | "pinned" | "semi-rigid";
+export type StructuralMemberEnd = "start" | "end" | "base" | "top" | "center";
+
+export interface StructuralConnection {
+  id: string;
+  nodeId: string;
+  memberKind: StructuralElementKind;
+  memberId: string;
+  memberEnd: StructuralMemberEnd;
+  type: StructuralConnectionType;
+}
+
+export type StructuralSupportKind = "fixed" | "pinned" | "roller" | "custom";
+export interface StructuralSupportRestraints {
+  ux: boolean;
+  uy: boolean;
+  uz: boolean;
+  rx: boolean;
+  ry: boolean;
+  rz: boolean;
+}
+export interface StructuralSupport {
+  id: string;
+  nodeId: string;
+  kind: StructuralSupportKind;
+  restraints: StructuralSupportRestraints;
+}
+
+/** Optional topology arrays preserve compatibility with projects authored before nodes/supports existed. */
 export interface StructuralModel {
   columns: readonly StructuralColumn[];
   beams: readonly StructuralBeam[];
   foundations: readonly StructuralFoundation[];
+  nodes?: readonly StructuralNode[];
+  connections?: readonly StructuralConnection[];
+  supports?: readonly StructuralSupport[];
 }
 
 export interface StructuralModelIssue {
@@ -90,7 +129,7 @@ export function validateStructuralModel(
   const issues: StructuralModelIssue[] = [];
   const levelIds = new Set(levels.map(level => level.id));
   const ids = new Set<string>();
-  const register = (id: string, kind: StructuralElementKind) => {
+  const register = (id: string, kind: string) => {
     if (!id.trim()) issues.push({ code: "EMPTY_ID", elementId: id, message: `${kind} ID cannot be empty` });
     else if (ids.has(id)) issues.push({ code: "DUPLICATE_ID", elementId: id, message: `Duplicate structural element ID: ${id}` });
     else ids.add(id);
@@ -130,6 +169,67 @@ export function validateStructuralModel(
         !["isolated", "strip", "raft"].includes(foundation.kind)) {
       issues.push({ code: "INVALID_FOUNDATION_GEOMETRY", elementId: foundation.id, message: "Foundation requires a supported kind, finite placement/elevation and positive finite width, depth and thickness" });
     }
+  }
+  const nodes = model.nodes ?? [];
+  const connections = model.connections ?? [];
+  const supports = model.supports ?? [];
+  const nodeById = new Map(nodes.map(node => [node.id, node]));
+  for (const node of nodes) {
+    register(node.id, "node");
+    checkLevel(node.id, node.levelId);
+    if (!finitePair(node.position) || !Number.isFinite(node.elevation)) {
+      issues.push({ code: "INVALID_NODE_GEOMETRY", elementId: node.id, message: "Node requires finite plan position and elevation" });
+    }
+  }
+
+  const memberById = new Map<string, { kind: StructuralElementKind; levelId: string; expected: Partial<Record<StructuralMemberEnd, readonly [number, number]>> }>();
+  for (const item of model.columns) memberById.set(item.id, { kind: "column", levelId: item.levelId, expected: { base: item.center, top: item.center } });
+  for (const item of model.beams) memberById.set(item.id, { kind: "beam", levelId: item.levelId, expected: { start: item.start, end: item.end } });
+  for (const item of model.foundations) memberById.set(item.id, { kind: "foundation", levelId: item.levelId, expected: { center: item.center } });
+  const attachedEnds = new Set<string>();
+  for (const connection of connections) {
+    register(connection.id, "connection");
+    const node = nodeById.get(connection.nodeId);
+    const member = memberById.get(connection.memberId);
+    if (!node) issues.push({ code: "DANGLING_CONNECTION_NODE", elementId: connection.id, message: `Connection references missing node ${connection.nodeId}` });
+    if (!member || member.kind !== connection.memberKind) {
+      issues.push({ code: "DANGLING_CONNECTION_MEMBER", elementId: connection.id, message: `Connection references missing or mismatched ${connection.memberKind} ${connection.memberId}` });
+      continue;
+    }
+    if (!["rigid", "pinned", "semi-rigid"].includes(connection.type)) {
+      issues.push({ code: "INVALID_CONNECTION_TYPE", elementId: connection.id, message: "Connection type must be rigid, pinned or semi-rigid" });
+    }
+    const validEnd = member.kind === "beam" ? ["start", "end"].includes(connection.memberEnd)
+      : member.kind === "column" ? ["base", "top"].includes(connection.memberEnd)
+      : ["center"].includes(connection.memberEnd);
+    if (!validEnd) {
+      issues.push({ code: "INVALID_MEMBER_END", elementId: connection.id, message: `Connection end ${connection.memberEnd} is not valid for ${member.kind}` });
+      continue;
+    }
+    const key = `${connection.memberId}:${connection.memberEnd}`;
+    if (attachedEnds.has(key)) issues.push({ code: "DUPLICATE_MEMBER_CONNECTION", elementId: connection.id, message: "A member end may connect to only one node" });
+    attachedEnds.add(key);
+    if (node) {
+      if (node.levelId !== member.levelId) issues.push({ code: "CONNECTION_LEVEL_MISMATCH", elementId: connection.id, message: "Connected node and member must belong to the same storey" });
+      const expected = member.expected[connection.memberEnd];
+      if (expected && Math.hypot(node.position[0] - expected[0], node.position[1] - expected[1]) > 0.02) {
+        issues.push({ code: "CONNECTION_POSITION_MISMATCH", elementId: connection.id, message: "Connected node must coincide with the member end within 0.02 m" });
+      }
+    }
+  }
+
+  const supportedNodes = new Set<string>();
+  for (const support of supports) {
+    register(support.id, "support");
+    if (!nodeById.has(support.nodeId)) issues.push({ code: "DANGLING_SUPPORT_NODE", elementId: support.id, message: `Support references missing node ${support.nodeId}` });
+    if (!["fixed", "pinned", "roller", "custom"].includes(support.kind)) issues.push({ code: "INVALID_SUPPORT_KIND", elementId: support.id, message: "Support kind must be fixed, pinned, roller or custom" });
+    const restraints = support.restraints;
+    if (!restraints || !["ux", "uy", "uz", "rx", "ry", "rz"].every(key => typeof restraints[key as keyof StructuralSupportRestraints] === "boolean") ||
+        !Object.values(restraints).some(value => value === true)) {
+      issues.push({ code: "INVALID_SUPPORT_RESTRAINTS", elementId: support.id, message: "Support must define boolean restraints and restrain at least one degree of freedom" });
+    }
+    if (supportedNodes.has(support.nodeId)) issues.push({ code: "DUPLICATE_NODE_SUPPORT", elementId: support.id, message: "A node may have only one support condition" });
+    supportedNodes.add(support.nodeId);
   }
   return issues;
 }

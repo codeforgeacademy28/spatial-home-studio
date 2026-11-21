@@ -77,6 +77,9 @@ function cloneStructuralModel(model: StructuralModel): StructuralModel {
     columns: model.columns.map(item => ({ ...item, center: [...item.center] as [number, number] })),
     beams: model.beams.map(item => ({ ...item, start: [...item.start] as [number, number], end: [...item.end] as [number, number] })),
     foundations: model.foundations.map(item => ({ ...item, center: [...item.center] as [number, number] })),
+    ...(model.nodes ? { nodes: model.nodes.map(item => ({ ...item, position: [...item.position] as [number, number] })) } : {}),
+    ...(model.connections ? { connections: model.connections.map(item => ({ ...item })) } : {}),
+    ...(model.supports ? { supports: model.supports.map(item => ({ ...item, restraints: { ...item.restraints } })) } : {}),
   };
 }
 
