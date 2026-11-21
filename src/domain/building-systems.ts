@@ -76,7 +76,29 @@ export interface MepComponent {
   /** Fire-system metadata; not a fire strategy or statutory compliance result. */
   fire?: { classification?: string; coverageAreaM2?: number };
 }
+export interface SlabAssembly {
+  id: string;
+  levelId: string;
+  /** Axis-aligned rectangular slab footprint in plan metres. */
+  bounds: readonly [number, number, number, number];
+  elevationM: number;
+  thicknessM: number;
+  materialId?: string;
+}
+export interface ConstructionTakeoff {
+  id: string;
+  category: "reinforcement" | "formwork" | "earthwork";
+  item: string;
+  unit: "m" | "m2" | "m3" | "each" | "kg";
+  /** Explicitly measured/user-supplied quantity; never inferred from an incomplete design. */
+  quantity: number;
+  basis: string;
+  sourceElementIds: readonly string[];
+  sourceReference: string;
+}
 export interface BuildingSystemsModel {
+  slabs?: readonly SlabAssembly[];
+  constructionTakeoffs?: readonly ConstructionTakeoff[];
   roofs?: readonly RoofAssembly[];
   ceilings?: readonly CeilingAssembly[];
   finishMaterials?: readonly FinishMaterial[];
@@ -164,6 +186,42 @@ export function validateBuildingSystems(building: BuildingModel, systems: Buildi
     if (!id.trim() || ids.has(id)) issues.push({ code: "DUPLICATE_OR_EMPTY_ID", elementId: id, message: "System element IDs must be non-empty and unique." });
     ids.add(id);
   };
+  for (const slab of systems.slabs ?? []) {
+    register(slab.id);
+    const [x0,z0,x1,z1]=slab.bounds;
+    if(!levels.has(slab.levelId)||![x0,z0,x1,z1,slab.elevationM,slab.thicknessM].every(Number.isFinite)||x1<=x0||z1<=z0||slab.thicknessM<=0) {
+      issues.push({code:"INVALID_SLAB_GEOMETRY",elementId:slab.id,message:"Slab requires a valid level, ordered rectangular bounds, finite elevation and positive thickness."});
+    }
+  }
+  const knownSourceIds=new Set<string>([
+    ...building.levels.map(x=>x.id),...building.walls.map(x=>x.id),...building.openings.map(x=>x.id),
+    ...building.rooms.map(x=>x.id),...building.stairs.map(x=>x.id),
+    ...(building.structural?[...building.structural.columns,...building.structural.beams,...building.structural.foundations].map(x=>x.id):[]),
+    ...(systems.slabs??[]).map(x=>x.id),...(systems.roofs??[]).map(x=>x.id),...(systems.ceilings??[]).map(x=>x.id),
+    ...(systems.mepComponents??[]).map(x=>x.id),...(systems.finishes??[]).map(x=>x.id),
+  ]);
+  for(const takeoff of systems.constructionTakeoffs??[]){
+    register(takeoff.id);
+    if(!takeoff.item.trim()||!takeoff.basis.trim()||!takeoff.sourceReference.trim()||!finiteNonNegative(takeoff.quantity)||
+      !["reinforcement","formwork","earthwork"].includes(takeoff.category)||!["m","m2","m3","each","kg"].includes(takeoff.unit)||
+      !takeoff.sourceElementIds.length||takeoff.sourceElementIds.some(id=>!knownSourceIds.has(id))||
+      new Set(takeoff.sourceElementIds).size!==takeoff.sourceElementIds.length){
+      issues.push({code:"INVALID_CONSTRUCTION_TAKEOFF",elementId:takeoff.id,message:"Construction takeoff requires a supported category/unit, finite quantity, explicit basis/reference and existing unique source element IDs."});
+    }
+  }
+  for(const slab of systems.slabs??[]){
+    const [x0,z0,x1,z1]=slab.bounds,area=(x1-x0)*(z1-z0);
+    rows.push({id:`slab-area:${slab.id}`,discipline:"structural",item:"Slab plan area",unit:"m2",quantity:area,basis:"rectangular plan footprint; no openings, edge rebates or slope allowance",sourceElementIds:[slab.id],...(slab.materialId?{materialId:slab.materialId}:{})});
+    rows.push({id:`slab-volume:${slab.id}`,discipline:"structural",item:"Slab geometric concrete volume",unit:"m3",quantity:area*slab.thicknessM,basis:"rectangular plan area × authored slab thickness; no openings, beams, drops or waste deduction",sourceElementIds:[slab.id],...(slab.materialId?{materialId:slab.materialId}:{})});
+  }
+  if(building.structural) for(const foundation of building.structural.foundations){
+    const area=foundation.width*foundation.depth;
+    rows.push({id:`foundation-footprint:${foundation.id}`,discipline:"structural",item:"Foundation plan footprint area",unit:"m2",quantity:area,basis:"authored rectangular foundation dimensions; not an excavation or bearing-area design",sourceElementIds:[foundation.id],...(foundation.materialId?{materialId:foundation.materialId}:{})});
+    rows.push({id:`foundation-perimeter:${foundation.id}`,discipline:"structural",item:"Foundation plan perimeter",unit:"m",quantity:2*(foundation.width+foundation.depth),basis:"rectangular plan perimeter; not a formwork takeoff",sourceElementIds:[foundation.id]});
+  }
+  for(const takeoff of systems.constructionTakeoffs??[]){
+    rows.push({id:`construction:${takeoff.id}`,discipline:takeoff.category==="earthwork"?"architecture":"structural",item:takeoff.item,unit:takeoff.unit,quantity:takeoff.quantity,basis:takeoff.basis+"; user-supplied measured takeoff; source "+takeoff.sourceReference,sourceElementIds:takeoff.sourceElementIds});
+  }
   for (const roof of systems.roofs ?? []) {
     register(roof.id);
     if (!levels.has(roof.levelId)) issues.push({ code: "UNKNOWN_LEVEL", elementId: roof.id, message: "Roof references an unknown level." });
@@ -391,6 +449,6 @@ export function buildBoq(rows: readonly BuildingQuantityRow[], rates: readonly B
     lines,
     pricedSubtotal,
     unpricedLineCount: lines.filter(line => line.amount === null).length,
-    exclusions: ["No statutory measurement standard is assumed", "No labor, plant, taxes, escalation or contractor overhead unless separately priced", "No reinforcement, excavation, formwork, junction deductions or waste unless explicitly modelled", "No MEP sizing, code compliance, structural design or fire strategy is implied"],
+    exclusions: ["No statutory measurement standard is assumed", "No labor, plant, taxes, escalation or contractor overhead unless separately priced", "Reinforcement, excavation, formwork, junction deductions and waste are included only where explicitly measured and source-referenced", "No MEP sizing, code compliance, structural design or fire strategy is implied"],
   };
 }
