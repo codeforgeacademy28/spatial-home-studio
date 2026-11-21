@@ -228,6 +228,12 @@ export function validateBuildingSystems(building: BuildingModel, systems: Buildi
     }
     knownSourceIds.add(excavation.id);
   }
+  for(const excavation of systems.excavations??[]){
+    const [x0,z0,x1,z1]=excavation.bounds;
+    const volume=(x1-x0)*(z1-z0)*(excavation.topElevationM-excavation.bottomElevationM);
+    if(!Number.isFinite(volume))throw new Error("Excavation quantity overflows for "+excavation.id);
+    rows.push({id:"earthwork-excavation:"+excavation.id,discipline:"architecture",item:"Rectangular vertical-sided excavation volume",unit:"m3",quantity:volume,basis:"explicit surveyed plan area × authored top-to-bottom cut depth; vertical sides, no working space, side slopes, shoring or swell assumed",sourceElementIds:[excavation.id,...excavation.sourceElementIds]});
+  }
   for(const takeoff of systems.constructionTakeoffs??[]){
     register(takeoff.id);
     if(!takeoff.item.trim()||!takeoff.basis.trim()||!takeoff.sourceReference.trim()||!finiteNonNegative(takeoff.quantity)||
@@ -396,12 +402,24 @@ export function calculateBuildingQuantities(building: BuildingModel, systems: Bu
       rows.push({ id: `structural-volume:${row.elementId}`, discipline: "structural", item: `Structural ${row.kind} geometric volume`, unit: "m3", quantity: row.volume, basis: "deterministic primitive prism volume; no junction/opening deductions", sourceElementIds: [row.elementId], ...(row.materialId ? { materialId: row.materialId } : {}) });
       if (row.massKg !== null) rows.push({ id: `structural-mass:${row.elementId}`, discipline: "structural", item: `Structural ${row.kind} density-derived mass`, unit: "kg", quantity: row.massKg, basis: "geometric volume × explicitly assigned material density", sourceElementIds: [row.elementId], ...(row.materialId ? { materialId: row.materialId } : {}) });
     }
+    for(const column of building.structural.columns){
+      const area=2*(column.width+column.depth)*column.height;
+      rows.push({id:`formwork-column:${column.id}`,discipline:"structural",item:"Column side formwork area",unit:"m2",quantity:area,basis:"rectangular prism perimeter × height; all four sides assumed shuttered, base/top excluded",sourceElementIds:[column.id]});
+    }
+    for(const beam of building.structural.beams){
+      const length=Math.hypot(beam.end[0]-beam.start[0],beam.end[1]-beam.start[1]);
+      const area=length*(2*beam.depth+beam.width);
+      rows.push({id:`formwork-beam:${beam.id}`,discipline:"structural",item:"Beam three-face formwork area",unit:"m2",quantity:area,basis:"rectangular prism length × (two sides + soffit width); top face excluded",sourceElementIds:[beam.id]});
+    }
   }
   for(const slab of systems.slabs??[]){
     const [x0,z0,x1,z1]=slab.bounds,area=(x1-x0)*(z1-z0),volume=area*slab.thicknessM;
     if(!Number.isFinite(area)||!Number.isFinite(volume))throw new Error(`Slab quantity overflows for ${slab.id}`);
     rows.push({id:`slab-area:${slab.id}`,discipline:"structural",item:"Slab plan area",unit:"m2",quantity:area,basis:"rectangular plan footprint; no openings, edge rebates or slope allowance",sourceElementIds:[slab.id],...(slab.materialId?{materialId:slab.materialId}:{})});
     rows.push({id:`slab-volume:${slab.id}`,discipline:"structural",item:"Slab geometric concrete volume",unit:"m3",quantity:volume,basis:"rectangular plan area × authored slab thickness; no openings, beams, drops or waste deduction",sourceElementIds:[slab.id],...(slab.materialId?{materialId:slab.materialId}:{})});
+    const perimeter=2*((x1-x0)+(z1-z0));
+    rows.push({id:`formwork-slab-soffit:${slab.id}`,discipline:"structural",item:"Slab soffit formwork area",unit:"m2",quantity:area,basis:"rectangular slab plan area; assumes full soffit shuttering, no openings deducted",sourceElementIds:[slab.id]});
+    rows.push({id:`formwork-slab-edge:${slab.id}`,discipline:"structural",item:"Slab edge formwork area",unit:"m2",quantity:perimeter*slab.thicknessM,basis:"rectangular perimeter × slab thickness; all exposed edges assumed shuttered",sourceElementIds:[slab.id]});
   }
   if(building.structural) for(const foundation of building.structural.foundations){
     const area=foundation.width*foundation.depth;
@@ -411,6 +429,7 @@ export function calculateBuildingQuantities(building: BuildingModel, systems: Bu
     const volume=area*foundation.thickness;
     if(!Number.isFinite(volume))throw new Error(`Foundation volume overflows for ${foundation.id}`);
     rows.push({id:`foundation-volume:${foundation.id}`,discipline:"structural",item:"Foundation geometric volume",unit:"m3",quantity:volume,basis:"authored rectangular plan area × foundation thickness; excludes blinding, pedestals, steps, reinforcement, excavation and waste",sourceElementIds:[foundation.id],...(foundation.materialId?{materialId:foundation.materialId}:{})});
+    rows.push({id:`formwork-foundation-sides:${foundation.id}`,discipline:"structural",item:"Foundation side formwork area",unit:"m2",quantity:2*(foundation.width+foundation.depth)*foundation.thickness,basis:"rectangular footing perimeter × thickness; top/bottom contact faces excluded",sourceElementIds:[foundation.id]});
   }
   for(const takeoff of systems.constructionTakeoffs??[]){
     rows.push({id:`construction:${takeoff.id}`,discipline:takeoff.category==="earthwork"?"architecture":"structural",item:takeoff.item,unit:takeoff.unit,quantity:takeoff.quantity,basis:takeoff.basis+"; user-supplied measured takeoff; source "+takeoff.sourceReference,sourceElementIds:takeoff.sourceElementIds});
