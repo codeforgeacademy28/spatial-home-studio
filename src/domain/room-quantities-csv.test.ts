@@ -7,6 +7,7 @@ describe("room area schedule CSV", () => {
   it("exports stable headers, rows, totals and area-basis disclosure", () => {
     const csv = roomAreaScheduleToCsv(calculateRoomAreaSchedule(demoBuilding));
     expect(csv).toContain("REPORT STATUS,PRELIMINARY_NOT_VALIDATED");
+    expect(csv).toContain("REPORT LABEL,PRELIMINARY_NOT_FOR_CONSTRUCTION");
     expect(csv).toContain("ENGINEERING DISCLAIMER");
     expect(csv).toContain("GEOMETRY DISCLAIMER");
     expect(csv).toContain("Room ID,Room,Storey ID,Regions,Courtyard holes,Net floor area (m²),Boundary perimeter (m)");
