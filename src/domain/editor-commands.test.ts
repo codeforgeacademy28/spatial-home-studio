@@ -762,7 +762,8 @@ describe("parametric ceiling authoring commands", () => {
 
     history.execute({ type: "ceiling.remove", ceilingId: ceiling.id });
     expect(history.snapshot.ceilings).toEqual([]);
-    expect(history.undo().ceilings?.[0]).toEqual(ceiling);
+    // Undo restores the last live state before the removal: the updated ceiling.
+    expect(history.undo().ceilings?.[0]).toEqual({ ...ceiling, elevationOffset: 2.8, thickness: 0.18 });
   });
 
   it("preserves parametric service openings through immutable edits and undo/redo", () => {

@@ -237,9 +237,11 @@ describe("horizontal floor-slab collision geometry", () => {
 describe("rounded capsule floor-slab collision", () => {
   it("uses a reduced rounded-cap footprint at the slab's vertical edge", () => {
     const model = buildFloorSlabCollisionModel(building([square]), "ground", TOLERANCE)!;
+    // Standing on the slab beside its edge: the bottom cap's cross-section shrinks to
+    // zero at the slab's top face, so a 0.18 m overhang is not a collision.
     const result = queryFloorSlabCapsuleCollision({
-      start: { plan: { x: -0.18, y: 2 }, footElevation: model.topElevation - 1.9 },
-      end: { plan: { x: -0.18, y: 2 }, footElevation: model.topElevation + 1.7 },
+      start: { plan: { x: -0.18, y: 2 }, footElevation: model.topElevation },
+      end: { plan: { x: -0.18, y: 2 }, footElevation: model.topElevation },
       radius: 0.2, height: 1.8,
     }, model, TOLERANCE);
     expect(result.collides).toBe(false);

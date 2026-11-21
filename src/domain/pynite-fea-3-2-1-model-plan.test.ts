@@ -221,7 +221,21 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
     const base = makeInput();
     const plan = createPyNiteFEA321ModelPlan(makeInput({
       analysis: { kind: "load-case", id: "LC-A", loadFactors: [{ loadCaseId: "LC-A", factor: 1 }] },
-      loads: base.loads.filter(load => load.sourceLoadCaseId === "LC-A"),
+      loads: base.loads
+        .filter(load => load.sourceLoadCaseId === "LC-A")
+        .map(load => {
+          if (load.kind === "node-force") return { ...load, factorApplied: 1, appliedForceN: load.sourceComponents };
+          if (load.kind === "node-moment") return { ...load, factorApplied: 1, appliedMomentNm: load.sourceComponents };
+          if (load.kind === "member-distributed-force") {
+            return {
+              ...load,
+              factorApplied: 1,
+              appliedStartIntensityNPerM: load.sourceStartIntensityNPerM,
+              appliedEndIntensityNPerM: load.sourceEndIntensityNPerM,
+            };
+          }
+          return { ...load, factorApplied: 1, appliedForceN: load.sourceComponents };
+        }) as typeof base.loads,
     }));
     expect(plan.sourceAnalysisSelection).toEqual({ kind: "load-case", id: "LC-A" });
     expect(plan.loadCombination.factors).toEqual({ "LC-A": 1 });

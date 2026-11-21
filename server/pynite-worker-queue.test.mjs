@@ -47,7 +47,7 @@ test("finishes only while the claim token and lease remain valid", async () => {
   assert.match(pool.calls[0].sql, /status = 'running'/);
   assert.match(pool.calls[0].sql, /claim_token = \$2::uuid/);
   assert.match(pool.calls[0].sql, /lease_expires_at > NOW\(\)/);
-  assert.throws(() => queue.finish("job-1", "token", { status: "queued" }), /terminal/);
+  await assert.rejects(queue.finish("job-1", "token", { status: "queued" }), /terminal/);
 });
 
 test("expires abandoned leases as explicit failures instead of replaying unknown work", async () => {

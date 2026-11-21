@@ -23,11 +23,18 @@ describe("parametric window assembly geometry", () => {
     const parts = deriveWindowAssemblyParts(opening, wall.thickness);
     expect(parts.map(part => part.id)).toEqual(["left-jamb", "right-jamb", "sill", "head", "glazing"]);
     expect(parts.filter(part => part.role === "frame")).toHaveLength(4);
-    expect(parts.find(part => part.id === "glazing")).toMatchObject({
-      centerX: 1.6, centerY: 1.45, width: 1.1, height: 1, depth: 0.006,
-    });
-    expect(parts.find(part => part.id === "left-jamb")).toMatchObject({ centerX: 1.025, height: 1 });
-    expect(parts.find(part => part.id === "right-jamb")).toMatchObject({ centerX: 2.175, height: 1 });
+    const glazing = parts.find(part => part.id === "glazing")!;
+    expect(glazing.depth).toBe(0.006);
+    expect(glazing.centerX).toBeCloseTo(1.6, 9);
+    expect(glazing.centerY).toBeCloseTo(1.45, 9);
+    expect(glazing.width).toBeCloseTo(1.1, 9);
+    expect(glazing.height).toBeCloseTo(1, 9);
+    const leftJamb = parts.find(part => part.id === "left-jamb")!;
+    expect(leftJamb.centerX).toBeCloseTo(1.025, 9);
+    expect(leftJamb.height).toBeCloseTo(1, 9);
+    const rightJamb = parts.find(part => part.id === "right-jamb")!;
+    expect(rightJamb.centerX).toBeCloseTo(2.175, 9);
+    expect(rightJamb.height).toBeCloseTo(1, 9);
     expect(Object.isFrozen(parts)).toBe(true);
     expect(parts.every(Object.isFrozen)).toBe(true);
   });

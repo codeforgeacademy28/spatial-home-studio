@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createCylinderSupportShape, createOrientedBoxSupportShape, querySweptVerticalCylinderAgainstConvexSolid, type VerticalCylinderSweep } from "./convex-solid-collision";
+import { createCylinderSupportShape, createOrientedBoxSupportShape, querySweptVerticalCapsuleAgainstConvexSolid, querySweptVerticalCylinderAgainstConvexSolid, type VerticalCylinderSweep } from "./convex-solid-collision";
 const tolerance=1e-8;
 function sweep(x0:number,z0:number,x1:number,z1:number,foot:number):VerticalCylinderSweep{return{start:{plan:{x:x0,y:z0},footElevation:foot},end:{plan:{x:x1,y:z1},footElevation:foot},radius:.22,height:1.6};}
 describe("generic convex swept-cylinder collision",()=>{

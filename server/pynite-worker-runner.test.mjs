@@ -19,7 +19,7 @@ function fakeQueue() {
     async finish(id, token, value) { calls.push(["finish", id, token, value]); return true; },
   };
 }
-const until = async predicate => { for (let i=0;i<100;i++){ if(predicate()) return; await new Promise(r=>setTimeout(r,5)); } assert.fail("condition not reached"); };
+const until = async (predicate, attempts = 100) => { for (let i=0;i<attempts;i++){ if(predicate()) return; await new Promise(r=>setTimeout(r,5)); } assert.fail("condition not reached"); };
 
 test("requires lease queue and isolated executor", () => {
   assert.throws(() => createPyniteWorkerRunner(), /queue/);
@@ -46,7 +46,8 @@ test("fences expired worker completion when heartbeat loses lease", async () => 
   const runner = createPyniteWorkerRunner({ queue, execute: () => new Promise(r => { resolve = r; }), pollMs: 50, heartbeatMs: 1000 });
   await runner.start();
   await until(() => resolve !== undefined);
-  await until(() => queue.calls.some(c => c[0] === "lost-lease"));
+  // The minimum heartbeat is 1 s, so allow more than one heartbeat period here.
+  await until(() => queue.calls.some(c => c[0] === "lost-lease"), 400);
   resolve(good);
   await until(() => runner.activeCount === 0);
   await runner.stop();

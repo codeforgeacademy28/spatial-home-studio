@@ -55,10 +55,11 @@ describe("parametric horizontal ceiling solid collision", () => {
       ],
     }, 0, tolerance);
     expect(model.topology.planAreaM2).toBeCloseTo(36, 8);
-    expect(queryCeilingSolidCylinderCollision(sweep([3, 3]), model, tolerance).collides).toBe(false);
-    expect(queryCeilingSolidCylinderCollision(sweep([1, 3]), model, tolerance).collides).toBe(true);
-    expect(queryCeilingSolidCylinderCollision(sweep([9, 1]), model, tolerance).collides).toBe(true);
-    expect(queryCeilingSolidCylinderCollision(sweep([7, 1]), model, tolerance).collides).toBe(false);
+    // 0.1 m into the soffit: the courtyard void and the gap between discontiguous regions stay clear.
+    expect(queryCeilingSolidCylinderCollision(sweep([3, 3], [3, 3], 1.0), model, tolerance).collides).toBe(false);
+    expect(queryCeilingSolidCylinderCollision(sweep([1, 3], [1, 3], 1.0), model, tolerance).collides).toBe(true);
+    expect(queryCeilingSolidCylinderCollision(sweep([9, 1], [9, 1], 1.0), model, tolerance).collides).toBe(true);
+    expect(queryCeilingSolidCylinderCollision(sweep([7, 1], [7, 1], 1.0), model, tolerance).collides).toBe(false);
   });
 
   it("blocks continuous vertical movement through a ceiling even when the lower pose is clear", () => {

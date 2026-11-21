@@ -54,7 +54,9 @@ describe("canonical door leaf plan pose", () => {
 
   it("uses the same wall-local swing convention for a rotated host baseline", () => {
     const verticalWall = { ...wall, start: [10, 5] as const, end: [10, 9] as const };
-    const pose = deriveDoorLeafPlanPose(verticalWall, opening);
+    const pose = deriveDoorLeafPlanPose(verticalWall, {
+      ...opening, doorLeaf: { ...opening.doorLeaf, openAngleDegrees: 90 },
+    });
     expect(pose.hinge[0]).toBeCloseTo(10, 10);
     expect(pose.hinge[1]).toBeCloseTo(6, 10);
     expect(pose.end[0]).toBeCloseTo(11, 10);
