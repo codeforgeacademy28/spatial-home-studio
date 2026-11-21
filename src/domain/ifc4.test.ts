@@ -150,6 +150,7 @@ describe("IFC4 exchange", () => {
     expect(imported.building.systems?.roofs?.[0]).toMatchObject({kind:"flat",bounds:[0,0,4,4],baseElevationM:3});
     expect(imported.building.systems?.mepComponents?.[0]).toMatchObject({discipline:"water-supply",kind:"pump",name:"External pump"});
     expect(imported.building.openings).toEqual([expect.objectContaining({kind:"door",hostWallId:imported.building.walls[0].id,offset:2,width:1,sillHeight:0,height:2.1})]);
+    expect(imported.warnings.some(warning => warning.includes("PRELIMINARY_NOT_VALIDATED"))).toBe(true);
     expect(imported.building.structural?.columns[0].materialId).toBe("ifc-material:C30 concrete");
     expect(imported.building.name).toBe("External IFC project");
     expect(imported.building.levels[0].name).toBe("Ground");
