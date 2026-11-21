@@ -816,3 +816,11 @@ GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-h
 - Added immutable roof add/update/remove commands, deep-cloned undo/redo, persistence validation, global element-ID checks, storey deletion guards and roof-aware storey duplication.
 - Added project-explorer creation and slope/elevation/thickness inspector controls; footprint defaults to explicit floor regions or a documented wall-envelope rectangle.
 - Single-plane display geometry only. Gable/hip/multi-plane roofs, pointer footprint editing, roof openings, drainage, ceiling/finish assemblies, roof collision, structural framing/load transfer, wind/snow/waterproofing design and qualified code review remain outstanding.
+
+
+## Unreleased — per-member structural action equilibrium
+
+- Added per-member local force and moment free-body residuals using recovered end actions and consistent equivalent nodal member loads.
+- Added aggregate member residual maxima and included per-member balance in the analysis-level equilibrium flag.
+- Extended deterministic CSV output with per-member residual vectors/magnitudes and aggregate flags; corrected audit-column alignment and enforced fixed row width.
+- Added focused assertions across analytical and member-load solver fixtures. External cross-solver validation remains outstanding.
