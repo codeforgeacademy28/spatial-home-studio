@@ -402,3 +402,12 @@ The application remains a design/visualization prototype. No generated geometry 
 - The plan editor's live room-coverage panel now calls the canonical per-storey room resolver: authored rooms on the active storey are preferred, and wall-topology-derived rooms are used when that storey has no authored spaces. The panel identifies the source and shows both polygon coverage issues and wall-topology diagnostics.
 
 - Wall-volume geometry verification now includes 12 deterministic seeded layouts with independently calculated analytic base/removed/remaining volumes, vertical-band continuity, stitched-shell validation, input-order permutation invariance and translation invariance. Added L-mitre hosted-opening tests for preserved branch material, rejected overrun/tangent cuts with contextual diagnostics, and acute/obtuse miter reach bounds.
+
+
+## Deterministic member self-weight load generation (2026-11-10)
+
+- Added a pure generator that derives beam/column gravity line loads from authored material density, analytical section area and an explicit gravity magnitude (default standard gravity 9.80665 m/s²).
+- Loads are global-Y downward distributed member forces in N/m, with stable per-member IDs; refreshing replaces only the reserved generated dead-load case and preserves other user load cases.
+- Generation fails atomically when frame-member material/section references or model geometry are invalid; no partial load case is emitted.
+- The editor exposes the gravity input and generate/refresh action. Foundations, slabs, walls, finishes, cladding, equipment and imposed actions are not included; this is a member-only self-weight helper, not a complete dead-load takeoff or code load generator.
+- Regression tests cover calculations, sign/units, explicit gravity, determinism, immutability, refresh behaviour, user-case preservation and invalid/missing inputs.

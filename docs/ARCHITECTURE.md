@@ -330,3 +330,8 @@ The room-topology adapter now feeds bounded faces through the nested-ring normal
 ## Room coverage editor integration
 
 The active-storey floor-region inspector now uses the domain-level `validateLevelRoomCoverage` API rather than validating only manually authored room records. This means a storey with no authored rooms can display coverage based on derived wall topology, while a partially authored multi-storey building still uses topology fallback only on un-authored levels. The panel labels its source and displays uncovered/outside/overlap area plus extraction diagnostics. It remains a planar geometry check against an explicitly authored floor domain, not a statutory area or compliance statement.
+
+
+## Deterministic member self-weight generation
+
+The structural data panel can create or refresh a reserved dead-load case for beam and column self-weight. For each frame member it uses the authored material density (kg/m³), analytical section area (m²) and gravity magnitude (m/s²) to calculate a uniform line load (N/m), applied in global negative Y. The default gravity is 9.80665 m/s² and remains editable. Stable load IDs make refresh deterministic; only the generated case is replaced, while other load cases are preserved. Generation requires valid material and section assignments for every beam/column and fails atomically otherwise. Foundation envelopes and non-frame building components are excluded. This is not a complete building dead-load generator, code-prescribed action model, load combination generator or analysis result.

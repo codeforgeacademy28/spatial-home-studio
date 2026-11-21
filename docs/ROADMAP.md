@@ -370,3 +370,12 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [x] Add 12-seed deterministic wall-volume metamorphic checks against independent analytic volume calculations, shell closure, band continuity, input-order determinism and translation invariance.
 - [x] Add L-mitre opening containment/tangency regression tests and acute/obtuse miter-limit tests.
 - [ ] Broader mixed-thickness/adversarial fuzz sweeps and independent geometry review remain outstanding.
+
+
+## Structural member self-weight
+
+- [x] Generate deterministic downward global-Y member line loads from assigned material density, analytical section area and explicit gravity.
+- [x] Refresh only the generated self-weight dead-load case while preserving user-authored load cases.
+- [x] Expose gravity input and generate/refresh action in the structural data panel.
+- [ ] Extend dead-load generation to authored slabs, walls, finishes, façade, stairs, equipment and other supported components with explicit material/geometry assumptions.
+- [ ] Independently verify load transfer and solver response before using generated loads for design.
