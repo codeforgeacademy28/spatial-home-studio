@@ -488,3 +488,13 @@ The safe order and release gates are specified in the workstream document. Do no
 - The inverse command stores the exact prior structural snapshot so undo restores exact model values; added undo/redo and failure-atomicity regression coverage.
 - The project explorer now allows elevation edits and explains propagation/rejection behavior.
 - Storey duplication, bulk reassignment and architectural wall/MEP propagation remain outstanding.
+
+
+## Atomic bulk storey reassignment (2026-11-10)
+
+- Added the `level.reassign` domain command for explicit batches of walls, rooms, structural members and structural nodes.
+- Requires every selected ID to exist on the declared source storey and requires distinct existing source/target storeys.
+- Applies the source-to-target elevation delta to selected structural nodes/members; recomputes affected connected column heights and validates the resulting frame topology before committing.
+- Partial structural moves that leave connected beam/member endpoints on the wrong storey or elevation are rejected atomically.
+- Added undo/redo and invalid-topology regression coverage.
+- This is currently a domain command; project-explorer bulk selection/preview UI, storey duplication and stair reassignment remain outstanding.

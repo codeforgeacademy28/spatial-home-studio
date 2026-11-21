@@ -380,3 +380,8 @@ The canonical frame-member model optionally stores `localAxisRollRadians` for be
 ## Coordinated storey datum propagation
 
 A `level.update` elevation edit computes one datum delta and applies it in a single immutable command. Structural nodes on the edited level move by that delta; beams and foundations assigned to the level move their absolute base elevations. Columns move their base elevation and recompute their height against a connected top node, allowing a lower-storey datum to move while an upper-storey joint remains anchored. The complete candidate is revalidated before commit. A non-positive column height, invalid connection or stair-rise mismatch rejects the entire transaction. The inverse stores the exact prior structural model snapshot to guarantee exact undo rather than relying on floating-point inverse arithmetic. Architectural wall heights and plan geometry are not silently changed.
+
+
+## Bulk storey reassignment
+
+The `level.reassign` domain command moves explicitly selected walls, rooms, structural members and structural nodes from one existing storey to another. It shifts structural absolute elevations by the storey datum delta, preserves connected column top-node geometry by adjusting column height, and validates the entire resulting structural model before returning a new immutable snapshot. Partial structural moves that disconnect a beam endpoint or violate node/member elevation are rejected. Openings follow copied/moved host-wall IDs; stairs are excluded because their two-storey relationship needs a separate explicit policy. The command is implemented at the domain layer; bulk selection/preview UI is not yet present.

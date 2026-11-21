@@ -27,3 +27,8 @@
 - Storey duplication, level reordering, bulk reassignment, cloud persistence and cross-device history remain outstanding.
 - Stair geometry validation is a model-consistency check only. It is not a jurisdictional stair, fire-egress, accessibility or structural compliance result.
 - Browser/device interaction and visual acceptance remain outstanding. Construction use requires applicable sourced standards and qualified professional review.
+
+
+## Bulk reassignment command
+
+The domain command `level.reassign` requires explicit source/target storey IDs and explicit ID lists for walls, rooms, structural members and structural nodes. It shifts absolute structural elevations by the source-to-target datum delta, validates all member/node relationships before commit, and rejects partial moves that would disconnect frame members. Hosted openings follow their host walls by stable host ID. Stairs are intentionally not reassigned by this command; their cross-storey relationships require a separate explicit edit.

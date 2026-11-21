@@ -462,3 +462,13 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [ ] Storey duplication with stable ID remapping for architectural/structural dependencies.
 - [ ] Preview-first bulk reassignment with dependency validation.
 - [ ] Coordinated architectural and MEP elevation propagation after those canonical systems are implemented.
+
+
+## Bulk storey reassignment (2026-11-10)
+
+- [x] Add atomic domain command for explicit wall, room, structural member and structural node reassignment between existing storeys.
+- [x] Apply datum delta to selected structural elevations and validate connected topology before commit.
+- [x] Add undo/redo and partial-structural-move rejection tests.
+- [ ] Add project-explorer bulk selection, dependency preview and commit/cancel UI.
+- [ ] Define and implement explicit stair reassignment policy.
+- [ ] Implement full storey duplication with stable ID remapping and dependency preview.
