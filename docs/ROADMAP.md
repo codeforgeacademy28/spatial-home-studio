@@ -739,3 +739,13 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [ ] Add arbitrary polygonal/pointer-drawn openings and coordination with ducts, pipes, sleeves and fire-stopping.
 - [ ] Reassess the maintenance status of the existing polyclip-ts dependency before expanding to more complex CAD topology.
 - [ ] Complete browser/device acceptance and qualified services/fire/code review.
+
+
+## PyNite serializer hardening follow-up (2026-11-18)
+
+- [x] Validate duplicate/missing IDs, isolated nodes, member endpoints, material/section values, support references/masks, load targets, load-case selection/factors and member-load intervals at the public serializer boundary.
+- [x] Require exact canonical unit keys and six-DOF order; reject malformed runtime containers and incomplete release records.
+- [x] Convert canonical mass density kg/m³ to PyNite weight density N/m³ using 9.80665 m/s².
+- [x] Map 3D pinned ends to rx/ry/rz releases; preserve explicit partial releases on rigid ends; reject semi-rigid/unknown connections.
+- [ ] Obtain successful CI execution of typecheck, unit tests and production build; prior Actions attempts failed before runner assignment.
+- [ ] Build/execute the pinned-source PyNite worker and compare reactions/member actions/residuals with independent fixtures.
