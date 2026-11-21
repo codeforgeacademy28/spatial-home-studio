@@ -38,7 +38,7 @@ describe("IFC4 exchange", () => {
       ...demoBuilding,
       structural: {
         columns: [{ id:"c-1", levelId:"ground", center:[1,1] as const, width:0.3, depth:0.4, height:3, baseElevation:0 }],
-        beams: [{ id:"b-1", levelId:"ground", start:[1,1] as const, end:[5,1] as const, width:0.25, depth:0.45, baseElevation:2.8 }],
+        beams: [{ id:"b-1", levelId:"ground", start:[1,1] as const, end:[5,1] as const, width:0.25, depth:0.45, baseElevation:2.8, localAxisRollRadians:0.2 }],
         foundations: [{ id:"f-1", levelId:"ground", kind:"isolated" as const, center:[1,1] as const, width:1.5, depth:1.5, thickness:0.45, baseElevation:-0.45 }],
       },
       systems: {
