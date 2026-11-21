@@ -42,3 +42,12 @@ The domain command `level.reassign` requires explicit source/target storey IDs a
 - Duplicating a storey copies an explicitly authored slab thickness. A new/legacy storey without the field uses the 0.18 m default.
 - Existing floor-region outer rings, disconnected regions, courtyard holes and stair openings remain the slab footprint/void source.
 - This is a geometric display parameter, not structural slab sizing. Reinforcement, design loads, deflection, punching shear, bearing, edge support, waterproofing, fire rating and applicable-code validation remain outstanding and require qualified review.
+
+
+## Parametric single-plane roof authoring
+
+- The project explorer can add a single-plane roof to the active storey. It copies explicit `floorRegions` when present; otherwise it uses the exterior-wall endpoint envelope expanded by half the largest selected wall thickness.
+- Roof height is storey-relative. The top plane is anchored at the roof origin and evaluated from X/Z rise gradients; thickness is measured along the plane normal.
+- Multiple disjoint polygon regions and explicit holes are retained; positive-area overlap between separate regions is rejected, while shared edges and nested islands within holes remain valid. Roof parameters and footprint rings persist in the existing version-1 local project envelope and participate in immutable add/update/remove history.
+- Storey duplication copies roof planes with remapped IDs; deleting a storey that still owns a roof is rejected.
+- This increment provides a single planar roof display only. It does not provide pointer-based footprint editing, gable/hip/multi-plane assemblies, ridge/valley junctions, roof openings, drainage, framing, structural load transfer, wind/snow/waterproofing or code checks. Roofs are not included in walkthrough collision yet.
