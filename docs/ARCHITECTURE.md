@@ -180,3 +180,8 @@ Basic stair authoring is now connected to the canonical building-edit history. T
 ## Angular wall dimension editing
 
 The selected-wall inspector now exposes a direction angle in degrees in addition to the existing metric length. `planWallAngleDegrees` measures the direction from plan +X toward +Z; `rotatePlanSegment` preserves the fixed start point and exact segment length while deriving the endpoint at the requested angle. Both length and angle edits flow through the canonical wall-update command and in-session undo/redo. This is direct single-segment editing, not a general constraint solver: persistent dimension objects, multi-wall geometric constraints and conflict diagnostics remain outstanding. See `docs/DIMENSION_DRIVEN_EDITING.md`.
+
+
+## Plan editing constraints
+
+The plan editor currently supports deterministic one-wall orthogonal alignment as an explicit edit: the start endpoint is anchored, the centreline length is preserved, and the end endpoint is projected onto a horizontal or vertical axis. This operation is intentionally not represented as a persistent constraint graph. Connected-wall propagation, multi-wall parallel/perpendicular constraints, solver convergence and conflict diagnostics require a separate validated constraint model before they can be claimed.

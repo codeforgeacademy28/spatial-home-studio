@@ -171,3 +171,13 @@ The application remains a design/visualization prototype. No generated geometry 
 - Added a selected-wall direction-angle inspector control in degrees; accepted edits use the canonical wall-update command and shared undo/redo history.
 - Added regression tests for cardinal directions, rotated segment length preservation, zero-length rejection and non-finite input.
 - Persistent dimension annotation objects, multi-wall constraint solving/conflict diagnostics and browser/device acceptance remain outstanding. See `docs/DIMENSION_DRIVEN_EDITING.md`.
+
+
+## Orthogonal wall constraint milestone
+
+- Added explicit horizontal and vertical constraint actions to the selected-wall inspector.
+- The deterministic operation holds the wall start point fixed and preserves the current centreline length while aligning the end point to the chosen axis.
+- Axis direction is deterministic: the dominant original component selects the sign; equal components resolve consistently.
+- Pure geometry tests cover both axes, length preservation, fixed anchors, degenerate geometry and non-finite inputs.
+- These are applied geometric edits, not persistent constraint entities. They do not propagate changes to connected walls, solve multi-wall networks, preserve room topology automatically, or resolve conflicting constraints. A general parametric solver and browser/touch acceptance remain outstanding.
+- The feature is still a design-editing aid; it does not establish structural or code compliance.

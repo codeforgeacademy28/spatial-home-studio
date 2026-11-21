@@ -136,3 +136,26 @@ export function rotatePlanSegment(start: PlanPoint, end: PlanPoint, angleDegrees
     Number((start[1] + length * Math.sin(radians)).toFixed(10)),
   ];
 }
+
+
+export type PlanAxisConstraint = "horizontal" | "vertical";
+
+/**
+ * Applies an explicit orthogonal constraint from a fixed start point.
+ * The current segment length is preserved; the dominant original axis
+ * determines direction, with ties resolving to horizontal for determinism.
+ */
+export function constrainPlanSegment(start: PlanPoint, end: PlanPoint, axis: PlanAxisConstraint): PlanPoint {
+  if (![...start, ...end].every(Number.isFinite)) throw new Error("Wall endpoints must be finite");
+  const length = planWallLength(start, end);
+  if (length < 1e-12) throw new Error("Cannot constrain a zero-length wall segment");
+  if (axis === "horizontal") {
+    const direction = Math.abs(end[0] - start[0]) >= Math.abs(end[1] - start[1]) ? Math.sign(end[0] - start[0]) : 1;
+    return [Number((start[0] + direction * length).toFixed(10)), start[1]];
+  }
+  if (axis === "vertical") {
+    const direction = Math.abs(end[1] - start[1]) >= Math.abs(end[0] - start[0]) ? Math.sign(end[1] - start[1]) : 1;
+    return [start[0], Number((start[1] + direction * length).toFixed(10))];
+  }
+  throw new Error("Unsupported wall axis constraint");
+}
