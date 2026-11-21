@@ -1143,3 +1143,13 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Routed IFC polyline cable/pipe/duct products and recognized MEP device classes map to native MEP components, retaining available discipline and physical properties.
 - Added an exporter-to-generic-import regression test spanning structural members, slab, stairs, roof and routed MEP. Generic third-party geometry coverage and IfcOpenShell external round-trip execution remain pending CI/interoperability validation.
 - All imported geometry and quantities remain preliminary; unsupported profiles/representations are reported rather than silently approximated.
+
+
+## IFC geometry fidelity and automated preliminary takeoffs (2026-11-21)
+
+- Native MEP route coordinates are now converted between viewer Y-up and IFC Z-up conventions; device insertion points round-trip through IFC product placements and render as location markers.
+- IFC beam profile placement is centered at the native section elevation; generic import converts its IFC section center back to native beam soffit/base elevation and fails closed on rolled cross-sections that the native beam primitive cannot represent.
+- Native roof assemblies now support an explicit absolute base elevation so generic IFC roof meshes retain their world height instead of being snapped to a storey top.
+- Added visible slab prism rendering in the 3D model and aligned mono-pitch roof high-edge orientation with IFC export.
+- BOQ now derives column side, beam three-face, slab soffit/edge and foundation side formwork from authored geometry. Explicit surveyed vertical-sided excavation prisms generate auditable earthwork volume rows. Reinforcement remains measured bar-schedule input, never an assumed ratio.
+- Added tests for external-style IFC4 column/roof/MEP imports, MEP coordinate/device placement round-trip, beam/roof elevations and deterministic formwork/excavation quantities. CI execution and independent IfcOpenShell external round-trip remain pending.
