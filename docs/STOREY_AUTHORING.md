@@ -51,3 +51,8 @@ The domain command `level.reassign` requires explicit source/target storey IDs a
 - Multiple disjoint polygon regions and explicit holes are retained; positive-area overlap between separate regions is rejected, while shared edges and nested islands within holes remain valid. Roof parameters and footprint rings persist in the existing version-1 local project envelope and participate in immutable add/update/remove history.
 - Storey duplication copies roof planes with remapped IDs; deleting a storey that still owns a roof is rejected.
 - This increment provides a single planar roof display only. It does not provide pointer-based footprint editing, gable/hip/multi-plane assemblies, ridge/valley junctions, roof openings, drainage, framing, structural load transfer, wind/snow/waterproofing or code checks. Roofs are not included in walkthrough collision yet.
+
+
+## Stair landing ownership and collision
+
+Intermediate landings are authored as part of the canonical stair connection and are copied with the stair model. Their footprints participate in the shared renderer/collision guard-gap calculation. Storey and stair geometry validation checks the landing's elevation against its riser index and confirms its footprint fits within the authored stair opening. These are geometry consistency checks only; landing perimeter guards, stairwell-edge guard closures and code compliance remain separate work.
