@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased — opening-aware solid viewport preview
+
+- Added deterministic two-storey demo shell generation from canonical walls, hosted openings and the unified boundary-shell builder.
+- Added an opt-in Three.js Solid preview that triangulates cap polygons (including holes) at the renderer boundary and renders actual opening voids/reveals.
+- Kept the legacy box model as default and clearly labeled the experimental shell as not construction-certified.
+
+## Unreleased — unified wall boundary shell
+
+- Added stitching of vertical opening-volume cells into one boundary face set.
+- Removed coincident internal caps and retained only exposed bottom/top and sill/head interface faces.
+- Split collinear side/cap edges consistently across adjacent height bands and validate edge incidence exactly two.
+- Added door/window shell tests for head/sill caps, no-opening shells, contiguous bands and empty volumes.
+- Full vertex-link manifold proof, junction-adjacent openings and per-wall height variation remain outstanding.
+
 ## Unreleased — volumetric hosted openings
 
 - Subtract hosted door/window plan footprints from wall regions only between each opening's sill and head elevations.
