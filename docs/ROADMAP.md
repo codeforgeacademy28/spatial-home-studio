@@ -566,3 +566,6 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [ ] Pin and validate an independent solver in an isolated CI reference harness.
 - [ ] Add portal and multi-storey cross-solver benchmark manifests, tolerances and machine-readable diffs.
 - [ ] Complete qualified structural-engineer review before any real-project use.
+
+
+- [x] Reject positive-area overlap inside target and per-room multipolygon region collections before union-based coverage arithmetic; preserve adjacent partitions and islands inside parent holes.

@@ -114,6 +114,28 @@ function unionGeometry(geometries: readonly Geom[]): Geom {
   return union(nonEmpty[0], ...nonEmpty.slice(1)) as Geom;
 }
 
+/**
+ * Validates that a polygon collection is a true multi-region set before using
+ * its union for coverage arithmetic. Adjacent boundaries and islands in holes
+ * are valid; positive-area overlap is rejected rather than hidden by union.
+ */
+function unionValidatedRegions(
+  regions: readonly RoomCoverageRegion[],
+  regionAreas: readonly number[],
+  label: string,
+  tolerance: GeometryTolerance,
+): Geom {
+  if (regions.length === 0) throw new Error(`${label} must contain at least one polygon region`);
+  const geometry = unionGeometry([polygonGeometry(regions)]);
+  const summedArea = regionAreas.reduce((sum, area) => sum + area, 0);
+  const overlapArea = Math.max(0, summedArea - geometryArea(geometry));
+  const overlapTolerance = Math.max(tolerance.area, summedArea * 1e-9);
+  if (overlapArea > overlapTolerance) {
+    throw new Error(`${label} contains overlapping polygon regions`);
+  }
+  return geometry;
+}
+
 function geometryArea(geometry: Geom): number {
   return (geometry as MultiPolygon).reduce((sum, polygon) => {
     if (polygon.length === 0) return sum;
@@ -150,8 +172,14 @@ export function validateRoomBoundaryCoverage(
       tolerance.linear < 0 || tolerance.area < 0) {
     throw new Error("Geometry tolerances must be finite and non-negative");
   }
-  target.regions.forEach((region, index) =>
+  if (target.regions.length === 0) {
+    throw new Error("Target boundary must contain at least one polygon region");
+  }
+  const targetRegionAreas = target.regions.map((region, index) =>
     validateRegion(region, `Target region ${index + 1}`, tolerance),
+  );
+  const targetGeometry = unionValidatedRegions(
+    target.regions, targetRegionAreas, "Target boundary", tolerance,
   );
   const ids = new Set<string>();
   const perSpace: Geom[] = [];
@@ -163,15 +191,13 @@ export function validateRoomBoundaryCoverage(
     const regionAreas = space.regions.map((region, index) =>
       validateRegion(region, `Room ${space.id} region ${index + 1}`, tolerance),
     );
-    const roomGeometry = unionGeometry([polygonGeometry(space.regions)]);
+    const roomGeometry = unionValidatedRegions(
+      space.regions, regionAreas, `Room ${space.id}`, tolerance,
+    );
     perSpace.push(roomGeometry);
     summedSpaceArea += geometryArea(roomGeometry);
-    if (regionAreas.some(area => area <= tolerance.area)) {
-      throw new Error(`Room ${space.id} contains an empty polygon region`);
-    }
   }
 
-  const targetGeometry = polygonGeometry(target.regions);
   const assignedGeometry = unionGeometry(perSpace);
   const targetArea = geometryArea(targetGeometry);
   const assignedUnionArea = geometryArea(assignedGeometry);

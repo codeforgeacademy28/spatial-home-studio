@@ -761,3 +761,12 @@ GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-h
 - Added a two-member/three-node simply supported beam regression with a central nodal point load.
 - Compared support reactions, solved midspan displacement and both adjacent member-end moment magnitudes against an independent closed-form oracle; checked reaction sum and global equilibrium.
 - Re-reviewed solver candidates against primary source, package and licence evidence. No external solver dependency or product adapter was added because package/API and member-load/release mappings remain unresolved.
+
+
+## Unreleased — reject overlapping room-coverage region collections (2026-11-12)
+
+- Validate target floor-domain and per-room multipolygon collections before union-based coverage calculations.
+- Reject positive-area overlap within either collection so target area cannot be double-counted and overlapping same-room regions cannot be silently hidden by polygon union.
+- Preserve valid edge-adjacent partitions and islands strictly inside parent-region holes.
+- Add regression tests for overlapping target regions, overlapping regions within one room, adjacent target regions and nested islands.
+- Reuse the existing `polyclip-ts` dependency; no package or lockfile changes.

@@ -392,3 +392,12 @@ The `level.reassign` domain command moves explicitly selected walls, rooms, stru
 The experimental frame solver is checked against independently coded closed-form oracles and separately sourced beam-reference equations. The reference fixtures live in `docs/STRUCTURAL_REFERENCE_BENCHMARKS.md`; solver tests compare support reactions and member-end actions for selected simply supported and fixed-fixed uniform-load cases. Fixture assumptions explicitly map plan X/elevation Y/plan Z into global X/Y/Z and use SI units.
 
 Reference fixtures are test-only. They do not participate in runtime calculations, generate design loads or establish structural adequacy. Independent comparison against a second solver, broader frame/portal/multi-storey benchmarks and qualified review remain separate gates.
+
+
+## Room coverage multipolygon collection invariants (2026-11-12)
+
+`validateRoomBoundaryCoverage` validates every ring before building polygon-set unions. A target floor domain and each individual room's region collection must not contain positive-area overlap between member polygons. The validator compares the sum of validated region areas with the area of their union and rejects overlap larger than `max(tolerance.area, summedRegionArea × 1e-9)`. This prevents overlapping target regions from being double-counted and prevents overlapping subregions within one room from being silently normalized away.
+
+Regions that share an edge without overlapping area remain valid. An island strictly contained by a parent region's hole also remains valid because it occupies void area rather than parent material. Overlap between different room IDs is still reported by the existing `ROOM_OVERLAP` coverage diagnostic. Union geometry is used for target area, uncovered-area and outside-area calculations only after collection validation succeeds.
+
+This is planar area/topology validation, not semantic room assignment, wall-thickness compensation or a building-code check. The existing pinned `polyclip-ts` operation is reused.

@@ -644,3 +644,12 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - [x] Checked reaction sum against applied load and required global equilibrium.
 - [ ] Pin and validate an independent reference solver in an isolated CI harness.
 - [ ] Add portal/multi-storey cross-solver fixtures and qualified engineering review.
+
+
+## Room coverage region-collection validation (2026-11-12)
+
+- Target floor regions and each room's multi-region geometry are checked for positive-area overlap before coverage arithmetic. Union operations can no longer hide overlapping polygons or double-count target area.
+- Edge-adjacent regions and an island strictly inside a parent region's hole remain valid; regression tests cover both cases.
+- Added regression cases for overlapping target regions, overlapping regions within one room, valid nested islands and adjacent target partitions.
+- Existing `polyclip-ts` is reused; no dependency changes.
+- Browser/device acceptance and the broader joined-wall/room coverage checklist remain outstanding.
