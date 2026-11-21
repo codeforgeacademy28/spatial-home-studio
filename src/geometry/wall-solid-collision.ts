@@ -1,6 +1,6 @@
 import type { WallOpeningVolumeResult } from "./wall-opening-volume";
 import type { WallPlanRegion } from "./wall-regions";
-import { queryWallRegionCollision } from "./wall-region-collision";
+import { queryWallRegionCollision, validateWallRegionCollection } from "./wall-region-collision";
 import { stitchWallOpeningVolume } from "./wall-volume-shell";
 import type { WallSolid } from "./wall-solids";
 import type { GeometryTolerance, Point2 } from "./primitives";
@@ -131,12 +131,9 @@ export function buildWallSolidCollisionModel(
     const regions = layer.regions.regions as readonly WallPlanRegion[];
     const solids = layer.solids.solids as readonly WallSolid[];
 
-    // Reuse the canonical region validator before copying any collision input.
-    queryWallRegionCollision({
-      start: { x: 0, y: 0 },
-      end: { x: 0, y: 0 },
-      radius: 0,
-    }, regions, tolerance);
+    // Validate individual rings and the disjoint material-set invariant once
+    // when this immutable collision snapshot is built, not on every movement.
+    validateWallRegionCollection(regions, tolerance);
 
     const solidsById = new Map<string, WallSolid>();
     for (const solid of solids) {

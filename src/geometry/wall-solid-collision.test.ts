@@ -78,6 +78,31 @@ describe("buildWallSolidCollisionModel", () => {
     expect(model.topology.volume).toBeCloseTo(0.8 * 3, 8);
   });
 
+  it("rejects overlapping joined-wall regions before publishing a collision snapshot", () => {
+    const volume = volumeFor([
+      wall("first", [0, 0], [4, 0]),
+      wall("second", [0, 2], [4, 2]),
+    ]);
+    const layer = volume.layers[0];
+    expect(layer.regions.regions).toHaveLength(2);
+    const [first, second] = layer.regions.regions;
+    const malformed = {
+      ...volume,
+      layers: [{
+        ...layer,
+        regions: {
+          ...layer.regions,
+          regions: [
+            first,
+            { ...second, outer: first.outer, holes: first.holes, area: first.area },
+          ],
+        },
+      }],
+    };
+    expect(() => buildWallSolidCollisionModel(malformed, tolerance))
+      .toThrow(/positive-area overlap/);
+  });
+
   it("rejects a layer whose solid metadata no longer matches its region", () => {
     const volume = volumeFor([wall("wall-a", [0, 0], [4, 0])]);
     const layer = volume.layers[0];

@@ -774,3 +774,15 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [ ] Add manufacturer-backed profiles, glazing build-ups, thermal/acoustic/impact properties and verified product provenance.
 - [ ] Extend schedules and quantities with frame/glazing specifications.
 - Walkthrough continues to treat the entire window opening as opaque wall material. No safety, thermal, acoustic, impact or code compliance is inferred.
+
+
+## Joined-wall collision region-set hardening (2026-11-19)
+
+- [x] Validate every wall-region collection before publishing a finite-height collision snapshot.
+- [x] Reject positive-area overlap between distinct region solids rather than allowing a union to conceal duplicate material.
+- [x] Preserve valid edge-sharing adjacency and disconnected islands occupying explicit parent holes.
+- [x] Keep the polygon union at snapshot-build time rather than repeating it during per-frame movement queries.
+- [x] Add regression tests for overlap, adjacency, nested island, duplicate IDs, area mismatch and malformed collision-volume input.
+- [ ] Add deterministic randomized/metamorphic fixtures for acute L/T/cross joins, narrow gaps, nearly coincident edges and courtyard clearances.
+- [ ] Add a rounded-capsule controller model and independently validate its swept 3D distance against joined wall solids.
+- [ ] Complete browser/device walkthrough acceptance after CI can execute on the final stacked head.
