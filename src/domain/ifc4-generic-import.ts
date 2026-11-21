@@ -69,7 +69,7 @@ function ref(value: string | undefined): number | null {
   return match ? Number(match[1]) : null;
 }
 function listRefs(value: string | undefined): number[] {
-  return [...(value ?? "").matchAll(/#(\\d+)/g)].map(match => Number(match[1]));
+  return [...(value ?? "").matchAll(/#(\d+)/g)].map(match => Number(match[1]));
 }
 function references(value: string): number[] {
   const result:number[]=[];
