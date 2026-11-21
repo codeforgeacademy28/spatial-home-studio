@@ -661,3 +661,12 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - [x] Compare solved tip displacement and rotation, fixed support shear and moment, recovered member-start local moment, and global equilibrium residuals.
 - [x] Reject non-finite or out-of-span oracle position ratios.
 - [ ] Validate the same member point-load case against a separately executed reference solver and extend to rotated/multi-member models.
+
+
+## Finite-height joined wall-solid collision (2026-11-13)
+
+- Added a validated collision snapshot built from opening-aware wall-volume layers. It checks region/solid correspondence, layer elevations, volume accounting and the stitched external shell before publishing a reusable copied/frozen snapshot.
+- Added `queryWallSolidCylinderCollision` for a finite-height vertical circular cylinder translated linearly through joined wall regions. The body path is clipped to each layer's exact vertical-overlap parameter interval before continuous swept-disc testing.
+- Added regression coverage for joined-cross tunnelling, elevated wall filtering, vertical movement, hosted-door clearance, jamb clearance, window sill blocking, courtyard-hole clearance, malformed solid metadata, layer ordering, invalid body inputs and input-order determinism.
+- The geometry primitive is not yet integrated into the walkthrough controller. The existing controller path remains the prior 2D swept-disc query with vertical filtering. Rounded capsule end-caps, slabs/ceilings, stairs, rails and overhead-solid collision remain outstanding.
+- No new runtime or development dependency was added. Browser/device acceptance remains outstanding.
