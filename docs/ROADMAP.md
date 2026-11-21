@@ -673,3 +673,11 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [ ] Replace rectangular stair opening with exact polygonal openings; add ceilings/overhead solids and rounded capsule end-caps.
 - [ ] Complete browser/device walkthrough acceptance and independent geometric reference checks.
 - No new dependency. This is geometric collision only, not stair/guard, fire-egress, accessibility or building-code compliance.
+
+
+## Shared stair landing perimeter guards (2026-11-15)
+
+- [x] Add deterministic landing-perimeter guard rails/posts; clip end-landing openings through floor-side footprints and intermediate openings only where flight corridors cross the perimeter.
+- [ ] Validate landing guard geometry against applicable jurisdictional requirements and close any remaining stairwell-edge voids.
+- [ ] Replace rectangular stair opening with exact polygonal openings; add ceilings/overhead solids and rounded capsule end-caps.
+- [ ] Complete browser/device walkthrough acceptance and independent geometric reference checks.
