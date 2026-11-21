@@ -291,9 +291,10 @@ export interface GenericIfc4ImportResult {
 }
 
 /**
- * Conservative generic IFC4 import. It imports storeys and rectangular IfcWall
- * swept solids only; unsupported geometry is reported, never approximated silently.
- * Units other than metres are rejected until a fully general unit conversion path exists.
+ * Conservative generic IFC4 import. Supported native mappings are deliberately
+ * limited to rectangular swept solids, selected triangulated roof/stair meshes,
+ * and recognized MEP routes/devices. Unsupported geometry is reported rather
+ * than approximated. Units other than metres are rejected.
  */
 export function importGenericIfc4(text: string): GenericIfc4ImportResult {
   if (text.length > 50_000_000) throw new Error("IFC file exceeds the 50 MB import limit");
@@ -626,10 +627,26 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
       warnings.push("Routed MEP "+sourceId+" has no supported IfcPolyline Body and was imported as a semantic component without route geometry.");
   }
   const planPoints: number[][] = walls.flatMap(wall=>[wall.start,wall.end].map(point=>[point[0],point[1]]));
-  for(const item of [...columns,...foundations])planPoints.push([item.center[0]-item.width/2,item.center[1]-item.depth/2],[item.center[0]+item.width/2,item.center[1]+item.depth/2]);
-  for(const item of beams)planPoints.push([...item.start],[...item.end]);
+  const addRectBounds=(center:readonly [number,number],width:number,depth:number,degrees:number)=>{
+    const angle=degrees*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
+    for(const a of [-1,1])for(const b of [-1,1])planPoints.push([
+      center[0]+a*width/2*c-b*depth/2*s,
+      center[1]+a*width/2*s+b*depth/2*c,
+    ]);
+  };
+  for(const item of columns)addRectBounds(item.center,item.width,item.depth,item.rotationDegrees??0);
+  for(const item of foundations)addRectBounds(item.center,item.width,item.depth,item.rotationDegrees??0);
+  for(const item of beams){
+    const dx=item.end[0]-item.start[0],dy=item.end[1]-item.start[1],length=Math.hypot(dx,dy);
+    const nx=length>0?-dy/length*item.width/2:0,ny=length>0?dx/length*item.width/2:0;
+    planPoints.push([item.start[0]-nx,item.start[1]-ny],[item.start[0]+nx,item.start[1]+ny],[item.end[0]-nx,item.end[1]-ny],[item.end[0]+nx,item.end[1]+ny]);
+  }
   for(const item of [...slabs,...roofs])planPoints.push([item.bounds[0],item.bounds[1]],[item.bounds[2],item.bounds[3]]);
   for(const item of stairs)planPoints.push([item.openingBounds[0],item.openingBounds[1]],[item.openingBounds[2],item.openingBounds[3]]);
+  for(const item of mepComponents){
+    if(item.position)planPoints.push([item.position[0],item.position[2]]);
+    for(const segment of item.route??[])planPoints.push([segment.start[0],segment.start[2]],[segment.end[0],segment.end[2]]);
+  }
   const minX=Math.min(0,...planPoints.map(point=>point[0])),minZ=Math.min(0,...planPoints.map(point=>point[1]));
   const maxX=Math.max(1,...planPoints.map(point=>point[0])),maxZ=Math.max(1,...planPoints.map(point=>point[1]));
   const id = "ifc-project-" + (stepString(project.args[0]) || "imported");
