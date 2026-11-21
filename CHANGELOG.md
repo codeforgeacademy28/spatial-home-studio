@@ -1133,3 +1133,13 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Added regression coverage for duplicate MEP GlobalIds and traceable slab/foundation/reinforcement/formwork/earthwork takeoffs.
 - BOQ remains preliminary: slab/foundation primitive volumes are deterministic geometry quantities; reinforcement, formwork and earthwork remain explicit source-referenced measured takeoffs, never inferred from unsupported assumptions.
 - **Verification not run in this increment.** Existing Actions runner/quota issue remains; no TypeScript tests, build, IfcOpenShell EXPRESS validation or external BIM round-trip is claimed as passing.
+
+
+## Generic IFC geometry-to-native conversion (2026-11-21)
+
+- Generic IFC4 import now converts supported rectangular-profile swept solids into native walls, columns, beams, foundations and axis-aligned slabs, preserving transformed axes, dimensions, rotation and base elevation.
+- Triangulated roof surfaces map to native flat, mono-pitch or symmetric-gable roof assemblies when the geometry is representable by the native parametric schema.
+- Aggregated tessellated stair flights and landing meshes map into native stair connections when riser/run metadata reconciles and explicit headroom metadata is supplied; no clearance is fabricated.
+- Routed IFC polyline cable/pipe/duct products and recognized MEP device classes map to native MEP components, retaining available discipline and physical properties.
+- Added an exporter-to-generic-import regression test spanning structural members, slab, stairs, roof and routed MEP. Generic third-party geometry coverage and IfcOpenShell external round-trip execution remain pending CI/interoperability validation.
+- All imported geometry and quantities remain preliminary; unsupported profiles/representations are reported rather than silently approximated.
