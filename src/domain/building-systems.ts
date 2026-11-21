@@ -93,10 +93,14 @@ export interface SlabAssembly {
 export interface ExcavationAssembly {
   id: string;
   levelId: string;
-  /** Explicit surveyed rectangular plan bounds in metres. */
+  /** Explicit surveyed bottom plan bounds in metres, before optional working-space and side-slope allowances. */
   bounds: readonly [number, number, number, number];
   topElevationM: number;
   bottomElevationM: number;
+  /** Optional horizontal working-space allowance on each side, metres. */
+  workingSpaceM?: number;
+  /** Optional side batter ratio: horizontal expansion per 1 m vertical depth. Zero means vertical sides. */
+  sideSlopeHorizontalToVertical?: number;
   /** Existing model elements whose excavation the measured prism serves. */
   sourceElementIds: readonly string[];
 }
@@ -238,6 +242,8 @@ export function validateBuildingSystems(building: BuildingModel, systems: Buildi
     const [x0,z0,x1,z1]=excavation.bounds;
     if(!levels.has(excavation.levelId)||![x0,z0,x1,z1,excavation.topElevationM,excavation.bottomElevationM].every(Number.isFinite)||
       x1<=x0||z1<=z0||excavation.topElevationM<=excavation.bottomElevationM||
+      (excavation.workingSpaceM!==undefined&&!finiteNonNegative(excavation.workingSpaceM))||
+      (excavation.sideSlopeHorizontalToVertical!==undefined&&!finiteNonNegative(excavation.sideSlopeHorizontalToVertical))||
       !Array.isArray(excavation.sourceElementIds)||excavation.sourceElementIds.length===0||
       excavation.sourceElementIds.some(id=>!knownSourceIds.has(id))||
       new Set(excavation.sourceElementIds).size!==excavation.sourceElementIds.length){
@@ -474,9 +480,16 @@ export function calculateBuildingQuantities(building: BuildingModel, systems: Bu
   }
   for(const excavation of systems.excavations??[]){
     const [x0,z0,x1,z1]=excavation.bounds;
-    const volume=(x1-x0)*(z1-z0)*(excavation.topElevationM-excavation.bottomElevationM);
+    const depth=excavation.topElevationM-excavation.bottomElevationM;
+    const workingSpace=excavation.workingSpaceM??0;
+    const sideSlope=excavation.sideSlopeHorizontalToVertical??0;
+    const bottomWidth=(x1-x0)+2*workingSpace, bottomDepth=(z1-z0)+2*workingSpace;
+    const topWidth=bottomWidth+2*sideSlope*depth, topDepth=bottomDepth+2*sideSlope*depth;
+    const middleWidth=(bottomWidth+topWidth)/2, middleDepth=(bottomDepth+topDepth)/2;
+    const bottomArea=bottomWidth*bottomDepth, middleArea=middleWidth*middleDepth, topArea=topWidth*topDepth;
+    const volume=depth*(bottomArea+4*middleArea+topArea)/6;
     if(!Number.isFinite(volume))throw new Error("Excavation quantity overflows for "+excavation.id);
-    rows.push({id:"earthwork-excavation:"+excavation.id,discipline:"architecture",item:"Rectangular vertical-sided excavation volume",unit:"m3",quantity:volume,basis:"explicit surveyed plan area × authored top-to-bottom cut depth; vertical sides, no working space, side slopes, shoring or swell assumed",sourceElementIds:[excavation.id,...excavation.sourceElementIds]});
+    rows.push({id:"earthwork-excavation:"+excavation.id,discipline:"architecture",item:"Excavation volume with explicit working space and side batter",unit:"m3",quantity:volume,basis:`bottom surveyed bounds × cut depth; working space ${workingSpace} m per side; side slope ${sideSlope}H:1V; linear side batter integrated by prismoidal formula; no shoring, swell or disposal allowance`,sourceElementIds:[excavation.id,...excavation.sourceElementIds]});
   }
   for (const bar of systems.reinforcementBarSchedules ?? []) {
     const totalLength = bar.quantity * (bar.straightLengthM + bar.bendAllowanceM);
