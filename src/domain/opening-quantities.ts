@@ -1,4 +1,5 @@
 import type { BuildingModel } from "./building";
+import { ENGINEERING_DISCLAIMER, ENGINEERING_STATUS, GEOMETRY_DISCLAIMER } from "./engineering-status";
 
 export interface OpeningScheduleRow {
   openingId: string;
