@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { demoBuilding } from "./building";
+import { demoBuilding, type BuildingModel } from "./building";
 import { decodeBuildingProject, encodeBuildingProject, loadBuildingProject, PROJECT_STORAGE_KEY, saveBuildingProject, type ProjectStorage } from "./project-storage";
 
 class MemoryStorage implements ProjectStorage {
@@ -245,5 +245,54 @@ describe("persisted parametric ceilings", () => {
       building: { ...demoBuilding, ceilings: [{ ...ceiling, id: "g-room-east" }] },
     });
     expect(() => decodeBuildingProject(duplicate)).toThrow(/duplicate building element IDs/i);
+  });
+});
+
+
+describe("persisted parametric door leaves", () => {
+  const leaf = {
+    hingeSide: "start" as const,
+    swingDirection: "positive" as const,
+    openAngleDegrees: 90,
+    thickness: 0.04,
+  };
+
+  it("round-trips door-leaf pose while preserving legacy hosted openings", () => {
+    const building = {
+      ...demoBuilding,
+      openings: demoBuilding.openings.map(opening =>
+        opening.id === "g-door-main" ? { ...opening, doorLeaf: leaf } : opening,
+      ),
+    };
+    const restored = decodeBuildingProject(encodeBuildingProject(building));
+    expect(restored.openings.find(opening => opening.id === "g-door-main")?.doorLeaf).toEqual(leaf);
+    expect(decodeBuildingProject(encodeBuildingProject(demoBuilding)).openings.find(opening => opening.id === "g-door-main")?.doorLeaf).toBeUndefined();
+  });
+
+  it("rejects door-leaf metadata on windows and invalid hinge, angle or thickness values", () => {
+    const invalid = [
+      { ...leaf, openAngleDegrees: 181 },
+      { ...leaf, openAngleDegrees: Number.NaN },
+      { ...leaf, thickness: 0 },
+      { ...leaf, thickness: 0.3 },
+      { ...leaf, hingeSide: "middle" },
+      { ...leaf, swingDirection: "inside" },
+    ];
+    for (const doorLeaf of invalid) {
+      const building = {
+        ...demoBuilding,
+        openings: demoBuilding.openings.map(opening =>
+          opening.id === "g-door-main" ? { ...opening, doorLeaf } : opening,
+        ),
+      };
+      expect(() => decodeBuildingProject(encodeBuildingProject(building as unknown as BuildingModel))).toThrow(/door leaf/i);
+    }
+    const windowBuilding = {
+      ...demoBuilding,
+      openings: demoBuilding.openings.map(opening =>
+        opening.id === "g-window-north" ? { ...opening, doorLeaf: leaf } : opening,
+      ),
+    };
+    expect(() => decodeBuildingProject(encodeBuildingProject(windowBuilding as unknown as BuildingModel))).toThrow(/door leaf/i);
   });
 });
