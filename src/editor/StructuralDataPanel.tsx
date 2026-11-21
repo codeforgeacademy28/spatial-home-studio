@@ -7,6 +7,7 @@ import { generateStructuralSelfWeightLoadCase } from "../domain/structural-self-
 import { calculateStructuralQuantitySchedule } from "../domain/structural-model";
 import { structuralQuantityScheduleToCsv } from "../domain/structural-quantities-csv";
 import { removeStructuralLoadCase, removeStructuralLoadCombination, removeStructuralMaterial, removeStructuralSection } from "../domain/structural-library";
+import { ENGINEERING_DISCLAIMER, ENGINEERING_STATUS_LABEL } from "../domain/engineering-status";
 
 type MemberSelection = { kind: StructuralElementKind; id: string } | null;
 
