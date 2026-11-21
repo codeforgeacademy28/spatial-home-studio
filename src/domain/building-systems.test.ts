@@ -187,4 +187,34 @@ describe("building systems domain", () => {
     expect(validateBuildingSystems(demoBuilding, systems).map(issue => issue.code)).toContain("INVALID_FINISH_COATS");
   });
 
+
+  it("keeps slab, foundation, reinforcement, formwork and earthwork quantities explicit and auditable", () => {
+    const building = {
+      ...demoBuilding,
+      structural: {
+        columns: [],
+        beams: [],
+        foundations: [{
+          id:"boq-foundation", levelId:"ground", kind:"isolated" as const,
+          center:[2,2] as const, width:1.5, depth:1.2, thickness:0.45, baseElevation:-0.45,
+        }],
+      },
+      systems: {
+        slabs: [{ id:"boq-slab", levelId:"ground", bounds:[0,0,4,3] as const, elevationM:0, thicknessM:0.15 }],
+        constructionTakeoffs: [
+          { id:"boq-rebar", category:"reinforcement" as const, item:"Measured reinforcement", unit:"kg" as const, quantity:185, basis:"Approved bar bending schedule total", sourceElementIds:["boq-slab"], sourceReference:"BBS-R01" },
+          { id:"boq-formwork", category:"formwork" as const, item:"Measured slab soffit formwork", unit:"m2" as const, quantity:12, basis:"Measured contact area from formwork layout", sourceElementIds:["boq-slab"], sourceReference:"FW-R01" },
+          { id:"boq-earthwork", category:"earthwork" as const, item:"Measured foundation excavation", unit:"m3" as const, quantity:2.4, basis:"Surveyed excavation dimensions; working space excluded", sourceElementIds:["boq-foundation"], sourceReference:"EX-R01" },
+        ],
+      },
+    };
+    const rows = calculateBuildingQuantities(building);
+    expect(rows.find(row => row.id === "slab-area:boq-slab")?.quantity).toBe(12);
+    expect(rows.find(row => row.id === "slab-volume:boq-slab")?.quantity).toBeCloseTo(1.8);
+    expect(rows.find(row => row.id === "foundation-volume:boq-foundation")?.quantity).toBeCloseTo(0.81);
+    expect(rows.find(row => row.id === "construction:boq-rebar")?.quantity).toBe(185);
+    expect(rows.find(row => row.id === "construction:boq-formwork")?.quantity).toBe(12);
+    expect(rows.find(row => row.id === "construction:boq-earthwork")?.quantity).toBe(2.4);
+    expect(rows.find(row => row.id === "construction:boq-rebar")?.basis).toContain("BBS-R01");
+  });
 });
