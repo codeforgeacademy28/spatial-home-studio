@@ -2,11 +2,13 @@ import type { BuildingModel, LevelId } from "../domain/building";
 import type { WallElement } from "../domain/schema";
 import { buildWallNetwork, type WallBaseline } from "../geometry/wall-network";
 import { buildWallOffsetPanels } from "../geometry/wall-offsets";
-import { unionWallOffsetPanels, type WallPlanRegion } from "../geometry/wall-regions";
-import { buildWallOpeningVolume, type WallVolumeLayer } from "../geometry/wall-opening-volume";
-import { queryWallRegionCollision } from "../geometry/wall-region-collision";
+import { unionWallOffsetPanels } from "../geometry/wall-regions";
+import { buildWallOpeningVolume } from "../geometry/wall-opening-volume";
+import { buildWallSolidCollisionModel, queryWallSolidCylinderCollision, type WallSolidCollisionModel } from "../geometry/wall-solid-collision";
 
 export const WALK_EYE_HEIGHT = 1.6;
+/** The controller uses a vertical cylinder from floor contact to eye height. */
+export const WALK_BODY_HEIGHT = WALK_EYE_HEIGHT;
 export const WALK_EDGE_MARGIN = 0.35;
 export const WALK_RADIUS = 0.22;
 const EPSILON = 1e-9;
@@ -191,16 +193,17 @@ const WALK_GEOMETRY_TOLERANCE = { linear: 1e-8, area: 1e-10 };
 
 interface LevelWallCollisionGeometry {
   valid: boolean;
-  layers: readonly WallVolumeLayer[];
+  model?: WallSolidCollisionModel;
 }
 
-/** Building models are immutable snapshots; cache derived wall regions per model/storey. */
+/** Building models are immutable snapshots; cache validated solid models per model/storey. */
 const wallCollisionCache = new WeakMap<BuildingModel, Map<LevelId, LevelWallCollisionGeometry>>();
 
 function buildLevelWallCollisionGeometry(building: BuildingModel, levelId: LevelId): LevelWallCollisionGeometry {
   const level = building.levels.find(item => item.id === levelId);
   const sourceWalls = building.walls.filter(wall => wall.levelId === levelId);
-  if (!level || sourceWalls.length === 0) return { valid: false, layers: [] };
+  if (!level) return { valid: false };
+  if (sourceWalls.length === 0) return { valid: true };
 
   try {
     const walls: WallElement[] = sourceWalls.map(wall => ({
@@ -218,7 +221,7 @@ function buildLevelWallCollisionGeometry(building: BuildingModel, levelId: Level
       b: { x: wall.end[0], y: wall.end[1] },
     }));
     const network = buildWallNetwork(baselines, WALK_GEOMETRY_TOLERANCE);
-    if (!network.valid) return { valid: false, layers: [] };
+    if (!network.valid) return { valid: false };
 
     const offsets = buildWallOffsetPanels(network, walls);
     const regions = unionWallOffsetPanels(offsets.panels, WALK_GEOMETRY_TOLERANCE);
@@ -237,11 +240,14 @@ function buildLevelWallCollisionGeometry(building: BuildingModel, levelId: Level
       WALK_GEOMETRY_TOLERANCE,
       offsets.panels,
     );
-    return { valid: true, layers: volume.layers };
+    return {
+      valid: true,
+      model: buildWallSolidCollisionModel(volume, WALK_GEOMETRY_TOLERANCE),
+    };
   } catch {
     // Invalid or unsupported wall topology fails closed instead of permitting
     // movement through geometry that the deterministic solid pipeline rejected.
-    return { valid: false, layers: [] };
+    return { valid: false };
   }
 }
 
@@ -258,37 +264,61 @@ function getLevelWallCollisionGeometry(building: BuildingModel, levelId: LevelId
   return geometry;
 }
 
-function regionsAtEyeElevation(
-  layers: readonly WallVolumeLayer[],
-  eyeElevation: number,
-): readonly WallPlanRegion[] {
-  if (layers.length === 0) return [];
-  const minimum = Math.min(...layers.map(layer => layer.baseElevation));
-  const maximum = Math.max(...layers.map(layer => layer.topElevation));
-  if (eyeElevation < minimum - EPSILON || eyeElevation > maximum + EPSILON) return [];
-
-  const boundaryLayers = layers.filter(layer =>
-    Math.abs(layer.baseElevation - eyeElevation) <= EPSILON ||
-    Math.abs(layer.topElevation - eyeElevation) <= EPSILON,
-  );
-  if (boundaryLayers.length > 0) {
-    // At a sill/head plane, choose the adjacent solid band rather than treating
-    // the zero-thickness boundary itself as an open passage.
-    return [...boundaryLayers].sort((a, b) =>
-      a.activeOpeningIds.length - b.activeOpeningIds.length ||
-      a.baseElevation - b.baseElevation,
-    )[0].regions.regions;
+/**
+ * Tests a complete finite-height body sweep against every storey's validated
+ * wall-solid model. This matters on stairs: the body may overlap a wall band
+ * belonging to the storey above or below the currently selected plan level.
+ *
+ * The caller supplies immutable BuildingModel snapshots. A new snapshot has a
+ * new WeakMap identity and therefore cannot reuse geometry cached for an edit.
+ */
+export function isWalkSweepClear(
+  from: WalkPosition,
+  to: WalkPosition,
+  building: BuildingModel,
+  levelId: LevelId,
+  radius = WALK_RADIUS,
+): boolean {
+  const level = building.levels.find(item => item.id === levelId);
+  if (!level || ![from.x, from.y, from.z, to.x, to.y, to.z, radius].every(Number.isFinite) || radius < 0) {
+    return false;
   }
 
-  return layers.find(layer =>
-    eyeElevation > layer.baseElevation + EPSILON &&
-    eyeElevation < layer.topElevation - EPSILON,
-  )?.regions.regions ?? [];
+  const activeGeometry = getLevelWallCollisionGeometry(building, levelId);
+  if (!activeGeometry.valid || !activeGeometry.model) return false;
+
+  const levelsWithWalls = building.levels.filter(candidate =>
+    building.walls.some(wall => wall.levelId === candidate.id),
+  );
+  for (const candidateLevel of levelsWithWalls) {
+    const geometry = candidateLevel.id === levelId
+      ? activeGeometry
+      : getLevelWallCollisionGeometry(building, candidateLevel.id);
+    if (!geometry.valid || !geometry.model) return false;
+
+    try {
+      const result = queryWallSolidCylinderCollision({
+        start: {
+          plan: { x: from.x, y: from.z },
+          footElevation: from.y - WALK_BODY_HEIGHT,
+        },
+        end: {
+          plan: { x: to.x, y: to.z },
+          footElevation: to.y - WALK_BODY_HEIGHT,
+        },
+        radius,
+        height: WALK_BODY_HEIGHT,
+      }, geometry.model, WALK_GEOMETRY_TOLERANCE);
+      if (result.collides) return false;
+    } catch {
+      // A malformed cached model or query fails closed.
+      return false;
+    }
+  }
+  return true;
 }
 
-/** True when the camera's horizontal collision disc clears joined wall solids.
- * Only hosted doors are cut from the wall volume; windows remain blocking.
- */
+/** True when the complete finite-height controller body clears all storeys' wall solids. */
 export function isWalkPositionClear(
   x: number,
   z: number,
@@ -299,20 +329,16 @@ export function isWalkPositionClear(
 ): boolean {
   const level = building.levels.find(item => item.id === levelId);
   if (!level) return false;
-  const geometry = getLevelWallCollisionGeometry(building, levelId);
-  if (!geometry.valid) return false;
-  const regions = regionsAtEyeElevation(geometry.layers, eyeElevation ?? level.elevation + WALK_EYE_HEIGHT);
-  return !queryWallRegionCollision({
-    start: { x, y: z },
-    end: { x, y: z },
-    radius,
-  }, regions, WALK_GEOMETRY_TOLERANCE).collides;
+  const eye = eyeElevation ?? level.elevation + WALK_EYE_HEIGHT;
+  const pose = { x, z, y: eye };
+  return isWalkSweepClear(pose, pose, building, levelId, radius);
 }
 
 /**
- * Move in bounded substeps so a fast key frame cannot tunnel through walls.
- * When a diagonal step is blocked, resolve its axes independently so the
- * camera can continue along the wall instead of stopping completely.
+ * Move in bounded stair-following substeps. Each substep is itself a
+ * continuous finite-height body sweep, so plan-space and vertical tunnelling
+ * are both rejected. When a diagonal step is blocked, resolve its axes
+ * independently so the camera can continue along the wall.
  */
 export function moveWalkPosition(
   from: WalkPosition,
@@ -321,32 +347,63 @@ export function moveWalkPosition(
   building: BuildingModel,
   levelId: LevelId,
 ): WalkPosition {
+  const level = building.levels.find(item => item.id === levelId);
+  if (!level) throw new Error(`Unknown storey ${levelId}`);
+  if (![from.x, from.y, from.z, dx, dz].every(Number.isFinite)) {
+    throw new Error("Walk movement coordinates and deltas must be finite");
+  }
   const distance = Math.hypot(dx, dz);
   const steps = Math.max(1, Math.ceil(distance / (WALK_RADIUS * 0.5)));
   const stepX = dx / steps;
   const stepZ = dz / steps;
-  let current = { ...clampWalkPosition(from.x, from.z, building, levelId), y: from.y };
+  const boundedStart = clampWalkPosition(from.x, from.z, building, levelId);
+  // Normalize the supplied camera pose to its floor/stair datum before
+  // sweeping. The controller never treats an arbitrary stale Y value as a
+  // real vertical teleport through the building.
+  const startStair = stairProgressAt(
+    boundedStart.x,
+    boundedStart.z,
+    building,
+    from.y - WALK_BODY_HEIGHT,
+  );
+  let current = {
+    ...boundedStart,
+    y: startStair ? startStair.elevation + WALK_EYE_HEIGHT : level.elevation + WALK_EYE_HEIGHT,
+  };
 
   for (let index = 0; index < steps; index += 1) {
+    const currentFoot = current.y - WALK_BODY_HEIGHT;
     const diagonal = clampWalkPosition(current.x + stepX, current.z + stepZ, building, levelId);
-    const currentStair = stairProgressAt(current.x, current.z, building, current.y - WALK_EYE_HEIGHT);
-    const nextStair = stairProgressAt(diagonal.x, diagonal.z, building, current.y - WALK_EYE_HEIGHT);
+    const currentStair = stairProgressAt(current.x, current.z, building, currentFoot);
+    const nextStair = stairProgressAt(diagonal.x, diagonal.z, building, currentFoot);
     const mayLeaveStair = !currentStair || currentStair.progress <= 0.015 || currentStair.progress >= 0.985;
-    if (isWalkPositionClear(diagonal.x, diagonal.z, building, levelId, WALK_RADIUS, current.y) && (mayLeaveStair || nextStair)) {
-      const stair = nextStair;
-      current = { ...diagonal, y: stair ? stair.elevation + WALK_EYE_HEIGHT : (building.levels.find(level => level.id === levelId)?.elevation ?? 0) + WALK_EYE_HEIGHT };
+    const diagonalTarget = {
+      ...diagonal,
+      y: nextStair ? nextStair.elevation + WALK_EYE_HEIGHT : level.elevation + WALK_EYE_HEIGHT,
+    };
+    if (isWalkSweepClear(current, diagonalTarget, building, levelId) && (mayLeaveStair || nextStair)) {
+      current = diagonalTarget;
       continue;
     }
 
     // Deterministic axis resolution gives the unobstructed component a chance
-    // to advance while preserving the same collision and floor-bound checks.
+    // to advance while preserving the same continuous body-sweep validation.
     const alongX = clampWalkPosition(current.x + stepX, current.z, building, levelId);
-    const xStair = stairProgressAt(alongX.x, alongX.z, building, current.y - WALK_EYE_HEIGHT);
-    if (isWalkPositionClear(alongX.x, alongX.z, building, levelId, WALK_RADIUS, current.y) && (mayLeaveStair || xStair)) current = { ...alongX, y: xStair ? xStair.elevation + WALK_EYE_HEIGHT : current.y };
+    const xStair = stairProgressAt(alongX.x, alongX.z, building, current.y - WALK_BODY_HEIGHT);
+    const xTarget = { ...alongX, y: xStair ? xStair.elevation + WALK_EYE_HEIGHT : current.y };
+    if (isWalkSweepClear(current, xTarget, building, levelId) && (mayLeaveStair || xStair)) {
+      current = xTarget;
+    }
 
+    const zFoot = current.y - WALK_BODY_HEIGHT;
+    const zCurrentStair = stairProgressAt(current.x, current.z, building, zFoot);
+    const mayLeaveZStair = !zCurrentStair || zCurrentStair.progress <= 0.015 || zCurrentStair.progress >= 0.985;
     const alongZ = clampWalkPosition(current.x, current.z + stepZ, building, levelId);
-    const zStair = stairProgressAt(alongZ.x, alongZ.z, building, current.y - WALK_EYE_HEIGHT);
-    if (isWalkPositionClear(alongZ.x, alongZ.z, building, levelId, WALK_RADIUS, current.y) && (mayLeaveStair || zStair)) current = { ...alongZ, y: zStair ? zStair.elevation + WALK_EYE_HEIGHT : current.y };
+    const zStair = stairProgressAt(alongZ.x, alongZ.z, building, zFoot);
+    const zTarget = { ...alongZ, y: zStair ? zStair.elevation + WALK_EYE_HEIGHT : current.y };
+    if (isWalkSweepClear(current, zTarget, building, levelId) && (mayLeaveZStair || zStair)) {
+      current = zTarget;
+    }
   }
 
   return current;
