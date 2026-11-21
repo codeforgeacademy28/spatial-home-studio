@@ -55,7 +55,7 @@ describe("IFC4 exchange", () => {
     const imported = importGenericIfc4(exported.text);
     expect(imported.imported).toMatchObject({columns:1,beams:1,foundations:1,slabs:1,stairs:1,roofs:1,mepComponents:1});
     expect(imported.building.structural?.columns[0]).toMatchObject({center:[1,1],width:0.3,depth:0.4,height:3});
-    expect(imported.building.structural?.beams[0]).toMatchObject({start:[1,1],end:[5,1],width:0.25,depth:0.45});
+    expect(imported.building.structural?.beams[0]).toMatchObject({start:[1,1],end:[5,1],width:0.25,depth:0.45,baseElevation:2.8});
     expect(imported.building.structural?.foundations[0]).toMatchObject({center:[1,1],width:1.5,depth:1.5,thickness:0.45});
     expect(imported.building.systems?.slabs?.[0]).toMatchObject({bounds:[0,0,8,6],elevationM:-0.2,thicknessM:0.2});
     expect(imported.building.systems?.roofs?.[0]).toMatchObject({kind:"gable",ridgeDirection:"x",riseM:2});
@@ -124,7 +124,7 @@ describe("IFC4 exchange", () => {
     const imported = importGenericIfc4(fixture);
     expect(imported.imported).toMatchObject({ storeys: 1, walls: 1, columns:1, beams:0, foundations:0, slabs:0, stairs:0, roofs:1, mepComponents:1 });
     expect(imported.building.structural?.columns[0]).toMatchObject({center:[1,1],width:0.3,depth:0.4,height:3});
-    expect(imported.building.systems?.roofs?.[0]).toMatchObject({kind:"flat",bounds:[0,0,4,4]});
+    expect(imported.building.systems?.roofs?.[0]).toMatchObject({kind:"flat",bounds:[0,0,4,4],baseElevationM:3});
     expect(imported.building.systems?.mepComponents?.[0]).toMatchObject({discipline:"water-supply",kind:"pump",name:"External pump"});
     expect(imported.building.name).toBe("External IFC project");
     expect(imported.building.levels[0].name).toBe("Ground");
