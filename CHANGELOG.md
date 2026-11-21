@@ -862,3 +862,12 @@ GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-h
 - Added generic convex, stair-solid and walkthrough integration regressions.
 - Segmented flight-side rails and omitted posts within canonical landing footprints so intermediate/end landing transfers remain traversable.
 - Landing-perimeter guards, exact polygonal stairwell openings, ceiling/overhead solids, rounded capsule end-caps and browser/device acceptance remain outstanding; no stair/guard/egress/accessibility compliance is claimed.
+
+
+## Unreleased — shared stair landing perimeter guards (2026-11-15)
+
+- Added deterministic landing-perimeter guard rails and posts around lower, intermediate and upper landing footprints.
+- Lower/upper landing edge segments are clipped against the convex floor-side corridor of their connected end flight; intermediate landing edge segments are clipped only where actual flight corridors cross the perimeter.
+- Renderer and collision consume the same segment descriptors, preserving traversable flight/landing connections while blocking unconnected landing edges.
+- Added regression coverage for unconnected intermediate-landing edges and lower/upper landing floor-side openings.
+- This is geometric collision/rendering only, not a jurisdictional guard height, opening-limit, load-capacity or code-compliance check.
