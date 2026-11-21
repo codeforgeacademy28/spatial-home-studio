@@ -80,21 +80,27 @@ describe("validateRoomBoundaryCoverage", () => {
     expect(result.uncoveredArea).toBeCloseTo(0);
   });
 
-
   it("rejects overlapping regions in the target boundary instead of double-counting floor area", () => {
-    const overlappingTarget = { regions: [rect(0, 0, 6, 5), rect(4, 0, 10, 5)] };
+    const overlappingTarget = {
+      regions: [rect(0, 0, 6, 5), rect(4, 0, 10, 5)],
+    };
     expect(() => validateRoomBoundaryCoverage(overlappingTarget, [], tolerance))
       .toThrow(/Target boundary contains overlapping polygon regions/);
   });
 
   it("rejects overlapping regions within one room but permits an island inside a parent hole", () => {
-    const overlappingRoom = { id: "overlap", regions: [rect(0, 0, 6, 5), rect(4, 0, 10, 5)] };
+    const overlappingRoom = {
+      id: "overlap",
+      regions: [rect(0, 0, 6, 5), rect(4, 0, 10, 5)],
+    };
     expect(() => validateRoomBoundaryCoverage(target, [overlappingRoom], tolerance))
       .toThrow(/Room overlap contains overlapping polygon regions/);
 
     const donut: RoomCoverageRegion = {
       outer: rect(0, 0, 10, 10).outer,
-      holes: [[{ x: 3, y: 3 }, { x: 3, y: 7 }, { x: 7, y: 7 }, { x: 7, y: 3 }]],
+      holes: [[
+        { x: 3, y: 3 }, { x: 3, y: 7 }, { x: 7, y: 7 }, { x: 7, y: 3 },
+      ]],
     };
     const island = rect(4, 4, 6, 6);
     const nestedTarget = { regions: [donut, island] };
@@ -126,8 +132,34 @@ describe("validateRoomBoundaryCoverage", () => {
       { id: "empty", regions: [] },
     ], tolerance)).toThrow(/at least one polygon region/);
   });
-});
 
+  it("preserves exact room coverage in a large translated coordinate frame", () => {
+    const offset = 1_000_000_000;
+    const translatedTarget = { regions: [rect(offset, -offset, offset + 10, -offset + 5)] };
+    const result = validateRoomBoundaryCoverage(translatedTarget, [
+      { id: "west", regions: [rect(offset, -offset, offset + 5, -offset + 5)] },
+      { id: "east", regions: [rect(offset + 5, -offset, offset + 10, -offset + 5)] },
+    ], tolerance);
+    expect(result.valid).toBe(true);
+    expect(result.targetArea).toBeCloseTo(50, 8);
+    expect(result.assignedUnionArea).toBeCloseTo(50, 8);
+    expect(result.uncoveredArea).toBeCloseTo(0, 8);
+    expect(result.outsideArea).toBeCloseTo(0, 8);
+    expect(result.overlapArea).toBeCloseTo(0, 8);
+  });
+
+  it("still detects overlapping room material after large coordinate translation", () => {
+    const offset = 1_000_000_000;
+    const translatedTarget = { regions: [rect(offset, -offset, offset + 10, -offset + 5)] };
+    const result = validateRoomBoundaryCoverage(translatedTarget, [
+      { id: "west", regions: [rect(offset, -offset, offset + 5.2, -offset + 5)] },
+      { id: "east", regions: [rect(offset + 4.8, -offset, offset + 10, -offset + 5)] },
+    ], tolerance);
+    expect(result.valid).toBe(false);
+    expect(result.overlapArea).toBeCloseTo(2, 5);
+    expect(result.issues.map(issue => issue.code)).toEqual(["ROOM_OVERLAP"]);
+  });
+});
 
 describe("validateWallNetworkRoomCoverage", () => {
   const wall = (id: string, ax: number, ay: number, bx: number, by: number): WallBaseline => ({
