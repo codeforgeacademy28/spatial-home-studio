@@ -449,3 +449,12 @@ The application remains a design/visualization prototype. No generated geometry 
 - Ported the missing storey authoring feature from the parallel PR #55 branch into the active stack: project explorer controls now edit storey name/base elevation/floor-to-floor metadata and safely remove only empty storeys. Domain validation enforces unique elevation datums, revalidates stair connections on elevation changes, and protects floor regions plus structural members/nodes from deletion. Undo/redo tests and manual browser acceptance scenarios were added.
 
 - Tightened storey elevation safety: datum edits are blocked while structural members/nodes are attached because their explicit elevations are not automatically propagated; metadata-only edits no longer fail due to unrelated legacy stair geometry.
+
+
+## Complete-platform workstream audit (2026-11-10)
+
+A seven-workstream implementation contract was added in `docs/COMPLETE_PLATFORM_WORKSTREAMS.md`. It defines the model, verification and acceptance gates for explicit 3D member-end releases/local axes; an independently verified frame solver; MEP/roof/ceiling/finishes/quantities; IFC/CAD; manufacturer-backed catalogues/shared versioning; storey duplication/reassignment/elevation propagation; and real browser/device acceptance.
+
+**This is a plan and gap audit, not an implementation claim.** The current structural frame DTO still blocks pinned joints because per-axis release semantics are absent, and no solver is integrated. Current quantities are limited to existing room/opening/structural primitive schedules. MEP, roofs, ceilings, finishes, IFC/CAD exchange, manufacturer catalogue provenance/versioning, storey duplication/bulk reassignment/coordinated elevation propagation, and actual device acceptance remain incomplete. The existing CI run on PR #89 is automated typecheck/unit/build evidence only, not browser or device acceptance.
+
+The safe order and release gates are specified in the workstream document. Do not enable structural analysis or claim construction readiness until its independent benchmarks, stability/mechanism checks, equilibrium checks and qualified engineering review pass.

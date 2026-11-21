@@ -416,3 +416,19 @@ No external dependency adoption is marked complete by this review. All proof-of-
 
 - [x] Block storey datum edits while explicit structural members/nodes are attached until coordinated elevation propagation is implemented; keep metadata-only edits independent of stair revalidation.
 - [ ] Implement coordinated storey elevation propagation across structural member geometry, connected nodes, hosted constraints and dependent views.
+
+
+## Complete-platform workstreams (audited 2026-11-10)
+
+See [COMPLETE_PLATFORM_WORKSTREAMS.md](./COMPLETE_PLATFORM_WORKSTREAMS.md) for detailed contracts, dependency order and release gates.
+
+- [ ] Explicit 3D member-end release DOFs, user-controlled local-axis roll, migration and editor triad.
+- [ ] Integrate a replaceable frame solver adapter only after independent closed-form and OpenSees benchmark verification, mechanism detection and equilibrium checks.
+- [ ] Roof, ceiling, finish assemblies and typed electrical/plumbing/drainage/HVAC/stormwater systems.
+- [ ] Deterministic, provenance-backed construction quantities and auditable BOQ assumptions.
+- [ ] IFC4 import/export and separate CAD adapters with unit/precision/provenance and round-trip validation.
+- [ ] Manufacturer-backed structural catalogue ingestion and immutable shared-library releases.
+- [ ] Storey duplication, preview-first bulk reassignment and atomic coordinated elevation propagation.
+- [ ] Automated browser E2E suite plus real desktop, iOS, Android and tablet acceptance evidence.
+
+These items are not marked complete by the documentation audit. Preserve explicit non-claims for unsupported analysis, local-code compliance and device acceptance.
