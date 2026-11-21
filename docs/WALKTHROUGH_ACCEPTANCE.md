@@ -84,3 +84,13 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [ ] Integrate the finite-height wall-solid query into the walkthrough controller and verify cache invalidation after edits.
 - [ ] Add rounded capsule end-caps, slab/ceiling, stair-edge, handrail and overhead collision acceptance.
 - [ ] Repeat desktop/mobile browser checks against the integrated controller. Unit tests do not replace browser/device acceptance.
+
+
+## Walkthrough finite-height controller integration
+
+- [x] Build/cache the validated wall-solid model per immutable building snapshot and storey.
+- [x] Verify walkthrough room resolution, spawn and collision all use the active editable project snapshot.
+- [x] Test finite-height sweeps against all storeys, including adjacent-storey walls during stair traversal.
+- [x] Test raised door sills, vertical tunnelling with clear endpoints and cache invalidation after snapshot replacement.
+- [ ] Add rounded capsule end-caps, slab/floor/ceiling, stair-edge, handrail and overhead-solid collision.
+- [ ] Complete desktop/mobile browser acceptance and large-model collision-cache performance profiling.
