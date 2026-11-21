@@ -184,3 +184,16 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [ ] In a browser, traverse diagonal and multi-flight stairs from both storeys and confirm the visible slab void matches stair flight/landing geometry.
 - [ ] Verify slab openings remain correct after stair edits, storey elevation changes, undo/redo, project save and restore.
 - [ ] Record browser/device, commit SHA and test date before promoting the stacked changes.
+
+
+## Parametric ceiling collision and head clearance
+
+- [x] Automated regression: exact soffit contact is non-penetrating while body penetration into the ceiling solid is blocked.
+- [x] Automated regression: ceiling courtyard holes and disconnected regions are preserved.
+- [x] Automated regression: continuous horizontal and vertical sweeps are blocked when crossing a ceiling prism.
+- [x] Automated regression: malformed ceiling parameters/topology fail closed and a replaced immutable snapshot rebuilds collision geometry.
+- [x] Automated regression: ceiling add/update/remove, persistence, legacy project compatibility and storey duplication/history.
+- [ ] In a browser, traverse all stairs beneath low ceilings and verify no visible collision gaps or unexpected blocking.
+- [ ] Verify ceiling service voids and courtyards remain traversable at their boundaries.
+- [ ] Record browser/device, commit SHA and test date before promoting the stack.
+- This is geometric body clearance, not a statutory headroom, fire, acoustic, thermal, accessibility or building-code check.
