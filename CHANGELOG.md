@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — joined-wall swept collision query
+
+- Added a deterministic plan-space swept-disc collision query against boolean-unioned wall regions, using the complete movement segment to prevent tunnelling through joined walls.
+- Collision follows merged outer/hole boundaries, blocks L/T/cross junction material and preserves a real enclosed void when the swept radius clears its boundary.
+- Added regression tests for finite wall extents, cross-junction tunnelling, hole clearance, deterministic region ordering and invalid inputs.
+- No dependencies added. CI/typecheck/test/build verification is pending; walkthrough integration, elevation filtering and hosted-opening passage remain future work.
+
 ## Unreleased — per-wall absolute base elevations
 
 - Added optional absolute world `baseElevation` to canonical wall elements; omitted values default to the associated storey's elevation.
