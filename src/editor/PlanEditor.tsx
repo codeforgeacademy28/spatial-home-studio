@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type MouseEvent, type PointerEvent } from "react";
 import type { BuildingModel, LevelId, Wall } from "../domain/building";
 import type { HostedOpening } from "../domain/schema";
-import { clientPointToPlan, planWallLength, resizePlanSegment, snapPlanPointToSegments, type PlanBounds, type PlanPoint } from "./plan-editor-geometry";
+import { clientPointToPlan, planWallLength, projectPointToSegmentOffset, resizePlanSegment, snapPlanPointToSegments, type PlanBounds, type PlanPoint } from "./plan-editor-geometry";
 import { blueprintPixelToPlan, blueprintSvgMatrix, calibrateBlueprintScale, type BlueprintCalibration, type BlueprintPixel } from "./blueprint-calibration";
 
 type ToolMode = "select" | "wall" | "calibrate";
@@ -33,6 +33,7 @@ export function PlanEditor({
   const [error, setError] = useState<string | null>(null);
   const [draggingEndpoint, setDraggingEndpoint] = useState<{ wallId: string; endpoint: "start" | "end" } | null>(null);
   const [dragPoint, setDragPoint] = useState<PlanPoint | null>(null);
+  const [draggingOpening, setDraggingOpening] = useState<{ openingId: string; offset: number } | null>(null);
   const [blueprintUrl, setBlueprintUrl] = useState<string | null>(null);
   const [blueprintSize, setBlueprintSize] = useState<{ width: number; height: number } | null>(null);
   const [blueprintName, setBlueprintName] = useState<string | null>(null);
@@ -102,11 +103,31 @@ export function PlanEditor({
   }
 
   function handlePointerMove(event: PointerEvent<SVGSVGElement>) {
+    if (draggingOpening) {
+      const opening = building.openings.find(item => item.id === draggingOpening.openingId);
+      const host = opening && building.walls.find(wall => wall.id === opening.hostWallId);
+      if (!opening || !host) return;
+      const rect = event.currentTarget.getBoundingClientRect();
+      const point: PlanPoint = [minX + ((event.clientX - rect.left) / rect.width) * width, minZ + ((event.clientY - rect.top) / rect.height) * depth];
+      try { setDraggingOpening({ openingId: opening.id, offset: projectPointToSegmentOffset(point, host.start, host.end, opening.width) }); } catch { /* keep last valid preview */ }
+      return;
+    }
     if (!draggingEndpoint) return;
     try { setDragPoint(pointerPlanPoint(event)); } catch { setDragPoint(null); }
   }
 
   function handlePointerUp(event: PointerEvent<SVGSVGElement>) {
+    if (draggingOpening) {
+      try {
+        onOpeningUpdate(draggingOpening.openingId, { offset: draggingOpening.offset });
+        setError(null);
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : "Unable to move opening.");
+      } finally {
+        setDraggingOpening(null);
+      }
+      return;
+    }
     if (!draggingEndpoint) return;
     try {
       const point = pointerPlanPoint(event);
@@ -206,7 +227,7 @@ export function PlanEditor({
           onClick={handlePlanClick}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
-          onPointerCancel={() => { setDraggingEndpoint(null); setDragPoint(null); }}
+          onPointerCancel={() => { setDraggingEndpoint(null); setDragPoint(null); setDraggingOpening(null); }}
         >
           <defs>
             <pattern id="plan-grid-minor" width="0.25" height="0.25" patternUnits="userSpaceOnUse" patternTransform={`translate(${minX} ${minZ})`}>
@@ -261,12 +282,19 @@ export function PlanEditor({
             const host = building.walls.find(wall => wall.id === opening.hostWallId)!;
             const length = planWallLength(host.start, host.end);
             const ux = (host.end[0] - host.start[0]) / length, uz = (host.end[1] - host.start[1]) / length;
-            const start: PlanPoint = [host.start[0] + ux * opening.offset, host.start[1] + uz * opening.offset];
+            const offset = draggingOpening?.openingId === opening.id ? draggingOpening.offset : opening.offset;
+            const start: PlanPoint = [host.start[0] + ux * offset, host.start[1] + uz * offset];
             const end: PlanPoint = [start[0] + ux * opening.width, start[1] + uz * opening.width];
             const selected = opening.id === selectedOpeningId;
             return <g key={opening.id}>
               <line x1={start[0]} y1={start[1]} x2={end[0]} y2={end[1]} stroke={selected ? "#2f7650" : opening.kind === "door" ? "#f7fbf5" : "#8eb8c5"} strokeWidth={Math.max(0.16, host.thickness * 1.3)} />
-              <line x1={start[0]} y1={start[1]} x2={end[0]} y2={end[1]} stroke="transparent" strokeWidth="0.3" className="plan-opening-hit" onClick={event => { if (mode === "select") { event.stopPropagation(); onSelectOpening(opening.id); onSelectWall(null); } }} />
+              <line x1={start[0]} y1={start[1]} x2={end[0]} y2={end[1]} stroke="transparent" strokeWidth="0.3" className="plan-opening-hit" style={{ cursor: mode === "select" ? "grab" : "default" }} onPointerDown={event => {
+                if (mode !== "select") return;
+                event.stopPropagation();
+                event.currentTarget.ownerSVGElement?.setPointerCapture(event.pointerId);
+                onSelectOpening(opening.id); onSelectWall(null);
+                setDraggingOpening({ openingId: opening.id, offset: opening.offset });
+              }} onClick={event => { if (mode === "select") { event.stopPropagation(); onSelectOpening(opening.id); onSelectWall(null); } }} />
             </g>;
           })}
           {firstPoint && <g pointerEvents="none"><circle cx={firstPoint[0]} cy={firstPoint[1]} r="0.09" fill="#2f7650" /><circle cx={firstPoint[0]} cy={firstPoint[1]} r="0.17" fill="none" stroke="#2f7650" strokeWidth="0.025" /></g>}

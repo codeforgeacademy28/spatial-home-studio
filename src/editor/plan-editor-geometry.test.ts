@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clientPointToPlan, planWallLength, resizePlanSegment, snapPlanCoordinate, snapPlanPointToSegments } from "./plan-editor-geometry";
+import { clientPointToPlan, planWallLength, projectPointToSegmentOffset, resizePlanSegment, snapPlanCoordinate, snapPlanPointToSegments } from "./plan-editor-geometry";
 
 describe("plan editor geometry", () => {
   it("snaps plan coordinates to a configurable metric grid", () => {
@@ -36,6 +36,19 @@ describe("plan editor geometry", () => {
   it("resizes a wall from its fixed start while preserving its direction", () => {
     expect(resizePlanSegment([1, 2], [4, 6], 10)).toEqual([7, 10]);
     expect(resizePlanSegment([1, 2], [5, 2], 2.5)).toEqual([3.5, 2]);
+  });
+
+  it("projects and clamps a dragged opening along its host wall", () => {
+    expect(projectPointToSegmentOffset([5, 1], [0, 0], [10, 0], 2)).toBe(4);
+    expect(projectPointToSegmentOffset([-4, 0], [0, 0], [10, 0], 2)).toBe(0);
+    expect(projectPointToSegmentOffset([20, 0], [0, 0], [10, 0], 2)).toBe(8);
+    expect(projectPointToSegmentOffset([0, 5], [0, 0], [0, 10], 2)).toBe(4);
+  });
+
+  it("rejects invalid opening drag geometry", () => {
+    expect(() => projectPointToSegmentOffset([0, 0], [0, 0], [0, 0], 1)).toThrow();
+    expect(() => projectPointToSegmentOffset([0, 0], [0, 0], [1, 0], 2)).toThrow();
+    expect(() => projectPointToSegmentOffset([0, 0], [0, 0], [1, 0], Number.NaN)).toThrow();
   });
 
   it("rejects zero-length walls and invalid requested dimensions", () => {

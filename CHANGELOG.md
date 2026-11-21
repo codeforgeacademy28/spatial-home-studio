@@ -247,3 +247,10 @@
 - Added an explicit metric wall-length field to the selected-wall inspector.
 - Resizing preserves the wall start point and existing direction, and submits the computed endpoint through the validated wall-update/history path.
 - Added pure geometry regression tests for horizontal and diagonal segments and invalid/degenerate dimensions.
+
+
+## Unreleased — hosted door/window drag placement
+
+- Added pointer-driven repositioning of existing hosted openings along their wall baseline, with a live preview and endpoint clamping.
+- Commit once on pointer release through the existing validated edit/history command; overlapping cuts remain rejected atomically.
+- Added projection/clamping tests for horizontal and vertical hosts, endpoints and invalid geometry.
