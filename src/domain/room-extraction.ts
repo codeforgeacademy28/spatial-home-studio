@@ -1,5 +1,7 @@
 import type { BuildingModel, LevelId, RoomSpace } from "./building";
 import { buildWallNetwork, type WallNetworkIssue } from "../geometry/wall-network";
+import { validateRoomBoundaryCoverage, type RoomCoverageRegion, type RoomCoverageReport } from "../geometry/room-coverage";
+import type { GeometryTolerance } from "../geometry/primitives";
 
 export interface RoomExtractionResult {
   levelId: LevelId;
@@ -42,4 +44,52 @@ export function extractRoomsFromWallTopology(
 export function resolveRoomSpaces(building: BuildingModel): RoomSpace[] {
   if (building.rooms.length > 0) return [...building.rooms];
   return building.levels.flatMap(level => extractRoomsFromWallTopology(building, level.id).rooms);
+}
+
+
+function coverageRegions(room: RoomSpace): RoomCoverageRegion[] {
+  if (room.regions) {
+    return room.regions.map(region => ({
+      outer: region.outer.map(([x, y]) => ({ x, y })),
+      holes: region.holes.map(hole => hole.map(([x, y]) => ({ x, y }))),
+    }));
+  }
+  if (room.boundary) {
+    return [{ outer: room.boundary.map(([x, y]) => ({ x, y })), holes: [] }];
+  }
+  if (room.bounds) {
+    const [left, bottom, right, top] = room.bounds;
+    return [{
+      outer: [{ x: left, y: bottom }, { x: right, y: bottom }, { x: right, y: top }, { x: left, y: top }],
+      holes: [],
+    }];
+  }
+  return [];
+}
+
+/**
+ * Validate all authored or topology-derived rooms on one storey against its
+ * explicitly modeled usable floor regions. No boundary is inferred from walls.
+ */
+export function validateBuildingLevelRoomCoverage(
+  building: BuildingModel,
+  levelId: LevelId,
+  tolerance: GeometryTolerance = { linear: 1e-7, area: 1e-9 },
+): RoomCoverageReport {
+  const level = building.levels.find(item => item.id === levelId);
+  if (!level) throw new Error(`Unknown storey: ${levelId}`);
+  if (!level.floorRegions || level.floorRegions.length === 0) {
+    throw new Error(`Storey ${levelId} has no explicit usable floor boundary; room coverage cannot be inferred`);
+  }
+  const rooms = resolveRoomSpaces(building).filter(room => room.levelId === levelId);
+  return validateRoomBoundaryCoverage(
+    {
+      regions: level.floorRegions.map(region => ({
+        outer: region.outer.map(([x, y]) => ({ x, y })),
+        holes: region.holes.map(hole => hole.map(([x, y]) => ({ x, y }))),
+      })),
+    },
+    rooms.map(room => ({ id: room.id, regions: coverageRegions(room) })),
+    tolerance,
+  );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { demoBuilding } from "./building";
-import { extractRoomsFromWallTopology, resolveRoomSpaces } from "./room-extraction";
+import { extractRoomsFromWallTopology, resolveRoomSpaces, validateBuildingLevelRoomCoverage } from "./room-extraction";
 
 describe("wall-topology room extraction", () => {
   it("extracts the bounded rooms from each demo storey's wall graph", () => {
@@ -40,4 +40,46 @@ describe("wall-topology room extraction", () => {
     expect(result.rooms).toEqual([]);
     expect(result.issues.some(issue => issue.code === "OVERLAPPING_WALLS")).toBe(true);
   });
+
+  it("validates authored rooms against an explicit per-storey usable floor domain", () => {
+    const building = {
+      ...demoBuilding,
+      levels: demoBuilding.levels.map(level => level.id === "ground"
+        ? { ...level, floorRegions: [{
+            outer: [[0, 0], [10, 0], [10, 8], [0, 8]] as const,
+            holes: [],
+          }] }
+        : level),
+    };
+    const report = validateBuildingLevelRoomCoverage(building, "ground");
+    expect(report.valid).toBe(true);
+    expect(report.targetArea).toBeCloseTo(80);
+    expect(report.assignedUnionArea).toBeCloseTo(80);
+    expect(report.uncoveredArea).toBeCloseTo(0);
+  });
+
+  it("refuses to guess a storey's target boundary from wall or room bounds", () => {
+    expect(() => validateBuildingLevelRoomCoverage(demoBuilding, "ground"))
+      .toThrow(/no explicit usable floor boundary/);
+    expect(() => validateBuildingLevelRoomCoverage(demoBuilding, "unknown"))
+      .toThrow(/Unknown storey/);
+  });
+
+  it("reports uncovered area against the explicit target when one authored room is missing", () => {
+    const building = {
+      ...demoBuilding,
+      levels: demoBuilding.levels.map(level => level.id === "ground"
+        ? { ...level, floorRegions: [{
+            outer: [[0, 0], [10, 0], [10, 8], [0, 8]] as const,
+            holes: [],
+          }] }
+        : level),
+      rooms: demoBuilding.rooms.filter(room => room.id !== "g-room-east"),
+    };
+    const report = validateBuildingLevelRoomCoverage(building, "ground");
+    expect(report.valid).toBe(false);
+    expect(report.uncoveredArea).toBeCloseTo(40);
+    expect(report.issues.map(issue => issue.code)).toContain("UNCOVERED_AREA");
+  });
 });
+

@@ -36,4 +36,37 @@ describe("deterministic room connectivity", () => {
     expect(findRoomRoute(graph, "g-room-west", "missing-room")).toBeNull();
     expect(findRoomRoute(graph, "g-room-west", EXTERIOR_ROOM_ID)).toEqual(["g-room-west", EXTERIOR_ROOM_ID]);
   });
+
+  it("keeps courtyard holes outside a room while supporting multiple disjoint room regions", () => {
+    const room = {
+      id: "courtyard-suite", levelId: "ground", name: "Courtyard suite",
+      regions: [
+        {
+          outer: [[0, 0], [10, 0], [10, 10], [0, 10]] as const,
+          holes: [[[4, 4], [4, 6], [6, 6], [6, 4]] as const],
+        },
+        {
+          outer: [[12, 0], [14, 0], [14, 2], [12, 2]] as const,
+          holes: [],
+        },
+      ],
+    };
+    expect(pointInRoom(2, 2, room)).toBe(true);
+    expect(pointInRoom(5, 5, room)).toBe(false);
+    expect(pointInRoom(4, 5, room)).toBe(false);
+    expect(pointInRoom(13, 1, room)).toBe(true);
+    expect(pointInRoom(11, 1, room)).toBe(false);
+    expect(roomContainingPoint(5, 5, "ground", [room])).toBeUndefined();
+    expect(roomContainingPoint(13, 1, "ground", [room])?.id).toBe("courtyard-suite");
+  });
+
+  it("prefers the explicit multipolygon representation over legacy bounds", () => {
+    const room = {
+      id: "multi", levelId: "ground", name: "Multi-region",
+      bounds: [0, 0, 20, 20] as const,
+      regions: [{ outer: [[0, 0], [2, 0], [2, 2], [0, 2]] as const, holes: [] }],
+    };
+    expect(pointInRoom(1, 1, room)).toBe(true);
+    expect(pointInRoom(10, 10, room)).toBe(false);
+  });
 });
