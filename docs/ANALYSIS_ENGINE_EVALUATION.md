@@ -120,3 +120,18 @@ No candidate dependency was added. Awatif remains the leading browser-oriented p
 PyNiteFEA 3.2.1 remains the leading isolated CI reference candidate, not a browser dependency. PyPI's wheel SHA-256 is `4b00443e29ca7bcc747676fc3fcc680888a610c809c29828154b20dd1b7d180f`, but PyPI reports no provenance attestation. Do not execute it as an acceptance oracle until its exact source commit/artifact relationship, licence files and reproducible transitive Python environment are independently verified. OpenSees requires a separate commercial-use permission decision before bundling or redistribution.
 
 The application's own npm dependency graph also needs a checked-in lockfile for full reproducibility. No external solver is selected or integrated by this review.
+
+
+## Versioned adapter boundary and current upstream re-check (2026-11-15)
+
+A candidate-neutral TypeScript adapter contract v1 is implemented in `src/domain/structural-frame-adapter-contract.ts`. It serializes the canonical model into stable SI nodes, beam/column members, per-end rigid/pinned connection types and rx/ry/rz releases, six-DOF support masks, material/section provenance, and factor-scaled nodal/member loads. It declares a candidate capability gate and validates ordered ID-based results, SI units, exact local axes including roll, released-end actions, numerical diagnostics, provenance and recomputed equilibrium flags. This is an interface and validator only; it does not contain or invoke a production external solver.
+
+### Awatif primary-source re-check
+
+Current upstream manifests/source declare version 3.4.0/MIT and Node >=22/Vite 8. The components package exports TypeScript source without a standalone build and declares MathJS/Three.js versions that differ from this app. Its local stiffness helper maps flexural releases but not the full torsional release contract, and the reviewed entry point does not directly represent this app's member point/distributed load records or local-axis roll. No dependency, submodule, vendored source or WASM binary is integrated.
+
+### PyNiteFEA 3.2.1 primary-source re-check
+
+The upstream Git tag `3.2.1` resolves to immutable commit `cfd2cd75f4c8d7141f5cdff250d1362e67668393`; the tagged manifest declares version 3.2.1, MIT and Python >=3.11. The tagged API exposes six-DOF supports, all 12 member-end release flags including torsion, degree-based member roll, nodal/member point loads, partial linearly varying member loads and first-order linear analysis. PyNite is therefore the strongest CI-only reference candidate, not a browser runtime. A future adapter must explicitly convert radians/degrees, normalized positions/intervals to metres, vector loads to directional channels, release parameters, vertical-member local axes and member-action sign conventions.
+
+**Disposition:** do not yet execute PyNite as an acceptance oracle. Build from the immutable Git source commit, pin the Python/build/runtime dependency environment and licence/source provenance, then pass fixture-by-fixture parity for reactions and member actions. The un-attested PyPI wheel is not accepted as a reference artifact. No external solver is selected or integrated here.

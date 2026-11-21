@@ -211,3 +211,13 @@ Integration note: this ordered master integration requires its own CI run; the s
 A solver regression rotates the same 2 m, 1,000 N axial-tension member through 45°, 90° and 135° in the global plan X/Z plane. The independent reference is \\(PL/(EA)\\), with SI inputs (N, m, Pa, m²). It compares global tip translations and fixed-support reactions against the rotated axial response, checks the recovered local member axis and local axial end actions, and requires member and global equilibrium checks to pass.
 
 This is a coordinate transformation/result-mapping regression for horizontal members that are not aligned with a global plan axis. The current beam/column geometry does not author arbitrary spatially inclined members, so no such capability is implied. The in-repository solver remains experimental; this fixture is not independent second-solver validation or engineering approval.
+
+
+## Versioned external solver adapter boundary (2026-11-15)
+
+- Added `src/domain/structural-frame-adapter-contract.ts`, contract v1, as an engine-neutral SI boundary; no third-party solver is selected or invoked.
+- Canonicalizes node/member order by stable lexical ID, global XYZ coordinates, six DOFs in ux/uy/uz/rx/ry/rz order, all six support flags, per-end connection types and all rx/ry/rz releases, local-axis roll, explicit material/section properties, and source-aware nodal/member loads with authored combination factors applied deterministically.
+- Rejects foundations, foundation connections and semi-rigid joints instead of silently omitting or approximating them. A candidate capability gate checks every required DOF, release, load form, local roll, reaction, member-end-action and canonical-axis capability before `solve` is called.
+- Requires immutable source revision, SPDX license expression and executable SHA-256 for mapped results. The result mapper checks stable node/member IDs/order, SI units, finite vectors, local-axis orthonormality/right-handedness and canonical roll convention, released rotational actions, residual vector/magnitude consistency, and support-derived free DOF count.
+- Recomputes per-member and aggregate equilibrium flags from returned residuals and explicit SI tolerances. Mapped output remains `experimental-unverified` / `not-certified`.
+- Tests use a deterministic test double; no external engine numerical comparison is claimed. A real adapter requires immutable source/artifact provenance and candidate-specific mapping proof.

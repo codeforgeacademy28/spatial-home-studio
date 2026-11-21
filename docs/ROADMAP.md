@@ -693,3 +693,17 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [ ] Add user-authored polygonal void editing and corresponding command/history/persistence support.
 - [ ] Add ceiling/headroom solids, rounded capsule end-caps and browser/device acceptance.
 - No new dependency; existing `polyclip-ts` boolean operations are reused. This is geometric clearance only, not stair/headroom/egress/accessibility or code compliance.
+
+
+## Structural solver adapter contract v1 (2026-11-15)
+
+- [x] Define a versioned, engine-neutral SI input contract with stable node/member ordering, global coordinate convention and six-DOF order.
+- [x] Preserve beam/column topology, per-end rigid/pinned types, rotational release flags, local-axis roll, material/section values and source provenance.
+- [x] Map nodal forces/moments, member point forces and full/partial linearly varying member loads with source IDs, load cases, authored factors and scaled SI components.
+- [x] Reject foundations and semi-rigid joints rather than silently omitting or approximating unsupported behaviour.
+- [x] Add a candidate capability gate and strict stable-ID result mapper with provenance, SI, local axes, released-end actions, residual and free-DOF checks.
+- [x] Recompute per-member and aggregate equilibrium flags from returned residuals and explicit SI tolerances; mapped results remain experimental/non-certified.
+- [ ] Implement a real candidate adapter only after exact artifact/source provenance and lossless candidate-specific DOF/release/load/result mappings are proven.
+- [ ] Execute independent closed-form plus second-engine parity for axial, beam, released, rotated and portal/multi-storey cases.
+- [ ] Add a committed dependency lockfile and pinned CI installation in a separately generated/audited dependency update.
+- [ ] Complete browser worker/device acceptance and qualified structural-engineer review.

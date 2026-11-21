@@ -773,3 +773,14 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - Validate generated footprints against the envelope and destination floor domain; reject positive-area overlap between separate stair openings.
 - Added a diagonal-flight regression proving unused corners inside the old bounding rectangle remain solid and block the finite-height walkthrough body.
 - No new dependency; existing `polyclip-ts` is reused. Arbitrary user-authored polygonal voids, ceilings, rounded capsule end-caps and browser/device acceptance remain open.
+
+
+## Versioned structural frame solver adapter boundary (2026-11-15)
+
+- Added engine-neutral contract v1 in `src/domain/structural-frame-adapter-contract.ts`, with stable node/member ordering, global XYZ coordinates, six DOFs in ux/uy/uz/rx/ry/rz order, per-end connection types/releases, local-axis roll, explicit material/section values and source-aware nodal/member loads with authored combination factors.
+- Reject unsupported foundations, foundation connections and semi-rigid joints instead of silently omitting or approximating them.
+- Add a candidate capability gate for DOFs, supports, releases, loads, local-axis roll, reactions, member actions and canonical local axes.
+- Add async adapter runner and strict result mapper checking provenance/hash, SI units, stable IDs/order, finite values, canonical rolled axes, released-end actions, residual-vector magnitudes, support-derived free DOF count and mapper-recomputed equilibrium gates.
+- Tests use a deterministic test double only. No external engine was invoked and no numerical equivalence is claimed; mapped results remain experimental and not certified.
+- PyNiteFEA 3.2.1 source tag is pinned to immutable Git commit `cfd2cd75f4c8d7141f5cdff250d1362e67668393` as the strongest CI-only candidate; a source-built, fully pinned Python environment and fixture parity are still required. Awatif remains blocked by release/build and mapping gaps.
+- No dependency was added. This branch has no checked-in npm/pnpm/yarn/Bun lockfile; no lockfile was fabricated.
