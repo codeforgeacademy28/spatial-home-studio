@@ -170,3 +170,12 @@ The engine-specific serializer now treats the model-plan input as untrusted runt
 Canonical mass density remains kg/m³; PyNite's `rho` field is emitted as weight density N/m³ using 9.80665 m/s², based on the pinned source's self-weight and consistent-mass semantics. A 3D pinned connection maps to all three local rotational releases (rx/ry/rz); explicit partial releases on rigid ends remain supported. Semi-rigid/unknown connections are rejected.
 
 The focused serializer suite contains 32 authored cases. The latest workflow attempt failed before any steps were exposed, so these cases are not claimed as passing. No Python worker, PyNite execution or numerical parity is implemented.
+
+
+## PyNite source provenance envelope
+
+The engine-specific model plan now preserves the original analysis selection kind and ID separately from the internal PyNite load-combination name. Each member retains source beam/column kind, authored local-axis roll, both source connection IDs/types and explicit rx/ry/rz flags; effective PyNite release flags remain separate. Material and section source strings are retained for traceability but are not evidence of certification. Duplicate source connection IDs across member ends are rejected.
+
+The PyNite source pin is refreshed to immutable commit `88787712a4b0ff2269d266dbef75612e7f8802a9` (3.2.1, MIT). Its refreshed uv.lock records project version 3.2.1 and shares an identical pyproject blob with the earlier source pin. This is preparation for a separate Python 3.11 worker only; no worker or numerical solve has been executed.
+
+The focused serializer suite has 35 authored cases, but latest GitHub Actions runs failed before exposing any executed steps or logs. These cases remain unverified.

@@ -856,3 +856,12 @@ Added `validateWallRegionCollection` as a one-time validation at the immutable w
 `buildWallSolidCollisionModel` performs this collection check before matching region solids or publishing the frozen collision model. The boolean union is not repeated by per-frame movement queries. Regression coverage includes overlapping regions, edge-sharing regions, an island inside a courtyard hole, duplicate IDs, area-metadata mismatch and malformed volume passed to the snapshot builder. No new dependency was introduced.
 
 CI remains blocked before job steps; dependency installation, audit, typecheck, tests and production build have not executed for this increment.
+
+
+## PyNite source provenance envelope and refreshed source pin (2026-11-19)
+
+- Refreshed the engine-specific PyNiteFEA 3.2.1 source pin to immutable upstream commit `88787712a4b0ff2269d266dbef75612e7f8802a9` after comparing nine intervening commits; adapter API/formulation files are unchanged.
+- Aligned the source pin with refreshed upstream `uv.lock` (project entry 3.2.1) and byte-identical `pyproject.toml`; documented the separate lock/source-checkout strategy for a Python 3.11 worker.
+- Preserved source analysis kind/ID, member kind, authored roll, both source connection IDs/types/release flags and material/section provenance in the plan.
+- Rejected duplicate source connection IDs across member ends; added three focused regression cases. The serializer suite contains 35 authored cases.
+- No PyNite execution, numerical parity or structural adequacy is claimed. Latest CI runs 44537588649 and 44537984648 failed before exposing steps/logs; typecheck, tests, audit and build did not execute.

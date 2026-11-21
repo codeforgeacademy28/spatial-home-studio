@@ -6,13 +6,13 @@
 
 - Project: [JWock82/Pynite](https://github.com/JWock82/Pynite)
 - Version: `3.2.1`
-- Immutable source revision: `cfd2cd75f4c8d7141f5cdff250d1362e67668393`
+- Immutable source revision: `88787712a4b0ff2269d266dbef75612e7f8802a9`
 - SPDX licence expression: `MIT`
-- Licence file: [LICENSE at the pinned revision](https://github.com/JWock82/Pynite/blob/cfd2cd75f4c8d7141f5cdff250d1362e67668393/LICENSE)
-- API source: [FEModel3D.py](https://github.com/JWock82/Pynite/blob/cfd2cd75f4c8d7141f5cdff250d1362e67668393/Pynite/FEModel3D.py)
-- Element axes and response source: [Member3D.py](https://github.com/JWock82/Pynite/blob/cfd2cd75f4c8d7141f5cdff250d1362e67668393/Pynite/Member3D.py)
-- Node supports, displacements and reactions: [Node3D.py](https://github.com/JWock82/Pynite/blob/cfd2cd75f4c8d7141f5cdff250d1362e67668393/Pynite/Node3D.py)
-- Runtime/dependency manifest: [pyproject.toml](https://github.com/JWock82/Pynite/blob/cfd2cd75f4c8d7141f5cdff250d1362e67668393/pyproject.toml)
+- Licence file: [LICENSE at the pinned revision](https://github.com/JWock82/Pynite/blob/88787712a4b0ff2269d266dbef75612e7f8802a9/LICENSE)
+- API source: [FEModel3D.py](https://github.com/JWock82/Pynite/blob/88787712a4b0ff2269d266dbef75612e7f8802a9/Pynite/FEModel3D.py)
+- Element axes and response source: [Member3D.py](https://github.com/JWock82/Pynite/blob/88787712a4b0ff2269d266dbef75612e7f8802a9/Pynite/Member3D.py)
+- Node supports, displacements and reactions: [Node3D.py](https://github.com/JWock82/Pynite/blob/88787712a4b0ff2269d266dbef75612e7f8802a9/Pynite/Node3D.py)
+- Runtime/dependency manifest: [pyproject.toml](https://github.com/JWock82/Pynite/blob/88787712a4b0ff2269d266dbef75612e7f8802a9/pyproject.toml)
 
 The pinned manifest declares Python `>=3.11`, MIT, NumPy `>=2.4.0`, SciPy, Matplotlib and PrettyTable. PyPI 3.2.1's published artifacts have no provenance attestation. A SHA-256 digest pins bytes but does not prove a source-to-build relationship. The future reference runner must build from the immutable Git commit in an isolated CI environment and pin Python, build tooling and all resolved runtime dependencies. This repository change adds no Python or npm dependency.
 
@@ -191,3 +191,37 @@ The pinned-end mapping correction is included in the serializer: `pinned` means 
 The current `pynite-fea-3-2-1-model-plan.test.ts` contains **32 Vitest test cases** (counted from the committed `it(...)` declarations). Earlier interim counts of 26 and 31 in this document are superseded by this total.
 
 Final code-bearing commit `eed450e113741a43caf59bbe30ed34816f2f4125` was checked by GitHub Actions run [44320753146](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44320753146), which concluded failure before exposing any workflow steps. The first job attempt and its rerun both returned empty step lists; log downloads returned `BlobNotFound`. No typecheck, test, audit or build command ran. These 32 tests are authored but **not verified as passing**. The local container also could not resolve `github.com`, so a local clone-based run was unavailable.
+
+
+### Source provenance envelope (2026-11-19)
+
+The engine-specific plan now retains the canonical analysis selection identity (kind and ID) separately from PyNite's fixed internal load-combination name. This prevents the worker boundary from losing whether the user selected a load case or a named load combination.
+
+Each mapped member retains its source kind, authored local-axis roll in radians, both source connection IDs/types and the explicit per-end rx/ry/rz flags. The separate releases array remains the effective PyNite release mapping: a 3D pinned end expands to all three local rotational releases, while the source envelope preserves the exact authored flags that led to that expansion. This distinction is required for auditable result mapping and future model round-trips.
+
+Material and section definitions now retain their authored source strings alongside numeric properties. These metadata fields are not passed to PyNite's numerical API; they remain in the request/audit envelope so results can be traced to the supplied engineering-property source. The worker must not treat a free-text source string as proof of manufacturer or standard compliance.
+
+The public serializer also rejects duplicate connection IDs across all member ends. The canonical model uses globally unique structural identities; allowing two member ends to reuse one ID would make downstream result/provenance joins ambiguous.
+
+Regression coverage added: preserve load-combination and load-case kind/ID; preserve material/section source text, beam/column kind, authored roll and both source connection records; reject duplicate source connection IDs across member ends.
+
+The focused serializer suite now contains **35 authored Vitest cases**. These cases remain unverified until a GitHub Actions run executes checkout, dependency installation, typecheck, tests and build. The preceding PR #130 run [44321382245](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44321382245) completed with failure but exposed steps as null, no runner log URL and no executed commands. No typecheck/test/build success is inferred from that metadata. This increment adds no dependency and still does not execute PyNite or establish numerical parity.
+
+
+### Current source pin refresh (2026-11-19)
+
+The model-plan constant now pins PyNiteFEA 3.2.1 to upstream commit `88787712a4b0ff2269d266dbef75612e7f8802a9`, superseding the earlier candidate pin `cfd2cd75f4c8d7141f5cdff250d1362e67668393`.
+
+The upstream diff from the previous pin contains nine commits. The API/formulation files used by this adapter (`FEModel3D.py`, `Member3D.py`, and `Node3D.py`) are unchanged. The changed analysis code vectorizes `Analysis._unpartition` without changing its global-index placement semantics and adds a dedicated regression file `Testing/test_unpartition.py`; `BeamSegY.max_moment` now forwards the P-Delta flag to its moment evaluator. The current adapter calls first-order `FEModel3D.analyze_linear`, not the P-Delta workflow. The latter fix is recorded as upstream maintenance evidence, not a capability claimed by this integration.
+
+The current pin also aligns with the refreshed upstream `uv.lock` at the same commit (blob `1ea8d7cd9269efecb50b9b7d0c0527e2350efe43`), whose local project entry is 3.2.1. Its `pyproject.toml` blob is unchanged from the previous pin (`a0bb6ebbff15365a7fdfe0345b18694d2f2c0a14`). A worker should consume this lock with a pinned uv/Python 3.11 environment, install dependencies without building the editable project, and import the pinned source checkout directly. This is a reviewed source/lock pairing, not yet a tested worker environment.
+
+
+### PR #134 CI outcome for source-provenance increment (2026-11-19)
+
+Final code-bearing head `1ca1dc11a2affca1f389de8d3f19d6f1720513c4` triggered Actions run [44537588649](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44537588649), conclusion `failure`. Its `verify` job returned `steps: null`, no runner log URL and an empty step list. The job-log endpoint returned HTTP 404 `BlobNotFound`. A failed-job rerun also completed with failure and again returned no steps/logs. Therefore dependency installation, npm audit, typecheck, Vitest and production build did not execute. The 35 focused serializer tests are authored but **not verified as passing**. A local clone attempt is also unavailable because this runtime cannot resolve github.com.
+
+
+### Refreshed-source final-head CI outcome (2026-11-19)
+
+After the source pin was refreshed to `88787712a4b0ff2269d266dbef75612e7f8802a9`, code-bearing head `69ffa07d0440f838d1179f08f90cc1a51c3c1341` triggered Actions run [44537984648](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44537984648). The run completed with `failure`; the verify job had `steps: null`, an empty step list and no runner log URL. Its log download returned HTTP 404 `BlobNotFound`. A failed-job rerun also failed with no steps and the same missing-log response. No dependency installation, audit, typecheck, Vitest or production build executed. The 35 serializer tests remain authored but unverified.
