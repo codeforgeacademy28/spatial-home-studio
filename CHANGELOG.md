@@ -835,3 +835,9 @@ GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-h
 - Updated the 3D slab renderer to consume the same canonical boolean-subtracted regions used by collision.
 - Added regression coverage for holes, disjoint regions, shared edges, overlap, stair opening containment, vertical tunnelling, contact semantics, degenerate wall-envelope fallback and cache invalidation.
 - No new dependency. Sloped roof/ceiling, stair/rail/overhead collision, structural slab design and browser/device acceptance remain outstanding.
+
+
+## Unreleased — diagonal structural coordinate verification (2026-11-14)
+
+- Added a three-orientation plan-diagonal axial-member regression against the independent axial-bar closed form. The test checks global displacement and reaction vector rotation, local axis and end-action mapping, member equilibrium and global equilibrium.
+- Re-reviewed current Awatif and PyNiteFEA primary-source manifests and licensing. No external dependency was integrated because exact release/source provenance and lossless adapter mappings remain unresolved.
