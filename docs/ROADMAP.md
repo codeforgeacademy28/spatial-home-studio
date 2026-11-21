@@ -37,7 +37,8 @@
 
 ## Stage 3 — Design studio
 - [ ] 2D plan editor with calibration, constraints, dimensions and undo/redo.
-- [ ] Synchronized multi-storey 3D editor.
+- [x] Add an immutable edit-command and in-memory undo/redo foundation for walls, storeys and hosted openings.
+- [ ] Synchronized multi-storey 3D editor wired to the command layer.
 - [ ] Parametric component catalogue and material system.
 - [ ] Design alternatives and non-destructive history.
 - [x] First-person walkthrough with deterministic transforms, stair-path traversal and joined wall collision (automated CI passed; browser/device acceptance remains open).

@@ -86,3 +86,10 @@ Current extraction supports bounded simple polygon faces only. It does not yet d
 `buildRegionsFromNestedRings` builds a parent/child containment hierarchy from simple rings and applies even-odd fill: even-depth rings become polygon outers, their direct odd-depth children become holes, and depth-two islands become separate polygon regions. Input winding is normalized and disjoint outer regions are retained deterministically. Intersecting/touching rings and invalid rings are rejected.
 
 This utility does not infer semantic intent for nested spaces. A nested loop may represent a courtyard void or an independently assigned room; that decision belongs to the canonical room model and must not be guessed from ring depth alone. The current wall-network room extractor still emits bounded simple faces and does not yet use this normalizer.
+
+
+## Building edit commands and history
+
+`applyBuildingEdit` applies validated immutable wall, storey and hosted-opening commands and returns an inverse command. `BuildingEditHistory` provides atomic in-memory execute/undo/redo snapshots and clears the redo branch after a new edit. Commands reject duplicate IDs, degenerate wall geometry, invalid opening extents, removal of walls with hosted openings and removal of storeys still referenced by walls, rooms or stairs.
+
+This is the domain transaction foundation for synchronized 2D/3D editing. It is not yet connected to UI tools, persistent project history, collaboration or conflict resolution; model snapshots are immutable-by-convention.
