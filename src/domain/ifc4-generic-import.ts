@@ -457,16 +457,26 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
     const high=points.filter(point=>point[2]>=maxZ-eps);
     const low=points.filter(point=>point[2]<=minZ+eps);
     let kind: RoofAssembly["kind"] | null = null, ridgeDirection: "x"|"z"|undefined;
-    if (rise<=eps) kind="flat";
-    else if (high.length>=2 && (Math.max(...high.map(p=>p[1]))-Math.min(...high.map(p=>p[1]))<eps)) {
+    const midX=(minX+maxX)/2,midY=(minY+maxY)/2;
+    const onBounds=(value:number,minimum:number,maximum:number)=>Math.abs(value-minimum)<eps||Math.abs(value-maximum)<eps;
+    if (rise<=eps) {
+      if(points.every(point=>onBounds(point[0],minX,maxX)&&onBounds(point[1],minY,maxY)))kind="flat";
+    } else if (high.length>=2 &&
+      Math.max(...high.map(p=>p[1]))-Math.min(...high.map(p=>p[1]))<eps &&
+      Math.abs(high.reduce((sum,p)=>sum+p[1],0)/high.length-midY)<eps &&
+      points.every(point=>onBounds(point[0],minX,maxX)&&(onBounds(point[1],minY,maxY)||Math.abs(point[1]-midY)<eps))) {
       kind="gable"; ridgeDirection="x";
-    } else if (high.length>=2 && (Math.max(...high.map(p=>p[0]))-Math.min(...high.map(p=>p[0]))<eps)) {
+    } else if (high.length>=2 &&
+      Math.max(...high.map(p=>p[0]))-Math.min(...high.map(p=>p[0]))<eps &&
+      Math.abs(high.reduce((sum,p)=>sum+p[0],0)/high.length-midX)<eps &&
+      points.every(point=>onBounds(point[1],minY,maxY)&&(onBounds(point[0],minX,maxX)||Math.abs(point[0]-midX)<eps))) {
       kind="gable"; ridgeDirection="z";
     } else {
       const highAtMinY=high.every(point=>Math.abs(point[1]-minY)<eps);
-      const highAtMaxY=high.every(point=>Math.abs(point[1]-maxY)<eps);
-      if (highAtMinY) kind="mono-pitch";
-      else if (highAtMaxY) { warnings.push("Roof #" + entityId + " was skipped: mono-pitch high edge orientation is not representable without mirroring."); continue; }
+      const lowAtMaxY=low.every(point=>Math.abs(point[1]-maxY)<eps);
+      const axisAligned=points.every(point=>onBounds(point[0],minX,maxX)&&onBounds(point[1],minY,maxY));
+      if (highAtMinY && lowAtMaxY && axisAligned) kind="mono-pitch";
+      else if (high.every(point=>Math.abs(point[1]-maxY)<eps)) { warnings.push("Roof #" + entityId + " was skipped: mono-pitch high edge orientation is not representable without mirroring."); continue; }
     }
     if (!kind) { warnings.push("Roof #" + entityId + " was skipped: tessellation is not a supported flat, mono-pitch or symmetric gable surface."); continue; }
     const levelId = levelFor(entityId, minZ);
