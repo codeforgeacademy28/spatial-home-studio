@@ -120,15 +120,39 @@ export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult 
     safeId(key);
     if (!spatialIds.has(levelId)) throw new Error(`IFC product ${key} references an unknown storey ${levelId}`);
     const suffix = type === "IFCWALL" ? ".NOTDEFINED." :
-      type === "IFCBUILDINGELEMENTPROXY" ? "$,.USERDEFINED." :
-      type === "IFCSPACE" ? "$,.ELEMENT.,.INTERNAL." :
-      type === "IFCOPENINGELEMENT" ? "$,.OPENING." :
-      type === "IFCDOOR" ? "$,.DOOR." :
-      type === "IFCWINDOW" ? "$,.WINDOW." : ",$";
-    const id = add(type, `${stepText(ifcGuid(building.id + ":" + key))},$,${stepText(name)},$,${stepText("SpatialHomeStudio:" + key.split(":")[0])},${body ? "#" + body.placement : "$"},${body ? "#" + body.representation : "$"},${suffix}`);
+      type === "IFCBUILDINGELEMENTPROXY" ? ".USERDEFINED." :
+      type === "IFCSPACE" ? "$,.ELEMENT.,.INTERNAL.,$" :
+      type === "IFCOPENINGELEMENT" ? ".OPENING." :
+      type === "IFCDOOR" ? "$,$,.DOOR." :
+      type === "IFCWINDOW" ? "$,$,.WINDOW." :
+      type === "IFCCOLUMN" ? ".COLUMN." : type === "IFCBEAM" ? ".BEAM." :
+      type === "IFCFOOTING" ? ".PAD_FOOTING." : type === "IFCROOF" ? ".NOTDEFINED." :
+      type === "IFCSTAIR" ? ".STRAIGHT_RUN_STAIR." : type === "IFCSTAIRFLIGHT" ? ".STRAIGHT." :
+      type === "IFCCOVERING" ? ".CEILING." : type === "IFCCABLESEGMENT" ? ".CABLESEGMENT." :
+      type === "IFCPIPESEGMENT" || type === "IFCDUCTSEGMENT" ? ".RIGIDSEGMENT." : ".NOTDEFINED.";
+    const placementRef = body && body.placement > 0 ? "#" + body.placement : "$";
+    const id = add(type, stepText(ifcGuid(building.id + ":" + key)) + ",$," + stepText(name) + ",$," +
+      stepText("SpatialHomeStudio:" + key.split(":")[0]) + "," + placementRef + "," +
+      (body ? "#" + body.representation : "$") + ",$," + suffix);
     contain(levelId, id);
     addProperties(key, id, values);
     return id;
+  };
+  const addPrism=(origin:readonly [number,number,number],axis:readonly [number,number,number],ref:readonly [number,number,number],width:number,depth:number,length:number)=>{
+    if(![...origin,...axis,...ref,width,depth,length].every(Number.isFinite)||width<=0||depth<=0||length<=0)throw new Error("Invalid IFC prism");
+    const norm=(v:readonly number[])=>Math.hypot(...v),zn=norm(axis),z=axis.map(v=>v/zn),dot=ref.reduce((s,v,i)=>s+v*z[i],0),xp=ref.map((v,i)=>v-dot*z[i]),xn=norm(xp);
+    if(xn<=1e-9)throw new Error("Invalid IFC prism axis");
+    const x=xp.map(v=>v/xn),p=add("IFCCARTESIANPOINT","("+origin.map(v=>v.toExponential()).join(",")+")"),zd=add("IFCDIRECTION","("+z.join(",")+")"),xd=add("IFCDIRECTION","("+x.join(",")+")");
+    const a=add("IFCAXIS2PLACEMENT3D","#"+p+",#"+zd+",#"+xd),placement=add("IFCLOCALPLACEMENT","$,#"+a),p0=add("IFCCARTESIANPOINT","(0.,0.)"),d0=add("IFCDIRECTION","(1.,0.)"),a2=add("IFCAXIS2PLACEMENT2D","#"+p0+",#"+d0);
+    const profile=add("IFCRECTANGLEPROFILEDEF",".AREA.,$,#"+a2+","+width.toExponential()+","+depth.toExponential()),o=add("IFCCARTESIANPOINT","(0.,0.,0.)"),vz=add("IFCDIRECTION","(0.,0.,1.)"),vx=add("IFCDIRECTION","(1.,0.,0.)"),a3=add("IFCAXIS2PLACEMENT3D","#"+o+",#"+vz+",#"+vx);
+    const solid=add("IFCEXTRUDEDAREASOLID","#"+profile+",#"+a3+",#"+vz+","+length.toExponential()),shape=add("IFCSHAPEREPRESENTATION","#2,'Body','SweptSolid',(#"+solid+")");
+    return {placement,representation:add("IFCPRODUCTDEFINITIONSHAPE","$,$,(#"+shape+")")};
+  };
+  const addPolylineBody=(route:readonly {start:readonly [number,number,number];end:readonly [number,number,number]}[])=>{
+    if(!route.length)throw new Error("Empty IFC route");
+    const coords:number[][]=[route[0].start as number[]];for(const s of route){if(![...s.start,...s.end].every(Number.isFinite))throw new Error("Invalid IFC route");coords.push(s.end as number[]);}
+    const ids=coords.map(p=>add("IFCCARTESIANPOINT","("+p.map(v=>v.toExponential()).join(",")+")")),line=add("IFCPOLYLINE","("+ids.map(v=>"#"+v).join(",")+")"),shape=add("IFCSHAPEREPRESENTATION","#2,'Body','Curve3D',(#"+line+")");
+    return {placement:0,representation:add("IFCPRODUCTDEFINITIONSHAPE","$,$,(#"+shape+")")};
   };
   const wallIds = new Map<string, number>();
   for (const wall of building.walls) {
@@ -182,25 +206,14 @@ export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult 
     SourceId: room.id, LevelId: room.levelId, Name: room.name,
   });
   if (building.structural) {
-    for (const item of [...building.structural.columns, ...building.structural.beams, ...building.structural.foundations]) {
-      addProduct("IFCBUILDINGELEMENTPROXY", "structural:" + item.id, item.id, item.levelId, {
-        SourceId: item.id, Kind: "structural", ElementType: "structural-primitive",
-      });
-    }
+    for(const item of building.structural.columns){const a=(item.rotationDegrees??0)*Math.PI/180,body=addPrism([item.center[0],item.center[1],item.baseElevation],[0,0,1],[Math.cos(a),Math.sin(a),0],item.width,item.depth,item.height);addProduct("IFCCOLUMN","column:"+item.id,item.id,item.levelId,{SourceId:item.id,MaterialId:item.materialId??"",SectionId:item.sectionId??"",WidthM:item.width,DepthM:item.depth,HeightM:item.height},body);}
+    for(const item of building.structural.beams){const dx=item.end[0]-item.start[0],dz=item.end[1]-item.start[1],len=Math.hypot(dx,dz);if(!Number.isFinite(len)||len<=1e-9)throw new Error("Invalid beam "+item.id);const body=addPrism([item.start[0],item.start[1],item.baseElevation],[dx/len,dz/len,0],[-dz/len,dx/len,0],item.width,item.depth,len);addProduct("IFCBEAM","beam:"+item.id,item.id,item.levelId,{SourceId:item.id,MaterialId:item.materialId??"",SectionId:item.sectionId??"",WidthM:item.width,DepthM:item.depth,LengthM:len},body);}
+    for(const item of building.structural.foundations){const a=(item.rotationDegrees??0)*Math.PI/180,body=addPrism([item.center[0],item.center[1],item.baseElevation],[0,0,1],[Math.cos(a),Math.sin(a),0],item.width,item.depth,item.thickness);addProduct("IFCFOOTING","footing:"+item.id,item.id,item.levelId,{SourceId:item.id,FoundationKind:item.kind,MaterialId:item.materialId??"",WidthM:item.width,DepthM:item.depth,ThicknessM:item.thickness},body);}
   }
-  for (const item of building.stairs) addProduct("IFCBUILDINGELEMENTPROXY", "stair:" + item.id, item.id, item.fromLevelId, {
-    SourceId: item.id, Kind: "stair", ToLevelId: item.toLevelId, WidthM: item.width,
-    RiserCount: item.riserCount, TreadDepthM: item.treadDepth, RiserHeightM: item.riserHeight,
-  });
-  for (const item of building.systems?.roofs ?? []) addProduct("IFCBUILDINGELEMENTPROXY", "roof:" + item.id, item.id, item.levelId, {
-    SourceId: item.id, Kind: "roof", RoofKind: item.kind, X0: item.bounds[0], Z0: item.bounds[1], X1: item.bounds[2], Z1: item.bounds[3], RiseM: item.riseM, OverhangM: item.overhangM,
-  });
-  for (const item of building.systems?.ceilings ?? []) addProduct("IFCBUILDINGELEMENTPROXY", "ceiling:" + item.id, item.id, item.levelId, {
-    SourceId: item.id, Kind: "ceiling", ElevationM: item.elevationM,
-  });
-  for (const item of building.systems?.mepComponents ?? []) addProduct("IFCBUILDINGELEMENTPROXY", "mep:" + item.id, item.name, item.levelId, {
-    SourceId: item.id, Kind: "mep", Discipline: item.discipline, ComponentKind: item.kind,
-  });
+  for(const item of building.stairs){const stair=addProduct("IFCSTAIR","stair:"+item.id,item.id,item.fromLevelId,{SourceId:item.id,ToLevelId:item.toLevelId,WidthM:item.width,RiserCount:item.riserCount,TreadDepthM:item.treadDepth,RiserHeightM:item.riserHeight,HeadroomM:item.headroom});const flights=item.flights?.length?item.flights:[{start:item.start,end:item.end,riserCount:item.riserCount,treadDepth:item.treadDepth,riserHeight:item.riserHeight}],ids:number[]=[];for(let i=0;i<flights.length;i++){const f=flights[i],len=Math.hypot(f.end[0]-f.start[0],f.end[1]-f.start[1]);if(!Number.isFinite(len)||len<=1e-9||!Number.isSafeInteger(f.riserCount)||f.riserCount<=0)throw new Error("Invalid stair flight "+item.id);ids.push(addProduct("IFCSTAIRFLIGHT","stair-flight:"+item.id+":"+(i+1),item.id+" flight "+(i+1),item.fromLevelId,{SourceId:item.id,FlightIndex:i+1,RiserCount:f.riserCount,TreadDepthM:f.treadDepth,RiserHeightM:f.riserHeight,RunM:len}));}if(ids.length)aggregate("stair-flights:"+item.id,stair,ids);}
+  for(const item of building.systems?.roofs??[]){const level=building.levels.find(l=>l.id===item.levelId);if(!level)throw new Error("Unknown roof level "+item.id);const [x0,z0,x1,z1]=item.bounds,r=item.riseM,o=item.overhangM;if(![x0,z0,x1,z1,r,o].every(Number.isFinite)||x1<=x0||z1<=z0||r<0||o<0)throw new Error("Invalid roof "+item.id);const xa=x0-o,xb=x1+o,za=z0-o,zb=z1+o,b=level.elevation+level.floorToFloor;let v:number[][],faces:number[][];if(item.kind==="flat"){v=[[xa,za,b],[xb,za,b],[xb,zb,b],[xa,zb,b]];faces=[[1,2,3],[1,3,4]];}else if(item.kind==="mono-pitch"){v=[[xa,za,b+r],[xb,za,b+r],[xb,zb,b],[xa,zb,b]];faces=[[1,2,3],[1,3,4]];}else if(item.ridgeDirection==="x"){v=[[xa,za,b],[xb,za,b],[xb,zb,b],[xa,zb,b],[xa,(za+zb)/2,b+r],[xb,(za+zb)/2,b+r]];faces=[[1,2,6],[1,6,5],[5,6,3],[5,3,4]];}else{v=[[xa,za,b],[xb,za,b],[xb,zb,b],[xa,zb,b],[(xa+xb)/2,za,b+r],[(xa+xb)/2,zb,b+r]];faces=[[1,2,5],[2,3,6],[2,6,5],[5,6,4]];}const pts=add("IFCCARTESIANPOINTLIST3D","("+v.map(p=>"("+p.map(n=>n.toExponential()).join(",")+")").join(",")+")"),mesh=add("IFCTRIANGULATEDFACESET","#"+pts+",$,.F.,("+faces.map(face=>"("+face.join(",")+")").join(",")+")"),shape=add("IFCSHAPEREPRESENTATION","#2,'Body','Tessellation',(#"+mesh+")"),body={placement:0,representation:add("IFCPRODUCTDEFINITIONSHAPE","$,$,(#"+shape+")")};addProduct("IFCROOF","roof:"+item.id,item.id,item.levelId,{SourceId:item.id,RoofKind:item.kind,MaterialId:item.materialId??"",RiseM:r,OverhangM:o},body);}
+  for(const item of building.systems?.ceilings??[])addProduct("IFCCOVERING","ceiling:"+item.id,item.id,item.levelId,{SourceId:item.id,CoveringType:"CEILING",ElevationM:item.elevationM,MaterialId:item.materialId??""});
+  for(const item of building.systems?.mepComponents??[]){const body=item.route?.length?addPolylineBody(item.route):undefined,type=item.kind==="cable"?"IFCCABLESEGMENT":item.kind==="pipe"||item.kind==="drain"?"IFCPIPESEGMENT":item.kind==="duct"?"IFCDUCTSEGMENT":"IFCBUILDINGELEMENTPROXY";if(type!=="IFCBUILDINGELEMENTPROXY"&&!body)throw new Error("Missing MEP route "+item.id);addProduct(type,"mep:"+item.id,item.name,item.levelId,{SourceId:item.id,Discipline:item.discipline,ComponentKind:item.kind,Unit:item.unit??"",VoltageV:item.electrical?.voltageV??0,PowerW:item.electrical?.powerW??0,CurrentA:item.electrical?.currentA??0,NominalDiameterMm:item.fluid?.nominalDiameterMm??0,FlowM3PerS:item.fluid?.flowM3PerS??item.air?.flowM3PerS??0,FireClassification:item.fire?.classification??""},body);}
   for (const [levelId, ids] of productsByLevel) {
     const storey = spatialIds.get(levelId);
     if (!storey) throw new Error(`Product references unknown storey ${levelId}`);
