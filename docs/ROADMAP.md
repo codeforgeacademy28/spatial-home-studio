@@ -386,3 +386,13 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [x] Use camera floor elevation to disambiguate overlapping stair paths across stacked storeys.
 - [x] Add a regression test with two distinct stair connections sharing identical plan coordinates and different vertical ranges.
 - [ ] Complete manual browser/device acceptance for multi-storey stair traversal, landings and camera transitions.
+
+
+## Structural library management
+
+- [x] Edit existing material properties and provenance while preserving stable material IDs.
+- [x] Edit existing section properties and provenance while preserving stable section IDs.
+- [x] Rename/recategorize load cases without losing load records.
+- [x] Delete unused materials/sections and unreferenced load cases/combinations with dependency guards.
+- [ ] Add reviewed manufacturer/standard material and section catalogues with versioned provenance, axis orientation and shear properties.
+- [ ] Add import/export and shared team libraries with conflict-safe versioning.
