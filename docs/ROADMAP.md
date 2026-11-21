@@ -536,3 +536,10 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [ ] Add validated UI authoring/editing for nodes, member-end connections/releases, support restraints, materials, sections, load cases, member/nodal loads and load combinations.
 - [ ] Independently cross-validate representative 3D frame/truss benchmarks against a second compatible solver or independently reviewed reference calculations before expanding solver claims.
 - [ ] Add browser/device acceptance for solver selection, execution, error handling, result invalidation and larger-model responsiveness.
+
+## Structural analysis reporting follow-up (2026-11-10)
+
+- [x] Export deterministic analysis snapshots with node displacements/reactions, member-end actions, local axes, applied load factors and numerical/equilibrium diagnostics.
+- [ ] Add independent machine-readable reference benchmark report comparison and attach provenance for each benchmark.
+- [ ] Add interactive result diagrams (member axial force, shear, bending moment and displacement) only after sign conventions and interpolation are independently verified.
+- [ ] Complete browser/device acceptance for CSV download, large result sets, keyboard access and stale-result invalidation.

@@ -144,3 +144,11 @@ GitHub Actions PR run 42836585563 passed on commit 3df4b75f61d03492b5e0bb1efe348
 - The panel labels units (m, rad, N, N·m, SI) and explicitly states that equilibrium/tolerance and numerical factorization do not certify stability, strength, serviceability, safety or code compliance. The solver result remains experimental and professional review is mandatory.
 - Results are invalidated when the structural model changes or the selected input is changed. No result is persisted as a model property.
 - Load-case/load-combination authoring, material/section editing, support/node/connection authoring and browser/device acceptance remain outstanding. The selector is intentionally empty when the project has no authored analysis inputs; it does not synthesize loads or defaults.
+
+## Deterministic analysis-result CSV export (2026-11-10)
+
+- The inspector can export the currently displayed solver result as a UTF-8 CSV snapshot. The export records analysis kind/ID, exact applied load factors, SI units, experimental stability label, equilibrium status/residual magnitudes, free DOF count and numerical conditioning metrics.
+- Node records include translational displacement (m), rotation (rad), support reaction force (N) and moment (N·m). Member records include local start/end actions (N, N·m) and the three local-axis basis vectors.
+- Node and member rows are sorted by stable element ID. Numeric values use deterministic JavaScript number serialization; non-finite values reject export rather than becoming blanks. Text cells are quoted and spreadsheet formula-leading model identifiers are neutralized.
+- Export is a snapshot of the exact solver result, not a design report, code check or safety certificate. It carries the same experimental/non-certified limitation as the in-app analysis.
+- Previous results are invalidated when either structural model data or storey definitions change. Browser/device download behavior has not yet been acceptance-tested.
