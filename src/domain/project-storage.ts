@@ -49,6 +49,10 @@ export function decodeBuildingProject(raw: string): BuildingModel {
         typeof level.name !== "string" || !level.name.trim() ||
         ![level.elevation, level.floorToFloor].every(item => typeof item === "number" && Number.isFinite(item)) ||
         (level.floorToFloor as number) <= 0) throw new Error("Saved project contains an invalid or duplicate storey.");
+    if (level.slabThickness !== undefined &&
+        (typeof level.slabThickness !== "number" || !Number.isFinite(level.slabThickness) || level.slabThickness <= 0)) {
+      throw new Error(`Saved project contains invalid slab thickness for storey ${level.id}.`);
+    }
     levelIds.add(level.id);
   }
   const wallIds = new Set<string>();

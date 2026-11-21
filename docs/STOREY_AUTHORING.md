@@ -32,3 +32,13 @@
 ## Bulk reassignment command
 
 The domain command `level.reassign` requires explicit source/target storey IDs and explicit ID lists for walls, rooms, structural members and structural nodes. It shifts absolute structural elevations by the source-to-target datum delta, validates all member/node relationships before commit, and rejects partial moves that would disconnect frame members. Hosted openings follow their host walls by stable host ID. Stairs are intentionally not reassigned by this command; their cross-storey relationships require a separate explicit edit.
+
+
+## Parametric floor slab thickness
+
+- The active storey properties panel exposes **Floor slab thickness (m)**. The value is optional in the canonical `Level` model; when absent, the renderer preserves the legacy 0.18 m display thickness.
+- The slab top face follows the storey's absolute elevation. Positive thickness extrudes downward from that datum.
+- Thickness edits use `level.update`, are validated as finite and positive, persisted in the existing version-1 project envelope, and restored exactly by undo/redo.
+- Duplicating a storey copies an explicitly authored slab thickness. A new/legacy storey without the field uses the 0.18 m default.
+- Existing floor-region outer rings, disconnected regions, courtyard holes and stair openings remain the slab footprint/void source.
+- This is a geometric display parameter, not structural slab sizing. Reinforcement, design loads, deflection, punching shear, bearing, edge support, waterproofing, fire rating and applicable-code validation remain outstanding and require qualified review.

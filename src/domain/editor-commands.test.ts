@@ -587,3 +587,27 @@ describe("storey authoring commands", () => {
   });
 
 });
+
+describe("parametric storey slab thickness", () => {
+  it("updates slab thickness and restores the exact legacy value through undo and redo", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    history.execute({ type: "level.update", levelId: "ground", patch: { slabThickness: 0.24 } });
+    expect(history.snapshot.levels[0].slabThickness).toBe(0.24);
+
+    expect(history.undo().levels[0].slabThickness).toBeUndefined();
+    expect(history.redo().levels[0].slabThickness).toBe(0.24);
+  });
+
+  it("rejects non-positive and non-finite slab thickness without changing history", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    for (const slabThickness of [0, -0.1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() => history.execute({
+        type: "level.update",
+        levelId: "ground",
+        patch: { slabThickness },
+      })).toThrow(/slab thickness/);
+    }
+    expect(history.snapshot).toBe(demoBuilding);
+    expect(history.canUndo).toBe(false);
+  });
+});

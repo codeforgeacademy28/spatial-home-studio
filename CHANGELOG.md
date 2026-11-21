@@ -797,3 +797,13 @@ GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-h
 - Normalize the initial walkthrough camera pose to the active floor/stair datum before collision sweeps; do not interpret stale camera Y as a physical vertical teleport.
 - Keep the precomputed closed-shell preview starter-model-only; restored/edited projects render their own active wall elements.
 - Rounded capsule ends, slabs/ceilings, stair-edge, handrail and overhead-solid collision plus browser/device acceptance remain outstanding.
+
+
+## Unreleased — parametric storey slab thickness (2026-11-13)
+
+- Added optional positive `Level.slabThickness` in metres; the slab top follows the storey datum and extrusion extends downward.
+- Drive the 3D floor-slab extrusion from the per-storey value while preserving explicit floor regions, courtyard holes and stair openings.
+- Preserve backward compatibility for version-1 projects without the field using the legacy 0.18 m display default.
+- Validate persisted thickness, copy explicit values during storey duplication and include the value in level-update inverse history.
+- Add command-history and persistence regressions for update/undo/redo, legacy projects and invalid thickness.
+- This is display geometry only; independent slab objects, structural design, reinforcement, support/edge conditions and qualified code review remain outstanding.
