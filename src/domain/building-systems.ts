@@ -90,6 +90,16 @@ export interface SlabAssembly {
   thicknessM: number;
   materialId?: string;
 }
+export interface ExcavationAssembly {
+  id: string;
+  levelId: string;
+  /** Explicit surveyed rectangular plan bounds in metres. */
+  bounds: readonly [number, number, number, number];
+  topElevationM: number;
+  bottomElevationM: number;
+  /** Existing model elements whose excavation the measured prism serves. */
+  sourceElementIds: readonly string[];
+}
 export interface ConstructionTakeoff {
   id: string;
   category: "reinforcement" | "formwork" | "earthwork";
@@ -104,6 +114,7 @@ export interface ConstructionTakeoff {
 export interface BuildingSystemsModel {
   slabs?: readonly SlabAssembly[];
   constructionTakeoffs?: readonly ConstructionTakeoff[];
+  excavations?: readonly ExcavationAssembly[];
   roofs?: readonly RoofAssembly[];
   ceilings?: readonly CeilingAssembly[];
   finishMaterials?: readonly FinishMaterial[];
@@ -205,6 +216,18 @@ export function validateBuildingSystems(building: BuildingModel, systems: Buildi
     ...(systems.slabs??[]).map(x=>x.id),...(systems.roofs??[]).map(x=>x.id),...(systems.ceilings??[]).map(x=>x.id),
     ...(systems.mepComponents??[]).map(x=>x.id),...(systems.finishes??[]).map(x=>x.id),
   ]);
+  for(const excavation of systems.excavations??[]){
+    register(excavation.id);
+    const [x0,z0,x1,z1]=excavation.bounds;
+    if(!levels.has(excavation.levelId)||![x0,z0,x1,z1,excavation.topElevationM,excavation.bottomElevationM].every(Number.isFinite)||
+      x1<=x0||z1<=z0||excavation.topElevationM<=excavation.bottomElevationM||
+      !Array.isArray(excavation.sourceElementIds)||excavation.sourceElementIds.length===0||
+      excavation.sourceElementIds.some(id=>!knownSourceIds.has(id))||
+      new Set(excavation.sourceElementIds).size!==excavation.sourceElementIds.length){
+      issues.push({code:"INVALID_EXCAVATION_GEOMETRY",elementId:excavation.id,message:"Excavation requires a valid level, ordered plan bounds, positive explicit cut depth and unique existing source element IDs."});
+    }
+    knownSourceIds.add(excavation.id);
+  }
   for(const takeoff of systems.constructionTakeoffs??[]){
     register(takeoff.id);
     if(!takeoff.item.trim()||!takeoff.basis.trim()||!takeoff.sourceReference.trim()||!finiteNonNegative(takeoff.quantity)||
