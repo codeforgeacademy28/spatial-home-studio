@@ -1,4 +1,4 @@
-import type { BuildingModel, StairConnection, StairFlight } from "../domain/building";
+import type { BuildingModel, RoomBoundaryRegion, StairConnection, StairFlight } from "../domain/building";
 import type { GeometryTolerance } from "./primitives";
 import {
   createCylinderSupportShape,
@@ -295,6 +295,52 @@ function flightCorridorPolygon(
   ];
   if(polygonArea2(points)<0) points.reverse();
   return points;
+}
+
+/**
+ * Derive the actual upper-storey slab cutout from the canonical stair solids.
+ * The legacy openingBounds remains a conservative validation envelope only;
+ * it is not used as the cut geometry. Flight corridors follow their authored
+ * direction and landing footprints match the axis-aligned landing solids.
+ */
+export function buildStairOpeningFootprintRegions(
+  stair: StairConnection,
+  building: BuildingModel,
+): readonly RoomBoundaryRegion[] {
+  const validated = validateStairGeometry(stair, building);
+  const bounds = stair.openingBounds;
+  const flightHalfWidth = stair.width / 2 + STAIR_RAIL_SIDE_OFFSET;
+  const flightFootprints = validated.flights.map(flight =>
+    flightCorridorPolygon(flight, flightHalfWidth),
+  );
+  const landingFootprints = stairLandingRectangles(stair, validated.flights).map(rectangle => [
+    [rectangle.minX, rectangle.minZ],
+    [rectangle.maxX, rectangle.minZ],
+    [rectangle.maxX, rectangle.maxZ],
+    [rectangle.minX, rectangle.maxZ],
+  ] as const);
+  const footprints = [...flightFootprints, ...landingFootprints];
+
+  if (footprints.length === 0) throw new Error("Stair " + stair.id + " has no opening footprint");
+  for (const [index, polygon] of footprints.entries()) {
+    if (polygon.length < 3 || !Number.isFinite(polygonArea2(polygon)) ||
+        Math.abs(polygonArea2(polygon)) <= EPSILON) {
+      throw new Error("Stair " + stair.id + " has a degenerate opening footprint");
+    }
+    for (const [x, z] of polygon) {
+      if (!Number.isFinite(x) || !Number.isFinite(z) ||
+          x < bounds[0] - EPSILON || z < bounds[1] - EPSILON ||
+          x > bounds[2] + EPSILON || z > bounds[3] + EPSILON) {
+        throw new Error("Stair " + stair.id + " opening footprint " + (index + 1) +
+          " extends outside its declared opening bounds");
+      }
+    }
+  }
+
+  return Object.freeze(footprints.map(polygon => Object.freeze({
+    outer: Object.freeze(polygon.map(([x, z]) => Object.freeze([x, z] as const))),
+    holes: Object.freeze([]),
+  })));
 }
 
 /** Clip a plan segment to a convex flight corridor using oriented half-planes. */
