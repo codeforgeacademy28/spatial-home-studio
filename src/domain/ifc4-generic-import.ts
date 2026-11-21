@@ -565,7 +565,8 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
     const name=productName(entity,entity.type.replace(/^IFC/,""));
     const sourceId=typedText(props.get("SourceId"))||stepString(entity.args[0])||String(entityId);
     const routePoints=productPolylinePoints(records,entity);
-    const toNative=(point:number[])=>[point[0],point[2],point[1]] as [number,number,number];\n    const route=routePoints.slice(1).map((point,index)=>({start:toNative(routePoints[index]),end:toNative(point)}));
+    const toNative=(point:number[])=>[point[0],point[2],point[1]] as [number,number,number];
+    const route=routePoints.slice(1).map((point,index)=>({start:toNative(routePoints[index]),end:toNative(point)}));
     const placement=productOrigin(records,ref(entity.args[5]));
     const elevation=routePoints.length?routePoints[0][2]:(placement?placement.origin[2]:0);
     const levelId=levelFor(entityId,elevation);
