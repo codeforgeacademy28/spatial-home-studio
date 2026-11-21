@@ -480,3 +480,12 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [ ] Structural topology duplication with node/member/support/load remapping and independently validated connectivity.
 - [ ] Bulk reassignment multi-select/preview UI and explicit stair policy.
 - [ ] MEP/roof/ceiling/finish/furniture propagation and deterministic quantities.
+
+
+### CAD / BIM exchange
+
+- [x] Deterministic one-way 2D metric DXF export with explicit units, precision/tolerance validation and provenance disclosure.
+- [ ] DXF import and round-trip geometry comparison.
+- [ ] IFC schema/library selection with license review, stable GlobalIds and property-set mapping.
+- [ ] IFC round-trip fixtures for architectural, structural and MEP systems; report unsupported/lost data.
+- [ ] Verify exported files in receiving CAD/BIM applications.
