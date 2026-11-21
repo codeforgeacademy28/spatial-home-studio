@@ -1031,3 +1031,20 @@ The above checklist deliberately distinguishes repository code from deployment, 
 - [x] Expose IFC4 semantic-preview export and auditable BOQ CSV from the Building Systems editor.
 - [x] Harden STEP entity parsing, GlobalId/reference checks and X2 Unicode decoding for native round-trip.
 - [ ] Complete discipline-specific IFC geometry, property/material/quantity mapping, generic import and external schema/BIM-tool verification.
+
+
+## IFC4 discipline mapping and construction BOQ increment
+
+- [x] Add semantic IFC4 entity mapping and geometry for structural columns, beams and foundations.
+- [x] Add IFC4 slab primitive geometry and deterministic plan-area/volume quantities for rectangular authored slabs.
+- [x] Add IFC4 roof tessellated surfaces for flat, mono-pitch and gable parametric roofs.
+- [x] Add IfcStair/IfcStairFlight decomposition and tessellated tread/riser surfaces for explicitly modelled flights.
+- [x] Map routed cable, pipe/drain and duct elements to IFC flow-segment entities with Curve3D polylines and source properties.
+- [x] Add explicit source-referenced reinforcement, formwork and earthwork measured takeoffs; no engineering quantities are inferred.
+- [x] Add IfcOpenShell generic IFC mesh-manifest import bridge and independent schema/round-trip validation scripts.
+- [ ] Integrate imported neutral IFC manifests into the application viewer and review workflow; retain original IFC identity and geometry.
+- [ ] Map generic imported IFC products into native parametric elements only through explicit, reversible, reviewed mappings.
+- [ ] Complete ceiling, stair landing/stringer/handrail, MEP device, structural connection, reinforcement and material/layer geometry and semantics.
+- [ ] Run IfcOpenShell schema + EXPRESS validation, geometry conversion, and external BIM authoring-tool round-trip on real sample models.
+- [ ] Validate takeoff rules against the selected measurement standard; model openings, laps, bar bending schedules, formwork contact surfaces, excavation profiles, disposal, shoring and dewatering.
+- [ ] Keep all geometry, engineering calculations, quantities and cost reports explicitly preliminary until independent professional validation.
