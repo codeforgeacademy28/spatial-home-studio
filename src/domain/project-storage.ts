@@ -1,5 +1,6 @@
 import type { BuildingModel } from "./building";
 import { validateStructuralModel } from "./structural-model";
+import { validateRoomBoundaryCoverage } from "../geometry/room-coverage";
 
 export const PROJECT_STORAGE_KEY = "spatial-home-studio:project";
 export const PROJECT_SCHEMA_VERSION = 1;
@@ -27,6 +28,14 @@ function finitePair(value: unknown): value is readonly [number, number] {
 function finiteBounds(value: unknown): value is readonly [number, number, number, number] {
   return Array.isArray(value) && value.length === 4 && value.every(item => typeof item === "number" && Number.isFinite(item)) &&
     value[0] < value[2] && value[1] < value[3];
+}
+
+function finiteRing(value: unknown): value is readonly (readonly [number, number])[] {
+  return Array.isArray(value) && value.length >= 3 && value.every(finitePair);
+}
+
+function isRoofRegion(value: unknown): value is { outer: readonly (readonly [number, number])[]; holes: readonly (readonly (readonly [number, number])[])[] } {
+  return isRecord(value) && finiteRing(value.outer) && Array.isArray(value.holes) && value.holes.every(finiteRing);
 }
 
 /** Validate the persisted envelope and minimum canonical-model invariants before trusting parsed JSON. */
@@ -108,6 +117,49 @@ export function decodeBuildingProject(raw: string): BuildingModel {
       throw new Error("Saved project contains an invalid stair connection.");
     }
   }
+  const roofIds = new Set<string>();
+  if (value.roofs !== undefined) {
+    if (!Array.isArray(value.roofs)) throw new Error("Saved project contains invalid roof collection data.");
+    for (const roof of value.roofs) {
+      if (!isRecord(roof) || typeof roof.id !== "string" || !roof.id.trim() || roofIds.has(roof.id) ||
+          typeof roof.levelId !== "string" || !levelIds.has(roof.levelId) ||
+          typeof roof.name !== "string" || !roof.name.trim() || !finitePair(roof.origin) ||
+          ![roof.elevationOffset, roof.slopeX, roof.slopeZ, roof.thickness].every(item => typeof item === "number" && Number.isFinite(item)) ||
+          (roof.thickness as number) <= 0 || !Array.isArray(roof.regions) || roof.regions.length === 0 ||
+          !roof.regions.every(isRoofRegion)) {
+        throw new Error("Saved project contains an invalid parametric roof.");
+      }
+      const regions = roof.regions as { outer: readonly (readonly [number, number])[]; holes: readonly (readonly (readonly [number, number])[])[] }[];
+      try {
+        const target = { regions: regions.map(region => ({
+          outer: region.outer.map(([x, z]) => ({ x, y: z })),
+          holes: region.holes.map(hole => hole.map(([x, z]) => ({ x, y: z }))),
+        })) };
+        const coverage = validateRoomBoundaryCoverage(target, regions.map((region, index) => ({
+          id: roof.id + "-region-" + index,
+          regions: [{
+            outer: region.outer.map(([x, z]) => ({ x, y: z })),
+            holes: region.holes.map(hole => hole.map(([x, z]) => ({ x, y: z }))),
+          }],
+        })), { linear: 1e-7, area: 1e-9 });
+        if (coverage.overlapArea > coverage.areaTolerance) throw new Error("Saved roof footprint regions overlap.");
+      } catch {
+        throw new Error("Saved project contains invalid roof footprint topology.");
+      }
+      roofIds.add(roof.id);
+    }
+  }
+  const occupiedElementIds = new Set<string>([
+    ...levelIds, ...wallIds,
+    ...value.rooms.filter(isRecord).map(item => String(item.id)),
+    ...value.openings.filter(isRecord).map(item => String(item.id)),
+    ...value.stairs.filter(isRecord).map(item => String(item.id)),
+    ...(Array.isArray(value.wallConstraints) ? value.wallConstraints.filter(isRecord).map(item => String(item.id)) : []),
+  ]);
+  for (const id of roofIds) {
+    if (occupiedElementIds.has(id)) throw new Error("Saved project contains duplicate building element IDs.");
+    occupiedElementIds.add(id);
+  }
   if (value.structural !== undefined) {
     if (!isRecord(value.structural) || !Array.isArray(value.structural.columns) ||
         !Array.isArray(value.structural.beams) || !Array.isArray(value.structural.foundations) ||
@@ -131,6 +183,7 @@ export function decodeBuildingProject(raw: string): BuildingModel {
       ...value.openings.filter(isRecord).map(item => String(item.id)),
       ...value.stairs.filter(isRecord).map(item => String(item.id)),
       ...value.rooms.filter(isRecord).map(item => String(item.id)),
+      ...roofIds,
     ]);
     const allIds = new Set([...wallIds, ...otherIds]);
     for (const id of structuralIds) {
