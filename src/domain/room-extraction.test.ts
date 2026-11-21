@@ -340,3 +340,55 @@ describe("explicit nested room-topology assignments", () => {
     expect(result.staleAssignmentRingIds.length + result.semanticAssignmentsRequired.length).toBeGreaterThan(0);
   });
 });
+
+
+describe("nested room assignment invalidation for direct holes", () => {
+  const rectangleWalls = (prefix: string, left: number, bottom: number, right: number, top: number) => {
+    const points = [[left, bottom], [right, bottom], [right, top], [left, top]] as const;
+    return points.map((start, index) => ({
+      ...demoBuilding.walls[0], id: prefix + "-" + (index + 1), levelId: "ground",
+      start, end: points[(index + 1) % points.length],
+    }));
+  };
+
+  it("stales the assignment when a hole changes even if the outer boundary is unchanged", () => {
+    const floorRegions = [{
+      outer: [[0, 0], [10, 0], [10, 10], [0, 10]] as const,
+      holes: [[[3, 3], [3, 7], [7, 7], [7, 3]] as const],
+    }];
+    const original = {
+      ...demoBuilding,
+      levels: [{ ...demoBuilding.levels[0], floorRegions }],
+      walls: [...rectangleWalls("outer", 0, 0, 10, 10), ...rectangleWalls("courtyard", 3, 3, 7, 7)],
+      rooms: [], stairs: [], openings: [],
+    };
+    const initial = extractRoomsFromWallTopology(original, "ground");
+    expect(initial.valid).toBe(false);
+    expect(initial.candidates).toHaveLength(1);
+    const candidate = initial.candidates[0];
+    const assignment = {
+      sourceRingId: candidate.sourceOuterRingId,
+      sourceFingerprint: candidate.sourceFingerprint,
+      roomId: "courtyard-house",
+      name: "Courtyard house",
+    };
+    const movedCorner: readonly [number, number] = [7.5, 3];
+    const changedWalls = original.walls.map(wall => {
+      if (wall.id === "courtyard-1") return { ...wall, end: movedCorner };
+      if (wall.id === "courtyard-2") return { ...wall, start: movedCorner };
+      return wall;
+    });
+    const changed = {
+      ...original,
+      walls: changedWalls,
+      levels: original.levels.map(level => ({ ...level, roomTopologyAssignments: [assignment] })),
+    };
+    const result = extractRoomsFromWallTopology(changed, "ground");
+    expect(result.candidates).toHaveLength(1);
+    expect(result.candidates[0].sourceFingerprint).not.toBe(candidate.sourceFingerprint);
+    expect(result.valid).toBe(false);
+    expect(result.rooms).toEqual([]);
+    expect(result.staleAssignmentRingIds.length + result.semanticAssignmentsRequired.length).toBeGreaterThan(0);
+    expect(result.coverage?.uncoveredArea).toBeGreaterThan(0);
+  });
+});

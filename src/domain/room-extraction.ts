@@ -7,7 +7,7 @@ import {
   type RoomCoverageSpace,
   type RoomCoverageTarget,
 } from "../geometry/room-coverage";
-import { buildRegionsFromNestedRings, fingerprintBoundaryRing, type NestedRingOptions } from "../geometry/nested-room-rings";
+import { buildRegionsFromNestedRings, fingerprintNestedRegion, type NestedRingOptions } from "../geometry/nested-room-rings";
 import type { GeometryTolerance, Point2 } from "../geometry/primitives";
 
 export const DEFAULT_ROOM_GEOMETRY_TOLERANCE: GeometryTolerance = {
@@ -131,7 +131,8 @@ export function extractRoomsFromWallTopology(
       const assignmentByRing = new Map<string, RoomTopologyAssignment>();
       for (const assignment of assignments) {
         if (!assignment.sourceRingId.trim() || !assignment.roomId.trim() || !assignment.name.trim() ||
-            typeof assignment.sourceFingerprint !== "string" || !assignment.sourceFingerprint.startsWith("ring-v1:") ||
+            typeof assignment.sourceFingerprint !== "string" ||
+            (!assignment.sourceFingerprint.startsWith("ring-v1:") && !assignment.sourceFingerprint.startsWith("region-v2:")) ||
             assignmentByRing.has(assignment.sourceRingId)) {
           throw new Error("Storey contains an invalid or duplicate nested room-topology assignment");
         }
@@ -166,7 +167,7 @@ export function extractRoomsFromWallTopology(
             outer: region.outer.map(point => [point.x, point.y] as const),
             holes: region.holes.map(hole => hole.map(point => [point.x, point.y] as const)),
           };
-          const sourceFingerprint = fingerprintBoundaryRing(region.outer, tolerance);
+          const sourceFingerprint = fingerprintNestedRegion(region.outer, region.holes, tolerance);
           const assignment = assignmentByRing.get(region.sourceOuterRingId);
           const status = !assignment ? "unassigned"
             : assignment.sourceFingerprint === sourceFingerprint ? "current" : "stale";

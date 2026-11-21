@@ -131,6 +131,7 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [x] Render authored floor regions in the 3D slab instead of relying on a wall-bounds rectangle when explicit floor regions exist.
 - [ ] Add interactive courtyard/hole editing and append/manage multiple disjoint floor regions.
 - [x] Add guided nested-boundary assignment UI with per-storey source fingerprints, stale mapping detection, new/existing room grouping and explicit nested-island assignment.
+- [x] Fingerprint complete nested regions (outer plus direct holes); stale assignments when a courtyard/lightwell boundary moves, appears or disappears.
 - [ ] Add ring merge/split editing, boundary repair previews and reviewed reassignment after source topology changes.
 - [ ] Add live room-vs-floor coverage diagnostics and browser/device acceptance.
 

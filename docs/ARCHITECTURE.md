@@ -87,7 +87,7 @@ The plan editor supports assigning each candidate to a new semantic room or grou
 
 The nested-ring normalizer builds a deterministic parent/child containment hierarchy from simple rings. Even-depth rings become polygon outers, direct odd-depth children become holes, and depth-two islands become separate regions. Shared edges are accepted only for adjacent faces with opposite interior sides; crossings, point-only contacts and touching nested rings remain invalid.
 
-A normalized ring fingerprint is invariant to cyclic start vertex and winding, but retains the exact vertex sequence. Changes to coordinates or segmentation deliberately invalidate the assignment so a prior courtyard/room decision cannot silently transfer to altered geometry.
+A `region-v2` assignment fingerprint covers the normalized outer ring and all direct hole rings. It is invariant to winding, cyclic start vertex and hole-list order, while retaining exact coordinates and segmentation. Moving, adding or removing a direct hole therefore invalidates the prior semantic decision even if the outer perimeter is unchanged. Legacy outer-only `ring-v1` assignments remain readable but compare stale for nested candidates and require explicit reassignment.
 
 ## Building edit commands and history
 
@@ -111,7 +111,7 @@ The target still needs to be authored from an approved floor/slab design. The ed
 
 ## Semantic assignment of nested room rings
 
-Each Level may persist roomTopologyAssignments containing a source ring ID, canonical ring-v1 fingerprint, semantic room ID and display name. The extractor returns candidates with source outer/hole IDs and normalized region geometry. The plan editor can create a new room or group the candidate into an existing topology-derived room. Direct odd-depth children remain holes; depth-two islands are independent candidates.
+Each Level may persist roomTopologyAssignments containing a source outer-ring ID, canonical region-v2 fingerprint (outer plus all direct holes), semantic room ID and display name. The extractor returns candidates with source outer/hole IDs and normalized region geometry. The plan editor can create a new room or group the candidate into an existing topology-derived room. Direct odd-depth children remain holes; depth-two islands are independent candidates.
 
 When source geometry changes, the fingerprint no longer matches and the mapping is excluded from extracted rooms until reviewed. Assignments whose source rings disappear are also reported and can be cleared. Assignment records participate in immutable level edits, undo/redo and local project persistence. Storey duplication clears them because duplicated walls receive new IDs.
 

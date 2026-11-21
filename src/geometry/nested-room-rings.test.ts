@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { validateRoomBoundaryCoverage } from "./room-coverage";
-import { buildRegionsFromNestedRings, fingerprintBoundaryRing, type SourceBoundaryRing } from "./nested-room-rings";
+import { buildRegionsFromNestedRings, fingerprintBoundaryRing, fingerprintNestedRegion, type SourceBoundaryRing } from "./nested-room-rings";
 
 const tolerance = { linear: 1e-8, area: 1e-10 };
 const ring = (id: string, left: number, bottom: number, right: number, top: number, clockwise = false): SourceBoundaryRing => {
@@ -98,5 +98,26 @@ describe("nested boundary source fingerprints", () => {
   it("changes when a source boundary coordinate changes", () => {
     const changed = fingerprintRing.map((point, index) => index === 2 ? { ...point, x: 4.5 } : point);
     expect(fingerprintBoundaryRing(changed, fingerprintTolerance)).not.toBe(fingerprintBoundaryRing(fingerprintRing, fingerprintTolerance));
+  });
+});
+
+
+describe("complete nested-region fingerprints", () => {
+  const outer = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }];
+  const courtyard = [{ x: 2, y: 2 }, { x: 2, y: 4 }, { x: 4, y: 4 }, { x: 4, y: 2 }];
+  const secondHole = [{ x: 6, y: 6 }, { x: 6, y: 8 }, { x: 8, y: 8 }, { x: 8, y: 6 }];
+
+  it("is invariant to outer/hole winding, cyclic starts and hole ordering", () => {
+    const expected = fingerprintNestedRegion(outer, [courtyard, secondHole], tolerance);
+    const rotatedHole = [...courtyard.slice(2), ...courtyard.slice(0, 2)].reverse();
+    expect(fingerprintNestedRegion([...outer].reverse(), [secondHole, rotatedHole], tolerance)).toBe(expected);
+  });
+
+  it("changes when a direct hole moves, is added or is removed", () => {
+    const expected = fingerprintNestedRegion(outer, [courtyard], tolerance);
+    const movedHole = courtyard.map((point, index) => index === 2 ? { ...point, x: point.x + 0.25 } : point);
+    expect(fingerprintNestedRegion(outer, [movedHole], tolerance)).not.toBe(expected);
+    expect(fingerprintNestedRegion(outer, [courtyard, secondHole], tolerance)).not.toBe(expected);
+    expect(fingerprintNestedRegion(outer, [], tolerance)).not.toBe(expected);
   });
 });

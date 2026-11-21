@@ -1,3 +1,11 @@
+## Unreleased — complete nested-region semantic fingerprints (2026-11-21)
+
+- Upgraded nested room assignment fingerprints from outer-only ring-v1 to region-v2, covering the outer boundary and every direct hole.
+- Canonicalized each ring by winding/start vertex and sorted hole fingerprints, while preserving exact coordinates and segmentation.
+- Moving, adding or removing a courtyard/lightwell boundary now invalidates the prior assignment even when the outer perimeter is unchanged.
+- Kept legacy ring-v1 assignments readable; they are conservatively stale for nested candidates and require explicit reassignment.
+- Added fingerprint, end-to-end extraction, undo/redo and persistence regression coverage. Tests and CI remain unexecuted pending Actions runner quota; no passing verification is claimed.
+
 ## Unreleased — explicit nested room semantic assignment (2026-11-21)
 
 - Added per-storey, fingerprinted semantic assignments for nested wall-topology rings.

@@ -18,11 +18,11 @@ A planar ring-containment hierarchy is geometric only. It cannot decide whether 
 Each Level.roomTopologyAssignments entry contains:
 
 - sourceRingId: stable ID emitted by the bounded wall-face extractor.
-- sourceFingerprint: ring-v1 plus a canonical JSON coordinate sequence with normalized winding and start vertex.
+- sourceFingerprint: `region-v2`, containing the canonical outer-ring fingerprint plus a sorted list of every direct-hole fingerprint.
 - roomId: semantic group ID. Multiple disjoint outer regions may share it.
 - name: consistent display name for that semantic room ID.
 
-The fingerprint is invariant to cyclic start vertex and winding, but exact vertex/segmentation changes intentionally invalidate it. This is conservative and prevents an old courtyard/room decision from silently applying to altered geometry.
+The `region-v2` fingerprint is invariant to cyclic start vertex, winding and hole-list ordering. It includes the outer ring and every direct hole, so moving, adding or removing a courtyard/lightwell boundary invalidates the old semantic decision even when the outer perimeter is unchanged. Exact coordinates and segmentation remain significant. Legacy `ring-v1` records remain readable for project compatibility, but are treated as stale for nested candidates and must be explicitly reassigned.
 
 ## Editing and persistence
 
