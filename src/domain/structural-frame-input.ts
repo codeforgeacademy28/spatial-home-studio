@@ -37,7 +37,7 @@ export interface FrameInputLoadCase {
   name: string;
   category: string;
   nodalLoads: readonly StructuralLoad[];
-  /** Member-targeted distributed actions retain their originating load case. */
+  /** Member-targeted point and distributed forces retain their originating load case. */
   memberLoads: readonly StructuralLoad[];
 }
 
