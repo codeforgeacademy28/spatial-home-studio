@@ -797,3 +797,15 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [ ] Derive a minimal worker lock and pin uv; no worker installation or execution has run.
 - [ ] Execute the 35 focused serializer tests, full typecheck/test/audit/build on a functioning runner.
 - [ ] Implement and numerically validate the pinned-source PyNite worker against analytical references.
+
+
+## Planar geometry numerical conditioning follow-up (2026-11-20)
+
+- [x] Make ring area translation-stable by subtracting a local origin before shoelace accumulation.
+- [x] Localize complete joined-wall and room-coverage polygon sets before boolean operations while preserving canonical world coordinates.
+- [x] Add large-coordinate regression cases for room partitions, room overlap, joined-wall overlap and swept boundary distance.
+- [x] Add acute/near-parallel wall-offset angle-sweep fixtures with bounded miter reach, large-origin translation and input-order invariance.
+- [x] Add 16 seeded sub-millimetre gap fixtures at local and 1,000,000,000-unit translated coordinates; assert collision attribution and region-order invariance.
+- [ ] Add representative georeferenced DWG/DXF/PDF calibration fixtures and compare boolean/area results against an independent robust geometry oracle.
+- [ ] Add more deterministic acute-junction and nearly coincident-edge stress suites; document supported coordinate extents and tolerance scaling.
+- [ ] Execute final-head CI and browser/device walkthrough acceptance when a functioning runner is available.
