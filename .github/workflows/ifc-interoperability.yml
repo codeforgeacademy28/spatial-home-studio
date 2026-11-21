@@ -13,6 +13,9 @@ on:
     branches: [feature/ifc-discipline-import-boq-takeoffs]
     paths:
       - "scripts/ifc/**"
+      - "src/domain/ifc4*.ts"
+      - "src/domain/building-systems*.ts"
+      - "docs/IFC4_INTEROPERABILITY.md"
       - ".github/workflows/ifc-interoperability.yml"
   workflow_dispatch:
 
