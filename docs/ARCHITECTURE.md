@@ -523,3 +523,10 @@ A hosted door opening may optionally carry a `DoorLeafSpec` with hinge side (sta
 Door-leaf geometry is cached by immutable `BuildingModel` identity. Opening commands deep-clone nested leaf settings; validation, local persistence decoding and IDs reject invalid hinge/swing values, angles outside 0–180 degrees, non-positive thickness, thickness greater than the host wall, and leaf metadata on windows. No dependency was added.
 
 This is a geometric leaf panel only. Frames, hinges/hardware, thresholds, latching, door-frame tolerances, acoustic/fire ratings, egress widths and jurisdictional door compliance remain unimplemented and must not be inferred.
+
+
+## Parametric hosted window assemblies
+
+Hosted windows may optionally carry a fixed `WindowAssemblySpec` (frame width, frame depth and glazing thickness). `src/domain/window-assembly.ts` is the renderer-independent source for four frame members, a central glazing panel and the oriented plan footprint. The plan editor and Three.js wall renderer consume these same derived dimensions. Assembly depth is constrained to host-wall thickness, and the remaining clear glazing aperture must stay positive. Door-leaf and window-assembly metadata are mutually exclusive.
+
+The current walkthrough policy remains conservative: windows are not subtracted from the wall-solid collision volume, so the entire hosted window region remains opaque to navigation. Rendered glazing is not an operable/openable sash or a separately modelled impact-rated glass solid. This avoids a visual cut-out becoming a traversable hole until explicit window-operation and glazing-collision semantics are implemented.
