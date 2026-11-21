@@ -313,3 +313,12 @@ The application remains a design/visualization prototype. No generated geometry 
 - Selected columns, beams and foundations can create associated endpoint/base/top/centre nodes and typed member connections; connection idealization is explicitly selected by the user.
 - Node inspector allows changing connection type and adding/removing fixed, pinned or roller support presets with explicit six-DOF restraints. Deleting a member removes its connections and prunes orphaned nodes/supports; moving a connected member is blocked until connected-member propagation is supported.
 - These are idealized model inputs only; no physical connection detailing or structural analysis is performed.
+
+
+## Unreleased — structural materials and load-case model
+
+- Added user-defined structural material records with category, density, elastic modulus, Poisson ratio, optional strengths and optional source/provenance text; members may reference a material ID.
+- Added categorized load cases with global XYZ point-force, member distributed-force and moment vectors, plus load combinations with explicit finite non-zero case factors.
+- Validation checks material property ranges, dangling material/load targets, supported load/target combinations, finite non-zero load vectors, combination references and duplicate factors.
+- Definitions are deep-cloned and persisted in the legacy-compatible project envelope. No default material strengths, code factors or load values are asserted as universally valid.
+- These records are inputs only; no load generation, load path, combinations per jurisdiction, stiffness analysis or design verification is implemented.

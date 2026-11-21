@@ -78,6 +78,24 @@ describe("deterministic structural primitives", () => {
     expect(codes).toContain("DUPLICATE_NODE_SUPPORT");
   });
 
+  it("validates material properties, load targets and load combinations", () => {
+    const defined: StructuralModel = {
+      ...model,
+      materials: [{ id: "mat-1", name: "Concrete C30", category: "concrete", densityKgPerM3: 2400, elasticModulusPa: 30e9, poissonRatio: 0.2, compressiveStrengthPa: 30e6 }],
+      beams: [{ ...model.beams[0], materialId: "mat-1" }],
+      nodes: [{ id: "node-load", levelId: "ground", position: [0, 0], elevation: 2.75 }],
+      loadCases: [{ id: "dead-1", name: "Dead load", category: "dead", loads: [{ id: "load-1", targetKind: "member", targetId: "b1", kind: "distributed-force", components: [0, -1000, 0] }] }],
+      loadCombinations: [{ id: "combo-1", name: "Ultimate 1", factors: [{ loadCaseId: "dead-1", factor: 1.4 }] }],
+    };
+    expect(validateStructuralModel(defined, demoBuilding.levels)).toEqual([]);
+    const badMaterial = { ...defined, materials: [{ ...defined.materials![0], poissonRatio: 0.5 }] };
+    expect(validateStructuralModel(badMaterial, demoBuilding.levels).map(issue => issue.code)).toContain("INVALID_MATERIAL");
+    const danglingLoad = { ...defined, loadCases: [{ ...defined.loadCases![0], loads: [{ ...defined.loadCases![0].loads[0], targetId: "missing" }] }] };
+    expect(validateStructuralModel(danglingLoad, demoBuilding.levels).map(issue => issue.code)).toContain("DANGLING_LOAD_TARGET");
+    const invalidCombination = { ...defined, loadCombinations: [{ ...defined.loadCombinations![0], factors: [{ loadCaseId: "missing", factor: 0 }] }] };
+    expect(validateStructuralModel(invalidCombination, demoBuilding.levels).map(issue => issue.code)).toEqual(expect.arrayContaining(["UNKNOWN_COMBINATION_CASE", "INVALID_COMBINATION_FACTOR"]));
+  });
+
   it("does not mutate source geometry and remains deterministic", () => {
     const before = JSON.stringify(model);
     const first = calculateStructuralQuantitySchedule(model, demoBuilding.levels);

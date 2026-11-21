@@ -277,3 +277,8 @@ Structural primitives can be selected and translated in the 2D plan. A drag prev
 ## Interactive structural topology authoring
 
 The plan editor can create nodes at beam start/end, column base/top and foundation centre, adding explicit connection records with a user-selected rigid/pinned/semi-rigid idealization. Nodes render as selectable plan markers. Their inspector edits connection type and can add/remove fixed, pinned or roller support presets represented by six boolean DOF restraints. Member deletion prunes dependent connections and orphaned nodes/supports. Moving a connected member is intentionally blocked rather than silently leaving dangling/misaligned topology. These controls do not provide physical connection design or analysis.
+
+
+## Structural material and loading data
+
+Members may optionally reference user-defined materials carrying SI density (kg/m³), elastic modulus (Pa), Poisson ratio and optional strength properties (Pa). Load cases contain global XYZ vectors: point force in N, distributed force in N/m (member target only), and moment in N·m. Combinations apply explicit scalar factors to load-case IDs. Validation enforces finite units-aware data and referential integrity, but values and factors are user inputs. The model does not infer self-weight, wind/seismic actions, design combinations or material code values and does not solve structural response.
