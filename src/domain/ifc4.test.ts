@@ -149,6 +149,9 @@ describe("IFC4 exchange", () => {
       start: [0, 3], end: [4, 3], thickness: 0.2, height: 3, role: "external",
     });
     expect(imported.warnings.some(warning => warning.includes("supports hosted rectangular void openings"))).toBe(true);
+    const invalidOpening = importGenericIfc4(fixture.replace("#51=IFCCARTESIANPOINT((2.,3.,0.));", "#51=IFCCARTESIANPOINT((5.,3.,0.));"));
+    expect(invalidOpening.building.openings).toHaveLength(0);
+    expect(invalidOpening.warnings.some(warning => warning.includes("does not fit the host wall"))).toBe(true);
   });
   it("rejects generic IFC files with non-metre units rather than silently mis-scaling geometry", () => {
     const exported = exportBuildingToIfc4(demoBuilding).text.replace(".METRE.", ".MILLI.,$");
