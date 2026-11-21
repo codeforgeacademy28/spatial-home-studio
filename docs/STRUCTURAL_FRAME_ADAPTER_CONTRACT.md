@@ -154,3 +154,10 @@ GitHub Actions run [43722204057](https://github.com/codeforgeacademy28/spatial-h
 - production build: passed, 2,181 modules transformed in 8.95 s.
 
 The initial run on the preceding commit exposed one strict equality assertion for IEEE negative zero in a scaled load vector (376/377 passed). The mapper now canonicalizes `-0` to `0` at the SI load boundary; the subsequent run above passed. This is adapter-contract test coverage only. It does not run a production external solver, establish cross-solver parity, or certify structural safety. Browser/device acceptance remains outstanding.
+
+
+## PyNiteFEA engine-specific input-plan implementation
+
+The versioned engine-neutral contract is now serialized into a deterministic PyNiteFEA 3.2.1 model plan. The serializer records the immutable upstream source commit and MIT licence, converts isotropic material properties, maps supports/releases and global load components, converts normalized member-load locations to physical metres, applies load-combination factors once, and derives PyNite member rotation from its pinned geometry-dependent local-axis fallback.
+
+This is a TypeScript plan only. It does not import, install or execute PyNite and does not produce solver results. The plan's execution field is explicitly `not-executed`. See `docs/PYNITE_FEA_3_2_1_INPUT_MAPPING.md` for exact mapping, authored tests and remaining worker/result-parity blockers.
