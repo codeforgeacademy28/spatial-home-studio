@@ -181,3 +181,12 @@ The application remains a design/visualization prototype. No generated geometry 
 - Pure geometry tests cover both axes, length preservation, fixed anchors, degenerate geometry and non-finite inputs.
 - These are applied geometric edits, not persistent constraint entities. They do not propagate changes to connected walls, solve multi-wall networks, preserve room topology automatically, or resolve conflicting constraints. A general parametric solver and browser/touch acceptance remain outstanding.
 - The feature is still a design-editing aid; it does not establish structural or code compliance.
+
+
+## Intermediate stair landing authoring
+
+- Added a deterministic helper to split the longest eligible flight at a riser boundary, preserving its run-per-riser ratio, total riser count and total rise.
+- The selected-stair inspector now exposes **Add intermediate landing** and reports flight/landing counts. The edit is committed through the existing validated stair update command, so shared undo/redo remains available.
+- Landing elevation uses the lower storey's absolute elevation plus the cumulative rise of preceding flights and the split flight segment.
+- Regression tests cover flight continuity, riser/rise preservation, landing datum, immutability and insufficient-riser rejection.
+- Scope is intentionally limited to collinear splits. User-positioned turns, switchbacks, winders, rotated floor openings, full stair collision and browser/touch acceptance remain outstanding.
