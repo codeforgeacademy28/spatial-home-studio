@@ -109,6 +109,9 @@ describe("linear frame analysis CSV", () => {
     expect(csv).toContain("free_dof_force_residual_max_N");
     expect(csv).toContain("member_local_force_residual_x_N");
     expect(csv).toContain("member_action_equilibrium_within_tolerance");
+    expect(csv).toContain("engineering_status");
+    expect(csv).toContain("PRELIMINARY_NOT_VALIDATED");
+    expect(csv).toContain("not construction-certified");
     expect(csv).toContain('0.01,-0.02,0.03,0.04,-0.05,0.06,0.037,0.088,"true"');
     expect(csv).toContain(",1,0,0,0,1,0,0,0,1");
   });
