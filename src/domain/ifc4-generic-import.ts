@@ -1,4 +1,4 @@
-import type { BuildingModel, Level, Wall, StairConnection, StairFlight } from "./building";
+import type { BuildingModel, Level, Wall, StairConnection, StairFlight, StairLanding } from "./building";
 import type { StructuralModel, StructuralColumn, StructuralBeam, StructuralFoundation } from "./structural-model";
 import type { BuildingSystemsModel, RoofAssembly, SlabAssembly } from "./building-systems";
 
@@ -239,6 +239,29 @@ function productMeshPoints(records: Map<number, StepEntity>, product: StepEntity
       for (const local of tupleList(pointList.args[0])) {
         const world = placement.origin.map((origin,i) => origin + placement.x[i]*local[0] + y[i]*local[1] + placement.z[i]*local[2]);
         if (world.every(Number.isFinite)) points.push(world);
+      }
+    }
+  }
+  return points;
+}
+
+function productPolylinePoints(records: Map<number, StepEntity>, product: StepEntity): number[][] {
+  const shapeId=ref(product.args[6]),shape=shapeId?records.get(shapeId):undefined;
+  if(shape?.type!=="IFCPRODUCTDEFINITIONSHAPE")return [];
+  const placement=productOrigin(records,ref(product.args[5]));
+  if(!placement)return [];
+  const cross=(a:number[],b:number[])=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const y=cross(placement.z,placement.x),points:number[][]=[];
+  for(const repId of listRefs(shape.args[2])){
+    const rep=records.get(repId);
+    if(rep?.type!=="IFCSHAPEREPRESENTATION"||stepString(rep.args[1]).toLowerCase()!=="body")continue;
+    for(const itemId of listRefs(rep.args[3])){
+      const line=records.get(itemId);
+      if(line?.type!=="IFCPOLYLINE")continue;
+      for(const pointId of listRefs(line.args[0])){
+        const local=point(records,pointId);
+        if(!local||local.length<3)continue;
+        points.push(placement.origin.map((origin,i)=>origin+placement.x[i]*local[0]+y[i]*local[1]+placement.z[i]*local[2]));
       }
     }
   }
