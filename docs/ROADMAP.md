@@ -364,3 +364,5 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [x] Check extracted rooms against explicitly authored `Level.floorRegions` and expose coverage diagnostics.
 - [x] Resolve authored rooms per storey, with topology fallback for other storeys when room authoring is partial.
 - [ ] Add semantic room/courtyard assignment controls to the editor; generated topology labels remain placeholders.
+
+- [x] Wire the live floor-region coverage panel to the canonical per-storey authored-first/topology-fallback room resolver and show extraction diagnostics.
