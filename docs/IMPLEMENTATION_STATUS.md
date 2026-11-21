@@ -847,3 +847,12 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - Preserve nested window/door metadata through immutable edit history, inverse commands and local persistence.
 - Added regression tests for rotated host walls, narrow-window defaults, geometry dimensions, schema validation, atomic command undo/redo, persistence and conservative walkthrough blocking.
 - No new dependency. Window operation, mullions/transoms, hardware, manufacturer-backed profiles, thermal/acoustic/impact performance and code review remain outstanding. Windows remain opaque to walkthrough collision.
+
+
+## Joined-wall collision region-set hardening (2026-11-19)
+
+Added `validateWallRegionCollection` as a one-time validation at the immutable wall-collision snapshot boundary. In addition to validating each outer ring, hole, winding and area metadata, it compares summed region material area with the boolean union area and rejects positive-area overlap between distinct joined-wall regions. Shared-edge adjacency and an island placed inside a parent region's explicit hole remain valid.
+
+`buildWallSolidCollisionModel` performs this collection check before matching region solids or publishing the frozen collision model. The boolean union is not repeated by per-frame movement queries. Regression coverage includes overlapping regions, edge-sharing regions, an island inside a courtyard hole, duplicate IDs, area-metadata mismatch and malformed volume passed to the snapshot builder. No new dependency was introduced.
+
+CI remains blocked before job steps; dependency installation, audit, typecheck, tests and production build have not executed for this increment.
