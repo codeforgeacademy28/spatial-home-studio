@@ -8,6 +8,8 @@ import type { StructuralBeam, StructuralColumn, StructuralFoundation, Structural
 import { calculateStructuralQuantitySchedule } from "./domain/structural-model";
 import { structuralQuantityScheduleToCsv } from "./domain/structural-quantities-csv";
 import { diagnoseStructuralConnectivity } from "./domain/structural-connectivity";
+import { solveLinearStaticFrame, type LinearFrameAnalysisResult } from "./domain/linear-static-frame-solver";
+import { decodeLinearFrameAnalysisSelection, encodeLinearFrameAnalysisSelection } from "./domain/linear-frame-analysis-selection";
 import { BuildingEditHistory, type BuildingEditCommand } from "./domain/editor-commands";
 import { loadBuildingProject, saveBuildingProject } from "./domain/project-storage";
 import { PlanEditor } from "./editor/PlanEditor";
@@ -285,6 +287,9 @@ export default function App() {
   const [selectedWallId, setSelectedWallId] = useState<string | null>(null);
   const [selectedOpeningId, setSelectedOpeningId] = useState<string | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
+  const [analysisSelectionKey, setAnalysisSelectionKey] = useState("");
+  const [analysisResult, setAnalysisResult] = useState<LinearFrameAnalysisResult | null>(null);
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [selected, setSelected] = useState("Exterior wall");
   const [showGeometryPreview, setShowGeometryPreview] = useState(false);
@@ -377,7 +382,40 @@ export default function App() {
   const redoEdit = () => { const next = history.redo(); setBuilding(next); setHasUnsavedChanges(true); setShowGeometryPreview(false); };
   const structuralModel: StructuralModel = building.structural ?? { columns: [], beams: [], foundations: [] };
   const structuralConnectivityIssues = useMemo(() => diagnoseStructuralConnectivity(structuralModel), [structuralModel]);
-  const updateStructural = (model: StructuralModel) => applyEdit({ type: "structural.set", model });
+  const analysisOptions = useMemo(() => [
+    ...(structuralModel.loadCases ?? []).map(item => ({ key: encodeLinearFrameAnalysisSelection({ kind: "load-case", id: item.id }), label: `Load case · ${item.name} (${item.id})` })),
+    ...(structuralModel.loadCombinations ?? []).map(item => ({ key: encodeLinearFrameAnalysisSelection({ kind: "load-combination", id: item.id }), label: `Load combination · ${item.name} (${item.id})` })),
+  ].sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0), [structuralModel.loadCases, structuralModel.loadCombinations]);
+  useEffect(() => {
+    if (analysisSelectionKey && !analysisOptions.some(option => option.key === analysisSelectionKey)) {
+      setAnalysisSelectionKey("");
+    }
+  }, [analysisOptions, analysisSelectionKey]);
+  useEffect(() => {
+    setAnalysisResult(null);
+    setAnalysisError(null);
+  }, [building.structural]);
+  const updateStructural = (model: StructuralModel) => {
+    setAnalysisResult(null);
+    setAnalysisError(null);
+    return applyEdit({ type: "structural.set", model });
+  };
+  const runStructuralAnalysis = () => {
+    const selection = decodeLinearFrameAnalysisSelection(analysisSelectionKey);
+    if (!selection) {
+      setAnalysisError("Select an authored load case or load combination before running analysis.");
+      setAnalysisResult(null);
+      return;
+    }
+    try {
+      const result = solveLinearStaticFrame(structuralModel, building.levels, selection);
+      setAnalysisResult(result);
+      setAnalysisError(null);
+    } catch (cause) {
+      setAnalysisResult(null);
+      setAnalysisError(cause instanceof Error ? cause.message : "Structural analysis failed without producing results.");
+    }
+  };
   const activeLevelWalls = building.walls.filter(wall => wall.levelId === activeLevel);
   const structuralCenter = (() => {
     if (!activeLevelWalls.length) return [0, 0] as const;
@@ -556,6 +594,34 @@ export default function App() {
                 <StructuralNumberField label="Rotation °" step={1} value={item.rotationDegrees ?? 0} onCommit={value => updateStructuralFoundation(item.id, { rotationDegrees: value })} />
               </div>
             </div>)}
+            <div className="property-card" aria-label="Experimental structural analysis">
+              <div className="property-label">EXPERIMENTAL LINEAR STATIC ANALYSIS</div>
+              <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 11, color: "#69756b" }}>
+                Analysis load case / combination
+                <select aria-label="Structural analysis load case or combination" value={analysisSelectionKey} onChange={event => { setAnalysisSelectionKey(event.currentTarget.value); setAnalysisResult(null); setAnalysisError(null); }} disabled={analysisOptions.length === 0} style={{ width: "100%", padding: "7px 8px", border: "1px solid #d7ded5", borderRadius: 5, background: "#fff", color: "#29382f", fontSize: 12 }}>
+                  <option value="">Select authored analysis input</option>
+                  {analysisOptions.map(option => <option key={option.key} value={option.key}>{option.label}</option>)}
+                </select>
+              </label>
+              {analysisOptions.length === 0 && <div className="property-note">No load cases or combinations are authored in this project. Load authoring and combination-factor editing are not yet available in this panel.</div>}
+              <button className="export-button" type="button" onClick={runStructuralAnalysis} disabled={!analysisSelectionKey || !analysisOptions.some(option => option.key === analysisSelectionKey)} style={{ width: "100%", justifyContent: "center", opacity: analysisSelectionKey && analysisOptions.some(option => option.key === analysisSelectionKey) ? 1 : 0.55 }}>Run experimental analysis</button>
+              {analysisError && <div role="alert" className="property-note" style={{ color: "#9a3d32" }}>{analysisError}</div>}
+              {analysisResult && <>
+                <div role="status" className="property-note">Numerical solve completed · {analysisResult.nodeResults.length} nodes · {analysisResult.memberResults.length} members · SI units</div>
+                <div className="property-grid">
+                  <div><span>FREE DOFs</span><strong>{analysisResult.numericalDiagnostics.freeDofCount}</strong></div>
+                  <div><span>CONDITION ESTIMATE</span><strong>{Number.isFinite(analysisResult.numericalDiagnostics.estimatedEquilibratedConditionNumber1) ? analysisResult.numericalDiagnostics.estimatedEquilibratedConditionNumber1.toPrecision(4) : "Unresolved"}</strong></div>
+                </div>
+                <div className="property-note">Global force residual: {analysisResult.equilibrium.globalForceResidualMagnitudeN.toExponential(3)} N · moment residual: {analysisResult.equilibrium.globalMomentResidualMagnitudeNm.toExponential(3)} N·m. Equilibrium tolerance: {analysisResult.equilibrium.withinTolerance ? "met" : "not met"}.</div>
+                {analysisResult.numericalDiagnostics.conditioningWarning && <div className="property-note" style={{ color: "#9a6427" }}>{analysisResult.numericalDiagnostics.conditioningWarning}</div>}
+                <div className="property-label">SUPPORT REACTIONS · N / N·m</div>
+                {analysisResult.nodeResults.filter(node => [...node.reactionNAndNm.forceN, ...node.reactionNAndNm.momentNm].some(value => Math.abs(value) > 1e-9)).slice(0, 8).map(node => <div key={node.nodeId} className="property-note">{node.nodeId}: F [{node.reactionNAndNm.forceN.map(value => value.toPrecision(3)).join(", ")}] · M [{node.reactionNAndNm.momentNm.map(value => value.toPrecision(3)).join(", ")}]</div>)}
+                <div className="property-label">MEMBER END ACTIONS · LOCAL N / N·m</div>
+                {analysisResult.memberResults.slice(0, 8).map(member => <div key={member.memberId} className="property-note">{member.memberId}: start [{member.localStartAction.map(value => value.toPrecision(3)).join(", ")}] · end [{member.localEndAction.map(value => value.toPrecision(3)).join(", ")}]</div>)}
+                {analysisResult.loadFactors.length > 0 && <div className="property-note">Applied factors: {analysisResult.loadFactors.map(item => `${item.loadCaseId} × ${item.factor}`).join("; ")}</div>}
+                <div className="property-note" style={{ color: "#9a6427" }}>Experimental first-order linear-elastic results only. Stability is not certified. This output is not a design check, safety approval or code-compliance result; qualified structural-engineer review is mandatory.</div>
+              </>}
+            </div>
             <button className="export-button" onClick={exportStructuralSchedule} style={{ width: "100%", justifyContent: "center" }}>Export structural quantities CSV</button>
             <div className="property-label">TOTAL · {structuralModel.columns.length} COLUMNS · {structuralModel.beams.length} BEAMS · {structuralModel.foundations.length} FOUNDATIONS</div>
           </div>

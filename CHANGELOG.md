@@ -1,3 +1,11 @@
+## Unreleased — structural analysis inspector integration
+
+- Connected authored load-case and load-combination selection to the experimental deterministic 3D linear-static frame solver.
+- Added an explicit run action and displays for free DOFs, conditioning diagnostics, global equilibrium residuals, support reactions, local member-end actions and exact applied combination factors.
+- Added tested stable UI selection-key mapping; invalid/empty keys are rejected.
+- Solver failures remain visible errors; results are invalidated when structural model inputs change. No solver result is persisted.
+- The panel clearly labels the solver as experimental and non-certifying. Load authoring, engineering-property/support authoring, independent cross-solver validation and browser/device acceptance remain outstanding.
+
 ## Unreleased — wall endpoint editing and segment snapping
 
 - Added draggable start/end handles for selected walls; pointer movement previews the segment and commits one validated wall-update command on release.
