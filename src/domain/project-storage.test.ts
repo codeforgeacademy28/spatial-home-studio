@@ -127,3 +127,45 @@ describe("persisted parametric storey slab thickness", () => {
     }
   });
 });
+
+
+describe("persisted parametric roof planes", () => {
+  const roof = {
+    id: "roof-main",
+    levelId: "ground",
+    name: "Main roof",
+    regions: [
+      { outer: [[0, 0], [8, 0], [8, 6], [0, 6]], holes: [[[2, 2], [2, 4], [4, 4], [4, 2]]] },
+      { outer: [[2.5, 2.5], [3.5, 2.5], [3.5, 3.5], [2.5, 3.5]], holes: [] },
+    ],
+    origin: [4, 3],
+    elevationOffset: 3,
+    slopeX: 0.05,
+    slopeZ: 0.12,
+    thickness: 0.18,
+  } as const;
+
+  it("round-trips roofs with disconnected/void-capable region data and preserves legacy projects", () => {
+    const building = { ...demoBuilding, roofs: [roof] };
+    expect(decodeBuildingProject(encodeBuildingProject(building)).roofs).toEqual([roof]);
+    expect(decodeBuildingProject(encodeBuildingProject(demoBuilding)).roofs).toBeUndefined();
+  });
+
+  it("rejects malformed roof parameters, rings, unknown storeys and duplicate IDs", () => {
+    const invalidRoofs = [
+      { ...roof, thickness: 0 },
+      { ...roof, origin: [0, Number.NaN] },
+      { ...roof, levelId: "missing" },
+      { ...roof, regions: [{ outer: [[0, 0], [2, 2], [0, 2], [2, 0]], holes: [] }] },
+      { ...roof, regions: [
+        { outer: [[0, 0], [5, 0], [5, 5], [0, 5]], holes: [] },
+        { outer: [[4, 4], [8, 4], [8, 8], [4, 8]], holes: [] },
+      ] },
+      { ...roof, id: "g-ext-1" },
+    ];
+    for (const invalidRoof of invalidRoofs) {
+      const raw = JSON.stringify({ schemaVersion: 1, savedAt: "2026-11-13T00:00:00.000Z", building: { ...demoBuilding, roofs: [invalidRoof] } });
+      expect(() => decodeBuildingProject(raw)).toThrow();
+    }
+  });
+});

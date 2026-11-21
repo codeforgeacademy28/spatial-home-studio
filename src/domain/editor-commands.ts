@@ -1,5 +1,5 @@
 import type { HostedOpening } from "./schema";
-import type { BuildingModel, Level, RoomSpace, StairConnection, Wall, WallConstraint } from "./building";
+import type { BuildingModel, Level, RoomSpace, RoofSurface, StairConnection, Wall, WallConstraint } from "./building";
 import { validateStructuralModel, type StructuralModel } from "./structural-model";
 import { solveWallConstraints } from "./wall-constraints";
 import { validateRoomBoundaryCoverage } from "../geometry/room-coverage";
@@ -16,8 +16,11 @@ export type BuildingEditCommand =
   | { type: "level.add"; level: Level; index?: number }
   | { type: "level.update"; levelId: string; patch: Partial<Omit<Level, "id">>; /** Exact prior snapshot used by the inverse command. */ structuralSnapshot?: StructuralModel }
   | { type: "level.duplicate"; sourceLevelId: string; duplicateLevel: Level; idPrefix: string }
-  | { type: "level.duplicate.remove"; levelId: string; wallIds: readonly string[]; roomIds: readonly string[]; openingIds: readonly string[]; constraintIds: readonly string[] }
+  | { type: "level.duplicate.remove"; levelId: string; wallIds: readonly string[]; roomIds: readonly string[]; openingIds: readonly string[]; constraintIds: readonly string[]; roofIds: readonly string[] }
   | { type: "level.reassign"; sourceLevelId: string; targetLevelId: string; wallIds: readonly string[]; roomIds: readonly string[]; structuralMemberIds: readonly string[]; structuralNodeIds: readonly string[] }
+  | { type: "roof.add"; roof: RoofSurface; index?: number }
+  | { type: "roof.update"; roofId: string; patch: Partial<Omit<RoofSurface, "id">> }
+  | { type: "roof.remove"; roofId: string }
   | { type: "room.add"; room: RoomSpace; index?: number }
   | { type: "room.update"; roomId: string; patch: Partial<Omit<RoomSpace, "id">> }
   | { type: "room.remove"; roomId: string }
@@ -40,6 +43,28 @@ function cloneWall(wall: Wall): Wall {
 
 function cloneLevel(level: Level): Level {
   return { ...level, ...(level.floorRegions ? { floorRegions: level.floorRegions.map(region => ({ outer: region.outer.map(point => [point[0], point[1]] as const), holes: region.holes.map(hole => hole.map(point => [point[0], point[1]] as const)) })) } : {}) };
+}
+
+function cloneRoof(roof: RoofSurface): RoofSurface {
+  return {
+    ...roof,
+    origin: [...roof.origin] as [number, number],
+    regions: roof.regions.map(region => ({
+      outer: region.outer.map(point => [point[0], point[1]] as const),
+      holes: region.holes.map(hole => hole.map(point => [point[0], point[1]] as const)),
+    })),
+  };
+}
+
+function cloneRoofPatch(patch: Partial<Omit<RoofSurface, "id">>): Partial<Omit<RoofSurface, "id">> {
+  return {
+    ...patch,
+    ...(patch.origin ? { origin: [...patch.origin] as [number, number] } : {}),
+    ...(patch.regions ? { regions: patch.regions.map(region => ({
+      outer: region.outer.map(point => [point[0], point[1]] as const),
+      holes: region.holes.map(hole => hole.map(point => [point[0], point[1]] as const)),
+    })) } : {}),
+  };
 }
 
 function cloneRoom(room: RoomSpace): RoomSpace {
@@ -94,7 +119,7 @@ function validateStructural(model: StructuralModel, building: BuildingModel): vo
   const issues = validateStructuralModel(model, building.levels);
   if (issues.length) throw new Error(issues.map(issue => `${issue.code}: ${issue.message}`).join("; "));
   const structuralIds = new Set([...model.columns, ...model.beams, ...model.foundations].map(item => item.id));
-  const architecturalIds = new Set([...building.walls, ...building.openings, ...building.stairs, ...building.rooms].map(item => item.id));
+  const architecturalIds = new Set([...building.walls, ...building.openings, ...building.stairs, ...building.rooms, ...(building.roofs ?? [])].map(item => item.id));
   for (const id of structuralIds) if (architecturalIds.has(id)) throw new Error(`Structural element ID ${id} conflicts with an existing building element`);
 }
 
@@ -132,7 +157,11 @@ function cloneCommand(command: BuildingEditCommand): BuildingEditCommand {
     case "level.duplicate":
       return { ...command, duplicateLevel: cloneLevel(command.duplicateLevel) };
     case "level.duplicate.remove":
-      return { ...command, wallIds: [...command.wallIds], roomIds: [...command.roomIds], openingIds: [...command.openingIds], constraintIds: [...command.constraintIds] };
+      return { ...command, wallIds: [...command.wallIds], roomIds: [...command.roomIds], openingIds: [...command.openingIds], constraintIds: [...command.constraintIds], roofIds: [...command.roofIds] };
+    case "roof.add":
+      return { ...command, roof: cloneRoof(command.roof) };
+    case "roof.update":
+      return { ...command, patch: cloneRoofPatch(command.patch) };
     case "level.reassign":
       return { ...command, wallIds: [...command.wallIds], roomIds: [...command.roomIds], structuralMemberIds: [...command.structuralMemberIds], structuralNodeIds: [...command.structuralNodeIds] };
     case "room.add":
@@ -152,6 +181,7 @@ function cloneCommand(command: BuildingEditCommand): BuildingEditCommand {
     case "wallConstraint.update":
       return { ...command, patch: { ...command.patch } };
     case "wallConstraint.remove":
+    case "roof.remove":
     case "wall.remove":
     case "level.remove":
     case "room.remove":
@@ -198,9 +228,46 @@ function validateLevelElevation(level: Level, existing: readonly Level[]): void 
 }
 
 function validateRegions(regions: NonNullable<Level["floorRegions"]>, label: string): void {
-  if (regions.length === 0) throw new Error(`${label} must contain at least one polygon region`);
+  if (regions.length === 0) throw new Error(label + " must contain at least one polygon region");
   const target = { regions: regions.map(region => ({ outer: region.outer.map(([x, y]) => ({ x, y })), holes: region.holes.map(hole => hole.map(([x, y]) => ({ x, y }))) })) };
   validateRoomBoundaryCoverage(target, [], { linear: 1e-7, area: 1e-9 });
+}
+
+function validateRoof(roof: RoofSurface, building: BuildingModel): void {
+  if (!roof.id.trim() || !roof.name.trim()) throw new Error("Roof requires a stable ID and non-empty name");
+  if (!building.levels.some(level => level.id === roof.levelId)) throw new Error("Roof " + roof.id + " references an unknown storey " + roof.levelId);
+  if (roof.regions.length === 0 ||
+      ![...roof.origin, roof.elevationOffset, roof.slopeX, roof.slopeZ, roof.thickness].every(Number.isFinite) ||
+      roof.thickness <= 0) {
+    throw new Error("Roof " + roof.id + " requires finite plane parameters and positive normal thickness");
+  }
+  validateRegions(roof.regions, "Roof " + roof.id + " footprint");
+  const target = { regions: roof.regions.map(region => ({
+    outer: region.outer.map(([x, z]) => ({ x, y: z })),
+    holes: region.holes.map(hole => hole.map(([x, z]) => ({ x, y: z }))),
+  })) };
+  const coverage = validateRoomBoundaryCoverage(target, roof.regions.map((region, index) => ({
+    id: roof.id + "-region-" + index,
+    regions: [{
+      outer: region.outer.map(([x, z]) => ({ x, y: z })),
+      holes: region.holes.map(hole => hole.map(([x, z]) => ({ x, y: z }))),
+    }],
+  })), { linear: 1e-7, area: 1e-9 });
+  if (coverage.overlapArea > coverage.areaTolerance) throw new Error("Roof " + roof.id + " footprint regions must not overlap; represent voids as holes and nested islands as separate regions");
+}
+
+function assertRoofIdAvailable(building: BuildingModel, id: string, exceptRoofId?: string): void {
+  const ids = [
+    ...building.levels.map(item => item.id), ...building.walls.map(item => item.id),
+    ...building.rooms.map(item => item.id), ...building.openings.map(item => item.id),
+    ...building.stairs.map(item => item.id), ...(building.wallConstraints ?? []).map(item => item.id),
+    ...(building.roofs ?? []).filter(item => item.id !== exceptRoofId).map(item => item.id),
+    ...(building.structural ? [...building.structural.columns, ...building.structural.beams, ...building.structural.foundations,
+      ...(building.structural.nodes ?? []), ...(building.structural.connections ?? []), ...(building.structural.supports ?? []),
+      ...(building.structural.materials ?? []), ...(building.structural.sections ?? []), ...(building.structural.loadCases ?? []),
+      ...(building.structural.loadCombinations ?? []), ...(building.structural.loadCases ?? []).flatMap(item => item.loads)].map(item => item.id) : []),
+  ];
+  if (ids.includes(id)) throw new Error("Duplicate building element ID: " + id);
 }
 
 function validateRoom(room: RoomSpace, building: BuildingModel): void {
@@ -537,6 +604,7 @@ export function applyBuildingEdit(
       if (duplicateLevel.id === source.id) throw new Error("Duplicated storey must have a new ID");
       const sourceWalls = building.walls.filter(item => item.levelId === source.id);
       const sourceRooms = building.rooms.filter(item => item.levelId === source.id);
+      const sourceRoofs = (building.roofs ?? []).filter(item => item.levelId === source.id);
       const sourceWallIds = new Set(sourceWalls.map(item => item.id));
       const sourceOpenings = building.openings.filter(item => sourceWallIds.has(item.hostWallId));
       const sourceConstraints = (building.wallConstraints ?? []).filter(item => sourceWallIds.has(item.wallId));
@@ -545,14 +613,17 @@ export function applyBuildingEdit(
       const wallIdMap = new Map(sourceWalls.map(item => [item.id, command.idPrefix + item.id]));
       const openings = sourceOpenings.map(item => cloneOpening({ ...item, id: command.idPrefix + item.id, hostWallId: wallIdMap.get(item.hostWallId)! }));
       const constraints = sourceConstraints.map(item => ({ ...item, id: command.idPrefix + item.id, wallId: wallIdMap.get(item.wallId)! }));
-      const allIds = [...walls.map(item => item.id), ...rooms.map(item => item.id), ...openings.map(item => item.id), ...constraints.map(item => item.id)];
+      const roofs = sourceRoofs.map(item => cloneRoof({ ...item, id: command.idPrefix + item.id, levelId: duplicateLevel.id }));
+      const allIds = [...walls.map(item => item.id), ...rooms.map(item => item.id), ...openings.map(item => item.id), ...constraints.map(item => item.id), ...roofs.map(item => item.id)];
       if (new Set(allIds).size !== allIds.length) throw new Error("Storey duplication generated colliding element IDs");
       const existingIds = new Set([
         ...building.levels.map(item => item.id), ...building.walls.map(item => item.id), ...building.rooms.map(item => item.id),
         ...building.openings.map(item => item.id), ...building.stairs.map(item => item.id),
-        ...(building.wallConstraints ?? []).map(item => item.id),
-        ...(building.structural ? [...building.structural.columns, ...building.structural.beams, ...building.structural.foundations].map(item => item.id) : []),
-        ...(building.structural?.nodes ?? []).map(item => item.id),
+        ...(building.wallConstraints ?? []).map(item => item.id), ...(building.roofs ?? []).map(item => item.id),
+        ...(building.structural ? [...building.structural.columns, ...building.structural.beams, ...building.structural.foundations,
+          ...(building.structural.nodes ?? []), ...(building.structural.connections ?? []), ...(building.structural.supports ?? []),
+          ...(building.structural.materials ?? []), ...(building.structural.sections ?? []), ...(building.structural.loadCases ?? []),
+          ...(building.structural.loadCombinations ?? []), ...(building.structural.loadCases ?? []).flatMap(item => item.loads)].map(item => item.id) : []),
       ]);
       if (existingIds.has(duplicateLevel.id)) {
         throw new Error("Storey duplication generated an ID collision with an existing building entity");
@@ -566,10 +637,12 @@ export function applyBuildingEdit(
         rooms: [...building.rooms, ...rooms],
         openings: [...building.openings, ...openings],
         wallConstraints: [...(building.wallConstraints ?? []), ...constraints],
+        roofs: [...(building.roofs ?? []), ...roofs],
       };
       for (const wall of walls) validateWall(wall, candidate);
       for (const room of rooms) validateRoom(room, candidate);
       for (const opening of openings) validateOpening(opening, candidate);
+      for (const roof of roofs) validateRoof(roof, candidate);
       const solved = solveWallConstraints(candidate);
       const next = { ...candidate, walls: solved.walls };
       return {
@@ -581,26 +654,29 @@ export function applyBuildingEdit(
           roomIds: rooms.map(item => item.id),
           openingIds: openings.map(item => item.id),
           constraintIds: constraints.map(item => item.id),
+          roofIds: roofs.map(item => item.id),
         },
       };
     }
     case "level.duplicate.remove": {
       const level = building.levels.find(item => item.id === command.levelId);
       if (!level) throw new Error(`Unknown duplicated storey ID: ${command.levelId}`);
-      const idSets = [command.wallIds, command.roomIds, command.openingIds, command.constraintIds];
+      const idSets = [command.wallIds, command.roomIds, command.openingIds, command.constraintIds, command.roofIds];
       if (idSets.some(ids => new Set(ids).size !== ids.length)) throw new Error("Duplicate removal contains repeated element IDs");
       if (command.wallIds.some(id => !building.walls.some(item => item.id === id && item.levelId === level.id)) ||
           command.roomIds.some(id => !building.rooms.some(item => item.id === id && item.levelId === level.id)) ||
           command.openingIds.some(id => !building.openings.some(item => item.id === id)) ||
-          command.constraintIds.some(id => !(building.wallConstraints ?? []).some(item => item.id === id))) {
+          command.constraintIds.some(id => !(building.wallConstraints ?? []).some(item => item.id === id)) ||
+          command.roofIds.some(id => !(building.roofs ?? []).some(item => item.id === id && item.levelId === level.id))) {
         throw new Error("Duplicated storey contents changed before undo; refusing a partial removal");
       }
-      const wallIds = new Set(command.wallIds), roomIds = new Set(command.roomIds), openingIds = new Set(command.openingIds), constraintIds = new Set(command.constraintIds);
+      const wallIds = new Set(command.wallIds), roomIds = new Set(command.roomIds), openingIds = new Set(command.openingIds), constraintIds = new Set(command.constraintIds), roofIds = new Set(command.roofIds);
       const walls = building.walls.filter(item => !wallIds.has(item.id));
       if (building.openings.some(item => wallIds.has(item.hostWallId) && !openingIds.has(item.id))) throw new Error("Cannot undo storey duplication while additional openings reference duplicated walls");
       if ((building.wallConstraints ?? []).some(item => wallIds.has(item.wallId) && !constraintIds.has(item.id))) throw new Error("Cannot undo storey duplication while additional constraints reference duplicated walls");
       if (building.walls.some(item => item.levelId === level.id && !wallIds.has(item.id)) ||
           building.rooms.some(item => item.levelId === level.id && !roomIds.has(item.id)) ||
+          (building.roofs ?? []).some(item => item.levelId === level.id && !roofIds.has(item.id)) ||
           building.stairs.some(item => item.fromLevelId === level.id || item.toLevelId === level.id) ||
           (building.structural && (
             [...building.structural.columns, ...building.structural.beams, ...building.structural.foundations].some(item => item.levelId === level.id) ||
@@ -611,6 +687,7 @@ export function applyBuildingEdit(
         levels: building.levels.filter(item => item.id !== level.id),
         walls,
         rooms: building.rooms.filter(item => !roomIds.has(item.id)),
+        roofs: (building.roofs ?? []).filter(item => !roofIds.has(item.id)),
         openings: building.openings.filter(item => !openingIds.has(item.id)),
         wallConstraints: (building.wallConstraints ?? []).filter(item => !constraintIds.has(item.id)),
       };
@@ -705,6 +782,25 @@ export function applyBuildingEdit(
         },
       };
     }
+    case "roof.add": {
+      const roof = cloneRoof(command.roof);
+      assertRoofIdAvailable(building, roof.id);
+      validateRoof(roof, building);
+      return { building: { ...building, roofs: insertAt(building.roofs ?? [], roof, command.index) }, inverse: { type: "roof.remove", roofId: roof.id } };
+    }
+    case "roof.update": {
+      const current = (building.roofs ?? []).find(item => item.id === command.roofId);
+      if (!current) throw new Error("Unknown roof ID: " + command.roofId);
+      const updated = cloneRoof({ ...current, ...cloneRoofPatch(command.patch), id: current.id });
+      assertRoofIdAvailable(building, updated.id, current.id);
+      validateRoof(updated, building);
+      return { building: { ...building, roofs: (building.roofs ?? []).map(item => item.id === current.id ? updated : item) }, inverse: { type: "roof.update", roofId: current.id, patch: cloneRoof(current) } };
+    }
+    case "roof.remove": {
+      const current = (building.roofs ?? []).find(item => item.id === command.roofId);
+      if (!current) throw new Error("Unknown roof ID: " + command.roofId);
+      return { building: { ...building, roofs: (building.roofs ?? []).filter(item => item.id !== current.id) }, inverse: { type: "roof.add", roof: cloneRoof(current), index: (building.roofs ?? []).findIndex(item => item.id === current.id) } };
+    }
     case "room.add": {
       if (building.rooms.some(room => room.id === command.room.id)) throw new Error(`Duplicate room ID: ${command.room.id}`);
       const room = cloneRoom(command.room); validateRoom(room, building);
@@ -755,6 +851,7 @@ export function applyBuildingEdit(
       if ((level.floorRegions?.length ?? 0) > 0 ||
           building.walls.some(wall => wall.levelId === level.id) ||
           building.rooms.some(room => room.levelId === level.id) ||
+          (building.roofs ?? []).some(roof => roof.levelId === level.id) ||
           building.stairs.some(stair => stair.fromLevelId === level.id || stair.toLevelId === level.id)) {
         throw new Error(`Cannot remove storey ${level.id} while building elements reference it`);
       }

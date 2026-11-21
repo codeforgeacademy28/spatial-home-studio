@@ -611,3 +611,97 @@ describe("parametric storey slab thickness", () => {
     expect(history.canUndo).toBe(false);
   });
 });
+
+
+describe("parametric roof authoring commands", () => {
+  const roof = {
+    id: "roof-main",
+    levelId: "ground",
+    name: "Main roof",
+    regions: [{ outer: [[0, 0], [8, 0], [8, 6], [0, 6]] as const, holes: [[[2, 2], [2, 4], [4, 4], [4, 2]] as const] }],
+    origin: [4, 3] as const,
+    elevationOffset: 3,
+    slopeX: 0.05,
+    slopeZ: 0.12,
+    thickness: 0.18,
+  };
+
+  it("adds, edits, removes and restores a roof through immutable undo/redo history", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    history.execute({ type: "roof.add", roof });
+    expect(history.snapshot.roofs?.[0]).toEqual(roof);
+    expect(history.snapshot.roofs?.[0]).not.toBe(roof);
+
+    history.execute({ type: "roof.update", roofId: roof.id, patch: { slopeZ: 0.2, elevationOffset: 3.1 } });
+    expect(history.snapshot.roofs?.[0]).toMatchObject({ slopeZ: 0.2, elevationOffset: 3.1 });
+    expect(history.undo().roofs?.[0]).toEqual(roof);
+    expect(history.redo().roofs?.[0]).toMatchObject({ slopeZ: 0.2, elevationOffset: 3.1 });
+
+    history.execute({ type: "roof.remove", roofId: roof.id });
+    expect(history.snapshot.roofs).toEqual([]);
+    expect(history.undo().roofs?.[0]).toMatchObject({ id: roof.id, regions: roof.regions });
+  });
+
+  it("rejects invalid roof dimensions, regions, references and cross-element IDs atomically", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    for (const invalid of [
+      { ...roof, thickness: 0 },
+      { ...roof, slopeX: Number.NaN },
+      { ...roof, levelId: "missing-level" },
+      { ...roof, id: "g-ext-1" },
+      { ...roof, regions: [{ outer: [[0, 0], [2, 2], [0, 2], [2, 0]] as const, holes: [] }] },
+      { ...roof, regions: [
+        { outer: [[0, 0], [5, 0], [5, 5], [0, 5]] as const, holes: [] },
+        { outer: [[4, 4], [8, 4], [8, 8], [4, 8]] as const, holes: [] },
+      ] },
+    ]) {
+      expect(() => history.execute({ type: "roof.add", roof: invalid })).toThrow();
+    }
+    expect(history.snapshot).toBe(demoBuilding);
+    expect(history.canUndo).toBe(false);
+  });
+
+  it("allows adjacent regions and nested islands inside explicit holes", () => {
+    const adjacent = {
+      ...roof,
+      id: "roof-adjacent",
+      regions: [
+        { outer: [[0, 0], [4, 0], [4, 6], [0, 6]] as const, holes: [] },
+        { outer: [[4, 0], [8, 0], [8, 6], [4, 6]] as const, holes: [] },
+      ],
+    };
+    expect(applyBuildingEdit(demoBuilding, { type: "roof.add", roof: adjacent }).building.roofs).toHaveLength(1);
+
+    const nestedIsland = {
+      ...roof,
+      id: "roof-nested-island",
+      regions: [
+        { outer: [[0, 0], [8, 0], [8, 8], [0, 8]] as const, holes: [[[2, 2], [2, 6], [6, 6], [6, 2]] as const] },
+        { outer: [[3, 3], [5, 3], [5, 5], [3, 5]] as const, holes: [] },
+      ],
+    };
+    expect(applyBuildingEdit(demoBuilding, { type: "roof.add", roof: nestedIsland }).building.roofs).toHaveLength(1);
+  });
+
+  it("duplicates roof geometry with a remapped ID and storey reference, then undoes it atomically", () => {
+    const history = new BuildingEditHistory({ ...demoBuilding, roofs: [roof] });
+    history.execute({
+      type: "level.duplicate",
+      sourceLevelId: "ground",
+      duplicateLevel: { id: "ground-copy", name: "Ground copy", elevation: 6.2, floorToFloor: 3.2 },
+      idPrefix: "copy-",
+    });
+    expect(history.snapshot.roofs).toHaveLength(2);
+    expect(history.snapshot.roofs?.[1]).toMatchObject({ id: "copy-roof-main", levelId: "ground-copy", regions: roof.regions });
+    expect(history.undo().roofs).toEqual([roof]);
+    expect(history.redo().roofs).toHaveLength(2);
+  });
+
+  it("prevents deleting a storey that still owns a roof", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    history.execute({ type: "level.add", level: { id: "attic", name: "Attic", elevation: 6.2, floorToFloor: 2.5 } });
+    history.execute({ type: "roof.add", roof: { ...roof, id: "attic-roof", levelId: "attic" } });
+    expect(() => history.execute({ type: "level.remove", levelId: "attic" })).toThrow(/building elements reference it/);
+    expect(history.snapshot.roofs?.[0].id).toBe("attic-roof");
+  });
+});
