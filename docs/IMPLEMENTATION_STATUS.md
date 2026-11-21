@@ -865,3 +865,13 @@ CI remains blocked before job steps; dependency installation, audit, typecheck, 
 - Preserved source analysis kind/ID, member kind, authored roll, both source connection IDs/types/release flags and material/section provenance in the plan.
 - Rejected duplicate source connection IDs across member ends; added three focused regression cases. The serializer suite contains 35 authored cases.
 - No PyNite execution, numerical parity or structural adequacy is claimed. Latest CI runs 44537588649 and 44537984648 failed before exposing steps/logs; typecheck, tests, audit and build did not execute.
+
+
+## Numerical conditioning and narrow-gap regression follow-up (2026-11-20)
+
+- Added deterministic acute/near-parallel wall-offset regression coverage across 2°, 5°, 10°, 30°, 150°, 175° and 178° junction angles, including large-origin translation, bounded miter reach, finite output and source-order invariance.
+- Added a deterministic seeded metamorphic regression with 16 sub-millimetre gap layouts at local and 1,000,000,000-unit translated coordinates; assertions cover collision presence, exact region attribution, minimum boundary distance and input-order invariance.
+- Evaluated signed ring area relative to a ring-local origin; translated complete joined-wall and room-coverage polygon sets to a deterministic local origin before boolean operations.
+- Reworked point-to-segment distance and point-in-ring crossing to use segment-relative coordinates; made sweep midpoint calculation overflow-resistant.
+- Added large-coordinate regressions for ring winding/containment, joined-wall overlap/adjacency, swept boundary distance, exact room coverage and overlapping rooms.
+- No dependency or canonical-coordinate rewrite. Tests are authored but remain unverified while Actions fails before workflow steps; browser and georeferenced CAD acceptance remain outstanding.
