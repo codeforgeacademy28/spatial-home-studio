@@ -106,25 +106,27 @@ function axisPlacement(records: Map<number, StepEntity>, id: number | null) {
   if (!origin || origin.length < 3 || z.length < 3 || x.length < 3) return null;
   return { origin, x, z };
 }
-function productOrigin(records: Map<number, StepEntity>, placementId: number | null) {
+function productOrigin(records: Map<number, StepEntity>, placementId: number | null, visited = new Set<number>()) {
   if (!placementId) return { origin: [0, 0, 0], x: [1, 0, 0], z: [0, 0, 1] };
+  if (visited.has(placementId) || visited.size > 64) return null;
+  visited.add(placementId);
   const local = records.get(placementId);
   if (!local || local.type !== "IFCLOCALPLACEMENT") return null;
   const parent = ref(local.args[0]);
   const relative = axisPlacement(records, ref(local.args[1]));
   if (!relative) return null;
-  if (parent) {
-    const parentPlacement = productOrigin(records, parent);
-    if (!parentPlacement) return null;
-    const [px, py, pz] = parentPlacement.origin, [rx, ry, rz] = relative.origin;
-    const x = parentPlacement.x;
-    const z = parentPlacement.z;
-    return {
-      origin: [px + x[0] * rx + z[0] * rz, py + x[1] * rx + z[1] * rz, pz + x[2] * rx + z[2] * rz],
-      x: parentPlacement.x, z: parentPlacement.z,
-    };
-  }
-  return relative;
+  if (!parent) return relative;
+  const parentPlacement = productOrigin(records, parent, visited);
+  if (!parentPlacement) return null;
+  const cross = (a:number[],b:number[]) => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const parentY=cross(parentPlacement.z,parentPlacement.x);
+  const combine=(v:number[])=>parentPlacement.x.map((value,i)=>value*v[0]+parentY[i]*v[1]+parentPlacement.z[i]*v[2]);
+  const translated=combine(relative.origin);
+  return {
+    origin: parentPlacement.origin.map((value,i)=>value+translated[i]),
+    x: combine(relative.x),
+    z: combine(relative.z),
+  };
 }
 function extrudedRectangle(records: Map<number, StepEntity>, product: StepEntity) {
   const shapeId = ref(product.args[6]);
