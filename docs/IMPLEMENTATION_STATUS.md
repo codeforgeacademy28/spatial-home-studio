@@ -670,3 +670,15 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - Added regression coverage for joined-cross tunnelling, elevated wall filtering, vertical movement, hosted-door clearance, jamb clearance, window sill blocking, courtyard-hole clearance, malformed solid metadata, layer ordering, invalid body inputs and input-order determinism.
 - The geometry primitive is not yet integrated into the walkthrough controller. The existing controller path remains the prior 2D swept-disc query with vertical filtering. Rounded capsule end-caps, slabs/ceilings, stairs, rails and overhead-solid collision remain outstanding.
 - No new runtime or development dependency was added. Browser/device acceptance remains outstanding.
+
+
+## Finite-height walkthrough controller integration (2026-11-13)
+
+- Replaced eye-elevation-only 2D collision filtering with finite-height vertical-cylinder sweeps against validated wall-solid collision models.
+- Check all storeys with walls on every body sweep so stair transitions and vertical movement cannot pass through an adjacent storey's wall band.
+- Keep bounded stair-following substeps, but test each substep continuously in plan and elevation; preserve deterministic axis sliding.
+- Pass the active editable `BuildingModel` into `WalkthroughControls`; derive room spaces, spawn and collision from the same snapshot rather than a module-level demo constant.
+- Normalize stale starting camera Y to the active floor/stair datum before movement sweeps.
+- Keep the precomputed closed-shell preview demo-only; restored/edited projects render their own active wall elements.
+- Cache validated collision models by immutable building identity and storey; replacing the snapshot naturally rebuilds collision geometry.
+- No new dependency. Rounded capsule ends, slab/ceiling, stair-edge, handrail and overhead-solid collision plus browser/device acceptance remain open.
