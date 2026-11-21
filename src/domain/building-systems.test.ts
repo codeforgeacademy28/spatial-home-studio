@@ -36,6 +36,7 @@ describe("building systems domain", () => {
     const building = { ...demoBuilding, structural: { columns:[], beams:[], foundations:[{id:"foundation-a",levelId:"ground",kind:"isolated" as const,center:[2,2] as const,width:1.5,depth:1.5,thickness:0.4,baseElevation:-0.4}] } };
     const systems: BuildingSystemsModel = {
       slabs:[{id:"slab-a",levelId:"ground",bounds:[0,0,5,4],elevationM:0,thicknessM:0.15,materialId:"concrete"}],
+      excavations:[{id:"excavation-a",levelId:"ground",bounds:[0,0,3,3],topElevationM:0,bottomElevationM:-1.5,sourceElementIds:["foundation-a"]}],
       constructionTakeoffs:[
         {id:"rebar-a",category:"reinforcement",item:"Slab reinforcement",unit:"kg",quantity:240,basis:"Approved bar bending schedule quantity",sourceElementIds:["slab-a"],sourceReference:"BBS-01 rev B"},
         {id:"formwork-a",category:"formwork",item:"Slab edge formwork",unit:"m2",quantity:2.7,basis:"Measured shutter contact area",sourceElementIds:["slab-a"],sourceReference:"Takeoff sheet T-04"},
@@ -48,6 +49,10 @@ describe("building systems domain", () => {
     expect(rows.find(row=>row.id==="slab-volume:slab-a")?.quantity).toBeCloseTo(3);
     expect(rows.find(row=>row.id==="foundation-footprint:foundation-a")?.quantity).toBe(2.25);
     expect(rows.find(row=>row.id==="foundation-volume:foundation-a")?.quantity).toBeCloseTo(0.9);
+    expect(rows.find(row=>row.id==="formwork-slab-soffit:slab-a")?.quantity).toBe(20);
+    expect(rows.find(row=>row.id==="formwork-slab-edge:slab-a")?.quantity).toBeCloseTo(2.7);
+    expect(rows.find(row=>row.id==="formwork-foundation-sides:foundation-a")?.quantity).toBeCloseTo(2.4);
+    expect(rows.find(row=>row.id==="earthwork-excavation:excavation-a")?.quantity).toBeCloseTo(13.5);
     expect(rows.find(row=>row.id==="foundation-perimeter:foundation-a")?.quantity).toBe(6);
     expect(rows.find(row=>row.id==="construction:rebar-a")?.quantity).toBe(240);
     expect(rows.find(row=>row.id==="construction:formwork-a")?.unit).toBe("m2");
