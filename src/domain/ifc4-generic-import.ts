@@ -460,7 +460,7 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
       columns.push({
         id: "ifc-column-" + sourceId, levelId, center,
         width: geometry.profileLength, depth: geometry.thickness, height: geometry.height,
-        baseElevation: geometry.baseElevation, rotationDegrees: angle,
+        baseElevation: geometry.baseElevation, rotationDegrees: angle, ...(materialByProduct.get(entityId)?{materialId:materialByProduct.get(entityId)}:{}),
       });
     } else if (entity.type === "IFCFOOTING") {
       const axisVertical = Math.abs(geometry.extrusionVector[0]) < 1e-6 && Math.abs(geometry.extrusionVector[1]) < 1e-6 && geometry.extrusionVector[2] > 0;
@@ -475,7 +475,7 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
       foundations.push({
         id: "ifc-foundation-" + sourceId, levelId, kind, center,
         width: geometry.profileLength, depth: geometry.thickness, thickness: geometry.height,
-        baseElevation: geometry.baseElevation, rotationDegrees: angle,
+        baseElevation: geometry.baseElevation, rotationDegrees: angle, ...(materialByProduct.get(entityId)?{materialId:materialByProduct.get(entityId)}:{}),
       });
     } else {
       const dx = geometry.extrusionVector[0], dy = geometry.extrusionVector[1];
@@ -495,7 +495,7 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
         start: [geometry.origin[0], geometry.origin[1]],
         end: [geometry.origin[0] + dx, geometry.origin[1] + dy],
         width: geometry.profileLength, depth: geometry.thickness,
-        baseElevation: geometry.origin[2],
+        baseElevation: geometry.origin[2], ...(materialByProduct.get(entityId)?{materialId:materialByProduct.get(entityId)}:{}),
         ...(Math.abs(roll)>1e-8?{localAxisRollRadians:roll}:{}),
       });
     }
