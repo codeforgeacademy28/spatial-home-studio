@@ -485,7 +485,16 @@ These items are not marked complete by the documentation audit. Preserve explici
 ### CAD / BIM exchange
 
 - [x] Deterministic one-way 2D metric DXF export with explicit units, precision/tolerance validation and provenance disclosure.
-- [ ] DXF import and round-trip geometry comparison.
+- [x] Strict metric AC1015 DXF subset import and deterministic exporter/importer geometry comparison; general DXF interoperability and semantic identity preservation remain open.
 - [ ] IFC schema/library selection with license review, stable GlobalIds and property-set mapping.
 - [ ] IFC round-trip fixtures for architectural, structural and MEP systems; report unsupported/lost data.
 - [ ] Verify exported files in receiving CAD/BIM applications.
+
+
+### Structural analysis preflight diagnostics (2026-11-10)
+
+- [x] Add global rigid-body restraint-rank screening from explicit six-DOF support restraints.
+- [x] Add nodal force and moment resultant checks with independent SI tolerances and explicit unsupported-load reporting.
+- [ ] Detect internal member mechanisms and stiffness singularity/conditioning using a verified solver formulation.
+- [ ] Integrate and pin a reviewed solver; verify reactions, member actions and equilibrium against independent closed-form and reference-solver benchmarks.
+- [ ] Validate second-order effects, local/member stability and applicable jurisdictional design rules with qualified engineering review.
