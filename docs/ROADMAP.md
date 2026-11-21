@@ -557,3 +557,12 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [ ] Compare identical portal-frame and multi-storey-frame inputs/results against a separately licensed, pinned reference solver.
 - [ ] Run current CI and complete browser/device acceptance for structural authoring, analysis execution, diagnostics and result export.
 - [ ] Obtain qualified structural-engineer review before any real-project structural use or compliance claim.
+
+
+## Structural reference benchmark and solver-candidate follow-up (2026-11-11)
+
+- [x] Add a simply supported midspan point-load fixture that checks reactions, actual centre-node displacement, adjacent member-end moments and global equilibrium.
+- [x] Reassess solver candidates against upstream source, package, runtime, numerical backend and licence evidence; keep external candidates unintegrated pending reproducible mappings.
+- [ ] Pin and validate an independent solver in an isolated CI reference harness.
+- [ ] Add portal and multi-storey cross-solver benchmark manifests, tolerances and machine-readable diffs.
+- [ ] Complete qualified structural-engineer review before any real-project use.
