@@ -151,7 +151,7 @@ export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult 
       materialProductsForName.push(id);
       materialProducts.set(materialName, materialProductsForName);
     }
-    addProperties(key, id, { ...values, EngineeringStatus: ENGINEERING_STATUS, EngineeringDisclaimer: ENGINEERING_DISCLAIMER, GeometryDisclaimer: GEOMETRY_DISCLAIMER });
+    addProperties(key, id, { ...values, EngineeringStatus: ENGINEERING_STATUS, EngineeringStatusLabel: "PRELIMINARY_NOT_FOR_CONSTRUCTION", EngineeringDisclaimer: ENGINEERING_DISCLAIMER, GeometryDisclaimer: GEOMETRY_DISCLAIMER });
     return id;
   };
   const addPrism=(origin:readonly [number,number,number],axis:readonly [number,number,number],ref:readonly [number,number,number],width:number,depth:number,length:number)=>{
