@@ -243,3 +243,8 @@ A cross-check against `src/domain/structural-model.ts` found that the canonical 
 The focused model-plan suite now contains **38 authored Vitest cases**, including a regression that verifies a pinned connection with only `ry=true` remains exactly `ry=true`, plus a negative case for a pinned end with no explicit release. These tests are not marked passing until CI executes them.
 
 The inherited PR #136 head run [44756966210](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44756966210) completed with failure before exposing any job steps (`steps=[]`, no runner logs; log retrieval returned `BlobNotFound`). No typecheck, unit tests, audit or production build ran for that head. The new PR must obtain a runner that executes its workflow before verification can be claimed.
+
+
+### PR #269 CI outcome (2026-11-21)
+
+The PR-head workflow [44913221282](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44913221282) completed with conclusion `failure`. The `verify` job exposed `steps: null`; the step-list endpoint returned an empty array, and the job-log download returned HTTP 404 `BlobNotFound`. A failed-job rerun was accepted by GitHub, but the second attempt also completed with failure and an empty step list. No checkout, dependency installation, audit, typecheck, Vitest or production build ran. The 38 focused model-plan tests remain authored and unverified; no code-level failure cause can be established from the available run metadata.

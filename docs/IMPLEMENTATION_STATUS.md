@@ -897,3 +897,11 @@ The TypeScript serializer is an input mapping only. It does not invoke PyNite, p
 - Removed the previous automatic expansion of every pinned label to all three rotational releases. A pinned end with no explicit release is rejected at the public serializer boundary, matching canonical validation. A full three-axis pin must explicitly author all three release flags.
 - Added a regression for a pinned end with only `ry` released and a negative case for a pinned end with no explicit releases. The focused PyNite model-plan suite contains 38 authored cases.
 - This is input-contract consistency only. No PyNite worker or external numerical result is introduced. CI must execute typecheck, tests, audit and production build before this change is verified; the inherited PR #136 run failed before any workflow steps were exposed.
+
+
+## PR #269 verification record (2026-11-21)
+
+- PR #269 head `12ff1c3a89f2bd0acb3b856a1ef0b1a17bff8077` triggered GitHub Actions run [44913221282](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44913221282), conclusion `failure`.
+- The `verify` job returned `steps: null`; the step-list endpoint returned `[]`, and log retrieval returned HTTP 404 `BlobNotFound`.
+- A failed-job rerun was accepted, but its second job attempt also failed before exposing any steps.
+- Dependency installation/audit, TypeScript typecheck, Vitest and production build did not execute. The 38 focused serializer tests are authored, not passing/verified. No code-level failure cause can be established from the available logs.
