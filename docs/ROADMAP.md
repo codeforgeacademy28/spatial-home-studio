@@ -472,3 +472,11 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [ ] Add project-explorer bulk selection, dependency preview and commit/cancel UI.
 - [ ] Define and implement explicit stair reassignment policy.
 - [ ] Implement full storey duplication with stable ID remapping and dependency preview.
+
+
+### Storey lifecycle — next gates
+
+- [x] Atomic architectural storey duplication with ID remapping, hosted opening/constraint remapping, undo/redo and structural-topology safety block.
+- [ ] Structural topology duplication with node/member/support/load remapping and independently validated connectivity.
+- [ ] Bulk reassignment multi-select/preview UI and explicit stair policy.
+- [ ] MEP/roof/ceiling/finish/furniture propagation and deterministic quantities.

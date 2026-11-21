@@ -632,3 +632,12 @@
 - Applied source/target elevation delta to structural geometry and validated all connected topology before commit; partial structural moves fail atomically.
 - Added undo/redo and regression tests for successful moves and invalid partial frame moves.
 - Bulk-selection/preview UI, stair reassignment and full storey duplication remain outstanding.
+
+
+## Unreleased — atomic architectural storey duplication
+
+- Added a canonical `level.duplicate` command and project-explorer action that duplicate floor regions, walls, rooms, hosted openings and wall constraints with collision-checked ID remapping.
+- The operation is atomic and undoable/redoable; invalid geometry, invalid hosted openings, constraint failures and ID collisions reject the complete edit.
+- Explicitly rejects duplication when structural members or nodes belong to the source storey rather than silently omitting engineering topology. Stairs and not-yet-modelled building systems are not copied.
+- Added regression tests for remapped hosted openings/constraints, collision rejection, structural-topology blocking and undo/redo.
+- This is architectural storey duplication, not complete structural/MEP storey cloning or construction validation.
