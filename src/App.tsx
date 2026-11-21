@@ -82,6 +82,7 @@ function FloorSlab({ building, levelId, elevation }: { building: BuildingModel; 
       return [{ outer: [[minX, minZ], [maxX, minZ], [maxX, maxZ], [minX, maxZ]] as readonly (readonly [number, number])[], holes: [] as readonly (readonly (readonly [number, number])[])[] }];
     })();
     const regions = level?.floorRegions?.length ? level.floorRegions : fallback;
+    const slabThickness = level?.slabThickness ?? 0.18;
     return regions.map(region => {
       const shape = new Shape();
       region.outer.forEach(([x, z], index) => index === 0 ? shape.moveTo(x, z) : shape.lineTo(x, z));
@@ -92,7 +93,7 @@ function FloorSlab({ building, levelId, elevation }: { building: BuildingModel; 
         hole.closePath();
         shape.holes.push(hole);
       }
-      return new ExtrudeGeometry(shape, { depth: 0.18, bevelEnabled: false, curveSegments: 1 });
+      return new ExtrudeGeometry(shape, { depth: slabThickness, bevelEnabled: false, curveSegments: 1 });
     });
   }, [building, levelId]);
   useEffect(() => () => geometries.forEach(geometry => geometry.dispose()), [geometries]);
@@ -347,7 +348,7 @@ export default function App() {
     }
   };
   const commitActiveLevelField = (
-    patch: Partial<Pick<Level, "name" | "elevation" | "floorToFloor">>,
+    patch: Partial<Pick<Level, "name" | "elevation" | "floorToFloor" | "slabThickness">>,
     input: HTMLInputElement,
     fallback: string,
   ) => {
@@ -365,6 +366,7 @@ export default function App() {
         name: `${active.name} copy`,
         elevation,
         floorToFloor: active.floorToFloor,
+        ...(active.slabThickness !== undefined ? { slabThickness: active.slabThickness } : {}),
         ...(active.floorRegions ? { floorRegions: active.floorRegions } : {}),
       },
       idPrefix,
@@ -558,6 +560,8 @@ export default function App() {
             <label>Storey name<input aria-label="Storey name" key={`${active.id}-${active.name}`} defaultValue={active.name} onBlur={event => commitActiveLevelField({ name: event.currentTarget.value.trim() }, event.currentTarget, active.name)} /></label>
             <label>Base elevation (m)<input aria-label="Storey base elevation in metres" type="number" step="0.01" key={`${active.id}-${active.elevation}`} defaultValue={active.elevation} onBlur={event => { const raw = event.currentTarget.value; const value = Number(raw); if (!raw.trim() || !Number.isFinite(value)) event.currentTarget.value = String(active.elevation); else commitActiveLevelField({ elevation: value }, event.currentTarget, String(active.elevation)); }} /></label>
             <label>Floor-to-floor height (m)<input aria-label="Storey floor-to-floor height in metres" type="number" min="0.1" step="0.01" key={`${active.id}-${active.floorToFloor}`} defaultValue={active.floorToFloor} onBlur={event => { const raw = event.currentTarget.value; const value = Number(raw); if (!raw.trim() || !Number.isFinite(value) || value <= 0) event.currentTarget.value = String(active.floorToFloor); else commitActiveLevelField({ floorToFloor: value }, event.currentTarget, String(active.floorToFloor)); }} /></label>
+            <label>Floor slab thickness (m)<input aria-label="Floor slab thickness in metres" type="number" min="0.01" step="0.01" key={`${active.id}-${active.slabThickness ?? 0.18}`} defaultValue={active.slabThickness ?? 0.18} onBlur={event => { const raw = event.currentTarget.value; const value = Number(raw); const fallback = active.slabThickness ?? 0.18; if (!raw.trim() || !Number.isFinite(value) || value <= 0) event.currentTarget.value = String(fallback); else commitActiveLevelField({ slabThickness: value }, event.currentTarget, String(fallback)); }} /></label>
+            <div className="property-note">The slab top follows the storey elevation and its thickness extends downward. This is deterministic display geometry, not a structural slab design or reinforcement check.</div>
             <div className="property-note"><Layers3 size={14}/> "Changing this datum propagates connected structural nodes and member elevations atomically; columns adjust height when their far end remains anchored to another storey. The edit is rejected if a column inverts or a connected stair becomes invalid. Floor-to-floor height remains explicit metadata and does not move adjacent storeys."</div>
             <button className="plan-delete" type="button" disabled={!canRemoveActiveLevel} title={canRemoveActiveLevel ? "Remove this empty storey" : "Remove walls, rooms, floor boundaries, structural elements and connected stairs before deleting this storey"} onClick={removeActiveLevel}>Remove empty storey</button>
           </div>
