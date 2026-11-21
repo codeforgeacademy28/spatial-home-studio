@@ -33,7 +33,11 @@ describe("building systems domain", () => {
     expect(rows.find(row => row.id === "wall-volume:g-ext-1")?.quantity).toBeCloseTo(10 * 3 * 0.2);
   });
   it("adds slab, foundation and explicitly measured reinforcement/formwork/earthwork rows", () => {
-    const building = { ...demoBuilding, structural: { columns:[], beams:[], foundations:[{id:"foundation-a",levelId:"ground",kind:"isolated" as const,center:[2,2] as const,width:1.5,depth:1.5,thickness:0.4,baseElevation:-0.4}] } };
+    const building = { ...demoBuilding, structural: {
+      columns:[{id:"column-a",levelId:"ground",center:[1,1] as const,width:0.3,depth:0.4,height:3,baseElevation:0}],
+      beams:[{id:"beam-a",levelId:"ground",start:[1,1] as const,end:[5,1] as const,width:0.25,depth:0.45,baseElevation:2.8}],
+      foundations:[{id:"foundation-a",levelId:"ground",kind:"isolated" as const,center:[2,2] as const,width:1.5,depth:1.5,thickness:0.4,baseElevation:-0.4}],
+    } };
     const systems: BuildingSystemsModel = {
       slabs:[{id:"slab-a",levelId:"ground",bounds:[0,0,5,4],elevationM:0,thicknessM:0.15,materialId:"concrete"}],
       excavations:[{id:"excavation-a",levelId:"ground",bounds:[0,0,3,3],topElevationM:0,bottomElevationM:-1.5,sourceElementIds:["foundation-a"]}],
@@ -52,6 +56,8 @@ describe("building systems domain", () => {
     expect(rows.find(row=>row.id==="formwork-slab-soffit:slab-a")?.quantity).toBe(20);
     expect(rows.find(row=>row.id==="formwork-slab-edge:slab-a")?.quantity).toBeCloseTo(2.7);
     expect(rows.find(row=>row.id==="formwork-foundation-sides:foundation-a")?.quantity).toBeCloseTo(2.4);
+    expect(rows.find(row=>row.id==="formwork-column:column-a")?.quantity).toBeCloseTo(4.2);
+    expect(rows.find(row=>row.id==="formwork-beam:beam-a")?.quantity).toBeCloseTo(4.6);
     expect(rows.find(row=>row.id==="earthwork-excavation:excavation-a")?.quantity).toBeCloseTo(13.5);
     expect(rows.find(row=>row.id==="foundation-perimeter:foundation-a")?.quantity).toBe(6);
     expect(rows.find(row=>row.id==="construction:rebar-a")?.quantity).toBe(240);
