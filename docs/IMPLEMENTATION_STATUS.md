@@ -36,7 +36,7 @@ Last updated: 2026-11-08
 ## Not implemented
 
 - Arbitrary mitred-end opening placements and generalized wall-junction boolean repair remain unsupported; invalid or uncontained cuts are rejected rather than silently healed.
-- Room boundary holes, nested rings and multiple polygon regions.
+- Automatic wall-network extraction still emits bounded simple faces only. A separate deterministic nested-ring normalizer now supports holes, nested islands and disjoint regions, but it is not yet wired into automatic extraction or semantic room assignment.
 - Blueprint image/PDF/CAD import, calibration and 2D sketch editor.
 - Canonical parametric building schema for slabs, ceilings, roofs, detailed stair solids/landings, MEP and furniture.
 - Multi-floor authoring/editing, constraints, undo/redo, persistence and design-option comparison.
@@ -64,3 +64,5 @@ Last updated: 2026-11-08
 The application remains a design/visualization prototype. No generated geometry is certified for construction. Construction use requires project-specific inputs, validated engineering workflows, applicable local standards and qualified professional review.
 
 - Walkthrough integration increment: GitHub Actions run `42446473302` passed npm audit (0 vulnerabilities), TypeScript typecheck, all 119 Vitest tests across 19 files and production build. It covers joined wall-region collision, vertical door passage, room graph and multi-storey walkthrough code.
+
+- Nested ring normalization increment: GitHub Actions run `42446749898` passed npm audit (0 vulnerabilities), TypeScript typecheck, all 122 tests across 20 files and production build. An initial test exposed only a region-ordering expectation; output now sorts by containment depth, area and stable ID.

@@ -31,7 +31,8 @@
 - [ ] Extend navigation collision to full 3D body capsules, stair edges/handrails and overhead solids.
 - [x] Add a room-boundary coverage validator for explicit target floor domains, including gap, outside-area and overlap diagnostics, holes, multiple regions and nested islands represented as separate polygons.
 - [x] Adapt bounded wall-network room faces into coverage validation and report uncovered area for open/incomplete networks.
-- [ ] Integrate room holes, nested rings and multiple polygon regions with automatic wall-topology extraction and canonical room semantics.
+- [x] Normalize arbitrary simple nested boundary rings into deterministic outer/hole multipolygon regions, including depth-two islands and disjoint regions.
+- [ ] Integrate normalized holes, nested rings and multiple polygon regions with automatic wall-topology extraction and canonical room semantics.
 - [ ] Property/metamorphic/fuzz tests and golden geometry fixtures.
 
 ## Stage 3 — Design studio
