@@ -66,3 +66,8 @@ Exact polygonal stairwell opening boundaries remain outstanding; the current ope
 The slab cutout is generated from the same canonical flight corridors and landing footprints used by stair collision/rendering; it is not the full `openingBounds` rectangle. Flight corridors are oriented polygons expanded to the rail-centreline envelope. Lower, intermediate and upper landings use their actual axis-aligned box footprints.
 
 The footprint union must remain inside the legacy bounds envelope and be fully contained in the destination floor domain. Separate stair openings may touch but may not overlap in positive area. Legacy single-flight projects are supported without a schema migration. User-authored arbitrary polygonal opening editing is not yet implemented.
+
+
+## Ceiling head-clearance collision
+
+Horizontal ceiling solids are checked across every storey during each finite-height walkthrough body sweep. The canonical ceiling's soffit and upward thickness define the blocking prism; courtyard/service holes and disconnected regions remain void. This is geometric clearance only, not a statutory stair-headroom measurement or stair-code certification. Browser/device acceptance is required.
