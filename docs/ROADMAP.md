@@ -818,3 +818,11 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [x] Verify support input-order permutation produces identical plans and semantic labels never rewrite restraint masks.
 - [ ] Execute the 37 focused serializer cases and full typecheck/test/audit/build on a functioning runner.
 - [ ] Implement and numerically validate the pinned-source PyNite worker against independent axial/beam/frame oracles.
+
+
+## Rounded capsule collision foundation (2026-11-20)
+
+- [x] Add an isolated support-mapped vertical capsule GJK primitive with spherical end caps and focused regression fixtures.
+- [ ] Integrate capsule semantics consistently into the walkthrough controller, wall-region collision, stair/roof/floor/ceiling queries and spawn validation.
+- [ ] Execute focused/full tests, typecheck, dependency audit and production build.
+- [ ] Complete browser/device acceptance only after every collision subsystem uses the same capsule profile.
