@@ -770,3 +770,9 @@ GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-h
 - Preserve valid edge-adjacent partitions and islands strictly inside parent-region holes.
 - Add regression tests for overlapping target regions, overlapping regions within one room, adjacent target regions and nested islands.
 - Reuse the existing `polyclip-ts` dependency; no package or lockfile changes.
+
+
+## Unreleased — interior member point-load reference oracle
+
+- Added an independent closed-form cantilever oracle for a transverse point load applied at a normalized interior member position.
+- Strengthened solver regression to compare tip displacement/rotation, support shear/moment, recovered member-start moment and global equilibrium; invalid position ratios are rejected.
