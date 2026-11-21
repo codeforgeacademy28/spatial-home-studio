@@ -1,4 +1,6 @@
-import type { BuildingModel, Level, Wall } from "./building";
+import type { BuildingModel, Level, Wall, StairConnection, StairFlight } from "./building";
+import type { StructuralModel, StructuralColumn, StructuralBeam, StructuralFoundation } from "./structural-model";
+import type { BuildingSystemsModel, RoofAssembly, SlabAssembly } from "./building-systems";
 
 interface StepEntity { type: string; args: string[] }
 function splitArgs(input: string): string[] {
@@ -183,7 +185,8 @@ function extrudedRectangle(records: Map<number, StepEntity>, product: StepEntity
       const ux=axis[0]/axisNorm,uy=axis[1]/axisNorm;
       const start=[origin[0]-ux*length/2,origin[1]-uy*length/2];
       const end=[origin[0]+ux*length/2,origin[1]+uy*length/2];
-      return { start, end, thickness, height, baseElevation: origin[2] };
+      const profilePerpWorld = objectX.map((value,i) => value*localY[0] + objectY[i]*localY[1] + objectZ[i]*localY[2]);
+      return { start, end, thickness, height, baseElevation: origin[2], origin, profileAxis: [ux, uy], profilePerp: [profilePerpWorld[0], profilePerpWorld[1]], extrusionVector: objectZ.map(value => value*height), profileLength: length };
     }
   }
   return null;
