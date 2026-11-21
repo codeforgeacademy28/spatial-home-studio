@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import { demoBuilding } from "./building";
+import { calculateStructuralQuantitySchedule, validateStructuralModel, type StructuralModel } from "./structural-model";
+
+const model: StructuralModel = {
+  columns: [{ id: "c1", levelId: "ground", center: [1, 2], width: 0.3, depth: 0.4, height: 3, baseElevation: 0 }],
+  beams: [{ id: "b1", levelId: "ground", start: [0, 0], end: [4, 0], width: 0.25, depth: 0.5, baseElevation: 2.5 }],
+  foundations: [{ id: "f1", levelId: "ground", kind: "isolated", center: [1, 2], width: 1.5, depth: 1.5, thickness: 0.45, baseElevation: -0.45 }],
+};
+
+describe("deterministic structural primitives", () => {
+  it("validates and calculates stable geometric prism quantities", () => {
+    expect(validateStructuralModel(model, demoBuilding.levels)).toEqual([]);
+    const result = calculateStructuralQuantitySchedule(model, demoBuilding.levels);
+    expect(result.rows.map(row => row.elementId)).toEqual(["b1", "c1", "f1"]);
+    expect(result.totals.columnVolume).toBeCloseTo(0.36);
+    expect(result.totals.beamVolume).toBeCloseTo(0.5);
+    expect(result.totals.foundationVolume).toBeCloseTo(1.0125);
+    expect(result.totals.volume).toBeCloseTo(1.8725);
+  });
+
+  it("rejects duplicate IDs across structural element kinds", () => {
+    const invalid = { ...model, beams: [{ ...model.beams[0], id: "c1" }] };
+    expect(validateStructuralModel(invalid, demoBuilding.levels)).toContainEqual(expect.objectContaining({ code: "DUPLICATE_ID", elementId: "c1" }));
+    expect(() => calculateStructuralQuantitySchedule(invalid, demoBuilding.levels)).toThrow(/DUPLICATE_ID/);
+  });
+
+  it("rejects unknown storeys and malformed dimensions", () => {
+    const invalid = {
+      ...model,
+      columns: [{ ...model.columns[0], levelId: "missing", width: 0 }],
+    };
+    const issues = validateStructuralModel(invalid, demoBuilding.levels);
+    expect(issues.map(issue => issue.code)).toEqual(expect.arrayContaining(["UNKNOWN_LEVEL", "INVALID_COLUMN_GEOMETRY"]));
+  });
+
+  it("rejects zero-length beams and unsupported foundation kinds", () => {
+    const invalid = {
+      ...model,
+      beams: [{ ...model.beams[0], end: [0, 0] as const }],
+      foundations: [{ ...model.foundations[0], kind: "pile" as never }],
+    };
+    const issues = validateStructuralModel(invalid, demoBuilding.levels);
+    expect(issues.map(issue => issue.code)).toEqual(expect.arrayContaining(["INVALID_BEAM_GEOMETRY", "INVALID_FOUNDATION_GEOMETRY"]));
+  });
+
+  it("does not mutate source geometry and remains deterministic", () => {
+    const before = JSON.stringify(model);
+    const first = calculateStructuralQuantitySchedule(model, demoBuilding.levels);
+    const second = calculateStructuralQuantitySchedule(model, demoBuilding.levels);
+    expect(JSON.stringify(model)).toBe(before);
+    expect(first).toEqual(second);
+  });
+});

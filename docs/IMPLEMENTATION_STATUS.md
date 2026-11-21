@@ -240,3 +240,11 @@ The application remains a design/visualization prototype. No generated geometry 
 - CSV fields containing commas, quotes or line breaks are escaped according to CSV quoting rules; numeric values are emitted to three decimal places using locale-independent formatting.
 - Connected the project toolbar export action to a browser-generated CSV download.
 - This is a geometric plan-area export only, not a statutory/carpet/built-up area statement or certified quantity document.
+
+## Deterministic structural primitive foundation (2026-11-10)
+
+- Added renderer-neutral metric primitives for rectangular columns, straight prismatic beams and rectangular isolated/strip/raft foundation envelopes.
+- Added deterministic validation for globally unique structural element IDs, known storey references, finite placements/elevations, supported foundation kinds, positive dimensions and non-degenerate beam baselines.
+- Added a stable geometric quantity schedule using column width × depth × height, beam centreline length × width × depth, and foundation width × depth × thickness.
+- Added regression tests for quantity totals, duplicate IDs across element kinds, missing storeys, invalid dimensions, degenerate beams, unsupported foundation kinds, source immutability and deterministic ordering.
+- This is an isolated domain foundation: structural primitives are not yet part of the persisted BuildingModel, editor commands, 2D/3D rendering or project autosave. It does not define connectivity, load paths, materials, reinforcement, soil interaction, analysis, design capacity or code compliance. Quantities are geometric prism estimates, not a structural BOQ or engineering approval.
