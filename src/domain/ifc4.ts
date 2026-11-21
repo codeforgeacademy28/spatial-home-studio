@@ -156,9 +156,17 @@ export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult 
     const solid=add("IFCEXTRUDEDAREASOLID","#"+profile+",#"+a3+",#"+vz+","+length.toExponential()),shape=add("IFCSHAPEREPRESENTATION","#2,'Body','SweptSolid',(#"+solid+")");
     return {placement,representation:add("IFCPRODUCTDEFINITIONSHAPE","$,$,(#"+shape+")")};
   };
-  const addPointPlacement=(position:readonly [number,number,number])=>{\n    if(!position.every(Number.isFinite))throw new Error("Invalid IFC product placement");\n    const point=add("IFCCARTESIANPOINT","("+position.map(value=>value.toExponential()).join(",")+")");\n    const z=add("IFCDIRECTION","(0.,0.,1.)"),x=add("IFCDIRECTION","(1.,0.,0.)");\n    const axis=add("IFCAXIS2PLACEMENT3D","#"+point+",#"+z+",#"+x);\n    return add("IFCLOCALPLACEMENT","$,#"+axis);\n  };\n  const addPolylineBody=(route:readonly {start:readonly [number,number,number];end:readonly [number,number,number]}[])=>{
+  const addPointPlacement=(position:readonly [number,number,number])=>{
+    if(!position.every(Number.isFinite))throw new Error("Invalid IFC product placement");
+    const point=add("IFCCARTESIANPOINT","("+position.map(value=>value.toExponential()).join(",")+")");
+    const z=add("IFCDIRECTION","(0.,0.,1.)"),x=add("IFCDIRECTION","(1.,0.,0.)");
+    const axis=add("IFCAXIS2PLACEMENT3D","#"+point+",#"+z+",#"+x);
+    return add("IFCLOCALPLACEMENT","$,#"+axis);
+  };
+  const addPolylineBody=(route:readonly {start:readonly [number,number,number];end:readonly [number,number,number]}[])=>{
     if(!route.length)throw new Error("Empty IFC route");
-    const toIfc=(p:readonly [number,number,number])=>[p[0],p[2],p[1]];\n    const coords:number[][]=[toIfc(route[0].start)];for(const s of route){if(![...s.start,...s.end].every(Number.isFinite))throw new Error("Invalid IFC route");coords.push(toIfc(s.end));}
+    const toIfc=(p:readonly [number,number,number])=>[p[0],p[2],p[1]];
+    const coords:number[][]=[toIfc(route[0].start)];for(const s of route){if(![...s.start,...s.end].every(Number.isFinite))throw new Error("Invalid IFC route");coords.push(toIfc(s.end));}
     const ids=coords.map(p=>add("IFCCARTESIANPOINT","("+p.map(v=>v.toExponential()).join(",")+")")),line=add("IFCPOLYLINE","("+ids.map(v=>"#"+v).join(",")+")"),shape=add("IFCSHAPEREPRESENTATION","#2,'Body','Curve3D',(#"+line+")");
     return {placement:0,representation:add("IFCPRODUCTDEFINITIONSHAPE","$,$,(#"+shape+")")};
   };
