@@ -44,8 +44,8 @@ function safeId(value: string): string {
  * IFC4 STEP exchange for the current canonical model.
  * Spatial and element semantics are represented with IFC4 entities and relationships.
  * A project-level SHS property set preserves the complete canonical source model for loss-aware
- * re-import. Product body representations are intentionally not fabricated: geometry remains
- * in the canonical payload and is not yet emitted as IFC swept solids.
+ * native re-import. Emitted Body geometry is intentionally limited to explicitly modelled primitives;
+ * this is not a complete discipline exchange or generic IFC importer.
  */
 export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult {
   if (building.units !== "m") throw new Error("IFC4 export requires canonical metre units");
@@ -270,7 +270,9 @@ export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult 
   return {
     text, schema: "IFC4",
     productCount: building.walls.length + building.openings.length * 2 + building.rooms.length +
-      building.stairs.length + (building.structural?.columns.length ?? 0) +
+      building.stairs.length + (building.systems?.slabs?.length ?? 0) +
+      (building.stairs.reduce((sum, stair) => sum + (stair.flights?.length ?? 0), 0)) +
+      (building.structural?.columns.length ?? 0) +
       (building.structural?.beams.length ?? 0) + (building.structural?.foundations.length ?? 0) +
       (building.systems?.roofs?.length ?? 0) + (building.systems?.ceilings?.length ?? 0) +
       (building.systems?.mepComponents?.length ?? 0),
