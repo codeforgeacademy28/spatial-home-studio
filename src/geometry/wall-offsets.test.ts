@@ -1,0 +1,99 @@
+import { describe, expect, it } from "vitest";
+import type { WallElement } from "../domain/schema";
+import { buildWallNetwork, type WallBaseline } from "./wall-network";
+import { buildWallOffsetPanels } from "./wall-offsets";
+
+const tolerance = { linear: 1e-8, area: 1e-10 };
+const baseline = (id: string, ax: number, ay: number, bx: number, by: number): WallBaseline => ({
+  id, a: { x: ax, y: ay }, b: { x: bx, y: by },
+});
+const wall = (id: string, thickness = 0.2): Pick<WallElement, "id" | "thickness"> => ({ id, thickness });
+
+function build(input: WallBaseline[], thickness = 0.2) {
+  const graph = buildWallNetwork(input, tolerance);
+  const widths = [...new Set(input.map(item => item.id))].map(id => wall(id, thickness));
+  return buildWallOffsetPanels(graph, widths);
+}
+
+describe("buildWallOffsetPanels", () => {
+  it("offsets an isolated wall centreline equally on both sides", () => {
+    const result = build([baseline("horizontal", 0, 0, 4, 0)]);
+    expect(result.panels).toHaveLength(1);
+    expect(result.panels[0].corners).toEqual([
+      { x: 0, y: 0.1 }, { x: 4, y: 0.1 },
+      { x: 4, y: -0.1 }, { x: 0, y: -0.1 },
+    ]);
+    expect(result.junctions.every(item => item.kind === "endpoint")).toBe(true);
+  });
+
+  it("mitres a shared L corner on both connected wall panels", () => {
+    const result = build([
+      baseline("east", 0, 0, 4, 0),
+      baseline("north", 4, 0, 4, 3),
+    ]);
+    const east = result.panels.find(item => item.wallId === "east")!;
+    const north = result.panels.find(item => item.wallId === "north")!;
+    const eastCorner = east.corners[1];
+    expect(eastCorner).toEqual({ x: 3.9, y: 0.1 });
+    expect(north.corners[0]).toEqual(eastCorner);
+    expect(result.junctions.find(item => item.kind === "L")?.degree).toBe(2);
+  });
+
+  it("resolves a T-junction after the wall graph splits the host baseline", () => {
+    const result = build([
+      baseline("top", -2, 0, 2, 0),
+      baseline("stem", 0, -2, 0, 0),
+    ]);
+    const junction = result.junctions.find(item => item.kind === "T");
+    expect(junction?.degree).toBe(3);
+    expect(junction?.incidentWallIds).toEqual(["stem", "top"]);
+    expect(result.panels.filter(item => item.wallId === "top")).toHaveLength(2);
+  });
+
+  it("resolves a four-way crossing using the noded graph", () => {
+    const result = build([
+      baseline("horizontal", -2, 0, 2, 0),
+      baseline("vertical", 0, -2, 0, 2),
+    ]);
+    const junction = result.junctions.find(item => item.kind === "cross");
+    expect(junction?.degree).toBe(4);
+    expect(junction?.incidentWallIds).toEqual(["horizontal", "vertical"]);
+    expect(result.panels).toHaveLength(4);
+  });
+
+  it("does not mislabel a three-way Y node as a T-junction", () => {
+    const result = build([
+      baseline("north-east", 0, 0, 2, 2),
+      baseline("north-west", 0, 0, -2, 2),
+      baseline("south", 0, 0, 0, -2),
+    ]);
+    expect(result.junctions.find(item => item.degree === 3)?.kind).toBe("complex");
+  });
+
+  it("is deterministic when source wall order changes", () => {
+    const input = [
+      baseline("a", 0, 0, 3, 0),
+      baseline("b", 3, 0, 3, 2),
+      baseline("c", 3, 2, 0, 2),
+    ];
+    expect(build(input)).toEqual(build([...input].reverse()));
+  });
+
+  it("rejects missing/invalid thickness and invalid graph input", () => {
+    const graph = buildWallNetwork([baseline("a", 0, 0, 1, 0)], tolerance);
+    expect(() => buildWallOffsetPanels(graph, [])).toThrow(/Missing thickness/);
+    expect(() => buildWallOffsetPanels(graph, [wall("a", 0)])).toThrow(/thickness/);
+    const invalid = buildWallNetwork([baseline("bad", 0, 0, 0, 0)], tolerance);
+    expect(() => buildWallOffsetPanels(invalid, [wall("bad")])).toThrow(/invalid wall network/);
+  });
+
+  it("uses the actual per-wall thickness at mixed-width junctions", () => {
+    const graph = buildWallNetwork([
+      baseline("thin", 0, 0, 2, 0),
+      baseline("thick", 2, 0, 2, 2),
+    ], tolerance);
+    const result = buildWallOffsetPanels(graph, [wall("thin", 0.1), wall("thick", 0.3)]);
+    expect(result.panels).toHaveLength(2);
+    expect(result.panels[0].corners.every(point => Number.isFinite(point.x) && Number.isFinite(point.y))).toBe(true);
+  });
+});
