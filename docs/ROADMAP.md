@@ -1018,11 +1018,11 @@ The above checklist deliberately distinguishes repository code from deployment, 
 - [x] Add hosted opening/door/window void-and-fill relationships.
 - [x] Emit IFC4 swept-solid Body representations and placements for wall prisms, hosted opening voids and door/window fills.
 - [ ] Emit complete interoperable geometry for structural, stair, roof, ceiling, room, MEP and finish components; validate every Body against the IFC4 schema.
-- [ ] Map structural, MEP, roof, ceiling and finish components to discipline-specific IFC entities, material/layer associations, property sets and quantity sets.
-- [ ] Import arbitrary third-party IFC4 models, including geometry, placements, relationships and units; validate round-trip with independent IFC schema tools and external BIM authoring software.
+- [x] Map structural members/foundations/slabs, roofs, stairs and routed MEP to discipline-specific IFC entities with source property sets.\n- [ ] Complete ceiling/finish/device semantics, material/layer associations, native quantity sets and structural connection/reinforcement mapping.
+- [x] Add an IfcOpenShell-based generic IFC-to-neutral mesh manifest bridge preserving IFC classes, GlobalIds, storeys, property sets and world-coordinate tessellation.\n- [ ] Integrate generic manifests into the application and map selected external IFC entities to editable canonical objects.\n- [ ] Run independent IFC4 schema/EXPRESS validation and third-party BIM authoring-tool round-trip.
 - [x] Expand auditable takeoff with wall length/net volume, opening perimeter, stair counts and roof plan measures.
 - [x] Export preliminary BOQ CSV with quantity basis, source IDs, dated rate provenance, unpriced rows, exclusions and spreadsheet formula-injection protection.
-- [ ] Complete slabs, earthworks, reinforcement, formwork, wall junctions, construction waste, labor/plant, MEP schedules, and authoritative measurement-standard-specific BOQ rules.
+- [x] Add rectangular slab area/volume and foundation footprint/perimeter quantities.\n- [x] Add explicitly measured, source-referenced reinforcement, formwork and earthwork takeoff rows.\n- [ ] Complete geometric slab openings/edge drops, foundation/excavation profiles, reinforcement schedules, formwork contact surfaces, waste, labor/plant, MEP schedules and measurement-standard-specific BOQ rules.
 - [ ] Keep every quantity and cost report explicitly preliminary until project geometry, measurement rules, source rates and professional review are validated.
 
 
