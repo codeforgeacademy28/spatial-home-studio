@@ -421,7 +421,7 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
         start: [geometry.origin[0], geometry.origin[1]],
         end: [geometry.origin[0] + dx, geometry.origin[1] + dy],
         width: geometry.profileLength, depth: geometry.thickness,
-        baseElevation: geometry.origin[2] - geometry.thickness/2,
+        baseElevation: geometry.origin[2],
       });
     }
   }
