@@ -44,7 +44,7 @@ describe("IFC4 exchange", () => {
       systems: {
         slabs: [{id:"slab-1",levelId:"ground",bounds:[0,0,8,6] as const,elevationM:-0.2,thicknessM:0.2}],
         roofs: [{ id:"r-1", levelId:"first", kind:"gable" as const, ridgeDirection:"x" as const, bounds:[0,0,8,6] as const, riseM:2, overhangM:0.3 }],
-        mepComponents: [{ id:"cable-1", discipline:"electrical" as const, kind:"cable" as const, levelId:"ground", name:"Lighting circuit", route:[{start:[0,0,2] as const,end:[2,0,2] as const}] }],
+        mepComponents: [{ id:"cable-1", discipline:"electrical" as const, kind:"cable" as const, levelId:"ground", name:"Lighting circuit", route:[{start:[0,1,2] as const,end:[2,3,4] as const}] }],
       },
     };
     const exported = exportBuildingToIfc4(building);
@@ -61,13 +61,13 @@ describe("IFC4 exchange", () => {
     expect(imported.building.systems?.roofs?.[0]).toMatchObject({kind:"gable",ridgeDirection:"x",riseM:2});
     expect(imported.building.stairs[0].flights).toHaveLength(2);
     expect(imported.building.stairs[0].landings).toHaveLength(1);
-    expect(imported.building.systems?.mepComponents?.[0]).toMatchObject({discipline:"electrical",kind:"cable",route:[{start:[0,0,2],end:[2,0,2]}]});
+    expect(imported.building.systems?.mepComponents?.[0]).toMatchObject({discipline:"electrical",kind:"cable",route:[{start:[0,1,2],end:[2,3,4]}]});
   });
   it("maps MEP device kinds to discipline-specific IFC entities and retains source properties", () => {
     const building = {
       ...demoBuilding,
       systems: { mepComponents: [
-        { id:"pump-1", discipline:"water-supply" as const, kind:"pump" as const, levelId:"ground", name:"Booster pump" },
+        { id:"pump-1", discipline:"water-supply" as const, kind:"pump" as const, levelId:"ground", name:"Booster pump", position:[1.2,1.8,2.4] as const },
         { id:"valve-1", discipline:"water-supply" as const, kind:"valve" as const, levelId:"ground", name:"Isolation valve" },
         { id:"diffuser-1", discipline:"hvac" as const, kind:"diffuser" as const, levelId:"ground", name:"Supply diffuser" },
         { id:"sensor-1", discipline:"fire" as const, kind:"detector" as const, levelId:"ground", name:"Smoke detector" },
@@ -81,6 +81,8 @@ describe("IFC4 exchange", () => {
     }
     expect(exported.text).toContain("ComponentKind");
     expect(exported.text).toContain("Discipline");
+    const imported = importGenericIfc4(exported.text);
+    expect(imported.building.systems?.mepComponents?.find(component => component.id === "ifc-mep-pump-1")?.position).toEqual([1.2,1.8,2.4]);
   });
   it("imports generic IFC4 storeys and rectangular wall swept solids without the SHS payload", () => {
     const fixture = [
