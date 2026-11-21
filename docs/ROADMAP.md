@@ -249,3 +249,11 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - [x] Recognize vertical column-to-column contact across storeys using elevation tolerance and oriented footprint overlap.
 - [x] Avoid requiring upper-storey columns to have direct foundation envelopes when a lower column geometrically supports them.
 - [ ] Add explicit structural nodes, member offsets, joint eccentricity, connection detailing and load-path validation.
+
+
+## Structural editor interaction
+
+- [x] Add pointer placement for columns, beams and isolated foundations with metric plan snapping.
+- [ ] Add dedicated structural selection state, drag repositioning, endpoint/face snapping and property-inspector focus.
+- [ ] Add explicit structural nodes, member connectivity graph, end releases and support-condition entities.
+- [ ] Add material libraries, section catalogues and load-case/combinations with provenance and units.

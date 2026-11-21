@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type MouseEvent, type PointerEvent } from "react";
 import type { BuildingModel, LevelId, RoomBoundaryRegion, RoomSpace, StairConnection, Wall, WallConstraint } from "../domain/building";
 import type { HostedOpening } from "../domain/schema";
+import type { StructuralModel } from "../domain/structural-model";
 import { clientPointToPlan, planWallLength, planWallAngleDegrees, projectPointToSegmentOffset, normalizePlanPolygon, resizePlanSegment, rotatePlanSegment, snapPlanPointToSegments, type PlanBounds, type PlanPoint } from "./plan-editor-geometry";
 import { blueprintPixelToPlan, blueprintSvgMatrix, calibrateBlueprintScale, type BlueprintCalibration, type BlueprintPixel } from "./blueprint-calibration";
 import { splitLongestStairFlight, turnStairFlightAtLanding } from "./stair-authoring";
 import { appendFloorRegion, appendFloorRegionHole, removeFloorRegion, removeFloorRegionHole } from "./floor-region-editing";
 import { validateRoomBoundaryCoverage, type RoomCoverageReport, type RoomCoverageRegion, type RoomCoverageSpace } from "../geometry/room-coverage";
 
-type ToolMode = "select" | "wall" | "calibrate" | "floor-boundary" | "floor-region" | "floor-hole" | "room" | "stair";
+type ToolMode = "select" | "wall" | "calibrate" | "floor-boundary" | "floor-region" | "floor-hole" | "room" | "stair" | "structural-column" | "structural-beam" | "structural-foundation";
 
 interface PlanEditorProps {
   building: BuildingModel;
@@ -31,6 +32,7 @@ interface PlanEditorProps {
   onStairAdd: (stair: StairConnection) => boolean;
   onStairUpdate: (stairId: string, patch: Partial<Omit<StairConnection, "id">>) => boolean;
   onStairRemove: (stairId: string) => boolean;
+  onStructuralUpdate: (model: StructuralModel) => boolean;
 }
 
 function formatMetres(value: number): string {
@@ -356,13 +358,13 @@ export function PlanEditor({
           <button className={mode === "floor-region" ? "plan-tool active" : "plan-tool"} onClick={() => chooseMode("floor-region")}>+ Floor region</button>
           <button className={mode === "floor-hole" ? "plan-tool active" : "plan-tool"} disabled={floorRegions.length === 0} onClick={() => chooseMode("floor-hole")}>+ Courtyard</button>
           <button className={mode === "room" ? "plan-tool active" : "plan-tool"} onClick={() => chooseMode("room")}>Draw room</button>
-          <button className={mode === "stair" ? "plan-tool active" : "plan-tool"} disabled={higherLevels.length === 0} onClick={() => chooseMode("stair")}>Draw stair</button>
+          <button className={mode === "stair" ? "plan-tool active" : "plan-tool"} disabled={higherLevels.length === 0} onClick={() => chooseMode("stair")}>Draw stair</button>\n          <button className={mode === "structural-column" ? "plan-tool active" : "plan-tool"} onClick={() => chooseMode("structural-column")}>Place column</button>\n          <button className={mode === "structural-beam" ? "plan-tool active" : "plan-tool"} onClick={() => chooseMode("structural-beam")}>Draw beam</button>\n          <button className={mode === "structural-foundation" ? "plan-tool active" : "plan-tool"} onClick={() => chooseMode("structural-foundation")}>Place foundation</button>
           {(mode === "floor-boundary" || mode === "floor-region" || mode === "floor-hole" || mode === "room") && <><button className="plan-tool active" disabled={drawPoints.length < 3} onClick={finishPolygon}>Finish ({drawPoints.length})</button><button className="plan-tool" onClick={() => { setDrawPoints([]); setMode("select"); setError(null); }}>Cancel</button></>}
           <label className="plan-tool plan-upload">Blueprint<input aria-label="Upload blueprint image" type="file" accept="image/png,image/jpeg,image/webp" onChange={handleBlueprintFile} /></label>
           {blueprintUrl && <button className={mode === "calibrate" ? "plan-tool active" : "plan-tool"} onClick={() => { setCalibration(null); setMode("calibrate"); setCalibrationPoints([]); setError(null); }}>Calibrate image</button>}
         </div>
         <span className="plan-instructions">
-          {mode === "wall" ? firstPoint ? "Choose the wall end point" : "Choose the wall start point" : mode === "stair" ? firstPoint ? "Choose the stair run end point" : "Choose the stair run start point" : mode === "calibrate" ? `Choose calibration point ${calibrationPoints.length + 1} of 2` : mode === "floor-boundary" ? "Draw a replacement floor perimeter" : mode === "floor-region" ? "Draw another disconnected floor island" : mode === "floor-hole" ? `Draw a courtyard inside floor region ${selectedFloorRegionIndex + 1}` : mode === "room" ? "Click room perimeter vertices, then finish and name the room" : "Select walls, openings, stairs or rooms; author floor regions and courtyards"}
+          {mode === "wall" ? firstPoint ? "Choose the wall end point" : "Choose the wall start point" : mode === "stair" ? firstPoint ? "Choose the stair run end point" : "Choose the stair run start point" : mode === "structural-column" ? "Click to place a snapped column" : mode === "structural-foundation" ? "Click to place a snapped foundation" : mode === "structural-beam" ? firstPoint ? "Choose beam end point" : "Choose beam start point" : mode === "calibrate" ? `Choose calibration point ${calibrationPoints.length + 1} of 2` : mode === "floor-boundary" ? "Draw a replacement floor perimeter" : mode === "floor-region" ? "Draw another disconnected floor island" : mode === "floor-hole" ? `Draw a courtyard inside floor region ${selectedFloorRegionIndex + 1}` : mode === "room" ? "Click room perimeter vertices, then finish and name the room" : "Select walls, openings, stairs or rooms; author floor regions and courtyards"}
         </span>
         <span className="plan-grid-label">SNAP 0.25 m</span>
       </div>
@@ -413,7 +415,7 @@ export function PlanEditor({
           </g>}
           {(building.structural?.foundations ?? []).filter(item => item.levelId === activeLevelId).map(item => <rect key={item.id} x={item.center[0] - item.width / 2} y={item.center[1] - item.depth / 2} width={item.width} height={item.depth} transform={"rotate(" + (item.rotationDegrees ?? 0) + " " + item.center[0] + " " + item.center[1] + ")"} fill="#b99b7d" fillOpacity="0.28" stroke="#96795e" strokeWidth="0.055" strokeDasharray="0.12 0.06" pointerEvents="none" />)}
           {(building.structural?.beams ?? []).filter(item => item.levelId === activeLevelId).map(item => <line key={item.id} x1={item.start[0]} y1={item.start[1]} x2={item.end[0]} y2={item.end[1]} stroke="#617b8a" strokeWidth={item.width} strokeLinecap="square" pointerEvents="none" />)}
-          {(building.structural?.columns ?? []).filter(item => item.levelId === activeLevelId).map(item => <rect key={item.id} x={item.center[0] - item.width / 2} y={item.center[1] - item.depth / 2} width={item.width} height={item.depth} transform={"rotate(" + (-(item.rotationDegrees ?? 0)) + " " + item.center[0] + " " + item.center[1] + ")"} fill="#6f8b7f" stroke="#3e6255" strokeWidth="0.06" pointerEvents="none" />)}
+          {(building.structural?.columns ?? []).filter(item => item.levelId === activeLevelId).map(item => <rect key={item.id} x={item.center[0] - item.width / 2} y={item.center[1] - item.depth / 2} width={item.width} height={item.depth} transform={"rotate(" + (-(item.rotationDegrees ?? 0)) + " " + item.center[0] + " " + item.center[1] + ")"} fill="#6f8b7f" stroke="#3e6255" strokeWidth="0.06" pointerEvents="all" onClick={event => { if (mode === "select") { event.stopPropagation(); setError(`Selected column ${item.id}`); } }} style={{ cursor: mode === "select" ? "pointer" : "default" }} />)}
           {walls.map(wall => {
             const selected = wall.id === selectedWallId;
             const length = planWallLength(wall.start, wall.end);
