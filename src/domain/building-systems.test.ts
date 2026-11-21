@@ -74,6 +74,29 @@ describe("building systems domain", () => {
     expect(rows.find(row=>row.id==="construction:formwork-a")?.unit).toBe("m2");
     expect(rows.find(row=>row.id==="construction:earth-a")?.basis).toContain("Survey S-02");
   });
+  it("derives reinforcement quantities only from explicit BBS dimensions, bends, count and mass", () => {
+    const systems: BuildingSystemsModel = {
+      reinforcementBarSchedules: [{
+        id:"bbs-main-bottom", sourceElementId:"g-ext-1", barMark:"B1",
+        diameterMm:12, straightLengthM:5.4, bendCount:2, bendAllowanceM:0.18,
+        quantity:20, massPerMkg:0.888, sourceReference:"BBS-S01 Rev C",
+      }],
+    };
+    expect(validateBuildingSystems(demoBuilding, systems)).toEqual([]);
+    const rows=calculateBuildingQuantities(demoBuilding,systems);
+    expect(rows.find(row=>row.id==="rebar-length:bbs-main-bottom")?.quantity).toBeCloseTo(111.6);
+    expect(rows.find(row=>row.id==="rebar-count:bbs-main-bottom")?.quantity).toBe(20);
+    expect(rows.find(row=>row.id==="rebar-weight:bbs-main-bottom")?.quantity).toBeCloseTo(99.1008);
+    expect(rows.find(row=>row.id==="rebar-weight:bbs-main-bottom")?.basis).toContain("BBS-S01 Rev C");
+  });
+  it("rejects incomplete or unsupported reinforcement bar schedules", () => {
+    const invalid: BuildingSystemsModel = { reinforcementBarSchedules: [{
+      id:"bbs-invalid", sourceElementId:"missing", barMark:"", diameterMm:0,
+      straightLengthM:0, bendCount:1.5, bendAllowanceM:-0.1, quantity:0,
+      massPerMkg:0, sourceReference:"",
+    }] };
+    expect(validateBuildingSystems(demoBuilding,invalid).map(issue=>issue.code)).toContain("INVALID_REINFORCEMENT_BAR_SCHEDULE");
+  });
   it("rejects construction takeoffs without source traceability", () => {
     const takeoff = {id:"earth-invalid",category:"earthwork" as const,item:"Excavation",unit:"m3" as const,quantity:4,basis:"Measured",sourceElementIds:["missing"],sourceReference:"Survey"};
     expect(validateBuildingSystems(demoBuilding,{constructionTakeoffs:[takeoff]}).map(issue=>issue.code)).toContain("INVALID_CONSTRUCTION_TAKEOFF");
