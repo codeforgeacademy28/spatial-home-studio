@@ -718,3 +718,14 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [ ] Add arbitrary editable ceiling openings, service penetrations, suspended grids, bulkheads and finish assemblies.
 - [ ] Add non-planar/multi-plane overhead solids, rounded capsule end-caps and complete browser/device acceptance.
 - [ ] Validate statutory headroom, fire, acoustic, thermal and structural support requirements through sourced standards and qualified review.
+
+
+## PyNiteFEA 3.2.1 input mapping (2026-11-16)
+
+- [x] Add deterministic engine-specific PyNite 3.2.1 model-plan serializer pinned to immutable source revision and MIT licence metadata.
+- [x] Map SI material/section properties, six support DOFs, rotational releases, global nodal/member loads, physical load distances, load-combination factors and geometry-corrected local-axis roll.
+- [x] Add focused regression tests for horizontal, diagonal, vertical and near-vertical axes; unit/load/release mapping; deterministic output.
+- [ ] Build and execute a separate Python worker from the immutable PyNite source commit with a complete hash-pinned toolchain/dependency environment.
+- [ ] Verify PyNite result signs, node reactions/displacements, local member end actions and canonical axes; independently recompute global/member residuals.
+- [ ] Cross-validate closed-form beam/bar and portal/multi-storey frame cases; establish defensible conditioning semantics.
+- [ ] Keep PyNite CI-only; browser/WASM integration and qualified engineering review remain outstanding.
