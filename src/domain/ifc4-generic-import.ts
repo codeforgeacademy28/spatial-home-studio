@@ -338,7 +338,9 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
     throw new Error("Generic IFC import currently requires SI metre project units");
   }
   const projectName = stepString(project.args[2]) || "Imported IFC4 project";
-  const warnings: string[] = [];
+  const warnings: string[] = [
+    "PRELIMINARY_NOT_VALIDATED: Imported geometry is not construction-certified and does not establish structural adequacy, safety or statutory/code compliance. Verify source geometry and obtain qualified professional review before construction use.",
+  ];
   const storeyEntities = [...records.entries()].filter(([, entity]) => entity.type === "IFCBUILDINGSTOREY");
   const storeyElevations = storeyEntities.map(([, entity]) => number(entity.args[9]) ?? productOrigin(records, ref(entity.args[5]))?.origin[2] ?? 0);
   const levels: Level[] = storeyEntities.map(([id, entity], index) => {
