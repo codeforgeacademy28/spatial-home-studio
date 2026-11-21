@@ -1,4 +1,5 @@
 import type { BuildingModel } from "./building";
+import { ENGINEERING_DISCLAIMER, ENGINEERING_STATUS, GEOMETRY_DISCLAIMER } from "./engineering-status";
 import { validateBuildingSystems } from "./building-systems";
 import { validateStructuralModel } from "./structural-model";
 
@@ -150,7 +151,7 @@ export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult 
       materialProductsForName.push(id);
       materialProducts.set(materialName, materialProductsForName);
     }
-    addProperties(key, id, values);
+    addProperties(key, id, { ...values, EngineeringStatus: ENGINEERING_STATUS, EngineeringDisclaimer: ENGINEERING_DISCLAIMER, GeometryDisclaimer: GEOMETRY_DISCLAIMER });
     return id;
   };
   const addPrism=(origin:readonly [number,number,number],axis:readonly [number,number,number],ref:readonly [number,number,number],width:number,depth:number,length:number)=>{
