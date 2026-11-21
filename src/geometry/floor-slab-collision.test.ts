@@ -17,14 +17,19 @@ function building(
   } = {},
 ): BuildingModel {
   const levelId = options.levelId ?? "ground";
+  const elevation = options.elevation ?? 0;
+  const stairs = options.stairs ?? [];
+  const lowerLevels = [...new Set(stairs.map(stair => stair.fromLevelId))]
+    .filter(id => id !== levelId)
+    .map(id => ({ id, name: id, elevation: elevation - 3, floorToFloor: 3 }));
   return {
     id: "slab-fixture",
     name: "Slab fixture",
     units: "m",
-    levels: [{
+    levels: [...lowerLevels, {
       id: levelId,
       name: "Ground",
-      elevation: options.elevation ?? 0,
+      elevation,
       floorToFloor: 3,
       slabThickness: options.thickness ?? 0.2,
       floorRegions,
@@ -73,9 +78,9 @@ describe("horizontal floor-slab collision geometry", () => {
       width: 1,
       riserCount: 5,
       treadDepth: 0.2,
-      riserHeight: 0.2,
+      riserHeight: 0.6,
       headroom: 2.1,
-      openingBounds: [1, 1, 3, 3] as const,
+      openingBounds: [0.8, 0.8, 2.2, 3.2] as const,
     };
     const model = buildFloorSlabCollisionModel(building([square, second], { stairs: [stair] }), "ground", TOLERANCE)!;
 
@@ -112,17 +117,57 @@ describe("horizontal floor-slab collision geometry", () => {
       width: 1,
       riserCount: 5,
       treadDepth: 0.2,
-      riserHeight: 0.2,
+      riserHeight: 0.6,
       headroom: 2.1,
-      openingBounds: [4, 1, 5, 2] as const,
+      openingBounds: [3.9, 0.4, 5.1, 2.6] as const,
     };
     expect(() => buildFloorSlabCollisionModel(building([square], { stairs: [outside] }), "ground", TOLERANCE))
       .toThrow(/not fully contained/i);
 
-    const first = { ...outside, id: "first", openingBounds: [1, 1, 2.5, 2.5] as const };
-    const second = { ...outside, id: "second", openingBounds: [2, 2, 3, 3] as const };
+    const valid = {
+      ...outside,
+      start: [1.5, 1.5] as const,
+      end: [1.5, 2.5] as const,
+      openingBounds: [0.8, 0.8, 2.2, 3.2] as const,
+    };
+    const first = { ...valid, id: "first" };
+    const second = { ...valid, id: "second", start: [1.6, 1.5] as const, end: [1.6, 2.5] as const,
+      openingBounds: [0.9, 0.8, 2.3, 3.2] as const };
     expect(() => buildFloorSlabCollisionModel(building([square], { stairs: [first, second] }), "ground", TOLERANCE))
       .toThrow(/positive-area overlap/i);
+  });
+
+  it("cuts the oriented flight corridor and landing footprints instead of the axis-aligned envelope", () => {
+    const diagonal = {
+      id: "diagonal-stair",
+      fromLevelId: "lower",
+      toLevelId: "ground",
+      start: [2, 2] as const,
+      end: [4, 4] as const,
+      width: 1,
+      riserCount: 4,
+      treadDepth: Math.SQRT2 / 2,
+      riserHeight: 0.75,
+      headroom: 2.1,
+      openingBounds: [1.2, 1.2, 4.8, 4.8] as const,
+    };
+    const model = buildFloorSlabCollisionModel(building([{
+      outer: [[0, 0], [6, 0], [6, 6], [0, 6]],
+      holes: [],
+    }], { stairs: [diagonal] }), "ground", TOLERANCE)!;
+    const query = (x: number, z: number) => queryFloorSlabCylinderCollision({
+      start: { plan: { x, y: z }, footElevation: -0.1 },
+      end: { plan: { x, y: z }, footElevation: -0.1 },
+      radius: 0.1,
+      height: 1.6,
+    }, model, TOLERANCE);
+
+    expect(model.regions).toHaveLength(1);
+    expect(model.regions[0].holes).toHaveLength(1);
+    expect(query(3, 3).collides).toBe(false);
+    // This point lies inside the old rectangular bounds but outside the
+    // diagonal flight and landing union, so the slab must remain solid.
+    expect(query(2, 4).collides).toBe(true);
   });
 
   it("blocks continuous vertical penetration but allows exact top and underside contact", () => {
