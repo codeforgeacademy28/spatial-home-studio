@@ -12,6 +12,9 @@ describe("deterministic metric DXF plan export", () => {
     expect(dxf).toContain("A-WINDOW-FIRST");
     expect(dxf).toContain("LWPOLYLINE");
     expect(dxf).toContain("Walls exported as centrelines");
+    expect(dxf).toContain("Engineering status: PRELIMINARY_NOT_VALIDATED; not for construction");
+    expect(dxf).toContain("not construction-certified");
+    expect(dxf).toContain("Imported, generated and exported geometry");
     expect(dxf.endsWith("0\nEOF\n")).toBe(true);
   });
 
