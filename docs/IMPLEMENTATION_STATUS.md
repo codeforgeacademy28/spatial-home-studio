@@ -50,12 +50,12 @@ Last updated: 2026-11-20
 ## Not implemented
 
 - Arbitrary mitred-end opening placements and generalized wall-junction boolean repair remain unsupported; invalid or uncontained cuts are rejected rather than silently healed.
-- Automatic wall-network extraction still emits bounded simple faces only. An explicit semantic assignment adapter now converts normalized nested rings into canonical rooms: disjoint outers can share one room ID, nested islands require their own assignment, and courtyard holes remain attached to the assigned outer room.
+- Wall-network extraction now derives normalized nested-region candidates. Nested geometry is not treated as a semantic courtyard/room decision: every even-depth outer region needs a current per-storey fingerprinted assignment; disjoint regions may share a room ID and nested islands require separate assignments.
 - PDF/DWG/DXF parsing, persistent blueprint assets/calibration metadata and automatic dimension detection.
 - Canonical parametric building schema for slabs, ceilings, roofs, detailed stair solids/landings, MEP and furniture.
-- Full interactive multi-floor authoring remains incomplete: wall and hosted-opening editing, explicit floor/room authoring, multi-region/courtyard editing and basic straight-flight stair creation/edit/removal are implemented through validated commands. Persistent dimension annotations and multi-wall constraint solving, guided nested-room semantic assignment, multi-flight/landing stair authoring, parametric components and browser/device acceptance remain outstanding. Pointer-driven plan edits use 0.25 m grid snapping for wall geometry; explicit dimensions and opening offsets retain continuous metric precision.
+- Full interactive multi-floor authoring remains incomplete: wall and hosted-opening editing, explicit floor/room authoring, multi-region/courtyard editing and basic straight-flight stair creation/edit/removal are implemented through validated commands. Persistent dimension annotations and multi-wall constraint solving, ring merge/split and boundary-repair workflows, multi-flight/landing stair authoring, broader parametric components and browser/device acceptance remain outstanding. Pointer-driven plan edits use 0.25 m grid snapping for wall geometry; explicit dimensions and opening offsets retain continuous metric precision.
 - Undo/redo is connected for in-session commands only; persistent project storage, cross-session history, collaboration and design-option comparison are not implemented.
-- Automatic semantic room assignment and nested-ring-to-room grouping remain incomplete. Storey coverage validation is integrated when an explicit `Level.floorRegions` target is supplied; floor regions still need to be authored by the user/editor and are not inferred from walls.
+- Nested wall-topology assignments are now explicit and persisted per storey; stale source fingerprints block topology fallback until reassigned or cleared. Storey coverage validation still requires an explicit usable floor domain and never infers it from walls or site bounds.
 - First-person controller now consumes the finite-height vertical-cylinder sweep against validated opening-aware wall-solid models for every storey. The active editable building snapshot is passed into walkthrough controls; room resolution and collision use the same snapshot. Collision geometry is cached by immutable building identity/storey, and a replacement snapshot rebuilds it. Horizontal storey floor slabs and single-plane sloped roof solids now have validated continuous finite-height collision; stairwell cuts use the boolean union of oriented flight corridors and exact landing footprints rather than their rectangular metadata envelope. Rounded capsule end-caps, multi-plane roofs and non-planar overhead assemblies remain unimplemented; horizontal parametric ceiling solids and continuous finite-height collision are now implemented in the dependent ceiling branch.
 - Quantity schedules, drawing sheets, IFC/CAD exchange and engineering analysis.
 - The 3D standard wall renderer now represents rectangular hosted opening voids, but arbitrary polygonal/curved openings and generalized wall-junction repair are unsupported.
@@ -860,3 +860,17 @@ Added a deterministic seeded metamorphic regression with 16 narrow-gap layouts. 
 - [ ] Validate georeferenced CAD import with representative source coordinate systems and documented unit/precision metadata.
 
 The change improves numerical conditioning but does not claim arbitrary-precision geometry or eliminate floating-point limitations in every downstream triangulation/rendering kernel.
+
+## Explicit nested room semantic assignment — 2026-11-21
+
+- [x] Derive normalized nested-ring candidates from bounded wall-network faces, including source outer/hole ring IDs.
+- [x] Stop treating nested children as courtyards by default; every even-depth outer region requires explicit semantic assignment.
+- [x] Persist per-storey assignments with canonical ring fingerprints; reject malformed, duplicate and conflicting mappings.
+- [x] Invalidate assignments when source coordinates/vertex sequence change or source ring IDs disappear.
+- [x] Group disjoint regions into one semantic room while retaining direct child holes and independently assigned nested islands.
+- [x] Expose new/existing-room assignment and stale-mapping cleanup in the plan editor.
+- [x] Preserve assignment metadata through immutable level edits, undo/redo and local project persistence; clear source mappings on storey duplication.
+- [x] Add regressions for courtyard assignment, nested islands, disjoint-region grouping, fingerprint invariance and stale-boundary invalidation.
+- [ ] Execute final-head dependency installation, npm audit, typecheck, tests and production build; complete browser/device acceptance.
+
+The parent PR #135 head's latest Actions run failed before job steps were exposed: the verify job reported steps=null, no runner name and no downloadable log (BlobNotFound). This is an infrastructure/runner-start blocker, not a passing or code-failure result. No local checkout or test execution was available during this increment.

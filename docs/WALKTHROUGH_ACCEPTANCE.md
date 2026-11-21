@@ -258,3 +258,16 @@ The controller uses a fixed 1.6 m vertical body envelope. These tests are geomet
 - [ ] Compare the same room/wall fixtures at the local origin and at a 1,000,000,000-unit translation; confirm automated area and collision invariants remain within explicit tolerances.
 - [ ] Confirm saved canonical coordinates are not rewritten by the local-origin boolean adapter and CAD provenance retains the original coordinate transform.
 - [ ] Record source coordinate reference system, units, extent, tolerance, browser/device and commit SHA; do not infer survey accuracy from numeric stability alone.
+
+## Nested room semantic assignment
+
+- [ ] Create an outer wall loop and a nested loop; verify the extractor returns a candidate and does not automatically call it a courtyard or a separate room.
+- [ ] Assign the outer region to a named semantic room; verify the direct child ring remains a hole only after explicit assignment.
+- [ ] Add a depth-two island; verify it requires its own assignment and remains a separate region/room unless explicitly grouped.
+- [ ] Assign two disjoint nested outer regions to one existing semantic room; verify one room contains two regions and coverage is counted once.
+- [ ] Move a source wall so the normalized boundary changes; verify the old fingerprint is stale and excluded from extracted rooms.
+- [ ] Remove a source loop; verify the orphaned assignment is reported and can be cleared.
+- [ ] Undo/redo assignments and reload the local project; verify the mappings persist exactly.
+- [ ] Duplicate the storey; verify assignments are not copied to wall topology with remapped IDs.
+- [ ] Confirm uncovered-area diagnostics remain until every required boundary is assigned and the explicit floor domain is fully covered.
+- [ ] Complete keyboard/pointer, narrow-viewport and browser persistence acceptance before release.
