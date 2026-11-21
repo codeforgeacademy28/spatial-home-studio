@@ -577,3 +577,15 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [x] Reject non-finite or out-of-range oracle position ratios.
 - [ ] Pin and validate a separate reference solver in an isolated CI harness.
 - [ ] Extend cross-solver parity to rotated members, multiple members and portal/multi-storey frames.
+
+
+## Finite-height joined wall-solid collision (2026-11-13)
+
+- [x] Build a reusable collision snapshot from opening-aware vertical wall-volume bands.
+- [x] Validate region-to-solid correspondence, layer elevations, volume accounting and the stitched external shell before collision queries.
+- [x] Add exact vertical-overlap parameter clipping for a translating finite-height vertical cylinder.
+- [x] Reuse joined-region swept-disc collision for L/T/cross junctions, courtyard holes and hosted opening voids.
+- [x] Add regression tests for tunnelling, vertical filtering, doors, windows, jamb clearance, courtyard clearance, malformed topology and determinism.
+- [ ] Wire the validated 3D wall-solid query into the first-person controller and invalidate/rebuild its snapshot on canonical model changes.
+- [ ] Add rounded capsule end-cap collision and explicit floor/slab/ceiling, stair-edge, handrail and overhead-solid queries.
+- [ ] Complete browser/device walkthrough acceptance and large-model performance profiling.
