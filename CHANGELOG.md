@@ -19,6 +19,12 @@
 - Added door/window shell tests for head/sill caps, no-opening shells, contiguous bands and empty volumes.
 - Full vertex-link manifold proof, junction-adjacent openings and per-wall height variation remain outstanding.
 
+## Unreleased — deterministic opening volume geometry
+
+- Canonicalized source region, panel and opening order before boolean operations.
+- Added canonical ring-signature tie-breakers for region and cap ordering.
+- Added a regression test comparing complete stitched shell output under reversed wall, panel, opening and region input order.
+
 ## Unreleased — opening across graph-split host edges
 
 - Added a four-way crossing fixture where one door spans two noded host panels; verified host-only subtraction retains the crossing wall and removes only the exposed host-wall volume.
