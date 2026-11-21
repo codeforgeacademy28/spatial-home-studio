@@ -111,3 +111,12 @@ Any adapter must preserve six DOFs, SI units, explicit supports, releases, loads
 PyPI lists PyNiteFEA 3.2.1 (uploaded 2026-10-29), MIT licensed and requiring Python >=3.11. The published wheel SHA-256 is `4b00443e29ca7bcc747676fc3fcc680888a610c809c29828154b20dd1b7d180f`; the source archive SHA-256 is `ed3200dfd04ce29fd1c03f0a9d5cc6a9ac58190e1742b0355efce4490f6241f1`. PyPI reports no provenance attestation for either file, and the current upstream manifest/release history does not provide an immutable 3.2.1 source mapping.
 
 **Disposition:** do not yet execute PyNiteFEA in reference CI. First inspect the exact wheel/sdist, compare their source and licence files to an immutable upstream commit, identify a maintainer-verifiable release commit, and lock transitive Python dependencies. These hashes identify PyPI artifacts but do not replace source provenance. Awatif remains blocked by separate package/WASM/API mapping issues. No external solver is approved or integrated.
+
+
+## Primary-source candidate recheck (2026-11-14)
+
+No candidate dependency was added. Awatif remains the leading browser-oriented prototype candidate but is not adapter-ready: its current source-main, latest release tag and published component package do not yet establish one reproducible distributable; Vite/Three.js versions differ from this application; its visible release map covers bending rotations but not all torsional releases; and member-load/result mapping still requires dedicated parity tests.
+
+PyNiteFEA 3.2.1 remains the leading isolated CI reference candidate, not a browser dependency. PyPI's wheel SHA-256 is `4b00443e29ca7bcc747676fc3fcc680888a610c809c29828154b20dd1b7d180f`, but PyPI reports no provenance attestation. Do not execute it as an acceptance oracle until its exact source commit/artifact relationship, licence files and reproducible transitive Python environment are independently verified. OpenSees requires a separate commercial-use permission decision before bundling or redistribution.
+
+The application's own npm dependency graph also needs a checked-in lockfile for full reproducibility. No external solver is selected or integrated by this review.
