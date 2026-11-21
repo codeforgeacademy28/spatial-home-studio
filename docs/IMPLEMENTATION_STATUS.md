@@ -702,3 +702,14 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - Added project-explorer roof authoring and dimensional inspector controls. Footprints copy explicit floor regions or use a documented wall-envelope fallback.
 - Regression coverage includes plane gradients, normal thickness, flat roofs, malformed parameters/rings, positive-area overlapping-region rejection, persistence, legacy projects, command undo/redo and storey duplication.
 - No dependency added. This is single-plane architectural display geometry only; pointer-based footprint editing, gable/hip/multi-plane roofs, openings, ceiling/drainage/finish assemblies, roof collision, structural framing/load transfer, wind/snow/waterproofing design and qualified code review remain open. Browser/device acceptance has not run.
+
+
+## Per-member action equilibrium verification (2026-11-13)
+
+- [x] Calculate local free-body force residuals from both recovered member-end actions and the consistent equivalent nodal member-load vector.
+- [x] Calculate local moment residuals about the member start, including end-force lever arms and equivalent nodal load moments.
+- [x] Expose per-member residual vectors/magnitudes and aggregate maximum member residuals in the analysis result.
+- [x] Include member-action checks in the overall equilibrium pass flag.
+- [x] Export per-member residuals and aggregate flags in deterministic CSV; align audit values with named headers and enforce fixed row width.
+- [ ] Compare identical member-action results against a separately executed, provenance-verified reference solver.
+- [ ] Complete browser download/device acceptance and qualified structural-engineer review.

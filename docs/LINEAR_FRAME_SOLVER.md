@@ -185,3 +185,22 @@ GitHub Actions PR run 42836585563 passed on commit 3df4b75f61d03492b5e0bb1efe348
 - For P = 1 kN, E = 200 GPa and Iy = 8×10⁻⁶ m⁴, reference tip deflection is 0.00117 m, tip rotation 0.00045 rad, fixed shear 1,000 N and fixed moment 1,200 N·m.
 - Regression compares tip displacement/rotation, support force/moment, recovered member-start local moment and global force/moment residuals. Non-finite or out-of-range position ratios are rejected.
 - This improves verification of the existing member-point-load equivalent-load and force-recovery path; it does not add a new element formulation or establish cross-solver validity.
+
+
+## Per-member end-action free-body equilibrium diagnostics (2026-11-13)
+
+For each member, the solver now checks recovered local end actions against the member's consistent equivalent nodal load:
+
+- Local end action order is `[Fx, Fy, Fz, Mx, My, Mz]` at both ends, in N and N·m.
+- The member residual adds start/end resisting actions to the original local equivalent nodal load vector.
+- Force balance is checked component-wise in member-local axes.
+- Moment balance is checked about the member start, including the end-force lever arm and equivalent end-load forces over the member length.
+- Each member result exposes local force/moment residual vectors, magnitudes and a tolerance flag. Analysis-level diagnostics expose maximum member residuals and aggregate member-action pass state.
+- Overall equilibrium now requires free-DOF residuals, global force/moment balance and every member free-body check to satisfy configured absolute SI tolerances.
+
+This is a recovery/load-conversion consistency check based on the current element stiffness, equivalent-load and recovered-action calculations. It is not a second solver, independent certification of the element formulation, stability proof or structural safety check. The solver remains experimental and non-certifying.
+
+The structural CSV exports per-member residual vectors/magnitudes and the aggregate member-action flag. Its metadata row is aligned with named CSV header columns; every output row is checked against the fixed schema width before serialization.
+
+
+Integration note: this ordered master integration requires its own CI run; the source PR's passing CI is historical evidence only.

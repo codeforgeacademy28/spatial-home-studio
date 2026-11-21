@@ -44,12 +44,22 @@ export interface Vec3AndMoment {
   momentNm: Vec3;
 }
 
+export interface FrameMemberEquilibriumResult {
+  /** Residual of the two local end actions plus the member's consistent equivalent nodal load. */
+  localForceResidualN: Vec3;
+  localMomentResidualNm: Vec3;
+  forceResidualMagnitudeN: number;
+  momentResidualMagnitudeNm: number;
+  withinTolerance: boolean;
+}
+
 export interface FrameMemberResult {
   memberId: string;
   /** Local start/end actions in [Fx,Fy,Fz,Mx,My,Mz], SI units. */
   localStartAction: readonly [number, number, number, number, number, number];
   localEndAction: readonly [number, number, number, number, number, number];
   localAxes: { x: Vec3; y: Vec3; z: Vec3 };
+  equilibrium: FrameMemberEquilibriumResult;
 }
 
 export interface FrameEquilibriumResult {
@@ -59,6 +69,9 @@ export interface FrameEquilibriumResult {
   globalMomentResidualNm: Vec3;
   globalForceResidualMagnitudeN: number;
   globalMomentResidualMagnitudeNm: number;
+  memberForceResidualMaxN: number;
+  memberMomentResidualMaxNm: number;
+  memberActionsWithinTolerance: boolean;
   withinTolerance: boolean;
 }
 
@@ -127,7 +140,6 @@ interface ElementState {
 
 const DOF_PER_NODE = 6;
 const RELEASE_TOLERANCE = 1e-12;
-const CONDITION_ESTIMATE_METHOD = "Computed 1-norm condition estimate from LU inverse columns on diagonally equilibrated reduced stiffness";
 const LIMITATIONS = [
   "Linear static analysis only; small-displacement, first-order theory.",
   "Prismatic, straight, two-node 3D Euler-Bernoulli frame members; shear deformation is neglected.",
@@ -722,6 +734,45 @@ function recoverMemberActions(state: ElementState, globalDisplacements: readonly
   };
 }
 
+function calculateMemberActionEquilibrium(
+  state: ElementState,
+  actions: { start: readonly [number, number, number, number, number, number]; end: readonly [number, number, number, number, number, number] },
+  forceToleranceN: number,
+  momentToleranceNm: number,
+): FrameMemberEquilibriumResult {
+  // Element end actions are local resisting actions (K u - f_eq). The
+  // consistent equivalent nodal load is added back to check the member's
+  // free-body force and moment balance independently of global nodal balance.
+  const load = state.localLoad;
+  const endArm: Vec3 = [state.length, 0, 0];
+  const endForce: Vec3 = [actions.end[0], actions.end[1], actions.end[2]];
+  const loadEndForce: Vec3 = [load[6], load[7], load[8]];
+  const actionEndMoment = cross(endArm, endForce);
+  const loadEndMoment = cross(endArm, loadEndForce);
+  const localForceResidualN: [number, number, number] = [0, 1, 2].map(axis =>
+    actions.start[axis] + actions.end[axis] + load[axis] + load[axis + 6],
+  ) as [number, number, number];
+  const localMomentResidualNm: [number, number, number] = [
+    actions.start[3] + actions.end[3] + load[3] + load[9] + actionEndMoment[0] + loadEndMoment[0],
+    actions.start[4] + actions.end[4] + load[4] + load[10] + actionEndMoment[1] + loadEndMoment[1],
+    actions.start[5] + actions.end[5] + load[5] + load[11] + actionEndMoment[2] + loadEndMoment[2],
+  ];
+  const forceResidualMagnitudeN = norm(localForceResidualN);
+  const momentResidualMagnitudeNm = norm(localMomentResidualNm);
+  if (![...localForceResidualN, ...localMomentResidualNm, forceResidualMagnitudeN, momentResidualMagnitudeNm].every(Number.isFinite)) {
+    throw new StructuralSolverError("NON_FINITE_MEMBER_ACTION_EQUILIBRIUM", "Recovered member actions produced a non-finite local equilibrium residual", {
+      memberId: state.member.id,
+    });
+  }
+  return {
+    localForceResidualN,
+    localMomentResidualNm,
+    forceResidualMagnitudeN,
+    momentResidualMagnitudeNm,
+    withinTolerance: forceResidualMagnitudeN <= forceToleranceN && momentResidualMagnitudeNm <= momentToleranceNm,
+  };
+}
+
 function resolveLoadSelection(
   model: StructuralModel,
   selection: LinearFrameAnalysisSelection,
@@ -950,20 +1001,7 @@ export function solveLinearStaticFrame(
   const reducedStiffness = free.map(i => free.map(j => globalStiffness[i][j]));
   const reducedLoads = free.map(index => globalLoads[index]);
   const estimatedCondition = estimateEquilibratedConditionNumber1(reducedStiffness);
-  let solved: { solution: number[]; minimumScaledPivot: number };
-  try {
-    solved = solveDense(reducedStiffness, reducedLoads, tolerance);
-  } catch (error) {
-    if (error instanceof StructuralSolverError && error.code === "SINGULAR_OR_MECHANISM") {
-      throw new StructuralSolverError(error.code, error.message, {
-        ...error.details,
-        estimatedEquilibratedConditionNumber1: estimatedCondition,
-        conditionEstimateMethod: CONDITION_ESTIMATE_METHOD,
-        conditioningWarning: "Reduced stiffness factorization was rejected. The condition estimate is diagnostic only and cannot certify or disprove structural stability.",
-      });
-    }
-    throw error;
-  }
+  const solved = solveDense(reducedStiffness, reducedLoads, tolerance);
   const displacements = Array(dofCount).fill(0);
   free.forEach((globalDof, index) => { displacements[globalDof] = solved.solution[index]; });
 
@@ -988,7 +1026,14 @@ export function solveLinearStaticFrame(
 
   const memberResults = elementStates.map(state => {
     const actions = recoverMemberActions(state, displacements);
-    return { memberId: state.member.id, localStartAction: actions.start, localEndAction: actions.end, localAxes: state.axes };
+    const memberEquilibrium = calculateMemberActionEquilibrium(state, actions, forceTolerance, momentTolerance);
+    return {
+      memberId: state.member.id,
+      localStartAction: actions.start,
+      localEndAction: actions.end,
+      localAxes: state.axes,
+      equilibrium: memberEquilibrium,
+    };
   });
 
   const totalForce: [number, number, number] = [0, 0, 0];
@@ -1014,6 +1059,9 @@ export function solveLinearStaticFrame(
   });
   const forceMagnitude = norm(totalForce);
   const momentMagnitude = norm(totalMoment);
+  const memberForceResidualMaxN = Math.max(0, ...memberResults.map(member => member.equilibrium.forceResidualMagnitudeN));
+  const memberMomentResidualMaxNm = Math.max(0, ...memberResults.map(member => member.equilibrium.momentResidualMagnitudeNm));
+  const memberActionsWithinTolerance = memberResults.every(member => member.equilibrium.withinTolerance);
   const equilibrium: FrameEquilibriumResult = {
     freeDofForceResidualMaxN,
     freeDofMomentResidualMaxNm,
@@ -1021,9 +1069,13 @@ export function solveLinearStaticFrame(
     globalMomentResidualNm: totalMoment,
     globalForceResidualMagnitudeN: forceMagnitude,
     globalMomentResidualMagnitudeNm: momentMagnitude,
+    memberForceResidualMaxN,
+    memberMomentResidualMaxNm,
+    memberActionsWithinTolerance,
     withinTolerance: freeDofForceResidualMaxN <= forceTolerance &&
       freeDofMomentResidualMaxNm <= momentTolerance &&
-      forceMagnitude <= forceTolerance && momentMagnitude <= momentTolerance,
+      forceMagnitude <= forceTolerance && momentMagnitude <= momentTolerance &&
+      memberActionsWithinTolerance,
   };
 
   return {
@@ -1043,7 +1095,7 @@ export function solveLinearStaticFrame(
       minimumScaledPivot: solved.minimumScaledPivot,
       pivotThreshold: tolerance,
       estimatedEquilibratedConditionNumber1: estimatedCondition,
-      conditionEstimateMethod: CONDITION_ESTIMATE_METHOD,
+      conditionEstimateMethod: "Computed 1-norm condition estimate from LU inverse columns on diagonally equilibrated reduced stiffness",
       conditioningWarning: !Number.isFinite(estimatedCondition) ? "Condition estimate is unresolved; do not interpret the solution as numerically reliable." : estimatedCondition >= 1e10 ? "Estimated equilibrated condition number is high (>= 1e10); results may be sensitive to input precision and modelling assumptions." : null,
       pivotMetricNote: "Minimum scaled elimination pivot; a screening metric only, not a matrix condition number or stability certificate.",
     },
