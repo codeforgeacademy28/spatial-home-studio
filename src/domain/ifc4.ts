@@ -216,7 +216,37 @@ export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult 
     const body=addPrism([x0,z0,item.elevationM],[0,0,1],[1,0,0],x1-x0,z1-z0,item.thicknessM);
     addProduct("IFCSLAB","slab:"+item.id,item.id,item.levelId,{SourceId:item.id,MaterialId:item.materialId??"",ThicknessM:item.thicknessM,PlanAreaM2:(x1-x0)*(z1-z0)},body);
   }
-  for(const item of building.stairs){const stair=addProduct("IFCSTAIR","stair:"+item.id,item.id,item.fromLevelId,{SourceId:item.id,ToLevelId:item.toLevelId,WidthM:item.width,RiserCount:item.riserCount,TreadDepthM:item.treadDepth,RiserHeightM:item.riserHeight,HeadroomM:item.headroom});const flights=item.flights?.length?item.flights:[{start:item.start,end:item.end,riserCount:item.riserCount,treadDepth:item.treadDepth,riserHeight:item.riserHeight}],ids:number[]=[];for(let i=0;i<flights.length;i++){const f=flights[i],len=Math.hypot(f.end[0]-f.start[0],f.end[1]-f.start[1]);if(!Number.isFinite(len)||len<=1e-9||!Number.isSafeInteger(f.riserCount)||f.riserCount<=0)throw new Error("Invalid stair flight "+item.id);ids.push(addProduct("IFCSTAIRFLIGHT","stair-flight:"+item.id+":"+(i+1),item.id+" flight "+(i+1),item.fromLevelId,{SourceId:item.id,FlightIndex:i+1,RiserCount:f.riserCount,TreadDepthM:f.treadDepth,RiserHeightM:f.riserHeight,RunM:len}));}if(ids.length)aggregate("stair-flights:"+item.id,stair,ids);}
+  for(const item of building.stairs){
+    const lower=building.levels.find(level=>level.id===item.fromLevelId);
+    const upper=building.levels.find(level=>level.id===item.toLevelId);
+    if(!lower||!upper)throw new Error("Stair references an unknown storey: "+item.id);
+    const stairId=addProduct("IFCSTAIR","stair:"+item.id,item.id,item.fromLevelId,{SourceId:item.id,ToLevelId:item.toLevelId,WidthM:item.width,RiserCount:item.riserCount,TreadDepthM:item.treadDepth,RiserHeightM:item.riserHeight,HeadroomM:item.headroom});
+    const flights=item.flights??[],flightIds:number[]=[];
+    let baseElevation=lower.elevation;
+    for(let i=0;i<flights.length;i++){
+      const flight=flights[i],dx=flight.end[0]-flight.start[0],dz=flight.end[1]-flight.start[1],length=Math.hypot(dx,dz),count=flight.riserCount;
+      if(!Number.isFinite(length)||length<=1e-9||!Number.isSafeInteger(count)||count<=0||!Number.isFinite(flight.treadDepth)||flight.treadDepth<=0||!Number.isFinite(flight.riserHeight)||flight.riserHeight<=0)throw new Error("Invalid stair flight: "+item.id);
+      if(Math.abs(length-count*flight.treadDepth)>Math.max(0.01,length*0.01))throw new Error("Stair flight run does not reconcile with riser count × tread depth: "+item.id);
+      const ux=dx/length,uz=dz/length,sx=-uz*item.width/2,sy=ux*item.width/2,vertices:number[][]=[],faces:number[][]=[];
+      for(let step=0;step<count;step++){
+        const a=step*flight.treadDepth,b=(step+1)*flight.treadDepth,z0=baseElevation+step*flight.riserHeight,z1=baseElevation+(step+1)*flight.riserHeight;
+        const x0=flight.start[0]+ux*a,y0=flight.start[1]+uz*a,x1=flight.start[0]+ux*b,y1=flight.start[1]+uz*b;
+        let n=vertices.length+1;
+        vertices.push([x0-sx,y0-sy,z1],[x1-sx,y1-sy,z1],[x1+sx,y1+sy,z1],[x0+sx,y0+sy,z1]);
+        faces.push([n,n+1,n+2],[n,n+2,n+3]);
+        n=vertices.length+1;
+        vertices.push([x1-sx,y1-sy,z0],[x1+sx,y1+sy,z0],[x1+sx,y1+sy,z1],[x1-sx,y1-sy,z1]);
+        faces.push([n,n+1,n+2],[n,n+2,n+3]);
+      }
+      const pointList=add("IFCCARTESIANPOINTLIST3D","("+vertices.map(p=>"("+p.map(v=>v.toExponential()).join(",")+")").join(",")+")");
+      const mesh=add("IFCTRIANGULATEDFACESET","#"+pointList+",$,.F.,("+faces.map(face=>"("+face.join(",")+")").join(",")+")");
+      const shape=add("IFCSHAPEREPRESENTATION","#2,'Body','Tessellation',(#"+mesh+")");
+      const body={placement:0,representation:add("IFCPRODUCTDEFINITIONSHAPE","$,$,(#"+shape+")")};
+      flightIds.push(addProduct("IFCSTAIRFLIGHT","stair-flight:"+item.id+":"+(i+1),item.id+" flight "+(i+1),item.fromLevelId,{SourceId:item.id,FlightIndex:i+1,RiserCount:count,RiserHeightM:flight.riserHeight,TreadDepthM:flight.treadDepth,RunM:length},body));
+      baseElevation+=count*flight.riserHeight;
+    }
+    if(flightIds.length)aggregate("stair-flights:"+item.id,stairId,flightIds);
+  }
   for(const item of building.systems?.roofs??[]){const level=building.levels.find(l=>l.id===item.levelId);if(!level)throw new Error("Unknown roof level "+item.id);const [x0,z0,x1,z1]=item.bounds,r=item.riseM,o=item.overhangM;if(![x0,z0,x1,z1,r,o].every(Number.isFinite)||x1<=x0||z1<=z0||r<0||o<0)throw new Error("Invalid roof "+item.id);const xa=x0-o,xb=x1+o,za=z0-o,zb=z1+o,b=level.elevation+level.floorToFloor;let v:number[][],faces:number[][];if(item.kind==="flat"){v=[[xa,za,b],[xb,za,b],[xb,zb,b],[xa,zb,b]];faces=[[1,2,3],[1,3,4]];}else if(item.kind==="mono-pitch"){v=[[xa,za,b+r],[xb,za,b+r],[xb,zb,b],[xa,zb,b]];faces=[[1,2,3],[1,3,4]];}else if(item.ridgeDirection==="x"){v=[[xa,za,b],[xb,za,b],[xb,zb,b],[xa,zb,b],[xa,(za+zb)/2,b+r],[xb,(za+zb)/2,b+r]];faces=[[1,2,6],[1,6,5],[5,6,3],[5,3,4]];}else{v=[[xa,za,b],[xb,za,b],[xb,zb,b],[xa,zb,b],[(xa+xb)/2,za,b+r],[(xa+xb)/2,zb,b+r]];faces=[[1,2,5],[2,3,6],[2,6,5],[5,6,4]];}const pts=add("IFCCARTESIANPOINTLIST3D","("+v.map(p=>"("+p.map(n=>n.toExponential()).join(",")+")").join(",")+")"),mesh=add("IFCTRIANGULATEDFACESET","#"+pts+",$,.F.,("+faces.map(face=>"("+face.join(",")+")").join(",")+")"),shape=add("IFCSHAPEREPRESENTATION","#2,'Body','Tessellation',(#"+mesh+")"),body={placement:0,representation:add("IFCPRODUCTDEFINITIONSHAPE","$,$,(#"+shape+")")};addProduct("IFCROOF","roof:"+item.id,item.id,item.levelId,{SourceId:item.id,RoofKind:item.kind,MaterialId:item.materialId??"",RiseM:r,OverhangM:o},body);}
   for(const item of building.systems?.ceilings??[])addProduct("IFCCOVERING","ceiling:"+item.id,item.id,item.levelId,{SourceId:item.id,CoveringType:"CEILING",ElevationM:item.elevationM,MaterialId:item.materialId??""});
   for(const item of building.systems?.mepComponents??[]){const body=item.route?.length?addPolylineBody(item.route):undefined,type=item.kind==="cable"?"IFCCABLESEGMENT":item.kind==="pipe"||item.kind==="drain"?"IFCPIPESEGMENT":item.kind==="duct"?"IFCDUCTSEGMENT":"IFCBUILDINGELEMENTPROXY";if(type!=="IFCBUILDINGELEMENTPROXY"&&!body)throw new Error("Missing MEP route "+item.id);addProduct(type,"mep:"+item.id,item.name,item.levelId,{SourceId:item.id,Discipline:item.discipline,ComponentKind:item.kind,Unit:item.unit??"",VoltageV:item.electrical?.voltageV??0,PowerW:item.electrical?.powerW??0,CurrentA:item.electrical?.currentA??0,NominalDiameterMm:item.fluid?.nominalDiameterMm??0,FlowM3PerS:item.fluid?.flowM3PerS??item.air?.flowM3PerS??0,FireClassification:item.fire?.classification??""},body);}
@@ -246,7 +276,7 @@ export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult 
       (building.systems?.mepComponents?.length ?? 0),
     warnings: [
       "IFC4 geometry includes wall/opening/door/window swept solids, structural column/beam/foundation/slab prisms, parametric roof surface tessellation and routed MEP polylines.",
-      "Stairs currently have IfcStair/IfcStairFlight semantic decomposition and authored flight properties but no tread/riser Body geometry; ceiling and non-routed MEP device geometry are also not emitted.",
+      "Stair flights emit tread-top and riser surface tessellation, but no tread thickness, underside, stringers, landings or handrails; ceiling and non-routed MEP device geometry are not emitted.",
       "Roof tessellation is a single surface without assembly thickness, layers, fascia, gutters or structural framing. Foundation primitives are not geotechnical or structural design outputs.",
       "No generic third-party IFC import, independent IFC4 schema validation or external BIM round-trip has been performed. All exported quantities and geometry remain preliminary.",
     ],
