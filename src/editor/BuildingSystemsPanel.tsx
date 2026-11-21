@@ -4,6 +4,7 @@ import { buildBoq, calculateBuildingQuantities, type MepComponentKind, type MepD
 import { buildingBoqToCsv } from "../domain/building-boq-csv";
 import { exportBuildingToIfc4 } from "../domain/ifc4";
 import { importGenericIfc4 } from "../domain/ifc4-generic-import";
+import { ENGINEERING_DISCLAIMER, ENGINEERING_STATUS_LABEL, GEOMETRY_DISCLAIMER } from "../domain/engineering-status";
 
 const disciplines: Record<MepDiscipline, readonly MepComponentKind[]> = {
   electrical: ["distribution-board", "light", "socket", "switch", "cable"],
