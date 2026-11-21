@@ -22,6 +22,8 @@ export interface RoofAssembly {
   ridgeDirection?: "x" | "z";
   /** Rise from eaves to ridge for gable, or high-to-low rise for mono-pitch, metres. */
   riseM: number;
+  /** Absolute bottom/eaves elevation in model metres; omitted means level elevation + floor-to-floor height. */
+  baseElevationM?: number;
   /** Overhang on each plan edge, metres. */
   overhangM: number;
   materialId?: string;
@@ -214,7 +216,7 @@ export function validateBuildingSystems(building: BuildingModel, systems: Buildi
     register(roof.id);
     if (!levels.has(roof.levelId)) issues.push({ code: "UNKNOWN_LEVEL", elementId: roof.id, message: "Roof references an unknown level." });
     const [x0, z0, x1, z1] = roof.bounds;
-    if (![x0, z0, x1, z1, roof.riseM, roof.overhangM].every(Number.isFinite) || x1 <= x0 || z1 <= z0 || roof.riseM < 0 || roof.overhangM < 0) {
+    if (![x0, z0, x1, z1, roof.riseM, roof.overhangM, ...(roof.baseElevationM === undefined ? [] : [roof.baseElevationM])].every(Number.isFinite) || x1 <= x0 || z1 <= z0 || roof.riseM < 0 || roof.overhangM < 0) {
       issues.push({ code: "INVALID_ROOF_GEOMETRY", elementId: roof.id, message: "Roof bounds must be ordered and rise/overhang finite and non-negative." });
     }
     if (!["flat", "mono-pitch", "gable"].includes(roof.kind)) issues.push({ code: "INVALID_ROOF_KIND", elementId: roof.id, message: "Roof kind must be flat, mono-pitch or gable." });
