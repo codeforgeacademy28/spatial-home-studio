@@ -713,3 +713,15 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - [x] Export per-member residuals and aggregate flags in deterministic CSV; align audit values with named headers and enforce fixed row width.
 - [ ] Compare identical member-action results against a separately executed, provenance-verified reference solver.
 - [ ] Complete browser download/device acceptance and qualified structural-engineer review.
+
+
+## Horizontal floor-slab collision (2026-11-14)
+
+- Added `buildFloorSlabCollisionModel` using explicit storey floor regions or the renderer's deterministic wall-endpoint envelope fallback.
+- Boolean-unioned adjacent regions, rejected positive-area overlap, preserved holes/multiple regions, and subtracted destination-storey stair opening rectangles only after proving full containment and non-overlap.
+- Extruded the resulting regions through the existing closed-solid validator; the collision model records solid count, face count and volume.
+- Added continuous finite-height vertical-cylinder sweeps against horizontal slab prisms. Strict vertical overlap permits exact top/underside contact while blocking penetration and vertical tunnelling.
+- Integrated slab checks across every storey and added immutable-snapshot cache invalidation. Invalid floor/stair-opening topology fails closed.
+- Updated the 3D floor renderer to consume the same validated boolean-subtracted regions as collision, and to display an invalid-slab diagnostic rather than a permissive fallback.
+- Regression coverage includes courtyard holes, multiple/disjoint regions, shared-edge union, overlap rejection, opening containment/overlap, top/underside contact, vertical tunnelling, stairwell passage, degenerate wall-envelope fallback and cache invalidation.
+- No new dependency. Sloped roof/ceiling, stair tread/landing, rail, overhead and rounded capsule collision plus browser/device acceptance remain outstanding. This is not a structural slab design or code-compliance check.

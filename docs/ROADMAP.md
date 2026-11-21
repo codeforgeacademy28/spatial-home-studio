@@ -626,3 +626,15 @@ These items are not marked complete by the documentation audit. Preserve explici
 - [ ] Add an independently executed, artifact-hash-verified reference solver and compare reactions/member actions on rotated and multi-member models.
 - [ ] Validate exact support/release/DOF/load mapping before enabling any external engine.
 - [ ] Complete browser/device acceptance and qualified professional review.
+
+
+## Horizontal floor-slab collision (2026-11-14)
+
+- [x] Derive slab regions from explicit floor boundaries or the deterministic wall-envelope fallback; treat a zero-area single/collinear wall envelope as no slab.
+- [x] Validate and boolean-union adjacent regions; reject positive-area overlap; preserve courtyard holes and disconnected regions.
+- [x] Subtract destination-storey stairwell rectangles only when fully contained and non-overlapping.
+- [x] Validate closed horizontal slab prisms and continuous finite-height cylinder collision with strict top/underside contact.
+- [x] Check slab collision across all storeys and invalidate cached geometry when the immutable building snapshot changes.
+- [ ] Add sloped roof/ceiling, stair tread/landing, handrail, overhead-solid and rounded capsule end-cap collision.
+- [ ] Complete desktop/mobile browser acceptance and large-model profiling.
+- [ ] Add independent slab quantities, structural load transfer, edge/support conditions and qualified engineering review.

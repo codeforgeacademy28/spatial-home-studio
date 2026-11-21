@@ -118,3 +118,17 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 - [ ] Confirm malformed rings, overlapping regions, unknown storeys, duplicate IDs, non-finite slopes and non-positive thickness are rejected atomically.
 - [ ] Confirm adjacent regions sharing an edge and a depth-two island inside a courtyard hole remain valid, while positive-area region overlap is rejected.
 - [ ] Do not treat this single-plane display object as roof-framing, drainage, wind/snow, waterproofing, structural or code-compliance validation. Roof collision and pointer-based 2D footprint editing remain outstanding.
+
+
+## Horizontal floor-slab collision
+
+- [x] Automated regression: standing contact on the slab top does not block horizontal movement.
+- [x] Automated regression: exact contact immediately below the slab underside is not penetration.
+- [x] Automated regression: a continuous vertical sweep through a slab is blocked even when both endpoint poses are clear.
+- [x] Automated regression: courtyard and stairwell holes remain traversable only when the full circular footprint clears the hole boundary.
+- [x] Automated regression: adjacent floor regions sharing an edge are unioned; positive-area overlap is rejected.
+- [x] Automated regression: stair openings outside the floor domain or overlapping another opening fail closed.
+- [x] Automated regression: a single/collinear wall-only envelope does not invent a zero-area slab.
+- [x] Automated regression: collision geometry is rebuilt when an immutable building snapshot changes.
+- [ ] In a browser, walk across floor boundaries and through stair openings on desktop and mobile devices.
+- [ ] Verify roof/ceiling, stair treads/landings, handrails, overhead solids and rounded capsule ends separately when implemented.

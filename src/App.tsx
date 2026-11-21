@@ -16,6 +16,7 @@ import { loadBuildingProject, saveBuildingProject } from "./domain/project-stora
 import { PlanEditor } from "./editor/PlanEditor";
 import { buildDemoWallVolumeShells } from "./geometry/demo-wall-volume-shells";
 import { roofSurfacePoint } from "./geometry/roof-plane";
+import { buildFloorSlabCollisionModel } from "./geometry/floor-slab-collision";
 import { calculateRoomAreaSchedule } from "./domain/room-quantities";
 import { roomAreaScheduleToCsv } from "./domain/room-quantities-csv";
 import { calculateOpeningSchedule, openingScheduleToCsv } from "./domain/opening-quantities";
@@ -71,37 +72,37 @@ function WallMesh({ wall, elevation, openings }: { wall: Wall; elevation: number
 }
 
 function FloorSlab({ building, levelId, elevation }: { building: BuildingModel; levelId: LevelId; elevation: number }) {
-  const geometries = useMemo(() => {
-    const level = building.levels.find(item => item.id === levelId);
-    const levelWalls = building.walls.filter(wall => wall.levelId === levelId);
-    const stairOpenings = building.stairs.filter(stair => stair.toLevelId === levelId).map(stair => { const [minX, minZ, maxX, maxZ] = stair.openingBounds; return [[minX, minZ], [minX, maxZ], [maxX, maxZ], [maxX, minZ]] as const; });
-    const fallback = (() => {
-      if (!levelWalls.length) return [];
-      const xs = levelWalls.flatMap(wall => [wall.start[0], wall.end[0]]);
-      const zs = levelWalls.flatMap(wall => [wall.start[1], wall.end[1]]);
-      const minX = Math.min(...xs), maxX = Math.max(...xs), minZ = Math.min(...zs), maxZ = Math.max(...zs);
-      return [{ outer: [[minX, minZ], [maxX, minZ], [maxX, maxZ], [minX, maxZ]] as readonly (readonly [number, number])[], holes: [] as readonly (readonly (readonly [number, number])[])[] }];
-    })();
-    const regions = level?.floorRegions?.length ? level.floorRegions : fallback;
-    const slabThickness = level?.slabThickness ?? 0.18;
-    return regions.map(region => {
-      const shape = new Shape();
-      region.outer.forEach(([x, z], index) => index === 0 ? shape.moveTo(x, z) : shape.lineTo(x, z));
-      shape.closePath();
-      for (const ring of [...region.holes, ...stairOpenings]) {
-        const hole = new Path();
-        ring.forEach(([x, z], index) => index === 0 ? hole.moveTo(x, z) : hole.lineTo(x, z));
-        hole.closePath();
-        shape.holes.push(hole);
-      }
-      return new ExtrudeGeometry(shape, { depth: slabThickness, bevelEnabled: false, curveSegments: 1 });
-    });
+  const slab = useMemo(() => {
+    try {
+      return { model: buildFloorSlabCollisionModel(building, levelId, { linear: 1e-8, area: 1e-10 }), error: false };
+    } catch {
+      // The same invalid topology fails closed in walkthrough collision; do not
+      // render a permissive fallback slab that differs from the collision model.
+      return { model: null, error: true };
+    }
   }, [building, levelId]);
+  const geometries = useMemo(() => (slab.model?.regions ?? []).map(region => {
+    const shape = new Shape();
+    region.outer.forEach((point, index) => index === 0 ? shape.moveTo(point.x, point.y) : shape.lineTo(point.x, point.y));
+    shape.closePath();
+    for (const ring of region.holes) {
+      const hole = new Path();
+      ring.forEach((point, index) => index === 0 ? hole.moveTo(point.x, point.y) : hole.lineTo(point.x, point.y));
+      hole.closePath();
+      shape.holes.push(hole);
+    }
+    return new ExtrudeGeometry(shape, {
+      depth: slab.model!.thickness,
+      bevelEnabled: false,
+      curveSegments: 1,
+    });
+  }), [slab]);
   useEffect(() => () => geometries.forEach(geometry => geometry.dispose()), [geometries]);
   return <group>
     {geometries.map((geometry, index) => <mesh key={index} geometry={geometry} position={[0, elevation, 0]} rotation={[Math.PI / 2, 0, 0]} receiveShadow>
       <meshStandardMaterial color={levelId === demoBuilding.levels[0]?.id ? "#d7d0c2" : "#c7d2c7"} side={DoubleSide} roughness={1} />
     </mesh>)}
+    {slab.error && <Text position={[0, elevation + 0.08, 0]} fontSize={0.18} color="#b91c1c" anchorX="center">Invalid floor slab geometry</Text>}
   </group>;
 }
 
