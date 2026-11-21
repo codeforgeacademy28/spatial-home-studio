@@ -1180,3 +1180,12 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 
 - IFC4 export now emits grouped `IfcMaterial` entities and `IfcRelAssociatesMaterial` relationships for native products with assigned material IDs; generic import restores those direct associations on supported structural, slab and roof objects. Existing SHS property values remain for loss-aware native round-trip.
 - Added exporter/importer material-association assertions to the IFC4 regression test.
+
+## Engineering status enforcement (2026-11-21)
+
+- Added a canonical `PRELIMINARY_NOT_VALIDATED` engineering status and shared engineering/geometry disclaimers.
+- A persistent project-level warning explains that geometry, engineering calculations and quantities are not construction-certified and do not establish structural adequacy, safety or statutory/code compliance.
+- Structural quantity CSV, full BOQ CSV and linear-frame analysis CSV include explicit preliminary status and disclaimer metadata.
+- IFC4 exports attach `EngineeringStatus`, `EngineeringDisclaimer` and `GeometryDisclaimer` to product property sets. Generic IFC imports add an explicit preliminary-validation warning.
+- Structural data, remote analysis and building-systems panels display the same status before use/export.
+- Added regression assertions for disclaimer metadata in IFC, BOQ, structural quantity and analysis exports. Full execution remains blocked while GitHub Actions allocates no runner.
