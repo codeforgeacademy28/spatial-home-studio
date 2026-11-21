@@ -61,12 +61,12 @@ def validate(path: Path, express_rules: bool) -> dict:
     model = ifcopenshell.open(str(path))
     basic = ifcopenshell.validate.json_logger()
     ifcopenshell.validate.validate(model, basic)
-    errors = [entry for entry in basic.statements if entry.get("level") == "ERROR"]
+    errors = [entry for entry in basic.statements if str(entry.get("level", "")).upper() == "ERROR"]
     express_errors: list[dict] = []
     if express_rules and not errors:
         express = ifcopenshell.validate.json_logger()
         ifcopenshell.validate.validate(model, express, express_rules=True)
-        express_errors = [entry for entry in express.statements if entry.get("level") == "ERROR"]
+        express_errors = [entry for entry in express.statements if str(entry.get("level", "")).upper() == "ERROR"]
 
     before = snapshot(model)
     with tempfile.TemporaryDirectory(prefix="shs-ifc-roundtrip-") as directory:
@@ -82,7 +82,7 @@ def validate(path: Path, express_rules: bool) -> dict:
     )
     geometry_before = before["geometryBoundsByGlobalId"]
     geometry_after = after["geometryBoundsByGlobalId"]
-    geometry_ok = geometry_before == geometry_after
+    geometry_ok = bool(geometry_before) and geometry_before == geometry_after
     return {
         "schema": model.schema,
         "basicValidationErrors": errors,
@@ -91,6 +91,8 @@ def validate(path: Path, express_rules: bool) -> dict:
             "before": before,
             "after": after,
             "identityAndSemanticsPassed": identity_ok,
+            "geometryProductCountBefore": len(geometry_before),
+            "geometryProductCountAfter": len(geometry_after),
             "geometryBoundsPassed": geometry_ok,
             "passed": identity_ok and geometry_ok,
         },
