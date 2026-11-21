@@ -17,7 +17,7 @@ import { PlanEditor } from "./editor/PlanEditor";
 import { buildDemoWallVolumeShells } from "./geometry/demo-wall-volume-shells";
 import { roofSurfacePoint } from "./geometry/roof-plane";
 import { buildFloorSlabCollisionModel } from "./geometry/floor-slab-collision";
-import { buildStairFlightGuardSegments, STAIR_TREAD_THICKNESS, STAIR_TREAD_DEPTH_EXTRA, STAIR_RISER_DEPTH, STAIR_LANDING_THICKNESS, STAIR_END_LANDING_DEPTH, STAIR_END_LANDING_WIDTH_MARGIN } from "./geometry/stair-solid-collision";
+import { buildStairFlightGuardSegments, buildStairLandingGuardSegments, type StairGuardSegment, STAIR_TREAD_THICKNESS, STAIR_TREAD_DEPTH_EXTRA, STAIR_RISER_DEPTH, STAIR_LANDING_THICKNESS, STAIR_END_LANDING_DEPTH, STAIR_END_LANDING_WIDTH_MARGIN } from "./geometry/stair-solid-collision";
 import { calculateRoomAreaSchedule } from "./domain/room-quantities";
 import { roomAreaScheduleToCsv } from "./domain/room-quantities-csv";
 import { calculateOpeningSchedule, openingScheduleToCsv } from "./domain/opening-quantities";
@@ -138,6 +138,19 @@ function RoofMesh({ roof, levelElevation, walkthrough = false }: { roof: RoofSur
   </group>;
 }
 
+function StairGuardMesh({ guard }: { guard: StairGuardSegment }) {
+  const [sx,sy,sz]=guard.start,[ex,ey,ez]=guard.end;
+  const dx=ex-sx,dy=ey-sy,dz=ez-sz;
+  const segmentLength=Math.hypot(dx,dy,dz);
+  const rotation:[number,number,number]=[
+    Math.atan2(dz,dy),0,-Math.atan2(dx,Math.hypot(dy,dz)),
+  ];
+  return <mesh key={guard.id} position={[(sx+ex)/2,(sy+ey)/2,(sz+ez)/2]} rotation={rotation} castShadow>
+    <cylinderGeometry args={[guard.radius,guard.radius,segmentLength,guard.kind==="rail"?8:6]}/>
+    <meshStandardMaterial color={guard.kind==="rail"?"#626b62":"#747a70"} metalness={guard.kind==="rail"?0.25:0} roughness={0.55}/>
+  </mesh>;
+}
+
 function StairMesh({ building }: { building: BuildingModel }) {
   return <group>
     {building.stairs.flatMap(stair => {
@@ -152,21 +165,7 @@ function StairMesh({ building }: { building: BuildingModel }) {
         const angle = Math.atan2(dx, dz);
         const baseY = from.elevation + accumulatedRise;
         accumulatedRise += flight.riserCount * flight.riserHeight;
-        const rails = buildStairFlightGuardSegments(stair, flight, flightIndex, baseY).map(guard => {
-          const [sx, sy, sz] = guard.start;
-          const [ex, ey, ez] = guard.end;
-          const dx = ex - sx, dy = ey - sy, dz = ez - sz;
-          const segmentLength = Math.hypot(dx, dy, dz);
-          const rotation: [number, number, number] = [
-            Math.atan2(dz, dy),
-            0,
-            -Math.atan2(dx, Math.hypot(dy, dz)),
-          ];
-          return <mesh key={guard.id} position={[(sx + ex) / 2, (sy + ey) / 2, (sz + ez) / 2]} rotation={rotation} castShadow>
-            <cylinderGeometry args={[guard.radius, guard.radius, segmentLength, guard.kind === "rail" ? 8 : 6]} />
-            <meshStandardMaterial color={guard.kind === "rail" ? "#626b62" : "#747a70"} metalness={guard.kind === "rail" ? 0.25 : 0} roughness={0.55} />
-          </mesh>;
-        });
+        const rails = buildStairFlightGuardSegments(stair, flight, flightIndex, baseY).map(guard => <StairGuardMesh key={guard.id} guard={guard} />);
         const treads = Array.from({ length: flight.riserCount }, (_, index) => {
           const fraction = (index + 0.5) / flight.riserCount;
           const y = baseY + (index + 1) * flight.riserHeight;
@@ -181,10 +180,11 @@ function StairMesh({ building }: { building: BuildingModel }) {
       const landings = (stair.landings ?? []).map((landing, index) => <mesh key={stair.id + "-landing-" + index} position={[landing.center[0], landing.elevation - STAIR_LANDING_THICKNESS / 2, landing.center[1]]} receiveShadow>
         <boxGeometry args={[landing.width, STAIR_LANDING_THICKNESS, landing.depth]} /><meshStandardMaterial color="#b9aa91" roughness={0.82} />
       </mesh>);
+      const landingGuards = buildStairLandingGuardSegments(stair,from.elevation,to.elevation).map(guard=><StairGuardMesh key={guard.id} guard={guard}/>);
       return [
         <mesh key={stair.id + "-lower-landing"} position={[flights[0].start[0], from.elevation - STAIR_LANDING_THICKNESS / 2, flights[0].start[1]]} receiveShadow><boxGeometry args={[stair.width + STAIR_END_LANDING_WIDTH_MARGIN, STAIR_LANDING_THICKNESS, STAIR_END_LANDING_DEPTH]} /><meshStandardMaterial color="#b9aa91" roughness={0.82} /></mesh>,
         <mesh key={stair.id + "-upper-landing"} position={[flights[flights.length - 1].end[0], to.elevation - STAIR_LANDING_THICKNESS / 2, flights[flights.length - 1].end[1]]} receiveShadow><boxGeometry args={[stair.width + STAIR_END_LANDING_WIDTH_MARGIN, STAIR_LANDING_THICKNESS, STAIR_END_LANDING_DEPTH]} /><meshStandardMaterial color="#b9aa91" roughness={0.82} /></mesh>,
-        ...landings, ...flightMeshes,
+        ...landings, ...landingGuards, ...flightMeshes,
       ];
     })}
   </group>;
