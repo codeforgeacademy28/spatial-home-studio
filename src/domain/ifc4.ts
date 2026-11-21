@@ -221,7 +221,7 @@ export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult 
   for(const item of building.systems?.slabs??[]){
     const [x0,z0,x1,z1]=item.bounds;
     if(![x0,z0,x1,z1,item.elevationM,item.thicknessM].every(Number.isFinite)||x1<=x0||z1<=z0||item.thicknessM<=0)throw new Error("Invalid slab geometry "+item.id);
-    const body=addPrism([x0,z0,item.elevationM],[0,0,1],[1,0,0],x1-x0,z1-z0,item.thicknessM);
+    const body=addPrism([(x0+x1)/2,(z0+z1)/2,item.elevationM],[0,0,1],[1,0,0],x1-x0,z1-z0,item.thicknessM);
     addProduct("IFCSLAB","slab:"+item.id,item.id,item.levelId,{SourceId:item.id,MaterialId:item.materialId??"",ThicknessM:item.thicknessM,PlanAreaM2:(x1-x0)*(z1-z0)},body);
   }
   for(const item of building.stairs){
