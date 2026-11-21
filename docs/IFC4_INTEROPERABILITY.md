@@ -9,7 +9,7 @@ The native IFC4 exporter emits the following discipline-aware IFC entities and r
 | Walls | `IfcWall` | Rectangular swept solids; supported `IfcRelVoidsElement` rectangular openings and door/window fills map to native hosted openings |
 | Doors/windows | `IfcOpeningElement`, `IfcDoor`, `IfcWindow` | Host void/fill relationships and rectangular swept solids |
 | Columns/beams | `IfcColumn`, `IfcBeam` | Rectangular prism swept solids; direct `IfcMaterial` associations are retained as material IDs |
-| Foundations | `IfcFooting` | Rectangular prism; this is geometry only, not geotechnical or structural design |
+| Foundations | `IfcFooting` | Rectangular prism with direct material association when assigned; this is geometry only, not geotechnical or structural design |
 | Slabs | `IfcSlab` | Rectangular prism; direct `IfcMaterial` association retained; openings, drops and reinforcement are not inferred |
 | Stairs | `IfcStair`, `IfcStairFlight`, `IfcSlab` | Flight tread/riser top surfaces and authored landing top surfaces; no thickness, underside, stringer or handrail |
 | Roofs | `IfcRoof` | Parametric flat/mono-pitch/gable triangulated or indexed-polygonal surface bounds; direct `IfcMaterial` association retained; no layered assembly, thickness, fascia, gutter or framing |
