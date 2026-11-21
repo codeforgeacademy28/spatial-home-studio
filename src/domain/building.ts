@@ -1,4 +1,5 @@
 import type { HostedOpening } from "./schema";
+import type { StructuralModel } from "./structural-model";
 
 /**
  * Canonical starter building model.
@@ -94,6 +95,8 @@ export interface BuildingModel {
   wallConstraints?: readonly WallConstraint[];
   openings: readonly HostedOpening[];
   stairs: readonly StairConnection[];
+  /** Optional structural geometry; absent in legacy projects. */
+  structural?: StructuralModel;
   rooms: readonly RoomSpace[];
   siteBounds: readonly [number, number, number, number];
 }

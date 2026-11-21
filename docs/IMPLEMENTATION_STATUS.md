@@ -248,3 +248,12 @@ The application remains a design/visualization prototype. No generated geometry 
 - Added a stable geometric quantity schedule using column width × depth × height, beam centreline length × width × depth, and foundation width × depth × thickness.
 - Added regression tests for quantity totals, duplicate IDs across element kinds, missing storeys, invalid dimensions, degenerate beams, unsupported foundation kinds, source immutability and deterministic ordering.
 - This is an isolated domain foundation: structural primitives are not yet part of the persisted BuildingModel, editor commands, 2D/3D rendering or project autosave. It does not define connectivity, load paths, materials, reinforcement, soil interaction, analysis, design capacity or code compliance. Quantities are geometric prism estimates, not a structural BOQ or engineering approval.
+
+## Canonical structural model integration (2026-11-10)
+
+- Added an optional structural model to the canonical BuildingModel, preserving compatibility with legacy projects that omit structural data.
+- Added atomic structural-model set/clear commands with deep cloning, undo/redo and validation against storey references, duplicate IDs and existing architectural element IDs. Storeys referenced by structural members cannot be deleted.
+- Extended version-1 browser project decoding to validate and restore structural columns, beams and foundations; legacy projects remain valid and structural data participates in autosave.
+- Added 2D plan footprint overlays and 3D prism rendering for columns, beams and foundation envelopes, plus project-panel add/remove actions on the active storey.
+- Added persistence and command-history regression tests.
+- Placement actions currently create starter geometry at the active storey's wall-bounds centre; direct pointer placement, dimensional inspector editing, member connectivity and engineering analysis are not yet implemented. These are concept primitives and do not establish structural adequacy or code compliance.

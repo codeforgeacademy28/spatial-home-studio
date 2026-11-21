@@ -69,3 +69,27 @@ describe("persisted wall constraints", () => {
     expect(() => decodeBuildingProject(encodeBuildingProject(conflicting))).toThrow(/conflicting wall constraints/);
   });
 });
+
+
+describe("persisted structural model", () => {
+  const structural = {
+    columns: [{ id: "column-1", levelId: "ground", center: [1, 1] as const, width: 0.3, depth: 0.3, height: 3, baseElevation: 0 }],
+    beams: [{ id: "beam-1", levelId: "ground", start: [1, 1] as const, end: [4, 1] as const, width: 0.25, depth: 0.45, baseElevation: 2.5 }],
+    foundations: [{ id: "foundation-1", levelId: "ground", kind: "isolated" as const, center: [1, 1] as const, width: 1.2, depth: 1.2, thickness: 0.4, baseElevation: -0.4 }],
+  };
+
+  it("round-trips structural members without changing legacy projects", () => {
+    const building = { ...demoBuilding, structural };
+    expect(decodeBuildingProject(encodeBuildingProject(building)).structural).toEqual(structural);
+    expect(decodeBuildingProject(encodeBuildingProject(demoBuilding)).structural).toBeUndefined();
+  });
+
+  it("rejects malformed structural coordinates, duplicate IDs and unknown storeys", () => {
+    const malformed = { ...demoBuilding, structural: { ...structural, columns: [{ ...structural.columns[0], center: null }] } };
+    expect(() => decodeBuildingProject(JSON.stringify({ schemaVersion: 1, savedAt: "2026-11-10T00:00:00.000Z", building: malformed }))).toThrow(/invalid structural model/);
+    const duplicate = { ...demoBuilding, structural: { ...structural, beams: [{ ...structural.beams[0], id: "column-1" }] } };
+    expect(() => decodeBuildingProject(encodeBuildingProject(duplicate))).toThrow(/DUPLICATE_ID/);
+    const missingLevel = { ...demoBuilding, structural: { ...structural, foundations: [{ ...structural.foundations[0], levelId: "missing" }] } };
+    expect(() => decodeBuildingProject(encodeBuildingProject(missingLevel))).toThrow(/UNKNOWN_LEVEL/);
+  });
+});
