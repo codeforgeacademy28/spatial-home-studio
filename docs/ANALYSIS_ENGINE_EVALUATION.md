@@ -88,3 +88,12 @@ This evaluation does not integrate or certify a solver. A frame-only linear-stat
 The repository contains an experimental deterministic in-repository 3D Euler-Bernoulli frame solver, explicit load-case/load-combination selection, numerical/equilibrium diagnostics and deterministic audit CSV export. It is not an external solver integration and remains non-certifying.
 
 Regression fixtures compare selected simply supported and fixed-fixed uniform-load beam responses against independently tabulated closed-form equations. They record SI units, global/local sign conventions, boundary conditions and tolerances in `docs/STRUCTURAL_REFERENCE_BENCHMARKS.md`. These selected cases do not establish broad solver correctness or replace comparison against a second implementation. Independent cross-solver comparison and qualified review remain release gates.
+
+
+## Primary-source compatibility re-review (2026-11-11)
+
+No external solver is approved for product runtime integration or automated cross-solver acceptance yet. Awatif remains a browser-runtime candidate, while PyNiteFEA is a candidate for an isolated CI-only comparison harness. Neither is wired into the product. The in-repository solver remains experimental.
+
+Awatif's reviewed source/package version boundary, distributable, WASM build reproducibility, local-axis roll, torsional release and member-load mappings remain unresolved. PyNiteFEA requires an isolated, pinned artifact and verified SI/axis/release/load mapping before it can serve as an independent reference. Frame3DD (GPL-3.0), OpenSees (commercial-use permission constraints) and AGPL candidates require separate legal review. No third-party dependency is approved by this review.
+
+Any adapter must preserve six DOFs, SI units, explicit supports, releases, loads and stable result IDs, and reject unsupported semantics rather than silently dropping them. Identical portal/multi-storey models must be compared against a separately executed reference engine before engineering use.
