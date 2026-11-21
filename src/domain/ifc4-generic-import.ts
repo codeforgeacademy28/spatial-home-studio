@@ -197,6 +197,11 @@ function tupleList(value: string | undefined): number[][] {
   if (!value?.startsWith("(") || !value.endsWith(")")) return [];
   return splitArgs(value.slice(1, -1)).map(item => tuple(item)).filter((item): item is number[] => !!item && item.length >= 3);
 }
+function typedText(value: string | undefined): string {
+  if (!value) return "";
+  const match = /IFC(?:TEXT|LABEL|IDENTIFIER)\\('((?:''|[^'])*)'\\)/.exec(value);
+  return match ? match[1].replace(/''/g, "'") : stepString(value);
+}
 function typedNumber(value: string | undefined): number | null {
   if (!value) return null;
   const match = /(?:IFCREAL|IFCLENGTHMEASURE|IFCPOSITIVELENGTHMEASURE|IFCINTEGER|IFCNUMBER)\\(([-+0-9.Ee]+)\\)/.exec(value);
@@ -350,6 +355,7 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
   const slabs: SlabAssembly[] = [];
   const roofs: RoofAssembly[] = [];
   const stairs: StairConnection[] = [];
+  const mepComponents: import("./building-systems").MepComponent[] = [];
   const levelFor = (entityId: number, elevation: number) => containingStorey.get(entityId) ??
     (levels.length === 1 ? levels[0].id : nearestLevel(levels, elevation)?.id);
   const unsupported: string[] = [];
