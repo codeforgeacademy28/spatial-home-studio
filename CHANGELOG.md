@@ -871,3 +871,13 @@ GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-h
 - Renderer and collision consume the same segment descriptors, preserving traversable flight/landing connections while blocking unconnected landing edges.
 - Added regression coverage for unconnected intermediate-landing edges and lower/upper landing floor-side openings.
 - This is geometric collision/rendering only, not a jurisdictional guard height, opening-limit, load-capacity or code-compliance check.
+
+
+## Unreleased — exact polygonal stairwell slab openings (2026-11-15)
+
+- Replaced rectangular stairwell slab cuts with the boolean union of each oriented flight corridor and the exact lower/intermediate/upper landing footprints used by stair solids.
+- Retained legacy `openingBounds` only as a conservative validation envelope; it no longer removes unrelated slab area around diagonal flights.
+- Validate every generated footprint against that envelope, validate full containment in the destination slab, and reject positive-area overlap between separate stair openings.
+- Added regression coverage proving a diagonal stair remains open while slab material inside its former axis-aligned bounding rectangle but outside the actual stair footprint remains blocking.
+- Reused existing polyclip-ts boolean operations and the canonical stair geometry builder; no new dependency or third-party source added.
+- Arbitrary user-authored polygonal opening editing, ceiling/overhead solids, rounded capsule end-caps and browser/device acceptance remain outstanding.
