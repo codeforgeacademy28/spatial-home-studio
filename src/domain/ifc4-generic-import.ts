@@ -240,10 +240,23 @@ function productMeshPoints(records: Map<number, StepEntity>, product: StepEntity
     if (rep?.type !== "IFCSHAPEREPRESENTATION" || stepString(rep.args[1]).toLowerCase() !== "body") continue;
     for (const itemId of listRefs(rep.args[3])) {
       const mesh = records.get(itemId);
-      if (mesh?.type !== "IFCTRIANGULATEDFACESET") continue;
+      if (mesh?.type !== "IFCTRIANGULATEDFACESET" && mesh?.type !== "IFCPOLYGONALFACESET") continue;
       const pointListId = ref(mesh.args[0]), pointList = pointListId ? records.get(pointListId) : undefined;
       if (pointList?.type !== "IFCCARTESIANPOINTLIST3D") continue;
-      for (const local of tupleList(pointList.args[0])) {
+      const localPoints = tupleList(pointList.args[0]);
+      if (mesh.type === "IFCTRIANGULATEDFACESET") {
+        const triangles = tupleList(mesh.args[3]);
+        if (!triangles.length || triangles.some(face => face.length !== 3 || face.some(index => !Number.isSafeInteger(index) || index < 1 || index > localPoints.length))) continue;
+      } else {
+        const faceIds = listRefs(mesh.args[2]);
+        if (!faceIds.length || faceIds.some(faceId => {
+          const face = records.get(faceId);
+          const indices = face?.type === "IFCINDEXEDPOLYGONALFACE" || face?.type === "IFCINDEXEDPOLYGONALFACEWITHVOIDS"
+            ? tuple(face.args[0]) : null;
+          return !indices || indices.length < 3 || indices.some(index => !Number.isSafeInteger(index) || index < 1 || index > localPoints.length);
+        })) continue;
+      }
+      for (const local of localPoints) {
         const world = placement.origin.map((origin,i) => origin + placement.x[i]*local[0] + y[i]*local[1] + placement.z[i]*local[2]);
         if (world.every(Number.isFinite)) points.push(world);
       }
@@ -293,7 +306,7 @@ export interface GenericIfc4ImportResult {
 
 /**
  * Conservative generic IFC4 import. Supported native mappings are deliberately
- * limited to rectangular swept solids, selected triangulated roof/stair meshes,
+ * limited to rectangular swept solids, triangulated and indexed polygonal roof/stair meshes,
  * and recognized MEP routes/devices. Unsupported geometry is reported rather
  * than approximated. Units other than metres are rejected.
  */
