@@ -1,4 +1,5 @@
 import type { BuildingModel, LevelId } from "../domain/building";
+import { buildCeilingSolidCollisionModel, queryCeilingSolidCylinderCollision, type CeilingSolidCollisionModel } from "../geometry/ceiling-solid-collision";
 import type { WallElement } from "../domain/schema";
 import { buildWallNetwork, type WallBaseline } from "../geometry/wall-network";
 import { buildWallOffsetPanels } from "../geometry/wall-offsets";
@@ -328,6 +329,28 @@ function getBuildingRoofCollisionGeometry(building: BuildingModel): BuildingRoof
   }
 }
 
+interface BuildingCeilingCollisionGeometry { valid: boolean; models: readonly CeilingSolidCollisionModel[] }
+const ceilingCollisionCache = new WeakMap<BuildingModel, BuildingCeilingCollisionGeometry>();
+
+function getBuildingCeilingCollisionGeometry(building: BuildingModel): BuildingCeilingCollisionGeometry {
+  const cached = ceilingCollisionCache.get(building);
+  if (cached) return cached;
+  try {
+    const models = (building.ceilings ?? []).map(ceiling => {
+      const level = building.levels.find(candidate => candidate.id === ceiling.levelId);
+      if (!level) throw new Error(`Ceiling ${ceiling.id} references an unknown storey`);
+      return buildCeilingSolidCollisionModel(ceiling, level.elevation, WALK_GEOMETRY_TOLERANCE);
+    });
+    const geometry = { valid: true, models: Object.freeze(models) };
+    ceilingCollisionCache.set(building, geometry);
+    return geometry;
+  } catch {
+    const geometry = { valid: false, models: Object.freeze([]) };
+    ceilingCollisionCache.set(building, geometry);
+    return geometry;
+  }
+}
+
 interface BuildingStairCollisionGeometry { valid: boolean; models: readonly StairSolidCollisionModel[] }
 const stairCollisionCache = new WeakMap<BuildingModel, BuildingStairCollisionGeometry>();
 
@@ -347,9 +370,10 @@ function getBuildingStairCollisionGeometry(building: BuildingModel): BuildingSta
 
 /**
  * Tests a complete finite-height body sweep against every storey's validated
- * wall-solid, horizontal floor-slab and sloped roof-solid models. This matters
- * on stairs and beneath pitched roofs: the body may overlap geometry owned by
- * any storey. Slab/roof contact within the declared tolerance is non-penetrating.
+ * wall-solid, horizontal floor-slab, sloped roof and horizontal ceiling solids.
+ * This matters on stairs and beneath overhead geometry: the body may overlap
+ * geometry owned by any storey. Slab/roof/ceiling contact within the declared
+ * tolerance is non-penetrating.
  *
  * The caller supplies immutable BuildingModel snapshots. A new snapshot has a
  * new WeakMap identity and therefore cannot reuse geometry cached for an edit.
@@ -425,6 +449,25 @@ export function isWalkSweepClear(
   for (const model of roofGeometry.models) {
     try {
       const result = queryRoofSolidCylinderCollision({
+        start: { plan: { x: from.x, y: from.z }, footElevation: from.y - WALK_BODY_HEIGHT },
+        end: { plan: { x: to.x, y: to.z }, footElevation: to.y - WALK_BODY_HEIGHT },
+        radius,
+        height: WALK_BODY_HEIGHT,
+      }, model, WALK_GEOMETRY_TOLERANCE);
+      if (result.collides) return false;
+    } catch {
+      return false;
+    }
+  }
+
+  // Ceiling solids are checked across all storeys. The controller's finite
+  // vertical body is the clearance envelope; this is geometric collision, not
+  // a jurisdictional stair headroom or accessibility certification.
+  const ceilingGeometry = getBuildingCeilingCollisionGeometry(building);
+  if (!ceilingGeometry.valid) return false;
+  for (const model of ceilingGeometry.models) {
+    try {
+      const result = queryCeilingSolidCylinderCollision({
         start: { plan: { x: from.x, y: from.z }, footElevation: from.y - WALK_BODY_HEIGHT },
         end: { plan: { x: to.x, y: to.z }, footElevation: to.y - WALK_BODY_HEIGHT },
         radius,
