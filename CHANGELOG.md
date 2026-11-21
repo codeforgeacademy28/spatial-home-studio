@@ -807,3 +807,12 @@ GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-h
 - Validate persisted thickness, copy explicit values during storey duplication and include the value in level-update inverse history.
 - Add command-history and persistence regressions for update/undo/redo, legacy projects and invalid thickness.
 - This is display geometry only; independent slab objects, structural design, reinforcement, support/edge conditions and qualified code review remain outstanding.
+
+
+## Unreleased — parametric single-plane roof authoring (2026-11-13)
+
+- Added storey-attached roof planes with explicit disconnected footprint regions and holes, plan origin, storey-relative elevation offset, X/Z rise gradients and positive normal thickness.
+- Added deterministic roof plane/normal geometry helpers and derived 3D extrusion meshes; positive-area overlapping footprint regions are rejected.
+- Added immutable roof add/update/remove commands, deep-cloned undo/redo, persistence validation, global element-ID checks, storey deletion guards and roof-aware storey duplication.
+- Added project-explorer creation and slope/elevation/thickness inspector controls; footprint defaults to explicit floor regions or a documented wall-envelope rectangle.
+- Single-plane display geometry only. Gable/hip/multi-plane roofs, pointer footprint editing, roof openings, drainage, ceiling/finish assemblies, roof collision, structural framing/load transfer, wind/snow/waterproofing design and qualified code review remain outstanding.
