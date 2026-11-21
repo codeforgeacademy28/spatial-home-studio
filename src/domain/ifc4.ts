@@ -1,4 +1,6 @@
 import type { BuildingModel } from "./building";
+import { validateBuildingSystems } from "./building-systems";
+import { validateStructuralModel } from "./structural-model";
 
 export interface Ifc4ExportResult {
   text: string;
@@ -49,6 +51,12 @@ function safeId(value: string): string {
  */
 export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult {
   if (building.units !== "m") throw new Error("IFC4 export requires canonical metre units");
+  const systemIssues = validateBuildingSystems(building, building.systems ?? {});
+  if (systemIssues.length) throw new Error("IFC4 export rejected invalid building systems: " + systemIssues.map(issue => issue.code + ":" + issue.elementId).join(", "));
+  if (building.structural) {
+    const structuralIssues = validateStructuralModel(building.structural, building.levels);
+    if (structuralIssues.length) throw new Error("IFC4 export rejected invalid structural model: " + structuralIssues.map(issue => issue.code + ":" + issue.elementId).join(", "));
+  }
   safeId(building.id);
   if (!building.name.trim()) throw new Error("IFC4 export requires a non-empty project name");
   const levelIds = new Set<string>();
