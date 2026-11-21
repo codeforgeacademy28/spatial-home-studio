@@ -32,6 +32,7 @@ describe("building systems domain", () => {
     expect(wall.quantity).toBeCloseTo(10 * 3 - 0.9 * 2.1);
     expect(rows.find(row => row.id === "wall-volume:g-ext-1")?.quantity).toBeCloseTo(10 * 3 * 0.2);
     expect(rows.find(row => row.id === "formwork-wall-faces:g-ext-1")?.quantity).toBeCloseTo(2 * (10 * 3 - 0.9 * 2.1));
+    expect(rows.find(row => row.id === "formwork-wall-opening-reveal:g-door-main")?.quantity).toBeCloseTo((2 * 2.1 + 0.9) * 0.2);
   });
   it("does not infer three-face formwork for rolled beam sections", () => {
     const building = { ...demoBuilding, structural: {
