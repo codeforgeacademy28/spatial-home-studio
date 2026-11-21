@@ -346,3 +346,15 @@ No external dependency adoption is marked complete by this review. All proof-of-
 - Surface the structural analysis input preflight in the editor, including blocker/warning diagnostics.
 - Require a non-empty frame model and at least one explicit support on a frame-connected node; reject non-nodal point-force/moment targets for the initial adapter.
 - Remaining: implement a solver only after independent analytical/reference-solver benchmarks, rank/mechanism detection, complete load mapping and result recovery. Browser/device acceptance and qualified local-code review remain required.
+
+
+## Structural frame input contract
+
+- [x] Add deterministic plan-X/elevation/plan-Z to global-X/Y/Z SI coordinate mapping for explicit frame topology.
+- [x] Map connected nodes, beam/column elements, explicit material/section values, support restraints and global load records without coordinate snapping or node merging.
+- [x] Generate provisional deterministic right-handed local axes and 3D element lengths.
+- [x] Reject disconnected nodal loads and unsupported pinned/semi-rigid joint assumptions.
+- [x] Document coordinate, units, local-axis and unsupported-semantics contract with regression tests.
+- [ ] Add user-controlled local-axis roll and per-axis member-end releases.
+- [ ] Verify exact solver adapter mapping against closed-form and independent reference benchmarks before invoking a solver.
+- [ ] Implement mechanism/rank checks, equilibrium residuals and result recovery; complete qualified engineering review.
