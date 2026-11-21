@@ -1123,3 +1123,13 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Added discipline-specific MEP IFC entities and stair landing surface geometry.
 - Added foundation volume and a UI for source-referenced measured reinforcement, formwork and earthwork BOQ rows.
 - Added an IfcOpenShell schema/round-trip validation script; it remains unexecuted. All engineering outputs remain preliminary.
+
+
+## IFC discipline exchange and preliminary construction takeoffs (2026-11-21)
+
+- Audited the native IFC4 exporter coverage for structural columns/beams/foundations/slabs, stair flights/landings, roofs and routed/device MEP semantics, including explicit representation limitations.
+- Generic IFC import now checks GlobalId uniqueness across the discipline-specific IFC product classes emitted by the exporter, including MEP devices and routed segments. Generic editable native import remains limited to metre-based storeys and vertical rectangular walls; other classes are not silently converted.
+- Strengthened the IfcOpenShell external round-trip validator to compare schema, root GlobalIds, product-class counts and per-product world-coordinate geometry bounds after write/reopen.
+- Added regression coverage for duplicate MEP GlobalIds and traceable slab/foundation/reinforcement/formwork/earthwork takeoffs.
+- BOQ remains preliminary: slab/foundation primitive volumes are deterministic geometry quantities; reinforcement, formwork and earthwork remain explicit source-referenced measured takeoffs, never inferred from unsupported assumptions.
+- **Verification not run in this increment.** Existing Actions runner/quota issue remains; no TypeScript tests, build, IfcOpenShell EXPRESS validation or external BIM round-trip is claimed as passing.
