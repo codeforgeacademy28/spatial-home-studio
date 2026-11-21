@@ -52,6 +52,25 @@ describe("IFC4 exchange", () => {
     }
     expect(exported.warnings.some(warning => warning.includes("Stair flights emit"))).toBe(true);
   });
+  it("maps MEP device kinds to discipline-specific IFC entities and retains source properties", () => {
+    const building = {
+      ...demoBuilding,
+      systems: { mepComponents: [
+        { id:"pump-1", discipline:"water-supply" as const, kind:"pump" as const, levelId:"ground", name:"Booster pump" },
+        { id:"valve-1", discipline:"water-supply" as const, kind:"valve" as const, levelId:"ground", name:"Isolation valve" },
+        { id:"diffuser-1", discipline:"hvac" as const, kind:"diffuser" as const, levelId:"ground", name:"Supply diffuser" },
+        { id:"sensor-1", discipline:"fire" as const, kind:"detector" as const, levelId:"ground", name:"Smoke detector" },
+        { id:"alarm-1", discipline:"fire" as const, kind:"alarm" as const, levelId:"ground", name:"Fire alarm" },
+        { id:"sprinkler-1", discipline:"fire" as const, kind:"sprinkler" as const, levelId:"ground", name:"Sprinkler head" },
+      ] },
+    };
+    const exported = exportBuildingToIfc4(building);
+    for (const entity of ["IFCPUMP","IFCVALVE","IFCAIRTERMINAL","IFCSENSOR","IFCALARM","IFCFIRESUPPRESSIONTERMINAL"]) {
+      expect(exported.text).toContain("=" + entity + "(");
+    }
+    expect(exported.text).toContain("ComponentKind");
+    expect(exported.text).toContain("Discipline");
+  });
   it("imports generic IFC4 storeys and rectangular wall swept solids without the SHS payload", () => {
     const fixture = [
       "ISO-10303-21;", "HEADER;", "FILE_DESCRIPTION(('ViewDefinition [CoordinationView]'),'2;1');",
