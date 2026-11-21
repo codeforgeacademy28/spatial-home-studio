@@ -556,3 +556,12 @@ Implemented deterministic one-way 2D metric DXF export: AC1015, metre units, per
 - Extended solver-candidate review with Stabileo: browser Rust/WASM and 2D/3D frame/truss scope are attractive, but its repository declares AGPL-3.0 and does not document a standalone TypeScript/npm solver API. It is not integrated.
 - GitHub Actions run 42831296463 passed on code-bearing commit c94598e292ad557848b14b4970103bf00fe769a8: dependency install/audit (zero vulnerabilities), TypeScript typecheck, 44 test files / 339 tests, and production build (2,178 modules, 6.85 s). Vite emitted its existing >500 kB chunk advisory; Node punycode and Actions Node 20 deprecation warnings were non-fatal. A documentation-only verification record follows this code-bearing commit.
 - Remaining: broader matrix-spectrum and large-system validation, independent reference-engine comparison on identical models, sparse solving, browser worker/performance tests and qualified engineering review.
+
+
+
+## Structural solver increment — partial-span distributed loads (2026-11-10)
+
+- Added optional `startRatio` / `endRatio` to member distributed loads, defaulting to the full member. Ratios are measured from the member start and validated in [0, 1] with strictly positive span.
+- Replaced the closed-form full-span-only equivalent load vector with two-point Gauss-Legendre integration of local axial and cubic Hermite bending interpolation. This integrates constant-intensity partial-span load vectors exactly in exact arithmetic.
+- Added a cantilever partial-span transverse-load analytical deflection benchmark, reaction/equilibrium checks and invalid-interval rejection test.
+- Variable/trapezoidal loads, member point loads, thermal loads, independent second-solver comparison, larger sparse systems, second-order/buckling/dynamic analysis and professional engineering approval remain outstanding.

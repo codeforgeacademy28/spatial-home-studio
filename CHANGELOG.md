@@ -691,3 +691,11 @@
 
 
 - GitHub Actions run 42831296463 passed on code-bearing commit c94598e292ad557848b14b4970103bf00fe769a8: 44 test files / 339 tests, TypeScript typecheck, zero reported npm vulnerabilities and production build. Existing Vite chunk-size and Node deprecation warnings were non-fatal.
+
+
+
+## Unreleased — partial-span frame member loads
+
+- Added optional member distributed-load start/end ratios (default full member span) and validation for finite load components and valid member intervals.
+- Integrated the consistent local axial and cubic Hermite bending load vector over the loaded interval using two-point Gauss-Legendre quadrature.
+- Added an analytical cantilever partial-span transverse UDL deflection benchmark, reaction/equilibrium assertions and invalid-interval rejection coverage.
