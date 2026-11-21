@@ -824,3 +824,14 @@ GitHub Actions run [42955820855](https://github.com/codeforgeacademy28/spatial-h
 - Added aggregate member residual maxima and included per-member balance in the analysis-level equilibrium flag.
 - Extended deterministic CSV output with per-member residual vectors/magnitudes and aggregate flags; corrected audit-column alignment and enforced fixed row width.
 - Added focused assertions across analytical and member-load solver fixtures. External cross-solver validation remains outstanding.
+
+
+## Unreleased — finite-height horizontal floor-slab collision (2026-11-14)
+
+- Added deterministic floor-slab region derivation from explicit floor boundaries or the renderer's wall-envelope fallback.
+- Validated region topology, merged adjacent floor regions, rejected positive-area overlap, preserved holes/multiple regions and subtracted fully contained destination-storey stair openings.
+- Validated closed slab prisms and added continuous finite-height vertical-cylinder collision with strict non-penetrating top/underside contact.
+- Integrated slab collision across all storeys, immutable-snapshot caching and fail-closed handling for invalid floor/opening topology.
+- Updated the 3D slab renderer to consume the same canonical boolean-subtracted regions used by collision.
+- Added regression coverage for holes, disjoint regions, shared edges, overlap, stair opening containment, vertical tunnelling, contact semantics, degenerate wall-envelope fallback and cache invalidation.
+- No new dependency. Sloped roof/ceiling, stair/rail/overhead collision, structural slab design and browser/device acceptance remain outstanding.
