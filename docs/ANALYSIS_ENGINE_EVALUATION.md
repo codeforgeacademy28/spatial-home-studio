@@ -5,12 +5,12 @@
 
 ## Decision
 
-Use **Awatif 3.4.0** as the first candidate for a contained, frame-only linear-static prototype because its repository and component package declare the MIT licence, and its current scope includes linear-static 3D two-node frame elements with six degrees of freedom per node, end moment releases, local axes, supports, load cases and combinations. Do not treat this as approval to use its results for construction. Keep the engine behind a replaceable adapter and retain an independently implemented verification suite.
+Select **Awatif 3.4.0** as the primary integration candidate for a contained, frame-only linear-static prototype. The current upstream `main` package manifest declares version 3.4.0 and MIT; the upstream README describes a linear-static 3D two-node frame tool with six DOF per node, end moment releases, local axes, point/distributed loads, supports, combinations, a C++/WASM solver and a TypeScript reference implementation. This is a candidate selection, not approval to use its results for construction. Keep it behind a replaceable adapter, pin an exact source commit, inspect the complete dependency tree and verify all inputs/outputs before integration. The upstream repository requires Node.js 22+, which must be reconciled with this project's pinned runtime.
 
 - Repository: https://github.com/madil4/awatif
-- Reviewed source revision: `c962730396ba9cc61b09c588130251f24d9383c6`
-- Reviewed package version: `3.4.0`
-- Licence: MIT; retain the upstream copyright and licence notice if code is vendored.
+- Current upstream package manifest version: `3.4.0` (checked 2026-11-10).
+- Current upstream package manifest and LICENSE both declare MIT; retain the upstream copyright and licence notice if code is vendored.
+- Exact source commit must be pinned during integration; do not rely on a moving `main` branch.
 - Relevant source: `components/analysis/l-solver/getPositionsAndForces.ts`, `getReactions.ts`, and the stiffness/transformation helpers.
 - Upstream tests include cantilever, portal-frame and multi-storey frame cases, support reactions and a C++/WASM implementation alongside a TypeScript reference. These are useful regression fixtures, but their existence alone is not independent validation of our adapter.
 
@@ -21,7 +21,7 @@ Use **Awatif 3.4.0** as the first candidate for a contained, frame-only linear-s
 | Awatif | Browser-oriented 3D linear-static frame solver; two-node beam elements, 6 DOF/node, releases, supports, load cases and combinations | MIT; preferred prototype candidate |
 | PORTICO core | Browser 3D frame and area elements; static, modal, response-spectrum, P-Delta, buckling and nonlinear analysis | AGPL-3.0; do not embed without product/legal review of network-source obligations |
 | Stabileo | Rust/WASM browser structural analysis; 2D/3D frames and trusses, shells, static/modal/buckling capabilities | AGPL-3.0; do not embed without product/legal review |
-| OpenSees | Mature C++ finite-element framework for structural/geotechnical and natural-hazard response | Strong independent comparison/reference candidate; integration/build boundary needs separate evaluation |
+| OpenSees | Mature C++ finite-element framework for structural/geotechnical and natural-hazard response | External reference candidate only after legal review; published licence restricts use by other entities to internal purposes and requires a separate permission for commercial distribution of incorporated source. Do not bundle or redistribute in the commercial product without a licence. |
 
 Sources:
 - Awatif README and MIT licence: https://github.com/madil4/awatif
@@ -51,6 +51,18 @@ The existing Spatial Home Studio structural model is not yet a solver-ready anal
 - Detect singular/unstable systems and return a clear failure; never substitute zero results or hide a solver exception.
 - Keep AI out of numerical analysis. AI may explain results but cannot generate or alter the deterministic calculation.
 
+## Closed-form oracle implementation
+
+The repository now contains `src/domain/structural-closed-form-benchmarks.ts` and unit tests for:
+- Axial bar tension: displacement and support reaction.
+- Cantilever tip point load: tip deflection/rotation and support shear/moment.
+- Cantilever full-span uniform load: tip deflection/rotation and support shear/moment.
+- Simply supported full-span uniform load: reactions, maximum moment and midspan deflection.
+- Simply supported midspan point load: reactions, maximum moment and midspan deflection.
+- Fixed-fixed full-span uniform load: reactions, support moments and midspan deflection.
+
+These are independently coded closed-form reference oracles and input-validation tests, not a solver comparison. They do not verify the Awatif adapter until the solver is actually integrated and the same fixtures are solved through it.
+
 ## Independent verification gate
 
 Before enabling results in the product, add tests against analytical solutions and an independent reference implementation:
@@ -62,7 +74,7 @@ Before enabling results in the product, add tests against analytical solutions a
 5. Global force and moment equilibrium: applied actions plus reactions within a declared numerical tolerance.
 6. Mesh-refinement and coordinate-invariance tests where the element formulation supports them.
 7. Singular mechanism, disconnected node, zero-length member, invalid material/section and unsupported load rejection tests.
-8. Compare a curated benchmark set against OpenSees or another independently maintained solver; retain input files, solver versions, tolerances and result diffs.
+8. Compare a curated benchmark set against a separately executed, legally approved independent solver. OpenSees is not approved for commercial redistribution under the reviewed licence; obtain legal permission or select a separately licensed reference engine before automating it. Retain input files, solver versions, tolerances and result diffs.
 
 A benchmark passing is necessary, not sufficient. A qualified structural engineer must review formulations, sign conventions, load combinations, applicable Indian and project-jurisdiction standards, and representative reports before any real-project use.
 

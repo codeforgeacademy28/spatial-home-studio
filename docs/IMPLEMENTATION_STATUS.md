@@ -468,3 +468,12 @@ The safe order and release gates are specified in the workstream document. Do no
 - Validation rejects non-finite roll values, malformed release records and pinned connections without an explicit non-empty rotational release pattern.
 - Added tests for release mapping, local-axis roll and right-handedness, and malformed input.
 - Still not implemented: solver integration, solver-specific Iy/Iz convention verification, translational end releases, semi-rigid rotational springs, structural analysis results or independent engineering verification. The default local-axis reference convention remains provisional.
+
+
+## Closed-form frame benchmark oracles (2026-11-10)
+
+- Added pure SI closed-form reference functions for axial bar tension, cantilever tip point load, cantilever full-span UDL, simply supported full-span UDL, simply supported midspan point load and fixed-fixed full-span UDL.
+- Added unit tests for expected displacements, rotations, reactions and moments, plus rejection of non-positive/non-finite inputs.
+- Rechecked upstream Awatif 3.4.0 package metadata and MIT licence; selected it as the primary integration candidate behind a replaceable adapter, pending exact commit pinning and input/output compatibility work.
+- Identified OpenSees' published licence restrictions: do not embed or redistribute it in a commercial product without a separate licence/legal approval. Independent benchmark comparison remains a release gate.
+- These oracles do not run a solver and do not independently verify any product solver results.
