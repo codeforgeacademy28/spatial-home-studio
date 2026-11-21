@@ -359,7 +359,6 @@ export function importGenericIfc4(text: string): GenericIfc4ImportResult {
   const mepComponents: import("./building-systems").MepComponent[] = [];
   const levelFor = (entityId: number, elevation: number) => containingStorey.get(entityId) ??
     (levels.length === 1 ? levels[0].id : nearestLevel(levels, elevation)?.id);
-  const unsupported: string[] = [];
   const productName = (entity: StepEntity, fallback: string) => stepString(entity.args[2]) || fallback;
   const rotationDegrees = (axis: readonly number[]) => Math.atan2(axis[1], axis[0]) * 180 / Math.PI;
 
