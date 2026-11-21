@@ -209,19 +209,6 @@ export function validateBuildingSystems(building: BuildingModel, systems: Buildi
       issues.push({code:"INVALID_CONSTRUCTION_TAKEOFF",elementId:takeoff.id,message:"Construction takeoff requires a supported category/unit, finite quantity, explicit basis/reference and existing unique source element IDs."});
     }
   }
-  for(const slab of systems.slabs??[]){
-    const [x0,z0,x1,z1]=slab.bounds,area=(x1-x0)*(z1-z0);
-    rows.push({id:`slab-area:${slab.id}`,discipline:"structural",item:"Slab plan area",unit:"m2",quantity:area,basis:"rectangular plan footprint; no openings, edge rebates or slope allowance",sourceElementIds:[slab.id],...(slab.materialId?{materialId:slab.materialId}:{})});
-    rows.push({id:`slab-volume:${slab.id}`,discipline:"structural",item:"Slab geometric concrete volume",unit:"m3",quantity:area*slab.thicknessM,basis:"rectangular plan area × authored slab thickness; no openings, beams, drops or waste deduction",sourceElementIds:[slab.id],...(slab.materialId?{materialId:slab.materialId}:{})});
-  }
-  if(building.structural) for(const foundation of building.structural.foundations){
-    const area=foundation.width*foundation.depth;
-    rows.push({id:`foundation-footprint:${foundation.id}`,discipline:"structural",item:"Foundation plan footprint area",unit:"m2",quantity:area,basis:"authored rectangular foundation dimensions; not an excavation or bearing-area design",sourceElementIds:[foundation.id],...(foundation.materialId?{materialId:foundation.materialId}:{})});
-    rows.push({id:`foundation-perimeter:${foundation.id}`,discipline:"structural",item:"Foundation plan perimeter",unit:"m",quantity:2*(foundation.width+foundation.depth),basis:"rectangular plan perimeter; not a formwork takeoff",sourceElementIds:[foundation.id]});
-  }
-  for(const takeoff of systems.constructionTakeoffs??[]){
-    rows.push({id:`construction:${takeoff.id}`,discipline:takeoff.category==="earthwork"?"architecture":"structural",item:takeoff.item,unit:takeoff.unit,quantity:takeoff.quantity,basis:takeoff.basis+"; user-supplied measured takeoff; source "+takeoff.sourceReference,sourceElementIds:takeoff.sourceElementIds});
-  }
   for (const roof of systems.roofs ?? []) {
     register(roof.id);
     if (!levels.has(roof.levelId)) issues.push({ code: "UNKNOWN_LEVEL", elementId: roof.id, message: "Roof references an unknown level." });
@@ -380,6 +367,19 @@ export function calculateBuildingQuantities(building: BuildingModel, systems: Bu
       rows.push({ id: `structural-volume:${row.elementId}`, discipline: "structural", item: `Structural ${row.kind} geometric volume`, unit: "m3", quantity: row.volume, basis: "deterministic primitive prism volume; no junction/opening deductions", sourceElementIds: [row.elementId], ...(row.materialId ? { materialId: row.materialId } : {}) });
       if (row.massKg !== null) rows.push({ id: `structural-mass:${row.elementId}`, discipline: "structural", item: `Structural ${row.kind} density-derived mass`, unit: "kg", quantity: row.massKg, basis: "geometric volume × explicitly assigned material density", sourceElementIds: [row.elementId], ...(row.materialId ? { materialId: row.materialId } : {}) });
     }
+  }
+  for(const slab of systems.slabs??[]){
+    const [x0,z0,x1,z1]=slab.bounds,area=(x1-x0)*(z1-z0);
+    rows.push({id:`slab-area:${slab.id}`,discipline:"structural",item:"Slab plan area",unit:"m2",quantity:area,basis:"rectangular plan footprint; no openings, edge rebates or slope allowance",sourceElementIds:[slab.id],...(slab.materialId?{materialId:slab.materialId}:{})});
+    rows.push({id:`slab-volume:${slab.id}`,discipline:"structural",item:"Slab geometric concrete volume",unit:"m3",quantity:area*slab.thicknessM,basis:"rectangular plan area × authored slab thickness; no openings, beams, drops or waste deduction",sourceElementIds:[slab.id],...(slab.materialId?{materialId:slab.materialId}:{})});
+  }
+  if(building.structural) for(const foundation of building.structural.foundations){
+    const area=foundation.width*foundation.depth;
+    rows.push({id:`foundation-footprint:${foundation.id}`,discipline:"structural",item:"Foundation plan footprint area",unit:"m2",quantity:area,basis:"authored rectangular foundation dimensions; not an excavation or bearing-area design",sourceElementIds:[foundation.id],...(foundation.materialId?{materialId:foundation.materialId}:{})});
+    rows.push({id:`foundation-perimeter:${foundation.id}`,discipline:"structural",item:"Foundation plan perimeter",unit:"m",quantity:2*(foundation.width+foundation.depth),basis:"rectangular plan perimeter; not a formwork takeoff",sourceElementIds:[foundation.id]});
+  }
+  for(const takeoff of systems.constructionTakeoffs??[]){
+    rows.push({id:`construction:${takeoff.id}`,discipline:takeoff.category==="earthwork"?"architecture":"structural",item:takeoff.item,unit:takeoff.unit,quantity:takeoff.quantity,basis:takeoff.basis+"; user-supplied measured takeoff; source "+takeoff.sourceReference,sourceElementIds:takeoff.sourceElementIds});
   }
   for (const roof of systems.roofs ?? []) {
     const [x0, z0, x1, z1] = roof.bounds;
