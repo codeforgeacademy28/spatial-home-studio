@@ -17,6 +17,8 @@ export interface WallElement {
   end: readonly [number, number];
   thickness: number;
   height: number;
+  /** Absolute world elevation in metres; defaults to the associated storey's elevation. */
+  baseElevation?: number;
 }
 export interface HostedOpening {
   id: ElementId;
@@ -117,6 +119,9 @@ export function validateBuildingDocument(
       issues.push({ code: "UNKNOWN_WALL_STOREY", elementId: wall.id, message: `Unknown storey: ${wall.storeyId}` });
     }
     const length = distance(wall.start, wall.end);
+    if (wall.baseElevation !== undefined && !finite(wall.baseElevation)) {
+      issues.push({ code: "INVALID_WALL_BASE_ELEVATION", elementId: wall.id, message: "Wall base elevation must be a finite absolute metre elevation when supplied" });
+    }
     if (![...wall.start, ...wall.end, wall.thickness, wall.height].every(finite) ||
         length <= options.linearTolerance || wall.thickness <= 0 || wall.height <= 0) {
       issues.push({ code: "INVALID_WALL_GEOMETRY", elementId: wall.id, message: "Wall coordinates must be finite, baseline non-degenerate, and thickness/height positive" });

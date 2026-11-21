@@ -55,7 +55,7 @@ describe("buildWallOpeningVolume", () => {
     expect(() => buildWallOpeningVolume(sourceRegions(), [wall], [opening({ offset: 0.05 })], 0, 3, tolerance)).toThrow(/too close/);
   });
 
-  it("rejects mixed wall heights until per-wall height layers are supported", () => {
+  it("requires original offset panels when wall top elevations differ", () => {
     const shortWall: WallElement = {
       id: "wall-b", storeyId: "ground", start: [5, 0], end: [7, 0],
       thickness: 0.2, height: 2.8,
@@ -71,6 +71,43 @@ describe("buildWallOpeningVolume", () => {
     expect(mixed.remainingVolume).toBeCloseTo(3.52, 6);
   });
 
+
+  it("supports different absolute wall base elevations and host-relative opening heights", () => {
+    const lowerWall: WallElement = {
+      id: "lower", storeyId: "ground", start: [0, 0], end: [2, 0],
+      thickness: 0.2, height: 0.5,
+    };
+    const raisedWall: WallElement = {
+      id: "raised", storeyId: "ground", start: [5, 0], end: [7, 0],
+      thickness: 0.2, height: 1.5, baseElevation: 1,
+    };
+    const walls = [lowerWall, raisedWall];
+    const baselines: WallBaseline[] = [
+      { id: "lower", a: { x: 0, y: 0 }, b: { x: 2, y: 0 } },
+      { id: "raised", a: { x: 5, y: 0 }, b: { x: 7, y: 0 } },
+    ];
+    const network = buildWallNetwork(baselines, tolerance);
+    const offsets = buildWallOffsetPanels(network, walls);
+    const regions = unionWallOffsetPanels(offsets.panels, tolerance);
+    const raisedWindow: HostedOpening = {
+      id: "raised-window", kind: "window", hostWallId: "raised",
+      offset: 0.5, width: 0.5, sillHeight: 0.5, height: 0.5,
+    };
+
+    expect(() => buildWallOpeningVolume(regions, walls, [raisedWindow], 0, 2.5, tolerance))
+      .toThrow(/requires original offset panels/);
+    const result = buildWallOpeningVolume(regions, walls, [raisedWindow], 0, 2.5, tolerance, offsets.panels);
+    expect(result.layers.map(layer => [layer.baseElevation, layer.topElevation])).toEqual([
+      [0, 0.5], [0.5, 1], [1, 1.5], [1.5, 2], [2, 2.5],
+    ]);
+    expect(result.layers.map(layer => layer.activeOpeningIds)).toEqual([
+      [], [], [], ["raised-window"], [],
+    ]);
+    expect(result.layers[3].regions.regions.reduce((sum, region) => sum + region.area, 0)).toBeCloseTo(0.3, 6);
+    expect(result.baseVolume).toBeCloseTo(0.8, 6);
+    expect(result.removedVolume).toBeCloseTo(0.05, 6);
+    expect(result.remainingVolume).toBeCloseTo(0.75, 6);
+  });
 
   it("supports a host-wall opening ending at a T junction without cutting the branch wall", () => {
     const host: WallElement = {

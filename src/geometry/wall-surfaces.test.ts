@@ -69,6 +69,20 @@ describe("buildWallSurfaces", () => {
     expect(result.faces.filter(face => face.openingId === door.id && face.kind === "head")).toHaveLength(2);
   });
 
+  it("uses an explicit absolute base elevation for wall sides and hosted opening reveals", () => {
+    const raisedWall: WallElement = { ...wall, baseElevation: 2 };
+    const door: HostedOpening = {
+      id: "raised-door", kind: "door", hostWallId: raisedWall.id,
+      offset: 1, width: 1, sillHeight: 0, height: 2.1,
+    };
+    const result = build([door], [raisedWall], [baseline]);
+    const vertices = result.faces.flatMap(face => face.vertices);
+    expect(Math.min(...vertices.map(vertex => vertex.z))).toBeCloseTo(2, 8);
+    expect(Math.max(...vertices.map(vertex => vertex.z))).toBeCloseTo(5, 8);
+    const head = result.faces.find(face => face.kind === "head" && face.openingId === door.id);
+    expect(head?.vertices.every(vertex => Math.abs(vertex.z - 4.1) < 1e-8)).toBe(true);
+  });
+
   it("rejects overlapping openings and openings outside the host wall", () => {
     const opening = (id: string, offset: number): HostedOpening => ({
       id, kind: "window", hostWallId: wall.id, offset, width: 1,
