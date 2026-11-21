@@ -49,3 +49,346 @@ Every element has a stable ID, type, level/host references, physical parameters,
 ## Current implementation
 
 The initial app has a demo-only building fixture and a simple wall-prism renderer adapter. It is deliberately not yet the target domain schema or robust geometry pipeline. See implementation status for exact gates.
+
+## Joined-wall collision
+
+The deterministic geometry layer exposes `queryWallRegionCollision`, which accepts a plan-space movement segment, a circular footprint radius and validated boolean-unioned wall regions. It checks continuous segment-to-boundary distance and material containment, including hole boundaries, rather than testing each wall baseline independently. This avoids tunnelling and respects the wall union's shared L/T/cross footprint.
+
+The primitive is renderer-independent and returns region IDs plus minimum centre-path boundary distance. Walkthrough integration remains a separate application concern: it must filter by vertical wall extent, evaluate hosted door/window openings at the current elevation and preserve stair transitions. A 2D plan collision query must not be presented as full 3D physical or code-compliance validation.
+
+
+## Room coverage validation
+
+`validateRoomBoundaryCoverage` in the deterministic geometry layer accepts an explicit target floor domain and room polygon sets. It uses polygon boolean union/difference to report uncovered area, room area outside the target and overlap between distinct rooms. It supports holes and multiple disjoint regions per room; nested islands are separate polygons within the multipolygon representation. Ring simplicity, winding, hole containment and intersection are validated before comparison.
+
+The target boundary must come from an explicit, approved floor/slab model. The validator does not infer it from room labels or claim that a centreline-derived face set is complete. Storey-level extraction integration and semantic room classification remain outstanding.
+
+
+The `validateWallNetworkRoomCoverage` adapter maps bounded `RoomBoundary` faces from `buildWallNetwork` into the generic validator and preserves the network's own diagnostics. The supplied target must share the extracted room faces' coordinate/boundary convention; no automatic half-wall-thickness offset is applied. An incomplete network that produces no room faces is reported as uncovered target area.
+
+
+## Walkthrough collision integration
+
+The walkthrough derives a deterministic `WallOpeningVolumeResult` per immutable building-model/storey pair. It builds the planar wall graph, offsets and unions wall panels, then applies only hosted door openings to vertical wall bands. At a movement candidate, the controller selects the band containing the camera eye elevation (using a solid adjacent band at an exact sill/head boundary) and calls `queryWallRegionCollision` with a zero-length swept-disc query. Windows are intentionally not subtracted. A failed wall-geometry build blocks movement; it never falls back to a permissive no-collision state.
+
+The movement solver passes its current eye elevation while traversing stairs, so door passage is evaluated at the current vertical position. Geometry is cached by immutable `BuildingModel` object identity and storey. The current collision body is a plan-space disc and movement is advanced in bounded substeps; this is not yet a continuous 3D capsule or full stair/overhead collision system.
+
+
+## Room topology and navigation
+
+`extractRoomsFromWallTopology` builds the deterministic planar wall graph for a storey and converts bounded simple faces into candidate room spaces. `resolveRoomSpaces` preserves authored room spaces as authoritative and uses topology-derived spaces only when no authored spaces are supplied. The room graph connects spaces through hosted door openings and represents exterior/unknown space for the walkthrough HUD.
+
+Current extraction supports bounded simple polygon faces only. It does not yet derive holes, nested rings or multiple disjoint regions for a single semantic room, and it does not compensate centreline faces for wall thickness. Room names/classification remain authored or generic; this navigation graph is not a fire-egress or code-compliance validator.
+
+
+## Nested boundary ring normalization
+
+`buildRegionsFromNestedRings` builds a parent/child containment hierarchy from simple rings and applies even-odd fill: even-depth rings become polygon outers, their direct odd-depth children become holes, and depth-two islands become separate polygon regions. Input winding is normalized and disjoint outer regions are retained deterministically. Intersecting/touching rings and invalid rings are rejected.
+
+This utility does not infer semantic intent for nested spaces. A nested loop may represent a courtyard void or an independently assigned room; that decision belongs to the canonical room model and must not be guessed from ring depth alone. The current wall-network room extractor still emits bounded simple faces and does not yet use this normalizer.
+
+
+## Building edit commands and history
+
+`applyBuildingEdit` applies validated immutable wall, storey and hosted-opening commands and returns an inverse command. `BuildingEditHistory` provides atomic in-memory execute/undo/redo snapshots and clears the redo branch after a new edit. Commands reject duplicate IDs, degenerate wall geometry, invalid opening extents, removal of walls with hosted openings and removal of storeys still referenced by walls, rooms or stairs.
+
+The initial plan editor now issues wall add/update/remove commands through this history layer. Its standard 3D wall/slab view consumes the resulting canonical snapshot, and the toolbar exposes in-session undo/redo. The editor supports two-point snapped wall drawing, selection, deletion, thickness/height editing and explicit endpoint coordinate edits. It does not yet provide drag handles, calibrated blueprint underlays, constraint solving, hosted-opening/stair/room editing, persistent project history, collaboration or conflict resolution; model snapshots remain immutable-by-convention.
+
+
+## Canonical room multipolygons
+
+The canonical `RoomSpace` now optionally carries `regions`: each region has one outer ring and zero or more hole rings. A semantic room can therefore occupy disjoint polygon regions and exclude courtyards/voids without collapsing them into a bounding box. The legacy single `boundary` and `bounds` fields remain supported for existing fixtures; when `regions` is supplied it takes precedence.
+
+Room graph point queries test region outers and exclude hole interiors and hole boundaries. This makes navigation lookup respect explicit courtyard voids. The model deliberately does not infer semantic ownership from ring nesting: a caller must explicitly assign normalized rings to a room or mark them as a separate room. Wall-network extraction still emits bounded simple faces and is not yet connected to the nested-ring normalizer or per-storey coverage target.
+
+
+## Storey-level room coverage integration
+
+A `Level` may now declare `floorRegions`, an explicit usable floor domain represented by polygon outers and holes. `validateBuildingLevelRoomCoverage` maps those regions and the storey's authored (or fallback topology-derived) `RoomSpace` records into `validateRoomBoundaryCoverage`. It reports uncovered, outside and overlapping area for that storey. If the storey or explicit floor domain is missing, the function fails with a diagnostic rather than guessing from walls, room labels or site bounds.
+
+The target still needs to be authored from an approved floor/slab design. The editor does not yet provide floor-boundary drawing tools, and nested-ring normalization still requires explicit semantic assignment before rooms are grouped.
+
+
+## Semantic assignment of nested room rings
+
+`assignNestedBoundaryRingsToRooms` adapts `buildRegionsFromNestedRings` output into canonical `RoomSpace.regions`. Every even-depth outer ring (including nested islands) requires an explicit assignment to a semantic room ID/name. Multiple disjoint outer rings may be assigned to the same room and become multiple regions; direct odd-depth child rings remain holes of their parent region. Missing assignments and conflicting names for one room ID are rejected. This preserves user intent rather than guessing that every nested ring is a courtyard or a room.
+
+The adapter accepts rings supplied by an upstream extractor or editor. Automatic derivation of nested rings from wall-solid topology and the editor assignment UI remain future work.
+
+
+## Open-source BIM, CAD and interoperability boundaries
+
+The browser product remains React + TypeScript + Vite + Three.js / React Three Fiber. The canonical building document and deterministic geometry core remain authoritative and renderer-independent. External packages are adapters, never the source of truth.
+
+- ThatOpen Components is the leading candidate for optional browser BIM review capabilities (measurement, clipping, highlighting, property inspection and drawings). Its Three.js integration must be proven against the exact installed Three.js and React Three Fiber versions before adding it.
+- web-ifc is the leading browser IFC adapter candidate. Start with read-only import, explicit source-unit/schema detection, provenance retention, unsupported-entity diagnostics and fixtures. Add export only after round-trip behavior is verified.
+- OpenGeometry is a candidate B-rep/WASM kernel only after its published npm version and GitHub 3.x source are reconciled (the review surfaced npm 2.0.18 while the current README describes 3.0.0). Its asset/worker requirements must be verified; it does not replace the existing deterministic geometry pipeline by assumption.
+- Bonsai/IfcOpenShell are advanced OpenBIM authoring and validation references or optional external tools, not browser runtime dependencies.
+- OpenPlan3D is a product/UX reference for 2D/3D floor-plan editing, snapping, component placement and project handoff, not an application to transplant into this React codebase.
+
+All adapters translate through explicit canonical-model mappings. They must preserve stable identity where possible and produce a loss/diagnostic report for unsupported, ambiguous or non-round-trippable data. Never silently infer physical units, wall thickness, storey elevations or semantic room intent. External geometry validity does not replace application-level invariants or professional engineering review.
+
+See docs/OPEN_SOURCE_ADOPTION.md and ADR 0005 for the review, adoption gates and non-adoption decisions.
+
+
+## Interactive plan editor boundary
+
+`src/editor/plan-editor-geometry.ts` contains pure metric snapping, pointer-to-plan conversion and wall-length helpers. `PlanEditor` is a UI adapter over the canonical `BuildingModel`: it renders storey room boundaries, walls and hosted-opening markers, and sends wall changes through `BuildingEditHistory` commands. It does not mutate the model directly. The 3D standard wall/slab view consumes the same building snapshot. The plan canvas is a schematic editing surface; it is not a calibrated blueprint importer, CAD drafting system or construction drawing. The 0.25 m snap grid is an editor interaction setting, distinct from geometry tolerance and construction tolerances.
+
+## Hosted opening authoring and 3D voids
+
+The plan editor can add a centered rectangular door or window to a selected wall, select an existing opening marker, edit its offset/width/sill/height and remove it. `opening.update` is a validated immutable command with an inverse for undo/redo. Validation checks host extents and rejects positive-area overlap between two opening cuts on the same wall; edits fail atomically. The standard 3D `WallMesh` now extrudes a wall cross-section with rectangular holes for its hosted openings, so door/window voids are visible in the ordinary model view. The implementation is limited to rectangular openings on straight wall baselines; it does not implement arched/curved openings, junction booleans, reveal detailing or a complete component catalogue.
+
+## Plan editing snap and endpoint interaction
+
+The plan editor applies a 0.25 m metric grid snap to pointer-derived positions, then optionally snaps the result to the nearest point on an existing wall segment within a 0.15 m UI interaction tolerance. The segment projection is a pure function with tests and is not a geometric kernel tolerance. Selected wall endpoints expose pointer-draggable handles; endpoint changes are submitted as a single validated wall-update command on pointer release, so undo history does not record every pointer-move frame. The domain layer still owns validity and hosted-opening containment. These tools do not yet implement a full constraint graph, dimension-driven solving or blueprint calibration.
+\n\n## Blueprint calibration transform contract\n\nBlueprint image coordinates are source pixels with origin at the top-left and positive Y downward. Calibration requires two distinct pixel points and a user-confirmed positive physical distance; it produces a uniform metres-per-pixel scale. A separate pixel anchor maps to a canonical plan X/Z anchor, and an explicit rotation in radians maps image axes into plan axes. The pure adapter exposes both forward and inverse transforms plus SVG affine coefficients. It never guesses scale, orientation, source units or origin. Image decoding, file validation, UI state, persistence and PDF/CAD parsing belong to application/import adapters and are not implemented by the calibration math module.\n
+
+## Blueprint image underlay adapter
+
+The plan editor currently accepts local PNG, JPEG and WebP images up to 20 MB. It decodes dimensions in the browser, creates a session-local object URL, and revokes it when replaced or removed. Before calibration, the image is fitted to the plan bounds solely to let the user select source-image points. Calibration requires two points and a user-entered real distance, plus an explicit plan X/Z anchor and rotation; after application the image is positioned with the pure calibration affine matrix. Opacity is a presentation-only control. No file bytes or calibration metadata are persisted, and this adapter does not parse PDF, DWG, DXF or infer dimensions/units.
+
+
+## Dimension-driven wall length
+
+The selected-wall inspector may update a wall metric length without moving its start point. The renderer-independent `resizePlanSegment` helper scales the existing direction vector to the requested positive length and rejects non-finite, degenerate or sub-0.25 m requests. The editor sends the resulting endpoint through the existing validated wall-update command/history path; it does not silently grid-round explicit numeric dimensions. Angular constraints and a general constraint solver are not part of this increment.
+
+
+## Hosted opening drag interaction
+
+Opening markers expose a pointer drag target. The editor projects the pointer onto the canonical host-wall baseline, centers the opening on that projection, and clamps its offset to `[0, hostLength - openingWidth]`. A preview is rendered during pointer movement; a single `opening.update` command is issued on release. Existing domain validation rejects overlap, invalid host extents and vertical violations atomically. The projection helper is renderer-independent and does not use the 0.25 m wall-drawing snap grid.
+
+
+## Interactive floor-boundary and semantic room authoring
+
+The 2D plan editor can draw one simple outer floor ring for the active storey and create named semantic room polygons. Polygon vertices are snapped to the editor's 0.25 m interaction grid, normalized to counter-clockwise winding and validated as simple rings before they are submitted. Room and storey boundary changes use immutable `room.*` and `level.update` commands with deep-cloned inverse history operations.
+
+An explicit `Level.floorRegions` collection is authoritative for the floor slab mesh; each region outer ring and its holes are extruded into the 3D slab, with stair openings also cut from the slab. If no explicit floor region exists, the legacy wall-extents rectangle remains a clearly limited fallback for the demo. The current UI replaces the active storey's floor region collection with one drawn outer ring; it does not yet offer hole editing, multiple-region management, automatic coverage repair or construction compliance. Room polygon authoring creates one region per room; the canonical model continues to support disjoint regions and holes for future imported/advanced authoring.
+
+## Floor-region editor operations
+
+The editor's pure floor-region operations live in `src/editor/floor-region-editing.ts`. They return detached immutable region collections for appending disconnected floor islands, adding a hole to an explicitly selected parent, and removing a hole or region. They do not validate or commit geometry. All results must pass through the canonical `level.update` command before becoming authoritative; that command remains responsible for model invariants and polygon-set validation. Parent-region selection is explicit so a nested ring is never automatically classified as a courtyard or independent space. See `docs/FLOOR_REGION_EDITING.md`.
+
+The plan editor now supports explicit floor-region management in addition to the initial single-boundary tool. Users can replace the floor domain, append disconnected islands, select a parent region and draw courtyard holes, then remove individual holes/regions. Region selection is explicit; nested-ring intent is never inferred. The UI normalizes outer/hole winding and submits every change through `level.update`, preserving canonical polygon-set validation and command-history undo/redo. A coverage inspector compares semantic room polygons with the explicit usable floor domain and reports gaps, outside area and overlaps. These checks are planar diagnostics only; they are not construction compliance or structural certification.
+
+
+## Stair authoring and validation
+
+Basic stair authoring is now connected to the canonical building-edit history. The editor creates a single straight flight from a lower storey to a higher storey, derives riser count and exact riser height from the storey elevation difference, and commits through validated `stair.add` / `stair.update` / `stair.remove` commands. The command layer deep-clones flight, landing and opening-bound data and validates level references, ascending elevations, positive dimensions, tread/run capacity, total riser count and total rise agreement. The upper-storey slab opening is currently an axis-aligned bounding rectangle, so diagonal stairs can reserve excess slab area. Headroom is metadata only; no overhead-clearance or code compliance is implied. See `docs/STAIR_EDITING.md`.
+
+
+## Angular wall dimension editing
+
+The selected-wall inspector now exposes a direction angle in degrees in addition to the existing metric length. `planWallAngleDegrees` measures the direction from plan +X toward +Z; `rotatePlanSegment` preserves the fixed start point and exact segment length while deriving the endpoint at the requested angle. Both length and angle edits flow through the canonical wall-update command and in-session undo/redo. This is direct single-segment editing, not a general constraint solver: persistent dimension objects, multi-wall geometric constraints and conflict diagnostics remain outstanding. See `docs/DIMENSION_DRIVEN_EDITING.md`.
+
+
+## Plan editing constraints
+
+The plan editor currently supports deterministic one-wall orthogonal alignment as an explicit edit: the start endpoint is anchored, the centreline length is preserved, and the end endpoint is projected onto a horizontal or vertical axis. This operation is intentionally not represented as a persistent constraint graph. Connected-wall propagation, multi-wall parallel/perpendicular constraints, solver convergence and conflict diagnostics require a separate validated constraint model before they can be claimed.
+
+
+## Local project persistence
+
+The current app persists the canonical BuildingModel in browser local storage using a versioned JSON envelope. The decoder validates core model shape and key references before hydration. Invalid/unsupported stored data is not automatically overwritten. Autosave follows successful immutable model updates, undo and redo. The storage adapter is intentionally isolated from the domain model; it is not a cloud persistence or collaboration layer, and edit-history stacks are not serialized.
+
+
+## Persistent wall constraints
+
+The canonical building model may carry optional `wallConstraints` records for backward-compatible projects. The first supported constraint set is deliberately per-wall: horizontal, vertical, fixed direction angle (degrees) and fixed length (metres). `solveWallConstraints` anchors each constrained wall at its authored start point and applies direction before length, so output does not depend on constraint record ordering. A wall may have at most one direction constraint and one length constraint; duplicate IDs, missing wall references and conflicting constraints fail atomically. Immutable edit commands support add/update/remove and undo/redo, and project decoding validates persisted records.
+
+This is not yet a general parametric CAD solver. It does not propagate constraints through shared endpoints, preserve room topology, solve wall networks globally, or infer design intent. The current plan editor does not yet expose a constraint authoring panel; the domain and persistence API are implemented and tested.
+
+
+## Interactive constraint authoring
+
+The selected-wall inspector exposes persistent horizontal, vertical, current-angle and current-length locks. Adding or updating a constraint runs the deterministic per-wall solver and stores its solved geometry in the canonical building model. Later wall endpoint edits are re-solved against active constraints before hosted openings are validated. Constraint changes and geometry edits pass through the immutable command/history layer, so undo/redo and browser-local autosave include them. The inspector offers one direction lock and one length lock per wall; it does not provide network constraints, solver diagnostics across connected walls, or room-topology propagation.
+
+Stair edit validation also checks multi-flight topology: each consecutive flight pair must be joined by a unique intermediate landing at the cumulative riser index, and both flight endpoints must lie within the landing footprint expanded by half the stair width. This catches disconnected route data before it reaches rendering or persistence. It is not a full 3D accessibility, collision, structural or code-compliance solver.
+
+Quarter-turn stair edits are renderer-independent geometry operations. The selected outgoing flight is rotated about the fixed intermediate landing centre; run length and riser metadata remain unchanged. The conservative axis-aligned upper-floor opening is expanded to contain the resulting flight footprints. This is intentionally not an exact polygon boolean opening and must not be interpreted as a stairwell fit, headroom, structural or code-compliance solver.
+
+Canonical stair validation now checks that each flight's width-expanded plan footprint and each intermediate landing rectangle fit within the declared upper-floor opening envelope. This is a deterministic 2D containment check only; it does not calculate slab structure, exact polygonal void subtraction, headroom or building-code compliance.
+When a canonical stair update increases width, the command layer expands the axis-aligned opening envelope around the resulting flight and landing footprints before validation. It never silently repairs a manually narrowed opening.
+
+## Preliminary wall quantities
+
+`calculateWallQuantityTakeoff` reports each wall's centreline length, thickness, height, gross prism volume, hosted opening deductions and net volume in cubic metres. It is deterministic and validates host references and dimensions. It is intentionally a preliminary per-wall run estimate: overlapping wall junctions may be counted more than once, and finishes, waste, lintels, reinforcement, mortar and procurement factors are excluded. It must not be treated as a certified BOQ.
+
+## Wall finish-area schedule and opening validation
+
+The preliminary wall takeoff also reports gross face area, hosted opening face deductions, net one-face area and both-face net area in square metres. It rejects hosted opening rectangles that overlap in both baseline and vertical intervals; edge-touching and vertically separated openings are permitted. The output remains a per-wall approximation: wall junction overlap, opening reveals/returns, material-specific finish sides, waste and applicable BOQ rules are not modelled.
+
+
+## Deterministic room area schedule
+
+`calculateRoomAreaSchedule` consumes authored canonical room polygons and reports net plan area and boundary perimeter per room and storey. Multiple disjoint outer regions are summed; hole areas are deducted and hole boundaries contribute to perimeter. Legacy single-boundary rooms remain supported. The function is renderer-independent and deterministic; it does not infer semantic rooms from wall topology or independently replace the canonical polygon validation pipeline. Reported area is geometric plan area, not a jurisdiction-specific statutory, carpet, built-up or saleable area calculation.
+
+
+## Room schedule export boundary
+
+The room schedule CSV adapter serializes the deterministic domain schedule without re-deriving geometry in the UI. It emits stable columns, locale-independent three-decimal values, RFC-style quoted text fields and an area-basis disclosure. Browser download is a presentation adapter; the domain schedule remains independently testable and authoritative for the exported values. The exported geometric area is not a jurisdiction-specific statutory, carpet, built-up or saleable area definition.
+
+## Structural primitive domain foundation
+
+The structural-model module defines renderer-neutral metric rectangular column, straight prismatic beam and rectangular foundation-envelope records. Its validator checks cross-kind ID uniqueness, storey references, finite placement/elevation, positive dimensions, supported foundation categories and non-degenerate beam baselines. Its quantity schedule derives deterministic prism volumes and stable sorted rows without mutating source geometry.
+
+This module is deliberately isolated from BuildingModel at this stage: it is not persisted, editable in the UI, rendered, or included in project autosave. The foundation geometry is a simplified envelope, not footing design or soil contact analysis. The schedule is a geometric quantity estimate only. There are no member connections, load paths, material strengths, load combinations, reinforcement, stability checks, deflection checks or jurisdictional code checks. No structural safety or construction suitability may be inferred from these primitives.
+
+## Canonical structural model integration
+
+The optional structural field on BuildingModel preserves compatibility with existing saved projects and the demo fixture. The structural model stores metric rectangular columns, straight prismatic beams and rectangular foundation envelopes. Structural set/clear commands are atomic; their payloads are deep-cloned and inverse commands support undo/redo. Validation checks primitive geometry and storey references, prevents structural IDs from colliding with existing architectural IDs, and blocks deletion of referenced storeys.
+
+Project schema version 1 accepts the optional structural member collections and validates their shape and geometry during restoration. The app autosaves these members through the same canonical project snapshot. The 2D plan shows column/foundation footprints and beam baselines; the 3D scene renders prism envelopes. Basic project-panel actions add starter members at the active storey's wall-bounds centre and remove them.
+
+The current placement actions are scaffolding, not a complete structural editor: there is no pointer-based placement, snapping, member selection, dimension inspector, node/member connectivity, support conditions, load cases, materials, analysis, reinforcement or code-compliance validation. Foundation rectangles are envelopes only, not footing/raft structural designs or soil-contact models. Neither geometric validation nor quantity estimates indicate construction safety.
+
+## Structural member inspector and quantity export
+
+The project-panel inspector edits metric structural placement and dimensions through canonical structural set commands. Column fields include plan centre, rectangular section, height, base elevation and rotation; beam fields include both endpoints, width/depth and base elevation; foundation fields include plan centre, envelope dimensions, thickness, base elevation and rotation. Numeric drafts commit on blur; invalid model updates are rejected by the domain validator and the previous value is restored. Successful edits are undoable and autosaved.
+
+The structural quantity CSV adapter serializes the deterministic primitive volume schedule as stable per-element rows plus a total, with locale-independent three-decimal formatting and escaped identifiers. It reports geometric envelope volume only, not unioned solids or a certified BOQ.
+
+## Structural connectivity screening
+
+`diagnoseStructuralConnectivity` is a renderer-independent, deterministic screening function. It checks whether each beam plan endpoint falls within an oriented column rectangle while the beam and column vertical intervals overlap within a configurable metric tolerance. It also checks whether each column footprint overlaps an oriented foundation envelope whose top elevation meets the column base elevation within that tolerance. Rotated rectangles use a separating-axis test; point-in-footprint checks use the same local axes. The default tolerance is 0.02 m and invalid negative/non-finite tolerances are rejected.
+
+The UI presents diagnostics as geometric support-gap warnings. This is not a structural connectivity graph or analysis engine: it omits member nodes/offsets, rigid joints, load paths, supports/fixity, materials, stiffness, loads/combinations, force transfer, stability, deflection, soil bearing and code provisions. False positives and false negatives are possible because the current primitives are simplified envelopes. A clean result is not evidence of structural adequacy or construction safety.
+
+## Multi-storey column continuity screening
+
+The connectivity screen recognizes a column directly supported by a foundation envelope or by a lower column whose top elevation contacts the current column base and whose oriented plan footprint overlaps it within the configured tolerance. This avoids incorrectly treating every upper-storey column as unsupported merely because it has no direct foundation. It flags unsupported bases when neither geometric contact exists. The test is deliberately local and pairwise; it does not infer a complete structural frame, transfer forces, evaluate eccentricity/capacity, or validate detailing and code requirements.
+
+
+## Structural placement interaction
+
+The 2D plan editor supports click placement of columns and isolated foundation envelopes and two-point beam baselines. Placement uses the plan coordinate transform and existing wall-segment snap helper; all changes are committed through the canonical structural edit command, preserving validation, undo/redo and browser-local autosave. Default dimensions are conceptual placeholders. Selection feedback is currently lightweight; dedicated member drag editing, node/connection entities and engineering analysis are separate milestones.
+
+
+## Structural plan selection and editing
+
+Structural primitives can be selected and translated in the 2D plan. A drag previews a whole-member translation and commits a single canonical `structural.set` edit on pointer release. Beam endpoints are translated together, preserving baseline direction and length. The inspector edits plan coordinates and basic width/depth values and supports deletion. The canonical structural model validator remains authoritative; this interaction does not infer joints, supports or load paths. Grid/node/endpoint snapping and connected-member propagation are not yet implemented.
+
+
+## Structural topology data
+
+`StructuralModel` may contain optional `nodes`, `connections` and `supports`. Nodes carry storey, plan coordinates and elevation. Connections attach one member end to one node and label the idealized joint as rigid, pinned or semi-rigid. Supports constrain explicit translational/rotational degrees of freedom (`ux`, `uy`, `uz`, `rx`, `ry`, `rz`). Validation enforces referential integrity and 2D attachment coincidence but does not derive physical stiffness or solve structural response. These records are persisted and deep-cloned with the model.
+
+
+## Interactive structural topology authoring
+
+The plan editor can create nodes at beam start/end, column base/top and foundation centre, adding explicit connection records with a user-selected rigid/pinned/semi-rigid idealization. Nodes render as selectable plan markers. Their inspector edits connection type and can add/remove fixed, pinned or roller support presets represented by six boolean DOF restraints. Member deletion prunes dependent connections and orphaned nodes/supports. Moving a connected member is intentionally blocked rather than silently leaving dangling/misaligned topology. These controls do not provide physical connection design or analysis.
+
+
+## Structural material and loading data
+
+Members may optionally reference user-defined materials carrying SI density (kg/m³), elastic modulus (Pa), Poisson ratio and optional strength properties (Pa). Load cases contain global XYZ vectors: point force in N, distributed force in N/m (member target only), and moment in N·m. Combinations apply explicit scalar factors to load-case IDs. Validation enforces finite units-aware data and referential integrity, but values and factors are user inputs. The model does not infer self-weight, wind/seismic actions, design combinations or material code values and does not solve structural response.
+
+
+## Materials and loads editor
+
+`StructuralDataPanel` exposes user-defined SI material entry, member material assignment, categorized load-case creation, node force/moment entry, member distributed-force entry, and load-combination factor assembly. Values flow through `structural.set`, so domain validation, undo/redo and local project persistence remain authoritative. The panel deliberately provides no default code grades or load factors. It is an input editor only; there is no solver invocation or code design check.
+
+
+## Analysis engine decision boundary
+
+See `docs/ANALYSIS_ENGINE_EVALUATION.md`. Awatif 3.4.0 is the preferred MIT-licensed candidate for a contained linear-static 3D frame prototype, but is not yet integrated. A valid adapter requires explicit section properties, consistent centreline/joint elevations, shared node connectivity, load application semantics and independent benchmark tests. The platform must reject unsupported member/load types and report instability rather than masking it.
+
+
+## Analytical section properties
+
+`StructuralSection` stores explicit SI properties (A), (I_y), (I_z) and (J), plus user-provided source/provenance. Columns and beams may reference a section ID. The editor does not derive section properties from the visible width/depth envelopes because local-axis orientation and real section geometry must be authoritative. These values are ready for future frame-analysis mapping but are not currently consumed by a solver.
+
+
+## Section properties and vertical connectivity
+
+`StructuralSection` stores area (m²), second moments Iy/Iz (m⁴), torsional constant J (m⁴) and source text. Columns and beams may reference a section ID. These are explicit user-supplied values; the app does not derive section properties from envelope dimensions. Member-end topology validation compares plan position and elevation within 0.02 m. Column top connections may target a node on a different storey, but still must coincide in 3D. This is a modelling consistency check, not a load-path or structural adequacy check.
+
+
+## Hosted opening schedule
+
+`calculateOpeningSchedule` derives rows from `BuildingModel.openings` and their host walls. It reports opening rectangular area (width × height), sill/head heights, host/storey identity and aggregate door/window counts and areas. `openingScheduleToCsv` uses locale-independent three-decimal values, CSV escaping and an explicit `authored-hosted-opening-rectangle` basis. It does not infer door/window product specifications, frame/reveal deductions, glazing U-values, hardware or installation waste.
+
+
+## Structural analysis readiness boundary
+
+The `structural-analysis-readiness` domain adapter is a conservative preflight only. It delegates model integrity checks to `validateStructuralModel`, then requires explicit material and analytical section references, one node attachment for each beam/column end, rigid or pinned connection idealizations, explicit supports, and supported distributed-load targets. It sorts diagnostics deterministically and distinguishes blockers from warnings. It does not assemble or solve a stiffness system, infer material/section values, calculate support reactions or member forces, detect mechanisms, or establish structural adequacy. A support record is not a stability proof; a future solver must perform a numerical rank/mechanism check and be independently benchmarked before results can be exposed.
+
+
+The structural analysis readiness preflight is surfaced in `StructuralDataPanel` beside material, section and load authoring. Blockers and warnings are visible to the user and are derived from the current canonical building levels and structural model on render. The gate blocks empty frame models, missing member data/end links, unsupported joint/load assumptions, and supports that are not attached to any frame-connected node. This remains a preflight contract only; it must not be presented as solver output or structural certification.
+
+
+## Deterministic structural frame input adapter
+
+`buildStructuralFrameInput` converts validated plan X / elevation / plan Z geometry to global X / Y / Z metres. It emits only beam/column nodes connected through explicit member-end connection IDs, maps user-supplied SI material/section properties, support restraints and global load records, and computes element lengths plus a deterministic provisional right-handed local basis. It rejects disconnected nodal loads and refuses pinned/semi-rigid connection labels because per-axis releases and rotational spring stiffness are not modelled. The adapter does not invoke a solver, merge coincident nodes, snap geometry, expand combinations, assemble stiffness, calculate response, detect mechanisms or establish structural adequacy. The exact solver must be independently checked against this coordinate/local-axis contract before integration. See `docs/STRUCTURAL_FRAME_INPUT_CONTRACT.md`.
+
+
+## Integrated nested room topology and per-storey coverage
+
+The room-topology adapter now feeds bounded faces through the nested-ring normalizer. It permits valid shared edges between adjacent faces, but continues to reject point contacts and touching/crossing nested rings. Even-odd nesting produces outer/hole regions and depth-two islands; this remains geometric classification only. Generated room labels do not infer room use or courtyard intent. If a storey has explicit `floorRegions`, extracted rooms are checked against that domain and uncovered/outside/overlap areas are returned. Room resolution now prefers authored rooms independently per storey and derives only storeys without authored rooms. No target floor boundary is inferred from walls or site bounds.
+
+
+## Room coverage editor integration
+
+The active-storey floor-region inspector now uses the domain-level `validateLevelRoomCoverage` API rather than validating only manually authored room records. This means a storey with no authored rooms can display coverage based on derived wall topology, while a partially authored multi-storey building still uses topology fallback only on un-authored levels. The panel labels its source and displays uncovered/outside/overlap area plus extraction diagnostics. It remains a planar geometry check against an explicitly authored floor domain, not a statutory area or compliance statement.
+
+
+## Deterministic member self-weight generation
+
+The structural data panel can create or refresh a reserved dead-load case for beam and column self-weight. For each frame member it uses the authored material density (kg/m³), analytical section area (m²) and gravity magnitude (m/s²) to calculate a uniform line load (N/m), applied in global negative Y. The default gravity is 9.80665 m/s² and remains editable. Stable load IDs make refresh deterministic; only the generated case is replaced, while other load cases are preserved. Generation requires valid material and section assignments for every beam/column and fails atomically otherwise. Foundation envelopes and non-frame building components are excluded. This is not a complete building dead-load generator, code-prescribed action model, load combination generator or analysis result.
+
+
+## Stacked stair path disambiguation
+
+`stairProgressAt` collects all valid stair candidates at a plan coordinate. When the camera floor elevation is supplied, candidates are sorted by absolute difference between the candidate stair elevation and camera elevation, then by stable stair ID/progress. `WalkthroughControls` supplies the current camera floor elevation (camera Y minus eye height) on each query. This avoids selecting a stair on another storey when separate stair connections overlap in plan. A regression test covers identical plan-space paths on ground→first and first→attic storeys. It does not replace 3D stair-solid collision or manual browser acceptance.
+
+
+## Structural library lifecycle
+
+The structural data panel supports editing existing material and analytical section properties in place, retaining their stable IDs so member assignments continue to reference the same records. Load cases can be renamed and recategorized while preserving their load vectors. Deletion is handled by pure immutable domain helpers: materials assigned to columns/beams/foundations, sections assigned to beams/columns, and load cases referenced by combinations are protected from deletion. Unused definitions and combinations can be removed. These are project-local user-authored libraries; no external catalogue values or jurisdiction-specific design properties are supplied or certified.
+
+
+## Distributed frame-member loads
+
+The structural readiness preflight and frame-input DTO support explicit distributed-force records on both beam and column members. The adapter preserves the global XYZ vector as authored and does not transform it into local axes or infer tributary loads. The deterministic member self-weight generator uses assigned material density, section area and explicit gravity to create global negative-Y line loads for beams and columns. Foundations and non-frame components remain outside this generator and frame formulation.
+
+
+## Generated member self-weight refresh safety
+
+The deterministic member self-weight helper uses a reserved `self-weight:<memberId>` load-ID namespace. Refresh replaces only records in that namespace, preserves other user-authored loads in the same generated dead-load case, and rejects malformed records that claim the reserved prefix. The UI explicitly communicates that other authored loads in the case are retained. This protects data during refresh; it does not validate load combinations or establish a complete building dead-load model.
+
+
+## Structural frame DTO load-case semantics
+
+`buildStructuralFrameInput` now carries nodal and member-targeted actions within their original load-case records and preserves load-combination IDs/factors as explicit, unexpanded data. The DTO no longer flattens member actions onto elements, which previously discarded their load-case identity. Global components remain global; no solver-specific local transformation or combination expansion is implied.
+
+
+## Storey authoring and lifecycle
+
+Storey metadata and lifecycle edits are part of the canonical building edit command system. The project explorer supports creating a storey above the current highest declared datum, editing name/base elevation/floor-to-floor metadata, and removing a truly empty storey. Elevation datums are unique within 1e-6 m; elevation changes revalidate every modeled stair before commit. Storey deletion is rejected while walls, rooms, floor domains, stairs, structural members or structural nodes reference it. The command history provides undo/redo. See `docs/STOREY_AUTHORING.md` for the full contract and limitations.
+
+
+## Storey datum and structural geometry coupling
+
+Structural member base elevations and structural node elevations are explicit model values, not live offsets derived from the owning storey. Until a coordinated propagation command updates member geometry, connected nodes and related constraints atomically, changing a storey datum while structural elements/nodes reference it is blocked in both UI and domain commands. Name and floor-to-floor metadata edits remain available and do not needlessly revalidate legacy stair geometry.
+
+
+## Structural frame member orientation and end releases
+
+The canonical frame-member model optionally stores `localAxisRollRadians` for beams and columns. The structural inspector presents this as degrees and converts at the UI boundary. The frame adapter constructs a deterministic right-handed base frame, then applies a right-handed rotation about local +X. Each structural connection may carry explicit local rotational release flags (`rx` torsion, `ry`/`rz` flexure). Missing release flags mean fully restrained rotations. A generic pinned label is never translated into an assumed release pattern; it requires explicit release flags. These DTO semantics are not yet verified against an integrated solver, and translational releases/semi-rigid spring stiffness remain unsupported.
+
+
+## Coordinated storey datum propagation
+
+A `level.update` elevation edit computes one datum delta and applies it in a single immutable command. Structural nodes on the edited level move by that delta; beams and foundations assigned to the level move their absolute base elevations. Columns move their base elevation and recompute their height against a connected top node, allowing a lower-storey datum to move while an upper-storey joint remains anchored. The complete candidate is revalidated before commit. A non-positive column height, invalid connection or stair-rise mismatch rejects the entire transaction. The inverse stores the exact prior structural model snapshot to guarantee exact undo rather than relying on floating-point inverse arithmetic. Architectural wall heights and plan geometry are not silently changed.
+
+
+## Bulk storey reassignment
+
+The `level.reassign` domain command moves explicitly selected walls, rooms, structural members and structural nodes from one existing storey to another. It shifts structural absolute elevations by the storey datum delta, preserves connected column top-node geometry by adjusting column height, and validates the entire resulting structural model before returning a new immutable snapshot. Partial structural moves that disconnect a beam endpoint or violate node/member elevation are rejected. Openings follow copied/moved host-wall IDs; stairs are excluded because their two-storey relationship needs a separate explicit policy. The command is implemented at the domain layer; bulk selection/preview UI is not yet present.
+
+
+## Structural solver reference verification boundary
+
+The experimental frame solver is checked against independently coded closed-form oracles and separately sourced beam-reference equations. The reference fixtures live in `docs/STRUCTURAL_REFERENCE_BENCHMARKS.md`; solver tests compare support reactions and member-end actions for selected simply supported and fixed-fixed uniform-load cases. The fixture assumptions explicitly map plan X/elevation Y/plan Z into global X/Y/Z and use SI units.
+
+Reference fixtures are test-only. They do not participate in runtime calculations, do not generate design loads and do not establish structural adequacy. Independent comparison against a second solver, broader frame/portal/multi-storey benchmarks and qualified review remain separate gates.

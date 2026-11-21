@@ -1,0 +1,632 @@
+import { describe, expect, it } from "vitest";
+import { demoBuilding } from "./building";
+import { BuildingEditHistory, applyBuildingEdit } from "./editor-commands";
+
+describe("building edit commands", () => {
+  it("adds, updates and removes walls with deterministic inverse commands", () => {
+    const wall = { id: "new-wall", levelId: "ground", start: [1, 1] as const, end: [3, 1] as const, thickness: 0.15, height: 2.8, role: "internal" as const };
+    const added = applyBuildingEdit(demoBuilding, { type: "wall.add", wall });
+    expect(added.building.walls.some(item => item.id === wall.id)).toBe(true);
+    const moved = applyBuildingEdit(added.building, {
+      type: "wall.update", wallId: wall.id, patch: { end: [3, 2] },
+    });
+    expect(moved.building.walls.find(item => item.id === wall.id)?.end).toEqual([3, 2]);
+    const restored = applyBuildingEdit(moved.building, moved.inverse);
+    expect(restored.building.walls.find(item => item.id === wall.id)?.end).toEqual([3, 1]);
+    const removed = applyBuildingEdit(restored.building, { type: "wall.remove", wallId: wall.id });
+    expect(removed.building.walls.some(item => item.id === wall.id)).toBe(false);
+  });
+
+  it("protects hosted openings and referenced storeys from destructive edits", () => {
+    expect(() => applyBuildingEdit(demoBuilding, {
+      type: "wall.remove", wallId: "g-ext-1",
+    })).toThrow(/hosted openings/);
+    expect(() => applyBuildingEdit(demoBuilding, {
+      type: "level.remove", levelId: "first",
+    })).toThrow(/building elements reference it/);
+  });
+
+  it("validates dimensions, host bounds and duplicate IDs before changing the model", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    expect(() => history.execute({
+      type: "wall.add",
+      wall: { id: "bad", levelId: "ground", start: [0, 0], end: [0, 0], thickness: 0.1, height: 2, role: "internal" },
+    })).toThrow(/non-degenerate geometry/);
+    expect(history.snapshot).toBe(demoBuilding);
+    expect(() => history.execute({
+      type: "opening.add",
+      opening: { id: "bad-opening", kind: "door", hostWallId: "g-ext-1", offset: 9.5, width: 2, sillHeight: 0, height: 2 },
+    })).toThrow(/invalid dimensions/);
+    expect(() => history.execute({
+      type: "wall.add",
+      wall: { ...demoBuilding.walls[0] },
+    })).toThrow(/Duplicate wall ID/);
+    expect(history.canUndo).toBe(false);
+  });
+
+  it("supports atomic undo/redo and clears redo after a new edit", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    const wall = { id: "history-wall", levelId: "ground", start: [1, 1] as const, end: [2, 1] as const, thickness: 0.1, height: 2.5, role: "internal" as const };
+    history.execute({ type: "wall.add", wall });
+    expect(history.canUndo).toBe(true);
+    expect(history.canRedo).toBe(false);
+    expect(history.undo().walls.some(item => item.id === wall.id)).toBe(false);
+    expect(history.canRedo).toBe(true);
+    expect(history.redo().walls.some(item => item.id === wall.id)).toBe(true);
+    history.undo();
+    history.execute({ type: "level.add", level: { id: "attic", name: "Attic", elevation: 6.2, floorToFloor: 2.8 } });
+    expect(history.canRedo).toBe(false);
+    expect(history.snapshot.levels.some(level => level.id === "attic")).toBe(true);
+  });
+
+  it("duplicates a storey with remapped architectural IDs, hosted openings and constraints atomically", () => {
+    const source = {
+      ...demoBuilding,
+      wallConstraints: [{ id: "ground-horizontal", wallId: "g-int-1", kind: "horizontal" as const }],
+      systems: {
+        roofs: [{ id:"ground-roof", levelId:"ground", kind:"gable" as const, ridgeDirection:"x" as const, bounds:[0,0,10,8] as const, riseM:2, overhangM:0.3 }],
+        ceilings: [{ id:"ground-ceiling", levelId:"ground", elevationM:2.8, regions:[{ outer:[[0,0],[5,0],[5,8],[0,8]] as const, holes:[] }] }],
+        finishMaterials: [{ id:"floor-tile", name:"Tile", unit:"m2" as const, coveragePerUnit:1 }],
+        finishes: [{ id:"ground-finish", levelId:"ground", surface:"floor" as const, roomId:"g-room-east", materialId:"floor-tile" }],
+        mepComponents: [{ id:"ground-cable", discipline:"electrical" as const, kind:"cable" as const, levelId:"ground", name:"Circuit", route:[{ start:[0,2,0] as const, end:[3,2,0] as const }] }],
+      },
+    };
+    const history = new BuildingEditHistory(source);
+    history.execute({
+      type: "level.duplicate",
+      sourceLevelId: "ground",
+      duplicateLevel: { id: "ground-copy", name: "Ground copy", elevation: 6.2, floorToFloor: 3.2 },
+      idPrefix: "copy-",
+    });
+    expect(history.snapshot.levels.some(item => item.id === "ground-copy")).toBe(true);
+    expect(history.snapshot.walls.filter(item => item.levelId === "ground-copy")).toHaveLength(5);
+    expect(history.snapshot.rooms.filter(item => item.levelId === "ground-copy")).toHaveLength(2);
+    expect(history.snapshot.openings.filter(item => item.hostWallId.startsWith("copy-"))).toHaveLength(3);
+    expect(history.snapshot.wallConstraints?.find(item => item.id === "copy-ground-horizontal")?.wallId).toBe("copy-g-int-1");
+    expect(history.snapshot.systems?.roofs?.find(item => item.id === "copy-ground-roof")?.levelId).toBe("ground-copy");
+    expect(history.snapshot.systems?.ceilings?.find(item => item.id === "copy-ground-ceiling")?.levelId).toBe("ground-copy");
+    expect(history.snapshot.systems?.finishes?.find(item => item.id === "copy-ground-finish")?.roomId).toBe("copy-g-room-east");
+    expect(history.snapshot.systems?.mepComponents?.find(item => item.id === "copy-ground-cable")?.route?.[0].end).toEqual([3,2,0]);
+    expect(new Set([...history.snapshot.walls, ...history.snapshot.rooms, ...history.snapshot.openings].map(item => item.id)).size)
+      .toBe(history.snapshot.walls.length + history.snapshot.rooms.length + history.snapshot.openings.length);
+    history.undo();
+    expect(history.snapshot.levels.some(item => item.id === "ground-copy")).toBe(false);
+    expect(history.snapshot.walls.some(item => item.id.startsWith("copy-"))).toBe(false);
+    expect(history.snapshot.systems?.roofs?.some(item => item.id.startsWith("copy-"))).toBe(false);
+    expect(history.snapshot.systems?.ceilings?.some(item => item.id.startsWith("copy-"))).toBe(false);
+    expect(history.snapshot.systems?.finishes?.some(item => item.id.startsWith("copy-"))).toBe(false);
+    expect(history.snapshot.systems?.mepComponents?.some(item => item.id.startsWith("copy-"))).toBe(false);
+    history.redo();
+    expect(history.snapshot.levels.some(item => item.id === "ground-copy")).toBe(true);
+  });
+
+  it("rejects storey duplication when source structural topology would be silently omitted", () => {
+    const source = {
+      ...demoBuilding,
+      structural: {
+        columns: [{ id: "ground-column", levelId: "ground", center: [1, 1] as const, width: 0.3, depth: 0.3, height: 3, baseElevation: 0 }],
+        beams: [], foundations: [],
+      },
+    };
+    const history = new BuildingEditHistory(source);
+    expect(() => history.execute({
+      type: "level.duplicate",
+      sourceLevelId: "ground",
+      duplicateLevel: { id: "ground-copy", name: "Ground copy", elevation: 6.2, floorToFloor: 3.2 },
+      idPrefix: "copy-",
+    })).toThrow(/structural members or nodes/);
+    expect(history.snapshot).toBe(source);
+    expect(history.canUndo).toBe(false);
+  });
+
+  it("rejects duplicate storey ID prefixes that collide with existing element IDs", () => {
+    const source = {
+      ...demoBuilding,
+      walls: [...demoBuilding.walls, {
+        id: "copy-g-ext-1", levelId: "first", start: [1, 1] as const, end: [2, 1] as const,
+        thickness: 0.1, height: 2.5, role: "internal" as const,
+      }],
+    };
+    expect(() => applyBuildingEdit(source, {
+      type: "level.duplicate",
+      sourceLevelId: "ground",
+      duplicateLevel: { id: "ground-copy", name: "Ground copy", elevation: 6.2, floorToFloor: 3.2 },
+      idPrefix: "copy-",
+    })).toThrow(/ID collision/);
+  });
+
+  it("bulk-reassigns walls, rooms and connected structural elements between storeys atomically", () => {
+    const building = {
+      ...demoBuilding,
+      stairs: [],
+      structural: {
+        columns: [{ id: "column-move", levelId: "ground", center: [5, 5] as const, width: 0.3, depth: 0.3, height: 3, baseElevation: 0 }],
+        beams: [{ id: "beam-move", levelId: "ground", start: [0, 0] as const, end: [2, 0] as const, width: 0.2, depth: 0.3, baseElevation: 0 }],
+        foundations: [],
+        nodes: [
+          { id: "beam-start", levelId: "ground", position: [0, 0] as const, elevation: 0 },
+          { id: "beam-end", levelId: "ground", position: [2, 0] as const, elevation: 0 },
+        ],
+        connections: [
+          { id: "beam-start-link", nodeId: "beam-start", memberKind: "beam" as const, memberId: "beam-move", memberEnd: "start" as const, type: "rigid" as const },
+          { id: "beam-end-link", nodeId: "beam-end", memberKind: "beam" as const, memberId: "beam-move", memberEnd: "end" as const, type: "rigid" as const },
+        ],
+      },
+    };
+    const history = new BuildingEditHistory(building);
+    history.execute({
+      type: "level.reassign",
+      sourceLevelId: "ground",
+      targetLevelId: "first",
+      wallIds: ["g-int-1"],
+      roomIds: ["g-room-west"],
+      structuralMemberIds: ["column-move", "beam-move"],
+      structuralNodeIds: ["beam-start", "beam-end"],
+    });
+    expect(history.snapshot.walls.find(item => item.id === "g-int-1")?.levelId).toBe("first");
+    expect(history.snapshot.rooms.find(item => item.id === "g-room-west")?.levelId).toBe("first");
+    expect(history.snapshot.structural?.columns[0]).toMatchObject({ levelId: "first", baseElevation: 3.2 });
+    expect(history.snapshot.structural?.beams[0]).toMatchObject({ levelId: "first", baseElevation: 3.2 });
+    expect(history.snapshot.structural?.nodes?.every(node => node.levelId === "first" && node.elevation === 3.2)).toBe(true);
+    history.undo();
+    expect(history.snapshot.walls.find(item => item.id === "g-int-1")?.levelId).toBe("ground");
+    expect(history.snapshot.rooms.find(item => item.id === "g-room-west")?.levelId).toBe("ground");
+    expect(history.snapshot.structural?.columns[0]).toMatchObject({ levelId: "ground", baseElevation: 0 });
+    expect(history.snapshot.structural?.beams[0]).toMatchObject({ levelId: "ground", baseElevation: 0 });
+    expect(history.snapshot.structural?.nodes?.every(node => node.levelId === "ground" && node.elevation === 0)).toBe(true);
+    history.redo();
+    expect(history.snapshot.structural?.beams[0].baseElevation).toBe(3.2);
+  });
+
+  it("rejects bulk reassignment when connected structural nodes are omitted", () => {
+    const building = {
+      ...demoBuilding,
+      stairs: [],
+      structural: {
+        columns: [], foundations: [],
+        beams: [{ id: "beam-move", levelId: "ground", start: [0, 0] as const, end: [2, 0] as const, width: 0.2, depth: 0.3, baseElevation: 0 }],
+        nodes: [{ id: "start", levelId: "ground", position: [0, 0] as const, elevation: 0 }, { id: "end", levelId: "ground", position: [2, 0] as const, elevation: 0 }],
+        connections: [
+          { id: "start-link", nodeId: "start", memberKind: "beam" as const, memberId: "beam-move", memberEnd: "start" as const, type: "rigid" as const },
+          { id: "end-link", nodeId: "end", memberKind: "beam" as const, memberId: "beam-move", memberEnd: "end" as const, type: "rigid" as const },
+        ],
+      },
+    };
+    const history = new BuildingEditHistory(building);
+    expect(() => history.execute({
+      type: "level.reassign", sourceLevelId: "ground", targetLevelId: "first",
+      wallIds: [], roomIds: [], structuralMemberIds: ["beam-move"], structuralNodeIds: [],
+    })).toThrow(/CONNECTION_LEVEL_MISMATCH|CONNECTION_ELEVATION_MISMATCH/);
+    expect(history.snapshot).toBe(building);
+    expect(history.canUndo).toBe(false);
+  });
+
+  it("propagates storey elevation changes through structural members and nodes atomically", () => {
+    const building = {
+      ...demoBuilding,
+      stairs: [],
+      structural: {
+        columns: [{ id: "column-between-levels", levelId: "ground", center: [0, 0] as const, width: 0.3, depth: 0.3, height: 3.2, baseElevation: 0 }],
+        beams: [{ id: "ground-beam", levelId: "ground", start: [0, 1] as const, end: [2, 1] as const, width: 0.2, depth: 0.3, baseElevation: 0 }],
+        foundations: [{ id: "ground-footing", levelId: "ground", kind: "isolated" as const, center: [0, 0] as const, width: 1, depth: 1, thickness: 0.4, baseElevation: -0.4 }],
+        nodes: [
+          { id: "column-base", levelId: "ground", position: [0, 0] as const, elevation: 0 },
+          { id: "column-top", levelId: "first", position: [0, 0] as const, elevation: 3.2 },
+          { id: "beam-start", levelId: "ground", position: [0, 1] as const, elevation: 0 },
+          { id: "beam-end", levelId: "ground", position: [2, 1] as const, elevation: 0 },
+        ],
+        connections: [
+          { id: "column-base-link", nodeId: "column-base", memberKind: "column" as const, memberId: "column-between-levels", memberEnd: "base" as const, type: "rigid" as const },
+          { id: "column-top-link", nodeId: "column-top", memberKind: "column" as const, memberId: "column-between-levels", memberEnd: "top" as const, type: "rigid" as const },
+          { id: "beam-start-link", nodeId: "beam-start", memberKind: "beam" as const, memberId: "ground-beam", memberEnd: "start" as const, type: "rigid" as const },
+          { id: "beam-end-link", nodeId: "beam-end", memberKind: "beam" as const, memberId: "ground-beam", memberEnd: "end" as const, type: "rigid" as const },
+        ],
+      },
+    };
+    const originalStructural = JSON.stringify(building.structural);
+    const history = new BuildingEditHistory(building);
+    history.execute({ type: "level.update", levelId: "ground", patch: { elevation: 0.2 } });
+    expect(history.snapshot.structural?.columns[0]).toMatchObject({ baseElevation: 0.2, height: 3 });
+    expect(history.snapshot.structural?.beams[0].baseElevation).toBe(0.2);
+    expect(history.snapshot.structural?.foundations[0].baseElevation).toBeCloseTo(-0.2);
+    expect(history.snapshot.structural?.nodes?.find(node => node.id === "column-base")?.elevation).toBe(0.2);
+    expect(history.snapshot.structural?.nodes?.find(node => node.id === "column-top")?.elevation).toBe(3.2);
+    expect(history.undo().structural && JSON.stringify(history.snapshot.structural)).toBe(originalStructural);
+    expect(JSON.stringify(history.redo().structural)).not.toBe(originalStructural);
+  });
+
+  it("rejects elevation propagation that would invert a connected column without changing history", () => {
+    const building = {
+      ...demoBuilding,
+      stairs: [],
+      structural: {
+        columns: [{ id: "short-column", levelId: "ground", center: [0, 0] as const, width: 0.3, depth: 0.3, height: 3.2, baseElevation: 0 }],
+        beams: [], foundations: [],
+        nodes: [
+          { id: "base", levelId: "ground", position: [0, 0] as const, elevation: 0 },
+          { id: "top", levelId: "first", position: [0, 0] as const, elevation: 3.2 },
+        ],
+        connections: [
+          { id: "base-link", nodeId: "base", memberKind: "column" as const, memberId: "short-column", memberEnd: "base" as const, type: "rigid" as const },
+          { id: "top-link", nodeId: "top", memberKind: "column" as const, memberId: "short-column", memberEnd: "top" as const, type: "rigid" as const },
+        ],
+      },
+    };
+    const history = new BuildingEditHistory(building);
+    expect(() => history.execute({ type: "level.update", levelId: "ground", patch: { elevation: 4 } }))
+      .toThrow(/non-positive/);
+    expect(history.snapshot).toBe(building);
+    expect(history.canUndo).toBe(false);
+  });
+
+  it("rejects overlapping hosted opening cuts without changing history", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    expect(() => history.execute({
+      type: "opening.add",
+      opening: { id: "overlap-window", kind: "window", hostWallId: "g-ext-1", offset: 4.4, width: 1, sillHeight: 0.8, height: 1.1 },
+    })).toThrow(/overlaps opening g-door-main/);
+    expect(history.snapshot).toBe(demoBuilding);
+    expect(history.canUndo).toBe(false);
+  });
+
+  it("updates hosted opening dimensions with validation and undo/redo", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    history.execute({ type: "opening.update", openingId: "g-door-main", patch: { width: 0.8, offset: 4.1 } });
+    expect(history.snapshot.openings.find(item => item.id === "g-door-main")).toMatchObject({ width: 0.8, offset: 4.1 });
+    expect(() => history.execute({ type: "opening.update", openingId: "g-door-main", patch: { width: 20 } })).toThrow(/invalid dimensions/);
+    expect(history.undo().openings.find(item => item.id === "g-door-main")).toMatchObject({ width: 0.9, offset: 4.2 });
+    expect(history.redo().openings.find(item => item.id === "g-door-main")).toMatchObject({ width: 0.8, offset: 4.1 });
+  });
+
+  it("adds and removes hosted openings with undo support", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    const opening = { id: "new-door", kind: "door" as const, hostWallId: "g-ext-2", offset: 2, width: 0.8, sillHeight: 0, height: 2.1 };
+    history.execute({ type: "opening.add", opening });
+    expect(history.snapshot.openings.some(item => item.id === opening.id)).toBe(true);
+    expect(history.undo().openings.some(item => item.id === opening.id)).toBe(false);
+    expect(history.redo().openings.some(item => item.id === opening.id)).toBe(true);
+  });
+
+  it("rejects host-wall edits that would invalidate an existing opening", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    expect(() => history.execute({
+      type: "wall.update",
+      wallId: "g-ext-1",
+      patch: { end: [4, 0] },
+    })).toThrow(/Opening g-door-main has invalid dimensions/);
+    expect(history.snapshot).toBe(demoBuilding);
+  });
+
+  it("restores exact collection order when undoing removals", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    const originalIds = demoBuilding.walls.map(wall => wall.id);
+    const removedId = originalIds[1];
+    history.execute({ type: "wall.remove", wallId: removedId });
+    expect(history.undo().walls.map(wall => wall.id)).toEqual(originalIds);
+    expect(history.redo().walls.map(wall => wall.id)).toEqual(originalIds.filter(id => id !== removedId));
+  });
+
+  it("snapshots mutable command input before retaining it for redo", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    const wall = { id: "stable-history-wall", levelId: "ground", start: [1, 1] as const, end: [2, 1] as const, thickness: 0.1, height: 2.5, role: "internal" as const };
+    history.execute({ type: "wall.add", wall });
+    wall.height = 9;
+    history.undo();
+    const redone = history.redo();
+    expect(redone.walls.find(item => item.id === wall.id)?.height).toBe(2.5);
+  });
+  it("persists building systems through undo and redo and protects referenced storeys", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    const model = { roofs: [{ id:"command-roof", levelId:"first", kind:"gable" as const, ridgeDirection:"x" as const, bounds:[0,0,8,6] as const, riseM:2, overhangM:0.3 }] };
+    history.execute({ type:"systems.set", model });
+    expect(history.snapshot.systems?.roofs).toEqual(model.roofs);
+    expect(() => applyBuildingEdit(history.snapshot, { type:"level.remove", levelId:"first" })).toThrow(/building elements reference it/);
+    history.undo();
+    expect(history.snapshot.systems).toBeUndefined();
+    history.redo();
+    expect(history.snapshot.systems?.roofs).toEqual(model.roofs);
+  });
+
+  it("rejects building-system IDs that collide with existing model elements", () => {
+    expect(() => applyBuildingEdit(demoBuilding, { type:"systems.set", model: {
+      mepComponents: [{ id:"g-ext-1", discipline:"electrical", kind:"light", levelId:"ground", name:"Collision" }],
+    } })).toThrow(/conflicts with an existing building element/);
+  });
+
+});
+
+
+describe("room and floor boundary edit commands", () => {
+  it("adds, renames, removes and restores semantic rooms through undo/redo", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    const room = { id: "room-study", levelId: "ground", name: "Study", boundary: [[1, 1], [4, 1], [4, 3], [1, 3]] as const, regions: [{ outer: [[1, 1], [4, 1], [4, 3], [1, 3]] as const, holes: [] }] };
+    history.execute({ type: "room.add", room });
+    expect(history.snapshot.rooms.find(item => item.id === room.id)?.name).toBe("Study");
+    history.execute({ type: "room.update", roomId: room.id, patch: { name: "Home office" } });
+    expect(history.snapshot.rooms.find(item => item.id === room.id)?.name).toBe("Home office");
+    expect(history.undo().rooms.find(item => item.id === room.id)?.name).toBe("Study");
+    expect(history.redo().rooms.find(item => item.id === room.id)?.name).toBe("Home office");
+    history.execute({ type: "room.remove", roomId: room.id });
+    expect(history.snapshot.rooms.some(item => item.id === room.id)).toBe(false);
+    expect(history.undo().rooms.find(item => item.id === room.id)?.name).toBe("Home office");
+  });
+
+  it("rejects duplicate, unnamed, unknown-level and self-intersecting room boundaries atomically", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    const room = { id: "room-invalid", levelId: "ground", name: "Invalid", boundary: [[0, 0], [2, 2], [0, 2], [2, 0]] as const };
+    expect(() => history.execute({ type: "room.add", room })).toThrow();
+    expect(() => history.execute({ type: "room.add", room: { ...room, boundary: [[0, 0], [2, 0], [2, 2], [0, 2]], name: " " } })).toThrow(/semantic name/);
+    expect(() => history.execute({ type: "room.add", room: { ...room, boundary: [[0, 0], [2, 0], [2, 2], [0, 2]], levelId: "missing" } })).toThrow(/unknown storey/);
+    expect(history.snapshot).toBe(demoBuilding);
+    expect(history.canUndo).toBe(false);
+  });
+
+  it("updates explicit floor regions with undo/redo and rejects invalid polygons", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    const regions = [{ outer: [[0, 0], [10, 0], [10, 8], [0, 8]] as const, holes: [] }];
+    history.execute({ type: "level.update", levelId: "ground", patch: { floorRegions: regions } });
+    expect(history.snapshot.levels.find(level => level.id === "ground")?.floorRegions).toEqual(regions);
+    expect(history.undo().levels.find(level => level.id === "ground")?.floorRegions).toBeUndefined();
+    expect(history.redo().levels.find(level => level.id === "ground")?.floorRegions).toEqual(regions);
+    expect(() => history.execute({ type: "level.update", levelId: "ground", patch: { floorRegions: [{ outer: [[0, 0], [2, 2], [0, 2], [2, 0]], holes: [] }] } })).toThrow();
+  });
+});
+
+
+describe("validated stair edit commands", () => {
+  const stair = { ...demoBuilding.stairs[0], id: "stair-editable" };
+
+  it("adds, updates and removes a stair with reversible immutable commands", () => {
+    const added = applyBuildingEdit(demoBuilding, { type: "stair.add", stair });
+    expect(added.building.stairs.some(item => item.id === stair.id)).toBe(true);
+    const updated = applyBuildingEdit(added.building, {
+      type: "stair.update", stairId: stair.id, patch: { width: 1.35 },
+    });
+    expect(updated.building.stairs.find(item => item.id === stair.id)?.width).toBe(1.35);
+    expect(updated.building.stairs.find(item => item.id === stair.id)!.openingBounds[0]).toBeLessThan(stair.openingBounds[0]);
+    const restored = applyBuildingEdit(updated.building, updated.inverse);
+    expect(restored.building.stairs.find(item => item.id === stair.id)?.width).toBe(stair.width);
+    const removed = applyBuildingEdit(restored.building, { type: "stair.remove", stairId: stair.id });
+    expect(removed.building.stairs.some(item => item.id === stair.id)).toBe(false);
+  });
+
+  it("deep-clones stair flights, landings and opening bounds", () => {
+    const source = { ...stair, flights: stair.flights!.map(flight => ({ ...flight, start: [...flight.start] as [number, number] })), landings: stair.landings!.map(landing => ({ ...landing, center: [...landing.center] as [number, number] })) };
+    const result = applyBuildingEdit(demoBuilding, { type: "stair.add", stair: source });
+    expect(result.building.stairs[result.building.stairs.length - 1]).not.toBe(source);
+    expect(result.building.stairs[result.building.stairs.length - 1]!.flights).not.toBe(source.flights);
+    expect(result.building.stairs.at(-1)!.landings).not.toBe(source.landings);
+    expect(result.building.stairs.at(-1)!.openingBounds).not.toBe(source.openingBounds);
+  });
+
+  it("rejects invalid level references, non-ascending connections and mismatched total rise", () => {
+    expect(() => applyBuildingEdit(demoBuilding, { type: "stair.add", stair: { ...stair, id: "bad-level", toLevelId: "missing" } })).toThrow(/unknown storey/);
+    expect(() => applyBuildingEdit(demoBuilding, { type: "stair.add", stair: { ...stair, id: "same-level", toLevelId: stair.fromLevelId } })).toThrow(/distinct storeys/);
+    expect(() => applyBuildingEdit(demoBuilding, { type: "stair.add", stair: { ...stair, id: "bad-rise", riserHeight: 0.18 } })).toThrow(/elevation difference/);
+  });
+
+  it("rejects undersized flight runs and invalid landing dimensions atomically", () => {
+    const shortFlight = stair.flights!.map((flight, index) => index === 0 ? { ...flight, end: [flight.start[0], flight.start[1] + 0.1] as [number, number] } : flight);
+    expect(() => applyBuildingEdit(demoBuilding, { type: "stair.add", stair: { ...stair, id: "short-run", flights: shortFlight } })).toThrow(/invalid run/);
+    const invalidLanding = stair.landings!.map((landing, index) => index === 0 ? { ...landing, width: 0 } : landing);
+    expect(() => applyBuildingEdit(demoBuilding, { type: "stair.add", stair: { ...stair, id: "bad-landing", landings: invalidLanding } })).toThrow(/landing/);
+  });
+
+  it("rejects a slab opening that clips a flight footprint", () => {
+    expect(() => applyBuildingEdit(demoBuilding, {
+      type: "stair.add",
+      stair: { ...stair, id: "clipped-opening", openingBounds: [5.7, 2.2, 7.45, 5.7] },
+    })).toThrow(/opening does not contain flight 1 footprint/);
+  });
+
+  it("requires every adjacent flight pair to meet a unique, correctly indexed landing", () => {
+    expect(() => applyBuildingEdit(demoBuilding, {
+      type: "stair.add", stair: { ...stair, id: "missing-landing", landings: [] },
+    })).toThrow(/requires a landing between flights/);
+    expect(() => applyBuildingEdit(demoBuilding, {
+      type: "stair.add", stair: { ...stair, id: "disconnected-landing", landings: [{ ...stair.landings![0], center: [20, 20] }], openingBounds: [0, 0, 25, 25] },
+    })).toThrow(/does not connect to landing/);
+    expect(() => applyBuildingEdit(demoBuilding, {
+      type: "stair.add", stair: { ...stair, id: "orphan-landing", landings: [...stair.landings!, { ...stair.landings![0], riserIndex: 4 }] },
+    })).toThrow(/unconnected intermediate landing/);
+  });
+
+  it("includes stair add/update/remove in undo and redo history", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    history.execute({ type: "stair.add", stair });
+    expect(history.snapshot.stairs.some(item => item.id === stair.id)).toBe(true);
+    history.undo();
+    expect(history.snapshot.stairs.some(item => item.id === stair.id)).toBe(false);
+    history.redo();
+    expect(history.snapshot.stairs.some(item => item.id === stair.id)).toBe(true);
+    history.execute({ type: "stair.remove", stairId: stair.id });
+    expect(history.snapshot.stairs.some(item => item.id === stair.id)).toBe(false);
+    history.undo();
+    expect(history.snapshot.stairs.some(item => item.id === stair.id)).toBe(true);
+  });
+});
+
+
+describe("persistent wall constraint commands", () => {
+  it("adds, updates, undoes and redoes constraints atomically", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    history.execute({ type: "wallConstraint.add", constraint: { id: "g-ext-horizontal", wallId: "g-ext-2", kind: "horizontal" } });
+    expect(history.snapshot.wallConstraints).toEqual([{ id: "g-ext-horizontal", wallId: "g-ext-2", kind: "horizontal" }]);
+    history.execute({ type: "wallConstraint.update", constraintId: "g-ext-horizontal", patch: { kind: "angle", value: 15 } });
+    expect(history.snapshot.wallConstraints?.[0]).toMatchObject({ kind: "angle", value: 15 });
+    expect(history.undo().wallConstraints?.[0]).toMatchObject({ kind: "horizontal" });
+    expect(history.redo().wallConstraints?.[0]).toMatchObject({ kind: "angle", value: 15 });
+    expect(history.undo().wallConstraints?.length).toBe(1);
+    expect(history.execute({ type: "wallConstraint.remove", constraintId: "g-ext-horizontal" }).wallConstraints).toEqual([]);
+    expect(history.undo().wallConstraints?.[0].id).toBe("g-ext-horizontal");
+  });
+
+  it("rejects conflicting constraints and prevents deleting referenced walls", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    history.execute({ type: "wallConstraint.add", constraint: { id: "h", wallId: "g-ext-2", kind: "horizontal" } });
+    expect(() => history.execute({ type: "wallConstraint.add", constraint: { id: "v", wallId: "g-ext-2", kind: "vertical" } })).toThrow(/conflicting direction/);
+    expect(() => history.execute({ type: "wall.remove", wallId: "g-ext-2" })).toThrow(/wall constraints/);
+    expect(history.snapshot.wallConstraints).toHaveLength(1);
+    expect(history.canUndo).toBe(true);
+  });
+});
+
+
+describe("constraint-driven geometry edits", () => {
+  it("applies persistent angle and length constraints to canonical wall geometry", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    const wall = demoBuilding.walls.find(item => item.id === "g-int-1")!;
+    history.execute({ type: "wallConstraint.add", constraint: { id: "angle-lock", wallId: wall.id, kind: "angle", value: 45 } });
+    history.execute({ type: "wallConstraint.add", constraint: { id: "length-lock", wallId: wall.id, kind: "length", value: 6 } });
+    const constrained = history.snapshot.walls.find(item => item.id === wall.id)!;
+    expect(constrained.start).toEqual(wall.start);
+    expect(Math.hypot(constrained.end[0] - constrained.start[0], constrained.end[1] - constrained.start[1])).toBeCloseTo(6);
+    expect(Math.atan2(constrained.end[1] - constrained.start[1], constrained.end[0] - constrained.start[0]) * 180 / Math.PI).toBeCloseTo(45);
+
+    history.execute({ type: "wall.update", wallId: wall.id, patch: { end: [20, 20] } });
+    const afterEdit = history.snapshot.walls.find(item => item.id === wall.id)!;
+    expect(Math.hypot(afterEdit.end[0] - afterEdit.start[0], afterEdit.end[1] - afterEdit.start[1])).toBeCloseTo(6);
+    expect(Math.atan2(afterEdit.end[1] - afterEdit.start[1], afterEdit.end[0] - afterEdit.start[0]) * 180 / Math.PI).toBeCloseTo(45);
+    expect(history.undo().walls.find(item => item.id === wall.id)?.end).toEqual(constrained.end);
+  });
+});
+
+
+describe("canonical structural model edits", () => {
+  const model = {
+    columns: [{ id: "struct-column-1", levelId: "ground", center: [1, 1] as const, width: 0.3, depth: 0.3, height: 3, baseElevation: 0 }],
+    beams: [{ id: "struct-beam-1", levelId: "ground", start: [1, 1] as const, end: [4, 1] as const, width: 0.25, depth: 0.45, baseElevation: 2.5 }],
+    foundations: [{ id: "struct-foundation-1", levelId: "ground", kind: "isolated" as const, center: [1, 1] as const, width: 1.2, depth: 1.2, thickness: 0.4, baseElevation: -0.4 }],
+  };
+
+  it("sets, clears, undoes and redoes the structural model immutably", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    history.execute({ type: "structural.set", model });
+    expect(history.snapshot.structural).toEqual(model);
+    expect(history.snapshot.structural?.columns[0]).not.toBe(model.columns[0]);
+    history.undo();
+    expect(history.snapshot.structural).toBeUndefined();
+    history.redo();
+    expect(history.snapshot.structural).toEqual(model);
+    history.execute({ type: "structural.clear" });
+    expect(history.snapshot.structural).toBeUndefined();
+    history.undo();
+    expect(history.snapshot.structural).toEqual(model);
+  });
+
+  it("rejects invalid structural geometry and IDs that collide with architectural elements", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    expect(() => history.execute({ type: "structural.set", model: { ...model, columns: [{ ...model.columns[0], width: 0 }] } })).toThrow(/INVALID_COLUMN_GEOMETRY/);
+    expect(() => history.execute({ type: "structural.set", model: { ...model, beams: [{ ...model.beams[0], id: "g-ext-1" }] } })).toThrow(/conflicts with an existing building element/);
+    expect(history.snapshot.structural).toBeUndefined();
+  });
+
+  it("prevents deleting a storey referenced by a structural member", () => {
+    const history = new BuildingEditHistory({ ...demoBuilding, structural: model });
+    expect(() => history.execute({ type: "level.remove", levelId: "ground" })).toThrow(/structural elements reference it/);
+  });
+});
+
+
+describe("storey authoring commands", () => {
+  it("adds a storey at a distinct elevation and preserves add/undo/redo history", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    const attic = { id: "attic", name: "Attic", elevation: 6.2, floorToFloor: 2.7 };
+    history.execute({ type: "level.add", level: attic });
+    expect(history.snapshot.levels.at(-1)).toEqual(attic);
+    expect(history.undo().levels.some(level => level.id === attic.id)).toBe(false);
+    expect(history.redo().levels.at(-1)).toEqual(attic);
+  });
+
+  it("rejects duplicate or near-duplicate elevation datums atomically", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    expect(() => history.execute({
+      type: "level.add",
+      level: { id: "duplicate-ground", name: "Duplicate ground", elevation: 0.0000005, floorToFloor: 3 },
+    })).toThrow(/elevation must be distinct/);
+    expect(() => history.execute({
+      type: "level.update", levelId: "ground", patch: { elevation: 3.2 },
+    })).toThrow(/elevation must be distinct/);
+    expect(history.snapshot).toBe(demoBuilding);
+    expect(history.canUndo).toBe(false);
+  });
+
+  it("rejects elevation changes that invalidate connected stairs", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    expect(() => history.execute({
+      type: "level.update", levelId: "first", patch: { elevation: 4 },
+    })).toThrow(/total riser rise must match/);
+    expect(() => history.execute({
+      type: "level.update", levelId: "ground", patch: { elevation: 3.3 },
+    })).toThrow(/must connect two distinct storeys and ascend/);
+    expect(history.snapshot).toBe(demoBuilding);
+    expect(history.canUndo).toBe(false);
+  });
+
+  it("allows non-geometric storey metadata edits and restores them through history", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    history.execute({
+      type: "level.update", levelId: "ground", patch: { name: "Lower level", floorToFloor: 3.4 },
+    });
+    expect(history.snapshot.levels[0]).toMatchObject({ name: "Lower level", floorToFloor: 3.4, elevation: 0 });
+    expect(history.undo().levels[0]).toMatchObject({ name: "Ground floor", floorToFloor: 3.2, elevation: 0 });
+    expect(history.redo().levels[0]).toMatchObject({ name: "Lower level", floorToFloor: 3.4, elevation: 0 });
+  });
+
+  it("removes only a truly empty storey and restores its original position on undo", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    const attic = { id: "attic", name: "Attic", elevation: 6.2, floorToFloor: 2.7 };
+    history.execute({ type: "level.add", level: attic });
+    history.execute({ type: "level.remove", levelId: attic.id });
+    expect(history.snapshot.levels.some(level => level.id === attic.id)).toBe(false);
+    expect(history.undo().levels.at(-1)).toEqual(attic);
+    expect(() => history.execute({ type: "level.remove", levelId: "ground" })).toThrow(/building elements reference it/);
+  });
+
+  it("prevents deleting a storey that still owns an explicit floor boundary", () => {
+    const level = { id: "empty-boundary", name: "Boundary only", elevation: 6.2, floorToFloor: 2.8,
+      floorRegions: [{ outer: [[0, 0], [2, 0], [2, 2], [0, 2]] as const, holes: [] }] };
+    const history = new BuildingEditHistory({ ...demoBuilding, levels: [...demoBuilding.levels, level] });
+    expect(() => history.execute({ type: "level.remove", levelId: level.id })).toThrow(/building elements reference it/);
+  });
+  it("prevents deleting a storey with standalone structural nodes", () => {
+    const attic = { id: "attic", name: "Attic", elevation: 6.2, floorToFloor: 2.8 };
+    const structural = { columns: [], beams: [], foundations: [], nodes: [
+      { id: "attic-node", levelId: "attic", position: [1, 1] as const, elevation: 6.2 },
+    ] };
+    const history = new BuildingEditHistory({ ...demoBuilding, levels: [...demoBuilding.levels, attic], structural });
+    expect(() => history.execute({ type: "level.remove", levelId: "attic" })).toThrow(/structural elements reference it/);
+  });
+
+  it("allows metadata-only edits without revalidating unrelated legacy stair geometry", () => {
+    const invalidStair = { ...demoBuilding.stairs[0], riserHeight: demoBuilding.stairs[0].riserHeight * 1.1 };
+    const building = { ...demoBuilding, stairs: [invalidStair] };
+    const history = new BuildingEditHistory(building);
+    history.execute({ type: "level.update", levelId: "ground", patch: { name: "Lower floor" } });
+    expect(history.snapshot.levels[0].name).toBe("Lower floor");
+  });
+
+  it("replaces an imported project and clears undo/redo history", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    history.execute({ type: "level.update", levelId: "ground", patch: { name: "Edited floor" } });
+    const imported = { ...demoBuilding, id: "imported-ifc-project", name: "Imported project" };
+    history.replaceProject(imported);
+    expect(history.snapshot).toEqual(imported);
+    expect(history.canUndo).toBe(false);
+    expect(history.canRedo).toBe(false);
+  });
+
+  it("propagates storey elevation changes to standalone structural geometry", () => {
+    const structural = {
+      columns: [{ id: "column-ground", levelId: "ground", center: [0, 0] as const, width: 0.3, depth: 0.3, height: 3, baseElevation: 0 }],
+      beams: [], foundations: [],
+      nodes: [{ id: "ground-node", levelId: "ground", position: [0, 0] as const, elevation: 0 }],
+    };
+    const history = new BuildingEditHistory({ ...demoBuilding, stairs: [], structural });
+    history.execute({ type: "level.update", levelId: "ground", patch: { elevation: 0.2 } });
+    expect(history.snapshot.levels[0].elevation).toBe(0.2);
+    expect(history.snapshot.structural?.columns[0].baseElevation).toBe(0.2);
+    expect(history.snapshot.structural?.nodes?.[0].elevation).toBe(0.2);
+  });
+
+});

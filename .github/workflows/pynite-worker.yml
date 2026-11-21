@@ -1,0 +1,148 @@
+name: PyNite reference worker
+
+on:
+  push:
+    branches: [feature/pynite-reference-worker]
+  pull_request:
+    paths:
+      - "workers/pynite/**"
+      - "server/pynite-job-service.mjs"
+      - "server/pynite-job-service.test.mjs"
+      - "server/pynite-execution-job-store.mjs"
+      - "server/pynite-execution-job-store.test.mjs"
+      - "server/pynite-worker-queue.mjs"
+      - "server/pynite-worker-queue.test.mjs"
+      - "server/pynite-worker-runner.mjs"
+      - "server/pynite-worker-runner.test.mjs"
+      - "server/pynite-postgres.integration.test.mjs"
+      - "server/pynite-migrations.mjs"
+      - "server/migrate.mjs"
+      - "server/pynite-execution-job-store-retention.test.mjs"
+      - "src/domain/structural-analysis-client.ts"
+      - "src/domain/structural-analysis-client.test.ts"
+      - "server/pynite-application-gateway.mjs"
+      - "server/pynite-application-gateway.test.mjs"
+      - "server/pynite-job-store.mjs"
+      - "server/pynite-job-store.test.mjs"
+      - "server/migrations/**"
+      - "server/pynite-postgres.integration.test.mjs"
+      - "server/pynite-migrations.mjs"
+      - "server/migrate.mjs"
+      - ".github/workflows/pynite-worker.yml"
+      - "src/domain/pynite-fea-3-2-1-model-plan.ts"
+      - "src/domain/pynite-worker-protocol.ts"
+      - "src/domain/pynite-worker-protocol.test.ts"
+      - "src/domain/structural-frame-input.ts"
+      - "src/domain/structural-frame-input.test.ts"
+      - "src/domain/structural-model.ts"
+      - "src/domain/structural-quantities-csv.ts"
+      - "src/domain/structural-quantities-csv.test.ts"
+      - "src/domain/structural-analysis-snapshot.ts"
+      - "src/domain/structural-analysis-snapshot.test.ts"
+      - "src/editor/StructuralDataPanel.tsx"
+      - "docs/PYNITE_FEA_3_2_1_INPUT_MAPPING.md"
+      - "docs/PYNITE_BACKEND_JOB_SERVICE.md"
+      - "docs/PYNITE_WORKER_QUEUE.md"
+      - "docs/PYNITE_WORKER_DEPLOYMENT.md"
+      - "docs/PYNITE_STRUCTURAL_ENGINEERING_REVIEW.md"
+      - "docs/ROADMAP.md"
+      - "docs/IMPLEMENTATION_STATUS.md"
+      - "CHANGELOG.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-pinned-worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout Spatial Home Studio
+        uses: actions/checkout@v4
+      - name: Checkout immutable PyNite source
+        uses: actions/checkout@v4
+        with:
+          repository: JWock82/Pynite
+          ref: 88787712a4b0ff2269d266dbef75612e7f8802a9
+          path: pynite-source
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install pinned PyNite runtime dependencies
+        run: |
+          python -m pip install "numpy==2.4.6" "scipy==1.17.1" "matplotlib==3.11.1" "prettytable==3.18.0"
+      - name: Verify immutable source identity
+        run: |
+          test "$(git -C pynite-source rev-parse HEAD)" = "88787712a4b0ff2269d266dbef75612e7f8802a9"
+          PYTHONPATH="$GITHUB_WORKSPACE/pynite-source" python -c "from Pynite import FEModel3D; import Pynite; print('Pinned PyNite source import:', Pynite.__file__); assert FEModel3D is not None"
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install application dependencies
+        run: npm install
+      - name: Block high and critical dependency vulnerabilities
+        run: npm audit --audit-level=high
+      - name: Typecheck application and worker protocol
+        run: npm run typecheck
+      - name: Run application test suite
+        run: npm test -- --reporter=dot
+      - name: Build production application
+        run: npm run build
+      - name: Test backend persistence, gateway and distributed queue contracts
+        run: node --test server/pynite-job-service.test.mjs server/pynite-application-gateway.test.mjs server/pynite-job-store.test.mjs server/pynite-execution-job-store.test.mjs server/pynite-execution-job-store-retention.test.mjs server/pynite-worker-queue.test.mjs server/pynite-worker-runner.test.mjs server/pynite-postgres.integration.test.mjs server/pynite-migrations.test.mjs
+      - name: Run worker boundary and analytical benchmark tests
+        env:
+          PYTHONPATH: ${{ github.workspace }}/pynite-source
+        run: python -m unittest discover -s workers/pynite -p "test_*.py" -v
+
+  verify-openseespy-parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout Spatial Home Studio
+        uses: actions/checkout@v4
+      - name: Checkout immutable PyNite source
+        uses: actions/checkout@v4
+        with:
+          repository: JWock82/Pynite
+          ref: 88787712a4b0ff2269d266dbef75612e7f8802a9
+          path: pynite-source
+      - name: Set up Python for pinned OpenSeesPy
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install both isolated comparison engines
+        run: |
+          python -m pip install "numpy==2.4.6" "scipy==1.17.1" "matplotlib==3.11.1" "prettytable==3.18.0" "openseespy==3.8.0.0"
+      - name: Verify both solver runtimes
+        env:
+          PYTHONPATH: ${{ github.workspace }}/pynite-source
+        run: |
+          python -c "from Pynite import FEModel3D; import openseespy.opensees as ops; print('Pinned PyNite and OpenSeesPy imports verified'); assert FEModel3D is not None and callable(ops.analyze)"
+      - name: Compare canonical portal frame across solvers
+        env:
+          PYTHONPATH: ${{ github.workspace }}/pynite-source
+        run: cd workers/pynite && python -m unittest test_openseespy_reference -v
+
+  postgres-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYNITE_TEST_DATABASE_URL: ${{ secrets.PYNITE_TEST_DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install PostgreSQL client library
+        if: env.PYNITE_TEST_DATABASE_URL != ''
+        run: npm install --no-save pg@8
+      - name: Run disposable PostgreSQL multi-worker integration test
+        if: env.PYNITE_TEST_DATABASE_URL != ''
+        run: node --test server/pynite-postgres.integration.test.mjs
+      - name: Report integration test gate
+        if: env.PYNITE_TEST_DATABASE_URL == ''
+        run: echo "Skipped: configure PYNITE_TEST_DATABASE_URL with a disposable PostgreSQL database to enable live integration tests."

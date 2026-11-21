@@ -43,7 +43,7 @@ See:
 
 ## Repository status
 
-**Current state: documentation and engineering governance only.** The repository was empty at bootstrap. No application, geometry kernel, sketch editor, building model, 3D viewer, component library, first-person controller or CAD/BIM adapter is claimed as implemented here.
+**Current state: early application prototype and deterministic geometry primitives.** The repository has a React/Three.js studio shell, a two-level demo fixture, tested coordinate transforms, and an initial planar geometry module. It is not yet a complete building design system.
 
 The previous monorepo contains useful reference code, but its single-floor schema and current geometry helpers are not treated as a complete multi-storey building engine. See the baseline assessment in [Implementation status](docs/IMPLEMENTATION_STATUS.md).
 
