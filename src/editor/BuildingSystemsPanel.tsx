@@ -23,6 +23,7 @@ export function BuildingSystemsPanel({ building, activeLevelId, onUpdate, onImpo
   building: BuildingModel;
   activeLevelId: string;
   onUpdate: (next: BuildingModel) => boolean | void;
+  onImport: (next: BuildingModel) => boolean | void;
 }) {
   const importInput = useRef<HTMLInputElement>(null);
   const systems = building.systems ?? {};
