@@ -31,6 +31,25 @@ describe("IFC4 exchange", () => {
     const restored = importBuildingFromIfc4(exportBuildingToIfc4(building).text);
     expect(restored.name).toBe(building.name);
   });
+  it("exports structural, stair, roof and routed MEP semantics with explicit geometry", () => {
+    const building = {
+      ...demoBuilding,
+      structural: {
+        columns: [{ id:"c-1", levelId:"ground", center:[1,1] as const, width:0.3, depth:0.4, height:3, baseElevation:0 }],
+        beams: [{ id:"b-1", levelId:"ground", start:[1,1] as const, end:[5,1] as const, width:0.25, depth:0.45, baseElevation:2.8 }],
+        foundations: [{ id:"f-1", levelId:"ground", kind:"isolated" as const, center:[1,1] as const, width:1.5, depth:1.5, thickness:0.45, baseElevation:-0.45 }],
+      },
+      systems: {
+        roofs: [{ id:"r-1", levelId:"first", kind:"gable" as const, ridgeDirection:"x" as const, bounds:[0,0,8,6] as const, riseM:2, overhangM:0.3 }],
+        mepComponents: [{ id:"cable-1", discipline:"electrical" as const, kind:"cable" as const, levelId:"ground", name:"Lighting circuit", route:[{start:[0,0,2] as const,end:[2,0,2] as const}] }],
+      },
+    };
+    const exported = exportBuildingToIfc4(building);
+    for (const entity of ["IFCCOLUMN","IFCBEAM","IFCFOOTING","IFCSTAIR","IFCSTAIRFLIGHT","IFCROOF","IFCCABLESEGMENT","IFCPOLYLINE","IFCTRIANGULATEDFACESET"]) {
+      expect(exported.text).toContain("=" + entity + "(");
+    }
+    expect(exported.warnings.some(warning => warning.includes("Stairs currently"))).toBe(true);
+  });
   it("rejects generic IFC files rather than silently inventing canonical geometry", () => {
     expect(() => importBuildingFromIfc4("ISO-10303-21;HEADER;FILE_SCHEMA(('IFC4'));ENDSEC;DATA;ENDSEC;END-ISO-10303-21;")).toThrow(/IfcProject|canonical-model property/);
   });
