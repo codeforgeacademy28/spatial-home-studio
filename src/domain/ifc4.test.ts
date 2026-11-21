@@ -52,6 +52,16 @@ describe("IFC4 exchange", () => {
       expect(exported.text).toContain("=" + entity + "(");
     }
     expect(exported.warnings.some(warning => warning.includes("Stair flights emit"))).toBe(true);
+    const imported = importGenericIfc4(exported.text);
+    expect(imported.imported).toMatchObject({columns:1,beams:1,foundations:1,slabs:1,stairs:1,roofs:1,mepComponents:1});
+    expect(imported.building.structural?.columns[0]).toMatchObject({center:[1,1],width:0.3,depth:0.4,height:3});
+    expect(imported.building.structural?.beams[0]).toMatchObject({start:[1,1],end:[5,1],width:0.25,depth:0.45});
+    expect(imported.building.structural?.foundations[0]).toMatchObject({center:[1,1],width:1.5,depth:1.5,thickness:0.45});
+    expect(imported.building.systems?.slabs?.[0]).toMatchObject({bounds:[0,0,8,6],elevationM:-0.2,thicknessM:0.2});
+    expect(imported.building.systems?.roofs?.[0]).toMatchObject({kind:"gable",ridgeDirection:"x",riseM:2});
+    expect(imported.building.stairs[0].flights).toHaveLength(2);
+    expect(imported.building.stairs[0].landings).toHaveLength(1);
+    expect(imported.building.systems?.mepComponents?.[0]).toMatchObject({discipline:"electrical",kind:"cable",route:[{start:[0,0,2],end:[2,0,2]}]});
   });
   it("maps MEP device kinds to discipline-specific IFC entities and retains source properties", () => {
     const building = {
@@ -94,7 +104,7 @@ describe("IFC4 exchange", () => {
       "ENDSEC;", "END-ISO-10303-21;",
     ].join("\n");
     const imported = importGenericIfc4(fixture);
-    expect(imported.imported).toEqual({ storeys: 1, walls: 1 });
+    expect(imported.imported).toMatchObject({ storeys: 1, walls: 1, columns:0, beams:0, foundations:0, slabs:0, stairs:0, roofs:0, mepComponents:0 });
     expect(imported.building.name).toBe("External IFC project");
     expect(imported.building.levels[0].name).toBe("Ground");
     expect(imported.building.walls[0]).toMatchObject({
