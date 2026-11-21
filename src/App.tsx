@@ -417,6 +417,25 @@ export default function App() {
       setEditError(cause instanceof Error ? cause.message : "Unable to save this project locally.");
     }
   }, [building, autosaveAllowed]);
+  const importBuildingProject = (next: BuildingModel) => {
+    try {
+      history.replaceProject(next);
+      setBuilding(next);
+      setActiveLevel(next.levels[0]?.id ?? "ground");
+      setActiveRoomId(next.rooms[0]?.id ?? "");
+      setSelectedWallId(null);
+      setSelectedOpeningId(null);
+      setShowBoth(false);
+      setViewMode("plan");
+      setHasUnsavedChanges(true);
+      setShowGeometryPreview(false);
+      setEditError(null);
+      return true;
+    } catch (cause) {
+      setEditError(cause instanceof Error ? cause.message : "The imported project could not be loaded.");
+      return false;
+    }
+  };
   const applyEdit = (command: BuildingEditCommand) => {
     try {
       const next = history.execute(command);
@@ -734,7 +753,7 @@ export default function App() {
           <div className="panel-divider"/>
           <div className="properties-head"><div><span className="eyebrow">SELECTION</span><h2>{selectedWallId ? "Wall" : selected}</h2></div><span className="selection-icon"><Box size={15}/></span></div>
           <div className="property-card"><div className="property-label">ELEMENT TYPE</div><div className="property-value">{selectedWallId ? "Wall" : "Architectural element"} <ChevronDown size={14}/></div><div className="property-grid"><div><span>LEVEL</span><strong>{active.name}</strong></div><div><span>STATUS</span><strong className="verified"><Check size={12}/> Concept</strong></div></div><div className="property-note"><Sparkles size={14}/> {selectedWallId ? `Selected wall: ${selectedWallId}` : "Use the 2D Plan tab to create and edit wall geometry."}</div></div>
-          <BuildingSystemsPanel building={building} activeLevelId={activeLevel} onUpdate={next => applyEdit({ type: "systems.set", model: next.systems ?? {} })} />
+          <BuildingSystemsPanel building={building} activeLevelId={activeLevel} onUpdate={next => applyEdit({ type: "systems.set", model: next.systems ?? {} })} onImport={importBuildingProject} />
           <div className="inspector-footer"><Sun size={15}/><span>Design clarity, built on precision.</span></div>
         </aside>
       </section>
