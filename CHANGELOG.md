@@ -401,3 +401,9 @@
 - Added deterministic geometric diagnostics for beam endpoint contact with column footprints and column contact with foundation envelopes, including rotated rectangular footprints and configurable metric tolerance.
 - Added structural-inspector warnings for missing geometric support contacts and regression tests for connected/disconnected members, elevation mismatch, rotated footprints, invalid tolerances, determinism and immutability.
 - Explicitly scoped this as preliminary geometry screening, not structural analysis, load-path validation or code compliance.
+
+## Unreleased — multi-storey column continuity screening
+
+- Extended geometric support diagnostics to recognize upper columns supported by contacting lower columns, using elevation tolerance and oriented footprint overlap.
+- Report unsupported column bases only when neither a foundation envelope nor a lower column provides geometric contact.
+- Added regression coverage for aligned stacks, vertical discontinuities and plan offsets; this remains screening-only, not structural analysis.
