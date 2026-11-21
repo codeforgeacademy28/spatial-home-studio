@@ -301,7 +301,7 @@ function nearestLevel(levels: readonly Level[], elevation: number, above = false
 export interface GenericIfc4ImportResult {
   building: BuildingModel;
   warnings: readonly string[];
-  imported: { storeys: number; walls: number; columns: number; beams: number; foundations: number; slabs: number; stairs: number; roofs: number; mepComponents: number };
+  imported: { storeys: number; walls: number; openings: number; columns: number; beams: number; foundations: number; slabs: number; stairs: number; roofs: number; mepComponents: number };
 }
 
 /**
