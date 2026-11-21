@@ -1048,3 +1048,19 @@ The above checklist deliberately distinguishes repository code from deployment, 
 - [ ] Run IfcOpenShell schema + EXPRESS validation, geometry conversion, and external BIM authoring-tool round-trip on real sample models.
 - [ ] Validate takeoff rules against the selected measurement standard; model openings, laps, bar bending schedules, formwork contact surfaces, excavation profiles, disposal, shoring and dewatering.
 - [ ] Keep all geometry, engineering calculations, quantities and cost reports explicitly preliminary until independent professional validation.
+
+
+## IFC4 interoperability and construction BOQ increment
+
+- [x] Emit structural column, beam, footing and slab geometry as metric IFC4 swept solids with source/material/section property sets.
+- [x] Emit roof surface tessellation, stair flight tread/riser surfaces and authored landing top surfaces.
+- [x] Map routed cable, pipe/drain and duct paths to IFC flow-segment entities and add discipline-specific IFC classes for MEP devices.
+- [x] Add conservative generic IFC4 import for metre-based storeys and vertical rectangular wall swept solids, with nested placement support and explicit unsupported-entity warnings.
+- [x] Expose generic IFC4 import in the editor and reset project undo/redo history on project replacement.
+- [x] Add independent IfcOpenShell EXPRESS validation and write/reopen round-trip script.
+- [ ] Extend generic IFC import to hosted openings/fills, spaces, arbitrary swept profiles, mapped representations, structural members, stairs, roofs, ceilings, materials, finishes and MEP.
+- [ ] Complete Body geometry for ceilings, non-routed MEP devices, stair thickness/undersides/stringers/handrails, roof thickness/layers and remaining structural assemblies.
+- [ ] Run IfcOpenShell EXPRESS validation against representative exports, resolve every schema error, and round-trip through at least one independent BIM authoring/viewing tool. This remains unverified until actually run.
+- [x] Add foundation geometric volume to preliminary BOQ.
+- [x] Expose auditable user-measured reinforcement, formwork and earthwork takeoffs with source document, measurement basis, unit and source element traceability.
+- [ ] Expand automatic quantity derivation only where canonical geometry and measurement rules are complete; otherwise keep values user-measured and source-referenced.
