@@ -97,4 +97,9 @@ describe("dimensionally consistent segment tolerances", () => {
     expect(pointInRing(p(5, 5e-9), ring, tol)).toBe("boundary");
     expect(pointInRing(p(5, 2e-8), ring, tol)).toBe("inside");
   });
+
+  it("rejects invalid tolerances when the shared point predicate is called directly", () => {
+    expect(() => pointOnSegment(p(0, 0), p(1, 0), p(0.5, 0), { linear: -1, area: 0 }))
+      .toThrow(/finite and non-negative/);
+  });
 });

@@ -93,6 +93,7 @@ export function minimumCoordinateOrigin(rings: readonly Ring2[]): Point2 {
  * a numerical/area floor.
  */
 export function pointOnSegment(a: Point2, b: Point2, p: Point2, t: GeometryTolerance): boolean {
+  assertTolerance(t);
   const segmentLength = distance2(a, b);
   const orientationTolerance = Math.max(t.area, t.linear * segmentLength);
   if (Math.abs(orient2d(a, b, p)) > orientationTolerance) return false;
