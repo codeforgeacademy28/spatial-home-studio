@@ -508,12 +508,22 @@ function validatePyNitePlanInput(input: StructuralFrameAdapterInput): void {
       throw new StructuralFrameAdapterError("PYNITE_INVALID_MEMBER_ROLL", "Member roll must be finite radians", { memberId: member.id });
     }
     const releaseAxes = ["rx", "ry", "rz"] as const;
-    for (const [end, releases] of [["start", member.startReleases], ["end", member.endReleases]] as const) {
+    for (const [end, connectionType, releases] of [
+      ["start", member.startConnectionType, member.startReleases],
+      ["end", member.endConnectionType, member.endReleases],
+    ] as const) {
       if (!releases || typeof releases !== "object" ||
           releaseAxes.some(axis => typeof releases[axis] !== "boolean")) {
         throw new StructuralFrameAdapterError(
           "PYNITE_INVALID_MEMBER_RELEASE",
           "Both member ends must define boolean rx, ry and rz release flags",
+          { memberId: member.id, end },
+        );
+      }
+      if (connectionType === "pinned" && !releaseAxes.some(axis => releases[axis])) {
+        throw new StructuralFrameAdapterError(
+          "PYNITE_PINNED_RELEASES_REQUIRED",
+          "A pinned connection label does not infer a release pattern; author at least one rotational rx/ry/rz release explicitly",
           { memberId: member.id, end },
         );
       }
@@ -810,17 +820,18 @@ export function createPyNiteFEA321ModelPlan(
 
   const releases = [...input.members].sort((a, b) => compareIds(a.id, b.id)).map(member => ({
     memberName: member.id,
-    // A 3D pinned connection releases all three local rotational DOFs.
-    // Explicit releases on rigid connections remain independently supported.
+    // Connection type is retained as semantic provenance only. PyNite receives
+    // exactly the authored local rotational release mask; a pinned label must
+    // never silently release an additional torsional or bending DOF.
     flags: [
       false, false, false,
-      member.startReleases.rx || member.startConnectionType === "pinned",
-      member.startReleases.ry || member.startConnectionType === "pinned",
-      member.startReleases.rz || member.startConnectionType === "pinned",
+      member.startReleases.rx,
+      member.startReleases.ry,
+      member.startReleases.rz,
       false, false, false,
-      member.endReleases.rx || member.endConnectionType === "pinned",
-      member.endReleases.ry || member.endConnectionType === "pinned",
-      member.endReleases.rz || member.endConnectionType === "pinned",
+      member.endReleases.rx,
+      member.endReleases.ry,
+      member.endReleases.rz,
     ] as const,
   }));
 

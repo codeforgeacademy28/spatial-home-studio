@@ -32,7 +32,7 @@ function makeInput(overrides: Partial<StructuralFrameAdapterInput> = {}): Struct
     endConnectionType: "pinned",
     localAxisRollRad: 0.2,
     startReleases: { rx: true, ry: false, rz: true },
-    endReleases: { rx: false, ry: false, rz: false },
+    endReleases: { rx: false, ry: true, rz: false },
     material: {
       id: "steel",
       elasticModulusPa: 200e9,
@@ -260,12 +260,12 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
       endConnection: {
         id: "c1",
         type: "pinned",
-        explicitReleases: { rx: false, ry: false, rz: false },
+        explicitReleases: { rx: false, ry: true, rz: false },
       },
     });
   });
 
-  it("maps rigid-end partial releases and expands a pinned end to all three rotational releases", () => {
+  it("maps rigid and pinned member-end releases exactly from the authored rotational flags", () => {
     const plan = createPyNiteFEA321ModelPlan(makeInput());
     expect(plan.supports).toEqual([{
       supportId: "support-1",
@@ -275,8 +275,19 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
     }]);
     expect(plan.releases).toEqual([{
       memberName: "beam-1",
-      flags: [false, false, false, true, false, true, false, false, false, true, true, true],
+      flags: [false, false, false, true, false, true, false, false, false, false, true, false],
     }]);
+  });
+
+  it("rejects a pinned member end without any explicitly authored rotational release", () => {
+    const member = makeInput().members[0];
+    const noReleases = { rx: false, ry: false, rz: false };
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
+      members: [{ ...member, endReleases: noReleases }],
+    })), "PYNITE_PINNED_RELEASES_REQUIRED");
+    expectErrorCode(() => createPyNiteFEA321ModelPlan(makeInput({
+      members: [{ ...member, startConnectionType: "pinned", startReleases: noReleases }],
+    })), "PYNITE_PINNED_RELEASES_REQUIRED");
   });
 
   it("preserves support identities and material strength provenance independently of solver restraints", () => {
