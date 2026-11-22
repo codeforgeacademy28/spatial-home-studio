@@ -113,6 +113,16 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(support[1], ("n0", True, True, True, True, True, True))
         self.assertEqual(len(release[1]), 13)
 
+    def test_pinned_connection_passes_only_the_authored_release_flags_to_pynite(self):
+        data = plan_fixture()
+        data["members"][0]["endConnection"]["type"] = "pinned"
+        data["members"][0]["endConnection"]["explicitReleases"]["ry"] = True
+        data["releases"][0]["flags"][10] = True
+        model = FakeModel()
+        execute_plan(data, lambda: model)
+        release = next(call for call in model.calls if call[0] == "def_releases")
+        self.assertEqual(release[1][1:], tuple(data["releases"][0]["flags"]))
+
     def test_preserves_weight_density_and_load_combination(self):
         model = FakeModel()
         execute_plan(plan_fixture(), lambda: model)
@@ -415,8 +425,21 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(caught.exception.code, "UNSUPPORTED_TRANSLATIONAL_RELEASE")
         data = plan_fixture()
         data["members"][0]["endConnection"]["type"] = "pinned"
-        data["releases"][0]["flags"][9:12] = [True, True, True]
+        data["members"][0]["endConnection"]["explicitReleases"]["ry"] = True
+        data["releases"][0]["flags"][10] = True
         validate_plan(data)
+
+        data["releases"][0]["flags"][9:12] = [True, True, True]
+        with self.assertRaises(WorkerError) as caught:
+            validate_plan(data)
+        self.assertEqual(caught.exception.code, "RELEASE_PROVENANCE_MISMATCH")
+
+    def test_rejects_pinned_connection_without_explicit_rotational_release(self):
+        data = plan_fixture()
+        data["members"][0]["endConnection"]["type"] = "pinned"
+        with self.assertRaises(WorkerError) as caught:
+            validate_plan(data)
+        self.assertEqual(caught.exception.code, "PINNED_RELEASES_REQUIRED")
 
     def test_rejects_inconsistent_isotropic_modulus_and_member_length(self):
         data = plan_fixture()

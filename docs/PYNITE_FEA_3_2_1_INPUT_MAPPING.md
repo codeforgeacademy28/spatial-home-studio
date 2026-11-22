@@ -1,6 +1,6 @@
 # PyNiteFEA 3.2.1 input mapping
 
-**Status (2026-11-16):** deterministic TypeScript model-plan serializer implemented with focused Vitest cases authored. The latest PR code commit has a completed GitHub Actions run, but the job failed before runner assignment and executed no steps; local execution was blocked by unavailable GitHub DNS. This module does not invoke PyNite, return analysis results, or approve PyNite as a production solver.
+**Status (2026-11-22):** the TypeScript serializer and pinned Python worker require and preserve the exact authored local rx/ry/rz release mask. A generic pinned connection label is semantic provenance only and never expands the mask. Regression cases are authored but not executed. The latest PR #139 CI run [44848677980](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44848677980) and worker run [45030205341](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45030205341) failed before exposing verification steps; the repository owner documented exhausted Actions quota and deferred retries. This worker remains experimental and is not an engineering approval.
 
 ## Pinned upstream source and licence
 
@@ -46,7 +46,7 @@ Sections map (A,I_y,I_z,J) directly to `add_section` in SI units.
 
 - Nodes are added with global `X, Y, Z` coordinates in metres, preserving the canonical plan-X/elevation/plan-Z mapping.
 - PyNite's `def_support` order is `DX,DY,DZ,RX,RY,RZ`; the six canonical support-mask booleans are passed in that exact order.
-- PyNite's `def_releases` order is `Dxi,Dyi,Dzi,Rxi,Ryi,Rzi,Dxj,Dyj,Dzj,Rxj,Ryj,Rzj`. The serializer leaves all six translational releases false and maps the six explicit canonical rotational release flags exactly. It does not infer a full pin release from the generic connection label.
+- PyNite's `def_releases` order is `Dxi,Dyi,Dzi,Rxi,Ryi,Rzi,Dxj,Dyj,Dzj,Rxj,Ryj,Rzj`. The serializer leaves all six translational releases false and maps the six explicit canonical rotational release flags exactly. A generic `pinned` connection label is retained only as provenance; it does not infer or expand releases. Each pinned end must author at least one of local `rx/ry/rz`, and the TypeScript serializer plus Python worker independently reject a pinned end with no explicit rotational release. A partial pinned release remains partial in the twelve-flag PyNite call.
 - PyNite's `add_member` rotation argument is degrees, while the canonical user roll is radians. A simple radian-to-degree conversion is insufficient for some orientations because PyNite's unrotated local-axis fallback differs from the canonical convention for vertical and near-vertical members.
 - `getPyNiteFEA321MemberRotationDegrees` mirrors the pinned `Member3D.T()` unrotated basis branches, including Python `math.isclose`'s default relative tolerance, constructs the canonical rolled target axis, and computes the signed basis offset about local +X. The resulting angle is normalized to ([-180^\circ,180^\circ)). Tests reconstruct the PyNite basis after Rodrigues rotation and compare it with the canonical target for horizontal, upward/downward vertical, diagonal and near-vertical cases.
 
@@ -271,3 +271,13 @@ The worker independently recomputes the expected `rotationDegrees` from each mem
 The worker's real-engine benchmark suite now includes a 90° rolled-cantilever check. For a global-Y tip load on a horizontal member, rotating the authored local section axes by 90° should swap the governing bending inertia; the expected displacement ratio is derived from the section's orthogonal second moments of area. This is an authored regression, not a verified result until it executes on the pinned source/runtime.
 
 Further real-engine benchmark fixtures have been authored for an interior member point load on a cantilever and for pure cantilever torsion. The point-load case checks closed-form free-end deflection and root reaction/moment; the torsion case checks free-end twist and root torque. These tests remain unexecuted pending a functioning CI runner.
+
+## Authored release-mask parity correction (2026-11-22)
+
+A cross-boundary review found that an earlier serializer/worker implementation expanded every pinned label to all three rotational releases. This contradicted the canonical connection contract, where the authored rx, ry and rz flags are the numerical authority.
+
+The serializer and Python worker now use the exact authored flags at both member ends. They reject a pinned label with no authored rotational release using PYNITE_PINNED_RELEASES_REQUIRED and PINNED_RELEASES_REQUIRED, respectively. The worker additionally rejects a plan whose twelve PyNite flags differ from the connection provenance. No solver result is implied by successful serialization or preflight.
+
+Regression coverage includes a pinned end with only local ry released, rejection of a pinned end with no explicit release, rejection of a stale all-three-axis expansion, and an assertion that the worker passes the exact twelve-flag vector to FEModel3D.def_releases.
+
+**Verification:** tests are authored but not executed. On 2026-11-22, the branch-triggered worker workflow [45030205341](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45030205341) and application CI [45030206534](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45030206534) completed with failure before a runner/job step was available. No typecheck, Vitest, Python unittest, audit or production build is claimed for this increment.

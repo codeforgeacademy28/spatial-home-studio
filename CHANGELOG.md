@@ -1,3 +1,10 @@
+## Unreleased — preserve authored PyNite member-end release masks (2026-11-22)
+
+- Align the TypeScript PyNite serializer and Python worker with the canonical member-end release contract: the exact authored local rx/ry/rz flags are authoritative, and a generic pinned label never expands them.
+- Reject pinned member ends without an explicitly authored rotational release; reject stale worker plans whose twelve PyNite flags do not match source connection provenance.
+- Add TypeScript/Python regressions for partial pinned releases, missing releases, all-axis expansion mismatch and exact def_releases argument mapping.
+- Tests remain unexecuted while GitHub Actions runner/quota availability is blocked.
+
 ## Unreleased — durable PyNite execution records (2026-11-20)
 
 - Add PostgreSQL-backed execution-job persistence for canonical request envelopes, input hashes, lifecycle state, solver results, provenance and structured errors.

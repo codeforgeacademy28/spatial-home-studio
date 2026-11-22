@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2026-11-21
+Last updated: 2026-11-22
 
 ## Implemented
 
@@ -1254,3 +1254,12 @@ MEP (electrical/plumbing/drainage/HVAC/fire), parametric roof/ceiling assemblies
 - Added an independent IfcOpenShell EXPRESS validation and write/reopen script. It has not been executed, and no schema-validity or external BIM round-trip pass is claimed.
 - Added geometric foundation volume to preliminary BOQ. Added editor entry for user-measured reinforcement, formwork and earthwork quantities with source model element, unit, basis and source document/revision reference. These are auditable measured inputs, not inferred design quantities.
 - All imported/exported geometry, takeoffs and costs remain preliminary and not for construction. Tests are authored but not executed.
+
+## PyNite authored member-end release-mask consistency (2026-11-22)
+
+- Corrected the TypeScript PyNite model-plan serializer so connection type is retained as semantic provenance and never expands the explicit local rx/ry/rz release flags.
+- Added a fail-closed serializer error when a member end is labelled pinned but has no explicitly authored rotational release.
+- Corrected the Python worker's independent plan validation to enforce the same rule and compare all twelve PyNite release flags against the exact authored start/end flags.
+- Added TypeScript and Python regressions for a partial pinned release, no-release rejection, stale all-axis expansion rejection and the exact flags passed to FEModel3D.def_releases.
+- **Verification not executed:** latest branch-triggered PyNite worker run [45030205341](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45030205341) exposed no job records; application CI [45030206534](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45030206534) failed with steps null and no runner logs. No typecheck, Vitest, Python unittest, dependency audit or production build is claimed. Actions retries remain deferred under the documented quota exhaustion.
+- This is a deterministic input-mapping correction only. It does not establish solver parity, member capacity, structural adequacy, code compliance or construction safety. Qualified structural-engineer review remains mandatory.
