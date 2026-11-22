@@ -895,4 +895,4 @@ No runtime verification was available in this increment. The latest parent run #
 - [x] Add regressions for near/far T-junction endpoints, joined-wall collision continuity and strict room-hole clearance.
 - [ ] Execute dependency installation, npm audit, typecheck, Vitest and production build when a runner is available; complete browser/device acceptance.
 
-Tests are authored but not executed. The latest parent Actions run #44866147706 failed before runner allocation; its verify job exposed no steps or logs. No passing verification is claimed.
+Tests are authored but not executed. The final-head Actions run [#44985146937](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44985146937) failed before execution. Verify job `137093970084` reported `steps: null`, the step-list endpoint returned an empty array, `logs_url` was null, and log retrieval returned HTTP 404 `BlobNotFound`. No dependency installation, audit, typecheck, Vitest or production build ran; no passing verification is claimed.
