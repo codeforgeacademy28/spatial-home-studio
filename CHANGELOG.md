@@ -1,3 +1,10 @@
+## Unreleased — dimensionally consistent segment tolerances (2026-11-22)
+
+- Added a shared point-on-segment predicate whose orientation determinant threshold scales the physical linear tolerance by segment length while retaining the explicit area-tolerance floor.
+- Reused the predicate for point-in-ring boundary classification and wall-network endpoint-on-baseline noding, fixing long-wall near-T endpoints that were within linear tolerance but previously missed by the smaller fixed area threshold.
+- Added regressions for endpoints just inside/outside tolerance, joined-wall collision region continuity and strict courtyard-hole clearance.
+- No dependency added. Tests are authored but unexecuted because the latest parent GitHub Actions run failed before runner allocation; dependency installation, audit, typecheck, tests and production build are not claimed as passed.
+
 ## Unreleased — complete nested-region semantic fingerprints (2026-11-21)
 
 - Upgraded nested room assignment fingerprints from outer-only ring-v1 to region-v2, covering the outer boundary and every direct hole.

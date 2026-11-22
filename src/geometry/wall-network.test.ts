@@ -76,3 +76,34 @@ describe("wall network topology and bounded room extraction", () => {
     expect(buildWallNetwork(input, tol)).toEqual(buildWallNetwork([...input].reverse(), tol));
   });
 });
+
+
+describe("wall-network junctions within the declared linear tolerance", () => {
+  it("nodes a near T-junction endpoint against a long host baseline", () => {
+    const result = buildWallNetwork([
+      wall("bottom", 0, 0, 6, 0),
+      wall("left", 0, 0, 0, 4),
+      wall("top", 0, 4, 6, 4),
+      wall("right", 6, 4, 6, 0),
+      wall("partition", 3, 5e-9, 3, 4),
+    ], tol);
+    const junction = result.nodes.find(node =>
+      node.incidentWallIds.includes("bottom") && node.incidentWallIds.includes("partition"),
+    );
+    expect(junction).toBeDefined();
+    expect(result.edges.filter(edge => edge.wallId === "bottom")).toHaveLength(2);
+    expect(result.rooms).toHaveLength(2);
+    for (const room of result.rooms) expect(room.area).toBeCloseTo(12, 6);
+  });
+
+  it("does not weld an endpoint beyond the declared linear tolerance", () => {
+    const result = buildWallNetwork([
+      wall("host", 0, 0, 10, 0),
+      wall("branch", 5, 2e-8, 5, 2),
+    ], tol);
+    expect(result.nodes.some(node =>
+      node.incidentWallIds.includes("host") && node.incidentWallIds.includes("branch"),
+    )).toBe(false);
+    expect(result.edges.filter(edge => edge.wallId === "host")).toHaveLength(1);
+  });
+});

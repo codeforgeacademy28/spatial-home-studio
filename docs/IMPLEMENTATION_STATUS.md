@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2026-11-21
+Last updated: 2026-11-22
 
 ## Implemented
 
@@ -886,3 +886,13 @@ The parent PR #135 head's latest Actions run failed before job steps were expose
 - [ ] Execute dependency installation, npm audit, typecheck, Vitest and production build after Actions runner quota is available; complete browser/device acceptance.
 
 No runtime verification was available in this increment. The latest parent run #44865220518 failed before runner allocation (verify job steps are null and no runner/log is available); repository workflow retries are deferred because the Actions quota is believed exhausted. No test, typecheck, audit or build pass is claimed.
+
+
+## Dimensionally consistent segment tolerances — 2026-11-22
+
+- [x] Add a shared point-on-segment predicate with a segment-length-scaled orientation threshold and explicit area-tolerance floor.
+- [x] Reuse the predicate for point-in-ring boundary classification and wall-network endpoint-on-baseline noding.
+- [x] Add regressions for near/far T-junction endpoints, joined-wall collision continuity and strict room-hole clearance.
+- [ ] Execute dependency installation, npm audit, typecheck, Vitest and production build when a runner is available; complete browser/device acceptance.
+
+Tests are authored but not executed. The latest parent Actions run #44866147706 failed before runner allocation; its verify job exposed no steps or logs. No passing verification is claimed.

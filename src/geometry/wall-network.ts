@@ -1,7 +1,7 @@
 import {
   classifySegmentIntersection,
   distance2,
-  orient2d,
+  pointOnSegment,
   signedRingArea,
   validateSimpleRing,
   type GeometryTolerance,
@@ -80,11 +80,7 @@ function parameterOnSegment(point: Point2, segment: Segment2): number {
 }
 
 function liesOnSegment(point: Point2, segment: Segment2, tolerance: GeometryTolerance): boolean {
-  return Math.abs(orient2d(segment.a, segment.b, point)) <= tolerance.area &&
-    point.x >= Math.min(segment.a.x, segment.b.x) - tolerance.linear &&
-    point.x <= Math.max(segment.a.x, segment.b.x) + tolerance.linear &&
-    point.y >= Math.min(segment.a.y, segment.b.y) - tolerance.linear &&
-    point.y <= Math.max(segment.a.y, segment.b.y) + tolerance.linear;
+  return pointOnSegment(segment.a, segment.b, point, tolerance);
 }
 
 function lineIntersection(first: Segment2, second: Segment2): Point2 {

@@ -274,3 +274,13 @@ The controller uses a fixed 1.6 m vertical body envelope. These tests are geomet
 - [ ] Duplicate the storey; verify assignments are not copied to wall topology with remapped IDs.
 - [ ] Confirm uncovered-area diagnostics remain until every required boundary is assigned and the explicit floor domain is fully covered.
 - [ ] Complete keyboard/pointer, narrow-viewport and browser persistence acceptance before release.
+
+
+## Segment tolerance and room-boundary acceptance — 2026-11-22
+
+- [ ] Place a partition endpoint within the declared linear tolerance of a long host wall; confirm the wall graph creates one shared T-junction and the joined collision region remains continuous.
+- [ ] Move the same endpoint beyond the declared tolerance; confirm it is not silently welded and the open-topology diagnostic remains visible.
+- [ ] Check point-in-ring classification immediately inside, on and outside a long boundary edge at distances around the configured linear tolerance.
+- [ ] Create a courtyard hole closer than the linear tolerance to its outer ring; confirm validation rejects it as non-strict containment.
+- [ ] Increase courtyard clearance beyond tolerance; confirm the region is accepted and room coverage is evaluated without changing canonical coordinates.
+- [ ] Repeat near-junction and hole-clearance checks at large translated project coordinates within IEEE-754 representable precision.

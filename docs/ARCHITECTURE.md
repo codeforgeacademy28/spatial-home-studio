@@ -538,3 +538,8 @@ The boolean union runs only when `buildWallSolidCollisionModel` creates a new im
 - Segment-to-point distance and ray-crossing comparisons use segment-relative coordinates to avoid reconstructing large absolute coordinates during collision queries.
 - The local origin is derived from the complete target/region set, so every geometry participating in one coverage comparison shares the same frame. Translation does not alter distances, areas, topology or canonical stored coordinates.
 - These changes improve floating-point conditioning; they do not replace robust exact-predicate kernels or make arbitrary coordinate magnitudes safe. Input extent, finite-coordinate and tolerance validation remain required.
+
+
+## Geometry tolerance contract
+
+The shared `pointOnSegment` predicate evaluates the orientation determinant with an effective threshold of `max(areaTolerance, linearTolerance × segmentLength)`. This keeps units consistent: the determinant is in squared coordinate units, while the linear tolerance remains a physical perpendicular-distance allowance. The same predicate is used by segment-intersection classification, point-in-ring boundary detection and wall-network endpoint-on-baseline noding. A T-junction endpoint within the declared linear tolerance is represented by one shared graph node; an endpoint beyond tolerance remains disconnected. This is an extraction tolerance only: canonical authored wall coordinates are not rewritten, and editor snapping remains a separate UI operation.

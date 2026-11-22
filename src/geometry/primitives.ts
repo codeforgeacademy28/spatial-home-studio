@@ -86,8 +86,16 @@ export function minimumCoordinateOrigin(rings: readonly Ring2[]): Point2 {
     : { x: 0, y: 0 };
 }
 
-function onSegment(a: Point2, b: Point2, p: Point2, t: GeometryTolerance): boolean {
-  if (Math.abs(orient2d(a, b, p)) > t.area) return false;
+/**
+ * Tests finite-segment membership using the declared physical linear tolerance.
+ * The orientation determinant is compared in area units: linear tolerance is
+ * multiplied by segment length, with the explicit area tolerance retained as
+ * a numerical/area floor.
+ */
+export function pointOnSegment(a: Point2, b: Point2, p: Point2, t: GeometryTolerance): boolean {
+  const segmentLength = distance2(a, b);
+  const orientationTolerance = Math.max(t.area, t.linear * segmentLength);
+  if (Math.abs(orient2d(a, b, p)) > orientationTolerance) return false;
   return p.x >= Math.min(a.x, b.x) - t.linear &&
     p.x <= Math.max(a.x, b.x) + t.linear &&
     p.y >= Math.min(a.y, b.y) - t.linear &&
@@ -115,21 +123,24 @@ export function classifySegmentIntersection(
   const o2 = orient2d(a, b, d);
   const o3 = orient2d(c, d, a);
   const o4 = orient2d(c, d, b);
-  const s = tolerance.area;
+  const firstOrientationTolerance = Math.max(tolerance.area, tolerance.linear * abLength);
+  const secondOrientationTolerance = Math.max(tolerance.area, tolerance.linear * cdLength);
 
-  if (((o1 > s && o2 < -s) || (o1 < -s && o2 > s)) &&
-      ((o3 > s && o4 < -s) || (o3 < -s && o4 > s))) return "cross";
+  if (((o1 > firstOrientationTolerance && o2 < -firstOrientationTolerance) ||
+       (o1 < -firstOrientationTolerance && o2 > firstOrientationTolerance)) &&
+      ((o3 > secondOrientationTolerance && o4 < -secondOrientationTolerance) ||
+       (o3 < -secondOrientationTolerance && o4 > secondOrientationTolerance))) return "cross";
 
   const hits = [
-    Math.abs(o1) <= s && onSegment(a, b, c, tolerance),
-    Math.abs(o2) <= s && onSegment(a, b, d, tolerance),
-    Math.abs(o3) <= s && onSegment(c, d, a, tolerance),
-    Math.abs(o4) <= s && onSegment(c, d, b, tolerance),
+    Math.abs(o1) <= firstOrientationTolerance && pointOnSegment(a, b, c, tolerance),
+    Math.abs(o2) <= firstOrientationTolerance && pointOnSegment(a, b, d, tolerance),
+    Math.abs(o3) <= secondOrientationTolerance && pointOnSegment(c, d, a, tolerance),
+    Math.abs(o4) <= secondOrientationTolerance && pointOnSegment(c, d, b, tolerance),
   ];
   if (!hits.some(Boolean)) return "none";
 
-  if (Math.abs(o1) <= s && Math.abs(o2) <= s &&
-      Math.abs(o3) <= s && Math.abs(o4) <= s) {
+  if (Math.abs(o1) <= firstOrientationTolerance && Math.abs(o2) <= firstOrientationTolerance &&
+      Math.abs(o3) <= secondOrientationTolerance && Math.abs(o4) <= secondOrientationTolerance) {
     const useX = Math.abs(b.x - a.x) >= Math.abs(b.y - a.y);
     const firstMin = Math.min(useX ? a.x : a.y, useX ? b.x : b.y);
     const firstMax = Math.max(useX ? a.x : a.y, useX ? b.x : b.y);
@@ -195,7 +206,7 @@ export function pointInRing(
     const b = ring[i];
     finitePoint(a, `ring[${j}]`);
     finitePoint(b, `ring[${i}]`);
-    if (onSegment(a, b, point, tolerance)) return "boundary";
+    if (pointOnSegment(a, b, point, tolerance)) return "boundary";
     const straddles = (a.y > point.y) !== (b.y > point.y);
     if (straddles) {
       const crossingOffset = ((point.y - a.y) * (b.x - a.x)) / (b.y - a.y);

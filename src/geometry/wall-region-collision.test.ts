@@ -187,3 +187,21 @@ describe("wall collision narrow-gap metamorphic regressions", () => {
     }
   });
 });
+
+
+describe("joined-wall collision at tolerance-classified T junctions", () => {
+  it("builds one joined material region when a branch endpoint is within linear tolerance", () => {
+    const regions = buildRegions([
+      baseline("host", 0, 0, 6, 0),
+      baseline("branch", 3, 5e-9, 3, 4),
+    ]);
+    expect(regions).toHaveLength(1);
+    const result = queryWallRegionCollision({
+      start: { x: 3, y: 0.05 },
+      end: { x: 3, y: 0.05 },
+      radius: 0.01,
+    }, regions, tolerance);
+    expect(result.collides).toBe(true);
+    expect(result.collidingRegionIds).toEqual(["wall-region:1"]);
+  });
+});
