@@ -33,3 +33,8 @@ Authored RoomSpace records remain authoritative on a storey. The topology assign
 ## Validation boundary
 
 Room coverage is checked only against an explicit usable floor domain. Unassigned candidates remain uncovered. This feature validates geometric topology and area allocation only; it does not establish fire-egress, occupancy, accessibility, construction-code or other regulatory compliance.
+
+
+## Boundary clearance tolerance
+
+Strict hole containment uses the shared point-on-segment predicate. A hole boundary within the configured physical linear tolerance of its parent outer ring is treated as touching and rejected; a clearance beyond tolerance remains eligible for coverage evaluation. The tolerance is an explicit geometry input, not a hidden editor snap distance.

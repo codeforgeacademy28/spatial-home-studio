@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   classifySegmentIntersection,
   pointInRing,
+  pointOnSegment,
   signedRingArea,
   validateSimpleRing,
   type Point2,
@@ -79,4 +80,26 @@ describe("deterministic planar geometry primitives", () => {
     expect(pointInRing(p(offset + 5, -offset + 1), translated, tol)).toBe("outside");
   });
 
+});
+
+
+describe("dimensionally consistent segment tolerances", () => {
+  it("applies linear tolerance as a perpendicular distance on long segments", () => {
+    const longEdge = { a: p(0, 0), b: p(10, 0) };
+    expect(pointOnSegment(longEdge.a, longEdge.b, p(5, 5e-9), tol)).toBe(true);
+    expect(pointOnSegment(longEdge.a, longEdge.b, p(5, 2e-8), tol)).toBe(false);
+    expect(classifySegmentIntersection(longEdge, { a: p(5, 5e-9), b: p(5, 1) }, tol)).toBe("touch");
+    expect(classifySegmentIntersection(longEdge, { a: p(5, 2e-8), b: p(5, 1) }, tol)).toBe("none");
+  });
+
+  it("uses the same physical boundary tolerance for point-in-ring classification", () => {
+    const ring = [p(0, 0), p(10, 0), p(10, 5), p(0, 5)];
+    expect(pointInRing(p(5, 5e-9), ring, tol)).toBe("boundary");
+    expect(pointInRing(p(5, 2e-8), ring, tol)).toBe("inside");
+  });
+
+  it("rejects invalid tolerances when the shared point predicate is called directly", () => {
+    expect(() => pointOnSegment(p(0, 0), p(1, 0), p(0.5, 0), { linear: -1, area: 0 }))
+      .toThrow(/finite and non-negative/);
+  });
 });

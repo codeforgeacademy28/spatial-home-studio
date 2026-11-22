@@ -194,3 +194,32 @@ describe("validateWallNetworkRoomCoverage", () => {
     expect(result.issues[0].code).toBe("UNCOVERED_AREA");
   });
 });
+
+
+describe("strict room-hole clearance uses physical linear tolerance", () => {
+  const donutWithLeftInset = (left: number): RoomCoverageRegion => ({
+    outer: rect(0, 0, 10, 10).outer,
+    holes: [[
+      { x: left, y: 2 }, { x: left, y: 8 },
+      { x: 2, y: 8 }, { x: 2, y: 2 },
+    ]],
+  });
+
+  it("rejects a hole within linear tolerance of the outer boundary but accepts clear separation", () => {
+    const tooClose = donutWithLeftInset(5e-9);
+    expect(() => validateRoomBoundaryCoverage(
+      { regions: [tooClose] },
+      [{ id: "room", regions: [tooClose] }],
+      tolerance,
+    )).toThrow(/strictly inside/);
+
+    const clear = donutWithLeftInset(2e-8);
+    const result = validateRoomBoundaryCoverage(
+      { regions: [clear] },
+      [{ id: "room", regions: [clear] }],
+      tolerance,
+    );
+    expect(result.valid).toBe(true);
+    expect(result.uncoveredArea).toBeCloseTo(0);
+  });
+});

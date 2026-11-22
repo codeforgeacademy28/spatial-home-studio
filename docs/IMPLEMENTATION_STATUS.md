@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2026-11-21
+Last updated: 2026-11-22
 
 ## Implemented
 
@@ -886,3 +886,13 @@ The parent PR #135 head's latest Actions run failed before job steps were expose
 - [ ] Execute dependency installation, npm audit, typecheck, Vitest and production build after Actions runner quota is available; complete browser/device acceptance.
 
 No runtime verification was available in this increment. The latest parent run #44865220518 failed before runner allocation (verify job steps are null and no runner/log is available); repository workflow retries are deferred because the Actions quota is believed exhausted. No test, typecheck, audit or build pass is claimed.
+
+
+## Dimensionally consistent segment tolerances — 2026-11-22
+
+- [x] Add a shared point-on-segment predicate with a segment-length-scaled orientation threshold and explicit area-tolerance floor.
+- [x] Reuse the predicate for point-in-ring boundary classification and wall-network endpoint-on-baseline noding.
+- [x] Add regressions for near/far T-junction endpoints, joined-wall collision continuity and strict room-hole clearance.
+- [ ] Execute dependency installation, npm audit, typecheck, Vitest and production build when a runner is available; complete browser/device acceptance.
+
+Tests are authored but not executed. The final-head Actions run [#44985146937](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44985146937) failed before execution. Verify job `137093970084` reported `steps: null`, the step-list endpoint returned an empty array, `logs_url` was null, and log retrieval returned HTTP 404 `BlobNotFound`. No dependency installation, audit, typecheck, Vitest or production build ran; no passing verification is claimed.

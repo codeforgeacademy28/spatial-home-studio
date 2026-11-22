@@ -771,3 +771,11 @@ This increment adds regression coverage only; it does not change collision seman
 - [x] Add large-coordinate regression cases for room partitions, room overlap, joined-wall overlap and swept boundary distance.
 - [ ] Add representative georeferenced DWG/DXF/PDF calibration fixtures and compare boolean/area results against an independent robust geometry oracle.
 - [ ] Add deterministic seeded/metamorphic acute-junction and narrow-gap stress suites; document supported coordinate extents and tolerance scaling.
+
+
+## Geometry tolerance consistency — 2026-11-22
+
+- [x] Use one shared point-on-segment predicate for segment intersection, point-in-ring and wall-network endpoint noding.
+- [x] Scale the orientation determinant threshold by segment length so the physical linear tolerance is honored on long wall baselines.
+- [x] Add near/far T-junction, joined-wall collision and strict room-hole-clearance regression fixtures.
+- [ ] Execute the full test/typecheck/audit/build suite and broaden seeded adversarial geometry comparisons after runner allocation is restored.
