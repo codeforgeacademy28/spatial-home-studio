@@ -30,6 +30,8 @@ export interface PyNiteIndependentEquilibriumDiagnostic {
   absoluteToleranceN: number;
   absoluteToleranceNm: number;
   relativeTolerance: number;
+  /** Deterministic local moment origin: the first submitted node, in metres. */
+  momentReferencePointM: Vec3;
   globalForceResidualN: Vec3;
   globalMomentResidualNm: Vec3;
   globalForceResidualMagnitudeN: number;
@@ -74,6 +76,9 @@ const vector3 = (values: readonly number[], offset: number, label: string): Muta
 };
 const tolerance = (absolute: number, scaleValue: number): number =>
   absolute + RELATIVE_TOLERANCE * Math.max(1, scaleValue);
+const assertFiniteVector = (values: readonly number[], label: string): void => {
+  values.forEach((value, index) => finite(value, label + "[" + index + "]"));
+};
 
 interface MemberLoadResultant {
   forceN: MutableVec3;
@@ -118,6 +123,14 @@ export function calculatePyNiteIndependentEquilibrium(
     throw new Error("Equilibrium audit requires exactly one result row for every submitted member");
   }
 
+  const referenceNode = plan.nodes[0];
+  if (!referenceNode) throw new Error("Equilibrium audit requires at least one analysis node");
+  const momentReferencePoint: Vec3 = [
+    finite(referenceNode.xM, "moment reference X"),
+    finite(referenceNode.yM, "moment reference Y"),
+    finite(referenceNode.zM, "moment reference Z"),
+  ];
+
   const memberLoads = new Map<string, MemberLoadResultant>();
   for (const member of plan.members) {
     const start = nodesById.get(member.iNode);
@@ -153,7 +166,7 @@ export function calculatePyNiteIndependentEquilibrium(
         globalMomentScale += norm(couple);
       } else {
         const force = scale(DIRECTIONS[load.direction], magnitude);
-        const moment = cross(position, force);
+        const moment = cross(subtract(position, momentReferencePoint), force);
         addInto(globalForce, force);
         addInto(globalMoment, moment);
         globalForceScale += norm(force);
@@ -177,7 +190,7 @@ export function calculatePyNiteIndependentEquilibrium(
       const relativePosition = scale(delta, positionRatio);
       const momentAboutStart = cross(relativePosition, force);
       const position: Vec3 = add(start, relativePosition);
-      const globalMomentContribution = cross(position, force);
+      const globalMomentContribution = cross(subtract(position, momentReferencePoint), force);
       addInto(memberLoad.forceN, force);
       addInto(memberLoad.momentAboutStartNm, momentAboutStart);
       addInto(globalForce, force);
@@ -195,7 +208,7 @@ export function calculatePyNiteIndependentEquilibrium(
         span * span * (startIntensity / 6 + endIntensity / 3);
       const force = scale(axis, resultantMagnitude);
       const momentAboutStart = scale(cross(delta, axis), firstMomentAboutMemberStart / member.lengthM);
-      const globalMomentContribution = add(cross(start, force), momentAboutStart);
+      const globalMomentContribution = add(cross(subtract(start, momentReferencePoint), force), momentAboutStart);
       addInto(memberLoad.forceN, force);
       addInto(memberLoad.momentAboutStartNm, momentAboutStart);
       addInto(globalForce, force);
@@ -213,7 +226,7 @@ export function calculatePyNiteIndependentEquilibrium(
     const reactionForce = vector3(result.reactionsNAndNm, 0, "reaction force " + node.name);
     const reactionMoment = vector3(result.reactionsNAndNm, 3, "reaction moment " + node.name);
     const position: Vec3 = [node.xM, node.yM, node.zM];
-    const momentFromReactionForce = cross(position, reactionForce);
+    const momentFromReactionForce = cross(subtract(position, momentReferencePoint), reactionForce);
     addInto(globalForce, reactionForce);
     addInto(globalMoment, add(momentFromReactionForce, reactionMoment));
     globalForceScale += norm(reactionForce);
@@ -222,10 +235,16 @@ export function calculatePyNiteIndependentEquilibrium(
 
   const globalForceResidual = globalForce;
   const globalMomentResidual = globalMoment;
-  const globalForceMagnitude = norm(globalForceResidual);
-  const globalMomentMagnitude = norm(globalMomentResidual);
+  assertFiniteVector(globalForceResidual, "global force residual");
+  assertFiniteVector(globalMomentResidual, "global moment residual");
+  finite(globalForceScale, "global force scale");
+  finite(globalMomentScale, "global moment scale");
+  const globalForceMagnitude = finite(norm(globalForceResidual), "global force residual magnitude");
+  const globalMomentMagnitude = finite(norm(globalMomentResidual), "global moment residual magnitude");
   const globalForceTolerance = tolerance(ABSOLUTE_FORCE_TOLERANCE_N, globalForceScale);
   const globalMomentTolerance = tolerance(ABSOLUTE_MOMENT_TOLERANCE_NM, globalMomentScale);
+  finite(globalForceTolerance, "global force tolerance");
+  finite(globalMomentTolerance, "global moment tolerance");
   const globalWithinTolerance = globalForceMagnitude <= globalForceTolerance &&
     globalMomentMagnitude <= globalMomentTolerance;
 
@@ -246,12 +265,16 @@ export function calculatePyNiteIndependentEquilibrium(
     const endForceMoment = cross(delta, endForce);
     const forceResidual = add(add(startForce, endForce), load.forceN);
     const momentResidual = add(add(add(startMoment, endMoment), endForceMoment), load.momentAboutStartNm);
-    const forceMagnitude = norm(forceResidual);
-    const momentMagnitude = norm(momentResidual);
+    assertFiniteVector(forceResidual, "member force residual " + member.name);
+    assertFiniteVector(momentResidual, "member moment residual " + member.name);
+    const forceMagnitude = finite(norm(forceResidual), "member force residual magnitude " + member.name);
+    const momentMagnitude = finite(norm(momentResidual), "member moment residual magnitude " + member.name);
     const forceScale = norm(startForce) + norm(endForce) + norm(load.forceN);
     const momentScale = norm(startMoment) + norm(endMoment) + norm(endForceMoment) + norm(load.momentAboutStartNm);
     const forceTolerance = tolerance(ABSOLUTE_FORCE_TOLERANCE_N, forceScale);
     const momentTolerance = tolerance(ABSOLUTE_MOMENT_TOLERANCE_NM, momentScale);
+    finite(forceTolerance, "member force tolerance " + member.name);
+    finite(momentTolerance, "member moment tolerance " + member.name);
     return {
       memberId: member.name,
       forceResidualN: forceResidual,
@@ -270,6 +293,7 @@ export function calculatePyNiteIndependentEquilibrium(
     absoluteToleranceN: ABSOLUTE_FORCE_TOLERANCE_N,
     absoluteToleranceNm: ABSOLUTE_MOMENT_TOLERANCE_NM,
     relativeTolerance: RELATIVE_TOLERANCE,
+    momentReferencePointM: momentReferencePoint,
     globalForceResidualN: globalForceResidual,
     globalMomentResidualNm: globalMomentResidual,
     globalForceResidualMagnitudeN: globalForceMagnitude,
