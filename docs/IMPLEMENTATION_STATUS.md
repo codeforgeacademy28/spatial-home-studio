@@ -1,6 +1,8 @@
 # Implementation status
 
-Last updated: 2026-11-22
+Last updated: 2026-11-23
+
+- The shared point-on-segment predicate now applies the declared linear tolerance as Euclidean distance to the finite segment, including circular endpoint caps. This prevents diagonal endpoint near-misses from being accepted solely because each coordinate offset independently falls inside tolerance. Added primitive, point-in-ring, segment-intersection and wall-network noding regressions. Tolerance-classified endpoint-to-endpoint touches now use a deterministic representative in the derived working graph; authored baselines remain unchanged and snaps that collapse a short wall are refused. Code-bearing head Actions run #45112679403 failed before the first workflow step; verify job 137488361041 returned steps: null, an empty step list and no logs URL, and log retrieval returned HTTP 404 BlobNotFound. Dependency installation, audit, typecheck, unit tests and production build did not execute. No passing verification is claimed.
 
 ## Implemented
 
@@ -896,3 +898,5 @@ No runtime verification was available in this increment. The latest parent run #
 - [ ] Execute dependency installation, npm audit, typecheck, Vitest and production build when a runner is available; complete browser/device acceptance.
 
 Tests are authored but not executed. The final-head Actions run [#44985146937](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44985146937) failed before execution. Verify job `137093970084` reported `steps: null`, the step-list endpoint returned an empty array, `logs_url` was null, and log retrieval returned HTTP 404 `BlobNotFound`. No dependency installation, audit, typecheck, Vitest or production build ran; no passing verification is claimed.
+
+- The derived wall-network graph now welds two finite endpoints only when their Euclidean separation is within the explicit linear tolerance, choosing a deterministic endpoint representative in the working graph. Authored baseline coordinates remain unchanged, and a snap that would collapse a short segment is refused. Regression coverage includes reversed segment directions and input ordering.

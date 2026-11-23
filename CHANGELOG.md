@@ -1,3 +1,17 @@
+## Unreleased — deterministic endpoint welding in wall-network noding (2026-11-23)
+
+- When a tolerance-classified touch lies just beyond a finite segment endpoint, the derived wall graph now uses the touching endpoint as its shared representative and updates only the working graph endpoint.
+- Preserve authored wall baseline coordinates; refuse the snap when it would collapse the opposite wall segment to the linear tolerance.
+- Add regression coverage for diagonal endpoint-to-endpoint welding under reversed segment directions and source input order.
+- No dependency added. Code-bearing head Actions run [#45112679403](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45112679403) failed before any workflow step; verify job `137488361041` returned `steps: null`, an empty step list and no logs URL, and log retrieval returned HTTP 404 `BlobNotFound`. Dependency installation, audit, typecheck, tests and production build did not run. The local checkout attempt also failed because the environment could not resolve github.com.
+
+## Unreleased — Euclidean finite-segment tolerance (2026-11-23)
+
+- Added a clamped point-to-finite-segment distance helper and made the shared boundary predicate enforce Euclidean linear tolerance, including circular endpoint caps. The area tolerance remains a conservative orientation-prefilter floor.
+- Prevented diagonal endpoint near-misses from being classified as segment touches or wall-network junctions merely because their independent X/Y offsets are each within tolerance.
+- Added regressions for near/far diagonal endpoint caps, degenerate segments, point-in-ring corner classification, segment intersection and wall-network noding.
+- No dependency added. Final-head Actions run [#45111909246](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45111909246) failed before executing any workflow step: verify job `137485948434` reported `steps: null`, the step-list endpoint returned an empty array, `logs_url` was null and log retrieval returned HTTP 404 `BlobNotFound`. Dependency installation, npm audit, typecheck, Vitest and production build did not run; no passing verification is claimed.
+
 ## Unreleased — dimensionally consistent segment tolerances (2026-11-22)
 
 - Added a shared point-on-segment predicate whose orientation determinant threshold scales the physical linear tolerance by segment length while retaining the explicit area-tolerance floor.

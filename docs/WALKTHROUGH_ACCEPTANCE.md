@@ -284,3 +284,19 @@ The controller uses a fixed 1.6 m vertical body envelope. These tests are geomet
 - [ ] Create a courtyard hole closer than the linear tolerance to its outer ring; confirm validation rejects it as non-strict containment.
 - [ ] Increase courtyard clearance beyond tolerance; confirm the region is accepted and room coverage is evaluated without changing canonical coordinates.
 - [ ] Repeat near-junction and hole-clearance checks at large translated project coordinates within IEEE-754 representable precision.
+
+
+## Euclidean finite-segment tolerance
+
+- [ ] Confirm a point on a diagonal segment endpoint cap is classified as boundary only when its Euclidean distance is within the configured linear tolerance.
+- [ ] Confirm a point whose X and Y offsets are each below tolerance but whose radial distance exceeds tolerance is classified outside, not boundary.
+- [ ] Confirm a diagonal wall branch endpoint within radial tolerance is noded and one beyond radial tolerance remains disconnected.
+- [ ] Repeat the near/far endpoint cases after large-coordinate translation and with reversed wall input ordering.
+- [ ] Confirm strict courtyard-hole containment continues to reject boundary contact and does not silently repair source coordinates.
+
+
+Verification record for PR #272: final-head Actions run #45111909246 failed before executing any workflow step. Verify job 137485948434 returned steps: null, an empty step list and no logs URL; log retrieval returned HTTP 404 BlobNotFound. Dependency installation, audit, typecheck, unit tests and production build did not run. Keep all automated and browser acceptance items open until checks execute on a final integrated head.
+
+- [ ] Confirm tolerance-welded near-endpoint junctions use the same derived node when either source wall direction or input order is reversed; confirm authored coordinates are unchanged.
+
+Code-bearing geometry head verification for PR #272: Actions run #45112679403 failed before any workflow step. Verify job 137488361041 returned steps: null, an empty step list and no logs URL; log retrieval returned HTTP 404 BlobNotFound. Dependency installation, npm audit, typecheck, Vitest and production build did not run. The local clone attempt failed because github.com could not be resolved. Keep all automated and browser acceptance items open.
