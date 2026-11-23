@@ -37,4 +37,4 @@ Room coverage is checked only against an explicit usable floor domain. Unassigne
 
 ## Boundary clearance tolerance
 
-Strict hole containment uses the shared point-on-segment predicate. A hole boundary within the configured physical linear tolerance of its parent outer ring is treated as touching and rejected; a clearance beyond tolerance remains eligible for coverage evaluation. The tolerance is an explicit geometry input, not a hidden editor snap distance.
+Strict hole containment uses the shared point-on-segment predicate. Its final test is Euclidean distance to the closest point on each finite parent-ring segment, including circular endpoint caps. A hole boundary within the configured physical linear tolerance of its parent outer ring is treated as touching and rejected; a vertex whose X and Y offsets are each below tolerance but whose radial distance exceeds tolerance is not incorrectly classified as boundary. The tolerance is an explicit geometry input, not a hidden editor snap distance.
