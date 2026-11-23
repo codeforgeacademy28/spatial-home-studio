@@ -56,7 +56,11 @@ interface SplitPoint {
   t: number;
 }
 
-interface WorkingWall extends WallBaseline {
+interface WorkingWall {
+  id: string;
+  /** Mutable derived endpoints; authored WallBaseline coordinates are never changed. */
+  a: Point2;
+  b: Point2;
   splits: SplitPoint[];
 }
 
@@ -95,9 +99,32 @@ function lineIntersection(first: Segment2, second: Segment2): Point2 {
   return { x: first.a.x + t * rx, y: first.a.y + t * ry };
 }
 
-function addSplit(wall: WorkingWall, point: Point2): void {
+/**
+ * Add a split in the derived graph. If a tolerance-classified touch projects
+ * just beyond a finite endpoint, use the touching endpoint as the graph
+ * representative and move only the working copy's endpoint. Source baselines
+ * remain immutable. Do not collapse a short wall when the representative is
+ * also within tolerance of its opposite endpoint.
+ */
+function addSplit(wall: WorkingWall, point: Point2, tolerance: GeometryTolerance): void {
   const t = parameterOnSegment(point, wall);
-  if (t >= 0 && t <= 1) wall.splits.push({ point, t });
+  if (t > 0 && t < 1) {
+    wall.splits.push({ point, t });
+    return;
+  }
+
+  const atStart = t <= 0;
+  const endpoint = atStart ? wall.a : wall.b;
+  const opposite = atStart ? wall.b : wall.a;
+  if (distance2(point, endpoint) > tolerance.linear ||
+      distance2(point, opposite) <= tolerance.linear) return;
+
+  const endpointT = atStart ? 0 : 1;
+  if (atStart) wall.a = point;
+  else wall.b = point;
+  const existing = wall.splits.find(split => split.t === endpointT);
+  if (existing) existing.point = point;
+  else wall.splits.push({ point, t: endpointT });
 }
 
 function coordinateKey(point: Point2): string {
@@ -121,7 +148,12 @@ export function buildWallNetwork(
   const ids = new Set<string>();
   const walls: WorkingWall[] = [...input]
     .sort((a, b) => a.id.localeCompare(b.id))
-    .map(wall => ({ ...wall, splits: [{ point: wall.a, t: 0 }, { point: wall.b, t: 1 }] }));
+    .map(wall => ({
+      id: wall.id,
+      a: wall.a,
+      b: wall.b,
+      splits: [{ point: wall.a, t: 0 }, { point: wall.b, t: 1 }],
+    }));
 
   for (const wall of walls) {
     if (!wall.id.trim()) issues.push({ code: "EMPTY_ID", wallIds: [wall.id], message: "Wall ID cannot be empty" });
@@ -155,8 +187,8 @@ export function buildWallNetwork(
         : [first.a, first.b, second.a, second.b].find(point =>
             liesOnSegment(point, first, tolerance) && liesOnSegment(point, second, tolerance));
       if (!intersection) continue;
-      addSplit(first, intersection);
-      addSplit(second, intersection);
+      addSplit(first, intersection, tolerance);
+      addSplit(second, intersection, tolerance);
     }
   }
 
