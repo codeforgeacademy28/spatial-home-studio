@@ -107,3 +107,28 @@ describe("wall-network junctions within the declared linear tolerance", () => {
     expect(result.edges.filter(edge => edge.wallId === "host")).toHaveLength(1);
   });
 });
+
+
+describe("Euclidean endpoint tolerance in wall-network noding", () => {
+  it("does not weld a diagonal endpoint whose radial distance exceeds tolerance", () => {
+    const result = buildWallNetwork([
+      wall("host", 0, 0, 10, 10),
+      wall("branch", -0.8e-8, -0.8e-8, -0.8e-8, -1),
+    ], tol);
+    expect(result.nodes.some(node =>
+      node.incidentWallIds.includes("host") && node.incidentWallIds.includes("branch"),
+    )).toBe(false);
+    expect(result.edges.filter(edge => edge.wallId === "host")).toHaveLength(1);
+    expect(result.edges.filter(edge => edge.wallId === "branch")).toHaveLength(1);
+  });
+
+  it("welds a diagonal endpoint whose radial distance is within tolerance", () => {
+    const result = buildWallNetwork([
+      wall("host", 0, 0, 10, 10),
+      wall("branch", -0.6e-8, -0.6e-8, -0.6e-8, -1),
+    ], tol);
+    expect(result.nodes.some(node =>
+      node.incidentWallIds.includes("host") && node.incidentWallIds.includes("branch"),
+    )).toBe(true);
+  });
+});
