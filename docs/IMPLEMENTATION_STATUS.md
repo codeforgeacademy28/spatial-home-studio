@@ -1263,3 +1263,13 @@ MEP (electrical/plumbing/drainage/HVAC/fire), parametric roof/ceiling assemblies
 - Added TypeScript and Python regressions for a partial pinned release, no-release rejection, stale all-axis expansion rejection and the exact flags passed to FEModel3D.def_releases.
 - **Verification not executed:** latest branch-triggered PyNite worker run [45030205341](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45030205341) exposed no job records; application CI [45030206534](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45030206534) failed with steps null and no runner logs. No typecheck, Vitest, Python unittest, dependency audit or production build is claimed. Actions retries remain deferred under the documented quota exhaustion.
 - This is a deterministic input-mapping correction only. It does not establish solver parity, member capacity, structural adequacy, code compliance or construction safety. Qualified structural-engineer review remains mandatory.
+
+## PyNite independent global/member equilibrium audit (2026-11-23)
+
+- Added a TypeScript result-boundary audit that recomputes global applied-load resultants from the submitted canonical SI plan and the exact selected load-combination factors, then compares them with returned support reactions.
+- Added per-member free-body force/moment residuals from returned global end actions plus independently integrated member point and linearly varying distributed loads.
+- Distributed-load first moments are integrated directly, including sign-changing loads with zero net resultant; no undefined centroid is used.
+- Added scale-aware numerical consistency tolerances (1e-4 N / 1e-4 N·m absolute floors plus 1e-8 relative scale). Residuals and pass flags are exposed; failed balance is not promoted to structural safety.
+- Added focused fixtures for factored axial load, nodal moment arms, member point loads, varying distributed loads, zero-resultant sign-changing loads and deliberately unbalanced global/member actions.
+- Verification not executed: the new Vitest cases and existing suite remain authored/unverified because the PR #139 Actions quota/runner deferral is documented. No typecheck, Vitest, audit or production build is claimed.
+- The audit is a statics consistency check, not an independent solver benchmark or design check. Conditioning, independent internal-mechanism detection, displacement parity, member capacity, serviceability, buckling/P-Delta, seismic/wind and code checks remain outstanding. Qualified structural-engineer review remains mandatory.
