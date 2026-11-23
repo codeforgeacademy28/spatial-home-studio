@@ -1278,3 +1278,8 @@ MEP (electrical/plumbing/drainage/HVAC/fire), parametric roof/ceiling assemblies
 - Run 45201808643 completed with failure; verify job 137786976799 had steps=null and the job-step endpoint returned an empty array.
 - No checkout, dependency installation, typecheck, Vitest, dependency audit or production build was observed. This is an execution blocker, not evidence of code-level test failure or success.
 - No manual Actions rerun was triggered because the repository's documented quota/runner deferral remains in force.
+### Latest code-bearing PR #273 workflow (2026-11-23)
+
+- Run 45202268200 completed with failure; verify job 137788565882 had steps=null, the job-step endpoint returned an empty array, and logs_url was null.
+- No typecheck, Vitest, audit or build command ran. The latest docs-only branch head has no workflow run attached in the inspected commit response.
+- No manual retry was triggered under the documented Actions quota/runner deferral.
