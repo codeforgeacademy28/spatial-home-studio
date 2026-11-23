@@ -166,6 +166,11 @@ describe("PyNite independent equilibrium audit", () => {
     expect(diagnostic.globalForceResidualN[0]).toBe(10);
   });
 
+  it("rejects an empty frame model instead of returning a vacuous equilibrium pass", () => {
+    const emptyPlan = { ...basePlan, members: [] } as unknown as PyNiteFEA321ModelPlan;
+    expect(() => calculatePyNiteIndependentEquilibrium(emptyPlan, zeroNodes(), [])).toThrow(/non-empty frame model/);
+  });
+
   it("keeps moment residuals stable under a large global coordinate translation", () => {
     const offset = [1e9, -2e9, 3e9] as const;
     const diagnostic = solve({
