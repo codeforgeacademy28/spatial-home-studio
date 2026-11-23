@@ -281,3 +281,42 @@ The serializer and Python worker now use the exact authored flags at both member
 Regression coverage includes a pinned end with only local ry released, rejection of a pinned end with no explicit release, rejection of a stale all-three-axis expansion, and an assertion that the worker passes the exact twelve-flag vector to FEModel3D.def_releases.
 
 **Verification:** tests are authored but not executed. On 2026-11-22, the branch-triggered worker workflow [45030205341](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45030205341) and application CI [45030206534](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45030206534) completed with failure before a runner/job step was available. No typecheck, Vitest, Python unittest, audit or production build is claimed for this increment.
+
+## Independent equilibrium audit on the TypeScript result boundary (2026-11-23)
+
+src/domain/pynite-independent-equilibrium.ts recomputes whole-model and per-member free-body balance after parsePyNiteWorkerResponse has validated result provenance, IDs, vector dimensions and finiteness. It does not trust PyNite's check_statics flag or any worker-supplied pass claim.
+
+### Whole-model resultants
+
+The audit independently integrates the submitted, unscaled source operations using the exact selected combination factors once:
+
+- Nodal global forces contribute force and r × F moment about the global origin; nodal moments contribute direct couples.
+- Member point loads use the member's geometric interpolation at the authored physical distance.
+- Linearly varying partial member loads use their exact force and first-moment integrals. The first moment is evaluated directly, including sign-changing loads whose net force is zero; no centroid division is used.
+- Returned support reactions contribute global force and r × R + M.
+
+The resulting global residual is the vector sum of the original canonical applied resultants and returned support reactions.
+
+### Member free-body resultants
+
+For every member, the audit combines the returned global end-action vector with the exact member-load resultant:
+
+F_i + F_j + F_load = 0
+
+M_i + M_j + (r_j - r_i) × F_j + M_load about i = 0
+
+The global end-action ordering is the pinned PyNite Member3D.F() ordering, where the pinned source returns T().T @ f(). Member loads in this adapter are global-axis forces only; local-axis member loads and applied member couples are not supported by the input contract.
+
+### Numerical tolerance and interpretation
+
+The audit uses an absolute floor of 1e-4 N / 1e-4 N·m plus 1e-8 relative to the sum of contributing resultant magnitudes. It reports residual vectors, magnitudes, scales and per-member/global pass flags. These are numerical consistency tolerances, not code limits, safety factors or engineering acceptance criteria.
+
+An out-of-tolerance result remains inspectable with withinTolerance: false; it is never converted into a pass. independentBenchmarkVerified remains false because equilibrium closure is not a closed-form or second-engine benchmark. Design-code checks remain false.
+
+### Verification status and limitations
+
+Focused Vitest fixtures are authored for factored axial loading, nodal force moment arms, member point loads, linearly varying distributed loads, a sign-changing zero-resultant load, and deliberately unbalanced global/member results. The protocol test also asserts that the audit is attached after parsing.
+
+These tests have not executed in this run. The repository's existing GitHub Actions quota/runner deferral remains in force; no workflow retry, typecheck, full Vitest run, dependency audit or production build is claimed.
+
+The audit does not calculate stiffness conditioning, detect internal mechanisms independently, verify displacement accuracy, assess member capacity, serviceability, buckling, P-Delta, seismic/wind design or code compliance. PyNite remains an isolated first-order linear reference engine candidate. Qualified structural-engineer review remains mandatory.
