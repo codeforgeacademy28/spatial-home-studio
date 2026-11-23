@@ -16,7 +16,7 @@ const plan = {
   units: "SI",
   nodes: [{ name: "n0", xM: 0, yM: 0, zM: 0 }, { name: "n1", xM: 1, yM: 0, zM: 0 }],
   materials: [], sections: [],
-  members: [{ name: "beam-1" }],
+  members: [{ name: "beam-1", iNode: "n0", jNode: "n1", lengthM: 1 }],
   supports: [], releases: [], loads: [],
   loadCombination: { name: "__SHS_SELECTED_ANALYSIS__", factors: { dead: 1 } },
   analysis: { method: "FEModel3D.analyze_linear", log: false, checkStability: true, checkStatics: true, sparse: true },
@@ -59,6 +59,8 @@ describe("PyNite worker protocol", () => {
     const parsed = parsePyNiteWorkerResponse(resultEnvelope(), plan);
     expect(parsed.nodes).toHaveLength(2);
     expect(parsed.members[0].memberId).toBe("beam-1");
+    expect(parsed.independentEquilibrium.method).toBe("canonical-load-resultant-v1");
+    expect(parsed.independentEquilibrium.withinTolerance).toBe(true);
   });
 
   it("rejects duplicate, missing and unknown result topology", () => {
