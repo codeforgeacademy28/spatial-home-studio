@@ -1,4 +1,9 @@
-import { calculatePyNiteIndependentEquilibrium, type PyNiteIndependentEquilibriumDiagnostic, type PyNiteEquilibriumNodeResult, type PyNiteEquilibriumMemberResult } from "./pynite-independent-equilibrium";
+import { calculatePyNiteIndependentEquilibrium } from "./pynite-independent-equilibrium";
+import type {
+  PyNiteEquilibriumMemberResult,
+  PyNiteEquilibriumNodeResult,
+  PyNiteIndependentEquilibriumDiagnostic,
+} from "./pynite-independent-equilibrium";
 import {
   PYNITE_FEA_LICENSE,
   PYNITE_FEA_SOURCE_REVISION,
