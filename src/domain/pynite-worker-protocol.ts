@@ -1,3 +1,9 @@
+import { calculatePyNiteIndependentEquilibrium } from "./pynite-independent-equilibrium";
+import type {
+  PyNiteEquilibriumMemberResult,
+  PyNiteEquilibriumNodeResult,
+  PyNiteIndependentEquilibriumDiagnostic,
+} from "./pynite-independent-equilibrium";
 import {
   PYNITE_FEA_LICENSE,
   PYNITE_FEA_SOURCE_REVISION,
@@ -29,7 +35,7 @@ export interface PyNiteWorkerMemberResult {
   globalEndActionsNAndNm: readonly [number, number, number, number, number, number, number, number, number, number, number, number];
 }
 
-export interface PyNiteWorkerResult {
+export interface PyNiteWorkerWireResult {
   status: "completed";
   solver: {
     id: "PyNiteFEA";
@@ -52,8 +58,13 @@ export interface PyNiteWorkerResult {
   };
 }
 
+export interface PyNiteWorkerResult extends PyNiteWorkerWireResult {
+  /** Recomputed from canonical SI loads and returned reactions/member actions; not a design check. */
+  independentEquilibrium: PyNiteIndependentEquilibriumDiagnostic;
+}
+
 export type PyNiteWorkerResponse =
-  | { protocolVersion: 1; result: PyNiteWorkerResult }
+  | { protocolVersion: 1; result: PyNiteWorkerWireResult }
   | { protocolVersion: 1; error: { code: string; message: string } };
 
 export class PyNiteWorkerProtocolError extends Error {
@@ -151,5 +162,18 @@ export function parsePyNiteWorkerResponse(
       result.verification.designCodeCheckPerformed !== false) {
     throw new PyNiteWorkerProtocolError("VERIFICATION_FLAGS_INVALID", "Worker verification flags are missing or overstate independent validation");
   }
-  return result as unknown as PyNiteWorkerResult;
+  let independentEquilibrium: PyNiteIndependentEquilibriumDiagnostic;
+  try {
+    independentEquilibrium = calculatePyNiteIndependentEquilibrium(
+      plan,
+      result.nodes as unknown as readonly PyNiteEquilibriumNodeResult[],
+      result.members as unknown as readonly PyNiteEquilibriumMemberResult[],
+    );
+  } catch (error) {
+    throw new PyNiteWorkerProtocolError(
+      "INDEPENDENT_EQUILIBRIUM_AUDIT_FAILED",
+      error instanceof Error ? error.message : "Independent equilibrium audit could not be calculated",
+    );
+  }
+  return { ...(result as unknown as PyNiteWorkerWireResult), independentEquilibrium };
 }
