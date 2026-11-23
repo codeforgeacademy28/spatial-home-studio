@@ -548,3 +548,8 @@ The shared `pointOnSegment` predicate evaluates the orientation determinant with
 ## Finite-segment linear tolerance
 
 The shared point-on-segment predicate uses Euclidean distance to the closest point on the finite segment, with projection clamped to the segment endpoints. Endpoint tolerance therefore forms circular caps; it is not an axis-aligned square around a vertex. The orientation determinant is only a dimensionally consistent early rejection, with the configured area tolerance retained as a conservative floor. Canonical coordinates are never snapped or rewritten by this predicate.
+
+
+## Tolerance noding and source-coordinate preservation
+
+Wall-network construction may select one existing endpoint as a deterministic representative when two finite-segment endpoints are within the declared Euclidean linear tolerance. The representative is applied only to the derived working graph; authored wall baseline coordinates remain unchanged. A snap is refused when it would collapse the working wall to the linear tolerance. This is topology noding, not a general editor snap or geometric repair facility.
