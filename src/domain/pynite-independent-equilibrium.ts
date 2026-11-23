@@ -111,6 +111,9 @@ export function calculatePyNiteIndependentEquilibrium(
   nodeResults: readonly PyNiteEquilibriumNodeResult[],
   memberResults: readonly PyNiteEquilibriumMemberResult[],
 ): PyNiteIndependentEquilibriumDiagnostic {
+  if (plan.nodes.length === 0 || plan.members.length === 0) {
+    throw new Error("Equilibrium audit requires a non-empty frame model with nodes and members");
+  }
   const nodesById = new Map(plan.nodes.map(node => [node.name, node]));
   const membersById = new Map(plan.members.map(member => [member.name, member]));
   const resultNodesById = new Map(nodeResults.map(node => [node.nodeId, node]));
