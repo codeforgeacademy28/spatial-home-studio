@@ -1,3 +1,11 @@
+## Unreleased — independently audit PyNite global and member equilibrium (2026-11-23)
+
+- Recompute whole-model force/moment resultants from canonical SI nodal/member loads, exact combination factors and returned support reactions after worker-result parsing.
+- Recompute per-member free-body force/moment residuals from returned global end actions and independently integrated point/distributed member-load resultants.
+- Integrate linearly varying distributed-load first moments directly, including sign-changing zero-resultant cases.
+- Expose residual vectors, scale-aware numerical tolerances and explicit pass flags without changing the worker's independent-benchmark or design-code flags.
+- Add focused analytical/resultant fixtures and protocol coverage. Tests are authored but not executed while the Actions quota/runner deferral remains in force.
+
 ## Unreleased — preserve authored PyNite member-end release masks (2026-11-22)
 
 - Align the TypeScript PyNite serializer and Python worker with the canonical member-end release contract: the exact authored local rx/ry/rz flags are authoritative, and a generic pinned label never expands them.
