@@ -18,6 +18,7 @@
 ## Stage 2 — Deterministic geometry core
 - [x] Planar predicates, explicit linear/area tolerances and ring validation.
 - [x] Finite-segment boundary membership uses clamped Euclidean point-to-segment distance, including circular endpoint caps; the area tolerance remains an orientation-prefilter floor.
+- [x] Wall-network noding uses a deterministic derived endpoint representative for endpoint-to-endpoint touches within Euclidean tolerance; authored baselines remain unchanged and short-wall collapse is refused.
 - [x] Wall baseline graph with proper-crossing and endpoint-on-baseline T-junction noding.
 - [x] Bounded simple-face room-boundary candidates for supported planar graphs.
 - [x] Initial two-sided wall offset panels with deterministic shared-node L/T/cross mitres.
