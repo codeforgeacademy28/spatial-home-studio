@@ -165,4 +165,30 @@ describe("PyNite independent equilibrium audit", () => {
     expect(diagnostic.withinTolerance).toBe(false);
     expect(diagnostic.globalForceResidualN[0]).toBe(10);
   });
+
+  it("keeps moment residuals stable under a large global coordinate translation", () => {
+    const offset = [1e9, -2e9, 3e9] as const;
+    const diagnostic = solve({
+      nodes: [
+        { name: "n0", xM: offset[0], yM: offset[1], zM: offset[2] },
+        { name: "n1", xM: offset[0] + 2, yM: offset[1], zM: offset[2] },
+      ],
+      loads: [{
+        kind: "member-point-load", sourceLoadId: "mid", sourceLoadCaseId: "dead",
+        memberName: "m1", direction: "FY", magnitudeN: -20,
+        distanceFromStartM: 0.5, caseName: "dead",
+      }],
+      nodeResults: [
+        { nodeId: "n0", reactionsNAndNm: [0, 15, 0, 0, 0, 0] },
+        { nodeId: "n1", reactionsNAndNm: [0, 5, 0, 0, 0, 0] },
+      ],
+      memberResults: [{
+        memberId: "m1",
+        globalEndActionsNAndNm: [0, 15, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0],
+      }],
+    });
+    expect(diagnostic.momentReferencePointM).toEqual(offset);
+    expect(diagnostic.globalMomentResidualMagnitudeNm).toBeLessThan(1e-8);
+    expect(diagnostic.withinTolerance).toBe(true);
+  });
 });
