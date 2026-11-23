@@ -1,3 +1,10 @@
+## Unreleased — Euclidean finite-segment tolerance (2026-11-23)
+
+- Added a clamped point-to-finite-segment distance helper and made the shared boundary predicate enforce Euclidean linear tolerance, including circular endpoint caps. The area tolerance remains a conservative orientation-prefilter floor.
+- Prevented diagonal endpoint near-misses from being classified as segment touches or wall-network junctions merely because their independent X/Y offsets are each within tolerance.
+- Added regressions for near/far diagonal endpoint caps, degenerate segments, point-in-ring corner classification, segment intersection and wall-network noding.
+- No dependency added. Source and regression tests are committed; final-head CI and local execution status will be recorded after this increment's verification attempt.
+
 ## Unreleased — dimensionally consistent segment tolerances (2026-11-22)
 
 - Added a shared point-on-segment predicate whose orientation determinant threshold scales the physical linear tolerance by segment length while retaining the explicit area-tolerance floor.
