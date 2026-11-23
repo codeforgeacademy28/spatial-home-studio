@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   classifySegmentIntersection,
+  distancePointToSegment,
   pointInRing,
   pointOnSegment,
   signedRingArea,
@@ -101,5 +102,44 @@ describe("dimensionally consistent segment tolerances", () => {
   it("rejects invalid tolerances when the shared point predicate is called directly", () => {
     expect(() => pointOnSegment(p(0, 0), p(1, 0), p(0.5, 0), { linear: -1, area: 0 }))
       .toThrow(/finite and non-negative/);
+  });
+});
+
+
+describe("Euclidean finite-segment tolerance", () => {
+  it("uses circular endpoint caps instead of a coordinate-wise expanded box", () => {
+    const diagonal = { a: p(0, 0), b: p(10, 10) };
+    const within = p(-0.6e-8, -0.6e-8);
+    const beyond = p(-0.8e-8, -0.8e-8);
+
+    expect(distancePointToSegment(within, diagonal)).toBeLessThan(tol.linear);
+    expect(pointOnSegment(diagonal.a, diagonal.b, within, tol)).toBe(true);
+    expect(distancePointToSegment(beyond, diagonal)).toBeGreaterThan(tol.linear);
+    expect(pointOnSegment(diagonal.a, diagonal.b, beyond, tol)).toBe(false);
+  });
+
+  it("uses Euclidean distance for a degenerate segment endpoint", () => {
+    expect(pointOnSegment(p(0, 0), p(0, 0), p(0.6e-8, 0.6e-8), tol)).toBe(true);
+    expect(pointOnSegment(p(0, 0), p(0, 0), p(0.8e-8, 0.8e-8), tol)).toBe(false);
+  });
+
+  it("does not classify a point outside a diagonal ring corner as boundary", () => {
+    const ring = [p(0, 0), p(10, 0), p(10, 10), p(0, 10)];
+    expect(pointInRing(p(-0.6e-8, -0.6e-8), ring, tol)).toBe("boundary");
+    expect(pointInRing(p(-0.8e-8, -0.8e-8), ring, tol)).toBe("outside");
+  });
+
+  it("does not classify a diagonal endpoint near-miss as a segment touch", () => {
+    const host = { a: p(0, 0), b: p(10, 10) };
+    expect(classifySegmentIntersection(
+      host,
+      { a: p(-0.6e-8, -0.6e-8), b: p(-0.6e-8, -1) },
+      tol,
+    )).toBe("touch");
+    expect(classifySegmentIntersection(
+      host,
+      { a: p(-0.8e-8, -0.8e-8), b: p(-0.8e-8, -1) },
+      tol,
+    )).toBe("none");
   });
 });
