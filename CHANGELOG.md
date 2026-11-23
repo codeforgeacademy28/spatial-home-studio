@@ -1,3 +1,10 @@
+## Unreleased — deterministic endpoint welding in wall-network noding (2026-11-23)
+
+- When a tolerance-classified touch lies just beyond a finite segment endpoint, the derived wall graph now uses the touching endpoint as its shared representative and updates only the working graph endpoint.
+- Preserve authored wall baseline coordinates; refuse the snap when it would collapse the opposite wall segment to the linear tolerance.
+- Add regression coverage for diagonal endpoint-to-endpoint welding under reversed segment directions and source input order.
+- No dependency added. Verification remains blocked by GitHub Actions failing before the first step and the local checkout environment being unable to resolve github.com.
+
 ## Unreleased — Euclidean finite-segment tolerance (2026-11-23)
 
 - Added a clamped point-to-finite-segment distance helper and made the shared boundary predicate enforce Euclidean linear tolerance, including circular endpoint caps. The area tolerance remains a conservative orientation-prefilter floor.
