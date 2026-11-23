@@ -320,3 +320,6 @@ Focused Vitest fixtures are authored for factored axial loading, nodal force mom
 These tests have not executed in this run. The repository's existing GitHub Actions quota/runner deferral remains in force; no workflow retry, typecheck, full Vitest run, dependency audit or production build is claimed.
 
 The audit does not calculate stiffness conditioning, detect internal mechanisms independently, verify displacement accuracy, assess member capacity, serviceability, buckling, P-Delta, seismic/wind design or code compliance. PyNite remains an isolated first-order linear reference engine candidate. Qualified structural-engineer review remains mandatory.
+### PR #273 CI record (2026-11-23)
+
+GitHub Actions run 45201808643 completed with conclusion failure. Its verify job 137786976799 returned steps=null; the job-step endpoint returned an empty array and no logs URL was available. No checkout, install, typecheck, Vitest, audit or production build was observed. This is not a code-test failure result because no verification command ran, but it also provides no passing evidence. No manual retry was triggered under the documented Actions quota/runner deferral.
