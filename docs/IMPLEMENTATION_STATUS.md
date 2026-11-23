@@ -1,6 +1,8 @@
 # Implementation status
 
-Last updated: 2026-11-22
+Last updated: 2026-11-23
+
+- The shared point-on-segment predicate now applies the declared linear tolerance as Euclidean distance to the finite segment, including circular endpoint caps. This prevents diagonal endpoint near-misses from being accepted solely because each coordinate offset independently falls inside tolerance. Added primitive, point-in-ring, segment-intersection and wall-network noding regressions; verification for this increment is pending.
 
 ## Implemented
 
