@@ -298,3 +298,5 @@ The controller uses a fixed 1.6 m vertical body envelope. These tests are geomet
 Verification record for PR #272: final-head Actions run #45111909246 failed before executing any workflow step. Verify job 137485948434 returned steps: null, an empty step list and no logs URL; log retrieval returned HTTP 404 BlobNotFound. Dependency installation, audit, typecheck, unit tests and production build did not run. Keep all automated and browser acceptance items open until checks execute on a final integrated head.
 
 - [ ] Confirm tolerance-welded near-endpoint junctions use the same derived node when either source wall direction or input order is reversed; confirm authored coordinates are unchanged.
+
+Code-bearing geometry head verification for PR #272: Actions run #45112679403 failed before any workflow step. Verify job 137488361041 returned steps: null, an empty step list and no logs URL; log retrieval returned HTTP 404 BlobNotFound. Dependency installation, npm audit, typecheck, Vitest and production build did not run. The local clone attempt failed because github.com could not be resolved. Keep all automated and browser acceptance items open.
