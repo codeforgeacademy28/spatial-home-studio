@@ -290,12 +290,12 @@ src/domain/pynite-independent-equilibrium.ts recomputes whole-model and per-memb
 
 The audit independently integrates the submitted, unscaled source operations using the exact selected combination factors once:
 
-- Nodal global forces contribute force and r × F moment about the global origin; nodal moments contribute direct couples.
+- Nodal global forces contribute force and r × F moment about a deterministic reference point at the first submitted node; nodal moments contribute direct couples. The returned diagnostic records this point as momentReferencePointM, avoiding unnecessary precision loss when a model uses large absolute survey coordinates.
 - Member point loads use the member's geometric interpolation at the authored physical distance.
 - Linearly varying partial member loads use their exact force and first-moment integrals. The first moment is evaluated directly, including sign-changing loads whose net force is zero; no centroid division is used.
 - Returned support reactions contribute global force and r × R + M.
 
-The resulting global residual is the vector sum of the original canonical applied resultants and returned support reactions.
+The resulting global residual is the vector sum of the original canonical applied resultants and returned support reactions. This calculation starts from the authored plan operations, not PyNite's assembled P-FER vector. The pinned upstream Analysis._check_statics implementation uses its own assembled P-FER and reaction vectors; this audit is deliberately a separate reconstruction from the canonical input.
 
 ### Member free-body resultants
 
@@ -305,7 +305,7 @@ F_i + F_j + F_load = 0
 
 M_i + M_j + (r_j - r_i) × F_j + M_load about i = 0
 
-The global end-action ordering is the pinned PyNite Member3D.F() ordering, where the pinned source returns T().T @ f(). Member loads in this adapter are global-axis forces only; local-axis member loads and applied member couples are not supported by the input contract.
+The global end-action ordering is the pinned PyNite Member3D.F() ordering, where the pinned source returns T().T @ f(). Primary source: https://github.com/JWock82/Pynite/blob/88787712a4b0ff2269d266dbef75612e7f8802a9/Pynite/Member3D.py. PyNite's reaction/statics implementation is at https://github.com/JWock82/Pynite/blob/88787712a4b0ff2269d266dbef75612e7f8802a9/Pynite/Analysis.py. Member loads in this adapter are global-axis forces only; local-axis member loads and applied member couples are not supported by the input contract.
 
 ### Numerical tolerance and interpretation
 
@@ -315,7 +315,7 @@ An out-of-tolerance result remains inspectable with withinTolerance: false; it i
 
 ### Verification status and limitations
 
-Focused Vitest fixtures are authored for factored axial loading, nodal force moment arms, member point loads, linearly varying distributed loads, a sign-changing zero-resultant load, and deliberately unbalanced global/member results. The protocol test also asserts that the audit is attached after parsing.
+Focused Vitest fixtures are authored for factored axial loading, nodal force moment arms, member point loads, linearly varying distributed loads, a sign-changing zero-resultant load, deliberately unbalanced global/member results, and invariance under a large global coordinate translation. The protocol test also asserts that the audit is attached after parsing.
 
 These tests have not executed in this run. The repository's existing GitHub Actions quota/runner deferral remains in force; no workflow retry, typecheck, full Vitest run, dependency audit or production build is claimed.
 
