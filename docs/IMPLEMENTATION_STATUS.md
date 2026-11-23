@@ -1273,3 +1273,8 @@ MEP (electrical/plumbing/drainage/HVAC/fire), parametric roof/ceiling assemblies
 - Added focused fixtures for factored axial load, nodal moment arms, member point loads, varying distributed loads, zero-resultant sign-changing loads and deliberately unbalanced global/member actions.
 - Verification not executed: the new Vitest cases and existing suite remain authored/unverified because the PR #139 Actions quota/runner deferral is documented. No typecheck, Vitest, audit or production build is claimed.
 - The audit is a statics consistency check, not an independent solver benchmark or design check. Conditioning, independent internal-mechanism detection, displacement parity, member capacity, serviceability, buckling/P-Delta, seismic/wind and code checks remain outstanding. Qualified structural-engineer review remains mandatory.
+### PR #273 CI outcome (2026-11-23)
+
+- Run 45201808643 completed with failure; verify job 137786976799 had steps=null and the job-step endpoint returned an empty array.
+- No checkout, dependency installation, typecheck, Vitest, dependency audit or production build was observed. This is an execution blocker, not evidence of code-level test failure or success.
+- No manual Actions rerun was triggered because the repository's documented quota/runner deferral remains in force.
