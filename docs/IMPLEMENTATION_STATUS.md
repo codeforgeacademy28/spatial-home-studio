@@ -1283,3 +1283,8 @@ MEP (electrical/plumbing/drainage/HVAC/fire), parametric roof/ceiling assemblies
 - Run 45202268200 completed with failure; verify job 137788565882 had steps=null, the job-step endpoint returned an empty array, and logs_url was null.
 - No typecheck, Vitest, audit or build command ran. The latest docs-only branch head has no workflow run attached in the inspected commit response.
 - No manual retry was triggered under the documented Actions quota/runner deferral.
+### Latest PR #273 head CI (2026-11-23)
+
+- Run 45202400604 for head d30b8bc5a6b540078261e124cc16d0ccadbd212e completed with failure.
+- Verify job 137789027782 had steps=null; its job-step endpoint returned an empty array and logs_url was null. No typecheck, Vitest, audit or build ran.
+- No manual Actions retry was triggered.
