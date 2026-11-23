@@ -132,3 +132,33 @@ describe("Euclidean endpoint tolerance in wall-network noding", () => {
     )).toBe(true);
   });
 });
+
+
+describe("endpoint-to-endpoint tolerance welding", () => {
+  it("uses a deterministic graph endpoint when two diagonal endpoints are within radial tolerance", () => {
+    const endpoint = { x: -0.6e-8, y: -0.6e-8 };
+    const variants = [
+      [
+        wall("host", 0, 0, 10, 10),
+        wall("branch", endpoint.x, endpoint.y, endpoint.x, -1),
+      ],
+      [
+        wall("host", 10, 10, 0, 0),
+        wall("branch", endpoint.x, -1, endpoint.x, endpoint.y),
+      ],
+      [
+        wall("branch", endpoint.x, -1, endpoint.x, endpoint.y),
+        wall("host", 10, 10, 0, 0),
+      ],
+    ];
+
+    for (const input of variants) {
+      const result = buildWallNetwork(input, tol);
+      const junction = result.nodes.find(node =>
+        node.incidentWallIds.includes("host") && node.incidentWallIds.includes("branch"),
+      );
+      expect(junction).toBeDefined();
+      expect(junction?.point).toEqual(endpoint);
+    }
+  });
+});
