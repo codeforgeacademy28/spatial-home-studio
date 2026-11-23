@@ -293,3 +293,6 @@ The controller uses a fixed 1.6 m vertical body envelope. These tests are geomet
 - [ ] Confirm a diagonal wall branch endpoint within radial tolerance is noded and one beyond radial tolerance remains disconnected.
 - [ ] Repeat the near/far endpoint cases after large-coordinate translation and with reversed wall input ordering.
 - [ ] Confirm strict courtyard-hole containment continues to reject boundary contact and does not silently repair source coordinates.
+
+
+Verification record for PR #272: final-head Actions run #45111909246 failed before executing any workflow step. Verify job 137485948434 returned steps: null, an empty step list and no logs URL; log retrieval returned HTTP 404 BlobNotFound. Dependency installation, audit, typecheck, unit tests and production build did not run. Keep all automated and browser acceptance items open until checks execute on a final integrated head.
