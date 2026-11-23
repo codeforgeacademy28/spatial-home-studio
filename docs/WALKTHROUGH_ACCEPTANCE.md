@@ -284,3 +284,12 @@ The controller uses a fixed 1.6 m vertical body envelope. These tests are geomet
 - [ ] Create a courtyard hole closer than the linear tolerance to its outer ring; confirm validation rejects it as non-strict containment.
 - [ ] Increase courtyard clearance beyond tolerance; confirm the region is accepted and room coverage is evaluated without changing canonical coordinates.
 - [ ] Repeat near-junction and hole-clearance checks at large translated project coordinates within IEEE-754 representable precision.
+
+
+## Euclidean finite-segment tolerance
+
+- [ ] Confirm a point on a diagonal segment endpoint cap is classified as boundary only when its Euclidean distance is within the configured linear tolerance.
+- [ ] Confirm a point whose X and Y offsets are each below tolerance but whose radial distance exceeds tolerance is classified outside, not boundary.
+- [ ] Confirm a diagonal wall branch endpoint within radial tolerance is noded and one beyond radial tolerance remains disconnected.
+- [ ] Repeat the near/far endpoint cases after large-coordinate translation and with reversed wall input ordering.
+- [ ] Confirm strict courtyard-hole containment continues to reject boundary contact and does not silently repair source coordinates.
