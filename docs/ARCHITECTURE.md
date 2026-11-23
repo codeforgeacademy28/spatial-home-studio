@@ -543,3 +543,8 @@ The boolean union runs only when `buildWallSolidCollisionModel` creates a new im
 ## Geometry tolerance contract
 
 The shared `pointOnSegment` predicate evaluates the orientation determinant with an effective threshold of `max(areaTolerance, linearTolerance × segmentLength)`. This keeps units consistent: the determinant is in squared coordinate units, while the linear tolerance remains a physical perpendicular-distance allowance. The same predicate is used by segment-intersection classification, point-in-ring boundary detection and wall-network endpoint-on-baseline noding. A T-junction endpoint within the declared linear tolerance is represented by one shared graph node; an endpoint beyond tolerance remains disconnected. This is an extraction tolerance only: canonical authored wall coordinates are not rewritten, and editor snapping remains a separate UI operation.
+
+
+## Finite-segment linear tolerance
+
+The shared point-on-segment predicate uses Euclidean distance to the closest point on the finite segment, with projection clamped to the segment endpoints. Endpoint tolerance therefore forms circular caps; it is not an axis-aligned square around a vertex. The orientation determinant is only a dimensionally consistent early rejection, with the configured area tolerance retained as a conservative floor. Canonical coordinates are never snapped or rewritten by this predicate.
