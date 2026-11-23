@@ -2,7 +2,7 @@
 
 Last updated: 2026-11-23
 
-- The shared point-on-segment predicate now applies the declared linear tolerance as Euclidean distance to the finite segment, including circular endpoint caps. This prevents diagonal endpoint near-misses from being accepted solely because each coordinate offset independently falls inside tolerance. Added primitive, point-in-ring, segment-intersection and wall-network noding regressions. Final-head Actions run #45111909246 failed before the first workflow step; verify job 137485948434 returned no steps/log URL and log retrieval returned HTTP 404 BlobNotFound. Dependency installation, audit, typecheck, unit tests and production build did not execute. No passing verification is claimed.
+- The shared point-on-segment predicate now applies the declared linear tolerance as Euclidean distance to the finite segment, including circular endpoint caps. This prevents diagonal endpoint near-misses from being accepted solely because each coordinate offset independently falls inside tolerance. Added primitive, point-in-ring, segment-intersection and wall-network noding regressions. Tolerance-classified endpoint-to-endpoint touches now use a deterministic representative in the derived working graph; authored baselines remain unchanged and snaps that collapse a short wall are refused. Code-bearing head Actions run #45112679403 failed before the first workflow step; verify job 137488361041 returned steps: null, an empty step list and no logs URL, and log retrieval returned HTTP 404 BlobNotFound. Dependency installation, audit, typecheck, unit tests and production build did not execute. No passing verification is claimed.
 
 ## Implemented
 
