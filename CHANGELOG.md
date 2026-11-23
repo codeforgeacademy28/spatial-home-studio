@@ -2,7 +2,7 @@
 
 - Recompute whole-model force/moment resultants from canonical SI nodal/member loads, exact combination factors and returned support reactions after worker-result parsing.
 - Recompute per-member free-body force/moment residuals from returned global end actions and independently integrated point/distributed member-load resultants.
-- Integrate linearly varying distributed-load first moments directly, including sign-changing zero-resultant cases.
+- Integrate linearly varying distributed-load first moments directly, including sign-changing zero-resultant cases; use the first submitted node as a deterministic local moment reference to avoid large absolute-coordinate offsets.
 - Expose residual vectors, scale-aware numerical tolerances and explicit pass flags without changing the worker's independent-benchmark or design-code flags.
 - Add focused analytical/resultant fixtures and protocol coverage. Tests are authored but not executed while the Actions quota/runner deferral remains in force.
 
