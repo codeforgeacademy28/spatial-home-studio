@@ -1267,7 +1267,7 @@ MEP (electrical/plumbing/drainage/HVAC/fire), parametric roof/ceiling assemblies
 ## PyNite independent global/member equilibrium audit (2026-11-23)
 
 - Added a TypeScript result-boundary audit that recomputes global applied-load resultants from the submitted canonical SI plan and the exact selected load-combination factors, then compares them with returned support reactions.
-- Added per-member free-body force/moment residuals from returned global end actions plus independently integrated member point and linearly varying distributed loads.
+- Added per-member free-body force/moment residuals from returned global end actions plus independently integrated member point and linearly varying distributed loads. Global moments use the first submitted node as a deterministic local reference point, recorded in the diagnostic to avoid large absolute-coordinate offsets.
 - Distributed-load first moments are integrated directly, including sign-changing loads with zero net resultant; no undefined centroid is used.
 - Added scale-aware numerical consistency tolerances (1e-4 N / 1e-4 N·m absolute floors plus 1e-8 relative scale). Residuals and pass flags are exposed; failed balance is not promoted to structural safety.
 - Added focused fixtures for factored axial load, nodal moment arms, member point loads, varying distributed loads, zero-resultant sign-changing loads and deliberately unbalanced global/member actions.
