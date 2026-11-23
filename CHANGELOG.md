@@ -3,7 +3,7 @@
 - When a tolerance-classified touch lies just beyond a finite segment endpoint, the derived wall graph now uses the touching endpoint as its shared representative and updates only the working graph endpoint.
 - Preserve authored wall baseline coordinates; refuse the snap when it would collapse the opposite wall segment to the linear tolerance.
 - Add regression coverage for diagonal endpoint-to-endpoint welding under reversed segment directions and source input order.
-- No dependency added. Verification remains blocked by GitHub Actions failing before the first step and the local checkout environment being unable to resolve github.com.
+- No dependency added. Code-bearing head Actions run [#45112679403](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45112679403) failed before any workflow step; verify job `137488361041` returned `steps: null`, an empty step list and no logs URL, and log retrieval returned HTTP 404 `BlobNotFound`. Dependency installation, audit, typecheck, tests and production build did not run. The local checkout attempt also failed because the environment could not resolve github.com.
 
 ## Unreleased — Euclidean finite-segment tolerance (2026-11-23)
 
