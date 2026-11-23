@@ -92,15 +92,43 @@ export function minimumCoordinateOrigin(rings: readonly Ring2[]): Point2 {
  * multiplied by segment length, with the explicit area tolerance retained as
  * a numerical/area floor.
  */
+/**
+ * Euclidean distance from a point to a finite segment, including its endpoint caps.
+ * A zero-length segment is treated as its single endpoint.
+ */
+export function distancePointToSegment(point: Point2, segment: Segment2): number {
+  finitePoint(point, "point");
+  finitePoint(segment.a, "segment.a");
+  finitePoint(segment.b, "segment.b");
+  const dx = segment.b.x - segment.a.x;
+  const dy = segment.b.y - segment.a.y;
+  const segmentLength = Math.hypot(dx, dy);
+  if (segmentLength === 0) return distance2(point, segment.a);
+
+  const ux = dx / segmentLength;
+  const uy = dy / segmentLength;
+  const projectedDistance = (point.x - segment.a.x) * ux +
+    (point.y - segment.a.y) * uy;
+  const clampedDistance = Math.max(0, Math.min(segmentLength, projectedDistance));
+  const closest = {
+    x: segment.a.x + ux * clampedDistance,
+    y: segment.a.y + uy * clampedDistance,
+  };
+  return distance2(point, closest);
+}
+
+/**
+ * Tests finite-segment membership using the declared Euclidean physical linear
+ * tolerance. The orientation determinant is a dimensionally consistent early
+ * rejection; final membership uses clamped point-to-segment distance so the
+ * endpoint caps are circular rather than coordinate-wise expanded boxes.
+ */
 export function pointOnSegment(a: Point2, b: Point2, p: Point2, t: GeometryTolerance): boolean {
   assertTolerance(t);
   const segmentLength = distance2(a, b);
   const orientationTolerance = Math.max(t.area, t.linear * segmentLength);
   if (Math.abs(orient2d(a, b, p)) > orientationTolerance) return false;
-  return p.x >= Math.min(a.x, b.x) - t.linear &&
-    p.x <= Math.max(a.x, b.x) + t.linear &&
-    p.y >= Math.min(a.y, b.y) - t.linear &&
-    p.y <= Math.max(a.y, b.y) + t.linear;
+  return distancePointToSegment(p, { a, b }) <= t.linear;
 }
 
 /** Classifies intersection without constructing an approximate intersection point. */
