@@ -3,7 +3,7 @@
 - Added a clamped point-to-finite-segment distance helper and made the shared boundary predicate enforce Euclidean linear tolerance, including circular endpoint caps. The area tolerance remains a conservative orientation-prefilter floor.
 - Prevented diagonal endpoint near-misses from being classified as segment touches or wall-network junctions merely because their independent X/Y offsets are each within tolerance.
 - Added regressions for near/far diagonal endpoint caps, degenerate segments, point-in-ring corner classification, segment intersection and wall-network noding.
-- No dependency added. Source and regression tests are committed; final-head CI and local execution status will be recorded after this increment's verification attempt.
+- No dependency added. Final-head Actions run [#45111909246](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45111909246) failed before executing any workflow step: verify job `137485948434` reported `steps: null`, the step-list endpoint returned an empty array, `logs_url` was null and log retrieval returned HTTP 404 `BlobNotFound`. Dependency installation, npm audit, typecheck, Vitest and production build did not run; no passing verification is claimed.
 
 ## Unreleased — dimensionally consistent segment tolerances (2026-11-22)
 
