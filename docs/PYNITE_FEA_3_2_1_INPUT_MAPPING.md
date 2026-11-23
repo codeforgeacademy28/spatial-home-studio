@@ -326,3 +326,6 @@ GitHub Actions run 45201808643 completed with conclusion failure. Its verify job
 ### Latest code-bearing head CI (2026-11-23)
 
 After the empty-frame guard and regression were committed, GitHub Actions run 45202268200 completed with failure. Verify job 137788565882 returned steps=null; the job-step endpoint returned an empty array and logs_url was null. No verification command ran. The subsequent head update contains documentation only and has no associated workflow run in the inspected commit response. No manual retry was triggered.
+### Latest PR head workflow (2026-11-23)
+
+Run 45202400604 is associated with head d30b8bc5a6b540078261e124cc16d0ccadbd212e. It completed with failure; verify job 137789027782 had steps=null, the job-step endpoint returned an empty array, and logs_url was null. No verification command ran. No manual retry was triggered.
