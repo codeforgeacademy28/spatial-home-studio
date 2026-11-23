@@ -898,3 +898,5 @@ No runtime verification was available in this increment. The latest parent run #
 - [ ] Execute dependency installation, npm audit, typecheck, Vitest and production build when a runner is available; complete browser/device acceptance.
 
 Tests are authored but not executed. The final-head Actions run [#44985146937](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44985146937) failed before execution. Verify job `137093970084` reported `steps: null`, the step-list endpoint returned an empty array, `logs_url` was null, and log retrieval returned HTTP 404 `BlobNotFound`. No dependency installation, audit, typecheck, Vitest or production build ran; no passing verification is claimed.
+
+- The derived wall-network graph now welds two finite endpoints only when their Euclidean separation is within the explicit linear tolerance, choosing a deterministic endpoint representative in the working graph. Authored baseline coordinates remain unchanged, and a snap that would collapse a short segment is refused. Regression coverage includes reversed segment directions and input ordering.
