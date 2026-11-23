@@ -323,3 +323,6 @@ The audit does not calculate stiffness conditioning, detect internal mechanisms 
 ### PR #273 CI record (2026-11-23)
 
 GitHub Actions run 45201808643 completed with conclusion failure. Its verify job 137786976799 returned steps=null; the job-step endpoint returned an empty array and no logs URL was available. No checkout, install, typecheck, Vitest, audit or production build was observed. This is not a code-test failure result because no verification command ran, but it also provides no passing evidence. No manual retry was triggered under the documented Actions quota/runner deferral.
+### Latest code-bearing head CI (2026-11-23)
+
+After the empty-frame guard and regression were committed, GitHub Actions run 45202268200 completed with failure. Verify job 137788565882 returned steps=null; the job-step endpoint returned an empty array and logs_url was null. No verification command ran. The subsequent head update contains documentation only and has no associated workflow run in the inspected commit response. No manual retry was triggered.
