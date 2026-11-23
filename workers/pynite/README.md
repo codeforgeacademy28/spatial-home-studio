@@ -91,3 +91,9 @@ The worker launches solver containers through a local Docker daemon. Use a dedic
 The editor now has a first deterministic authoring foundation for simple roofs, ceilings, finish takeoff and MEP component registers/routes. These are geometry and inventory features only, not MEP engineering design or statutory compliance. The preliminary BOQ leaves unsourced rates blank and does not include all construction trades.
 
 A 3D OpenSeesPy parity fixture now compares a spatial cantilever under biaxial bending and torsion, including all six tip displacement/rotation components and support reaction components. The fixture is authored, not executed. No live PostgreSQL migration, benchmark execution, image publication/attestation, deployment or qualified engineer review is claimed as complete.
+
+## Independent result equilibrium audit
+
+After the TypeScript protocol parser validates the worker's source pin, result ordering, IDs and finite vectors, it recomputes global force/moment balance from the submitted canonical loads and returned support reactions. It also checks each member's free-body balance from its global end actions and the original point/distributed member loads. Combination factors are applied once in this audit, matching the PyNite combination used for execution.
+
+The audit uses 1e-4 N / 1e-4 N·m absolute floors plus a 1e-8 relative scale. These are numerical consistency tolerances only. Residuals and false pass flags remain visible; this does not mark a model safe, certify the solver, replace closed-form/second-engine benchmarks, or perform member design/code checks. The new fixtures are authored but unexecuted while the repository Actions quota/runner issue remains deferred.
