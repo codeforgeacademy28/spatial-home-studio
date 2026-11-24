@@ -1,5 +1,6 @@
 import { union, type Geom } from "polyclip-ts";
 import {
+  minimumCoordinateOrigin,
   pointInRing,
   signedRingArea,
   validateSimpleRing,
@@ -57,9 +58,10 @@ function ringKey(ring: readonly Point2[]): string {
 }
 
 function centroid(ring: readonly Point2[]): Point2 {
+  const anchor = ring[0];
   return {
-    x: ring.reduce((sum, point) => sum + point.x, 0) / ring.length,
-    y: ring.reduce((sum, point) => sum + point.y, 0) / ring.length,
+    x: anchor.x + ring.reduce((sum, point) => sum + (point.x - anchor.x), 0) / ring.length,
+    y: anchor.y + ring.reduce((sum, point) => sum + (point.y - anchor.y), 0) / ring.length,
   };
 }
 
@@ -87,7 +89,19 @@ export function unionWallOffsetPanels(
     ids.add(panel.edgeId);
   }
 
-  const polygons = sortedPanels.map(panel => panelPolygon(panel, tolerance));
+  // Boolean operations run in one shared local frame. Offset panels are first
+  // translated before clipping and their canonical world coordinates are
+  // restored only after region normalization and source-panel attribution.
+  const origin = minimumCoordinateOrigin(sortedPanels.map(panel => panel.corners));
+  const localPoint = (point: Point2): Point2 => ({
+    x: point.x - origin.x,
+    y: point.y - origin.y,
+  });
+  const localPanels: WallOffsetPanel[] = sortedPanels.map(panel => {
+    const [a, b, c, d] = panel.corners;
+    return { ...panel, corners: [localPoint(a), localPoint(b), localPoint(c), localPoint(d)] };
+  });
+  const polygons = localPanels.map(panel => panelPolygon(panel, tolerance));
   // polyclip-ts returns a MultiPolygon for non-empty boolean results. It uses
   // BigNumber-backed sweep predicates and exposes built-in TypeScript types.
   const clipped = union(polygons[0], ...polygons.slice(1)) as [number, number][][][];
@@ -115,7 +129,7 @@ export function unionWallOffsetPanels(
   }).sort((a, b) => a.key.localeCompare(b.key) || a.area - b.area);
 
   const assigned = normalized.map(() => ({ edgeIds: [] as string[], wallIds: new Set<string>() }));
-  for (const panel of sortedPanels) {
+  for (const panel of localPanels) {
     const center = centroid(panel.corners);
     const regionIndex = normalized.findIndex(region =>
       pointInRing(center, region.outer, tolerance) !== "outside" &&
@@ -130,8 +144,11 @@ export function unionWallOffsetPanels(
 
   const regions = normalized.map((region, index): WallPlanRegion => ({
     id: `wall-region:${index + 1}`,
-    outer: region.outer,
-    holes: region.holes,
+    outer: region.outer.map(point => ({ x: point.x + origin.x, y: point.y + origin.y })),
+    holes: region.holes.map(hole => hole.map(point => ({
+      x: point.x + origin.x,
+      y: point.y + origin.y,
+    }))),
     area: region.area,
     sourceEdgeIds: assigned[index].edgeIds.sort(),
     sourceWallIds: [...assigned[index].wallIds].sort(),

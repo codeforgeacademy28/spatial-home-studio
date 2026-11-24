@@ -300,3 +300,14 @@ Verification record for PR #272: final-head Actions run #45111909246 failed befo
 - [ ] Confirm tolerance-welded near-endpoint junctions use the same derived node when either source wall direction or input order is reversed; confirm authored coordinates are unchanged.
 
 Code-bearing geometry head verification for PR #272: Actions run #45112679403 failed before any workflow step. Verify job 137488361041 returned steps: null, an empty step list and no logs URL; log retrieval returned HTTP 404 BlobNotFound. Dependency installation, npm audit, typecheck, Vitest and production build did not run. The local clone attempt failed because github.com could not be resolved. Keep all automated and browser acceptance items open.
+
+## Joined-wall panel union and room coverage metamorphic acceptance — 2026-11-24
+
+- [ ] Compare L-, T- and four-way-cross offset-panel unions at the local origin and after a 1,000,000,000-unit world-coordinate translation; use a tolerance consistent with the coordinate ULP.
+- [ ] Confirm region count, outer/hole topology, area and source edge/wall attribution are invariant within the declared numeric tolerance.
+- [ ] Confirm a courtyard wall loop preserves its hole and a disconnected wall run remains a separate region after translation.
+- [ ] Repeat swept joined-wall collision queries at the local and translated positions; compare collision IDs and minimum boundary distance.
+- [ ] Validate a floor target containing a courtyard hole and a depth-two island, with one semantic room composed of multiple disjoint regions; confirm zero uncovered, outside and overlap area.
+- [ ] Repeat room coverage for twelve deterministic seeded 3×3 rectangular partitions after translation and room-order reversal.
+- [ ] Confirm source wall baselines and canonical project coordinates are unchanged by the boolean adapter.
+- [ ] Record final integrated commit SHA, tolerance, maximum coordinate magnitude, browser/device and test date. Do not infer arbitrary-precision geometry or survey accuracy from translation stability.

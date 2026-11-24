@@ -553,3 +553,11 @@ The shared point-on-segment predicate uses Euclidean distance to the closest poi
 ## Tolerance noding and source-coordinate preservation
 
 Wall-network construction may select one existing endpoint as a deterministic representative when two finite-segment endpoints are within the declared Euclidean linear tolerance. The representative is applied only to the derived working graph; authored wall baseline coordinates remain unchanged. A snap is refused when it would collapse the working wall to the linear tolerance. This is topology noding, not a general editor snap or geometric repair facility.
+
+## Local-origin conditioning for joined-wall panel unions (2026-11-24)
+
+`unionWallOffsetPanels` now translates every validated offset panel into one deterministic minimum-coordinate local frame before the polygon boolean union. Region normalization, stable ring keys, and source-panel centroid attribution all operate in that same local frame. The returned outer and hole rings are translated back to canonical project coordinates only after attribution, while area and source IDs remain unchanged.
+
+This closes a conditioning gap between the earlier room-coverage and collision-region validators (which already used a shared local origin) and the upstream wall-panel union. Large absolute/projected coordinates no longer needlessly enter the clipping kernel or the source-panel centroid average.
+
+The translation cannot recover precision already lost while generating or storing world-coordinate panel vertices. Select a linear tolerance no smaller than the representable spacing at the largest absolute coordinate, and prefer project-local coordinates for fine detail. This is numerical conditioning, not arbitrary-precision geometry or survey accuracy.

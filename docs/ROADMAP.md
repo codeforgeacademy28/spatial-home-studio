@@ -29,6 +29,7 @@
 - [x] Stitch vertical cells into one boundary face set, remove internal interface caps and validate edge-incidence-two closure.
 - [x] Add single-cycle vertex-link validation to the post-opening boundary shell.
 - [x] Add deterministic acute/near-parallel wall-offset angle-sweep regressions with large-origin translation, bounded miter reach and input-order invariance.
+- [x] Localize joined-wall offset-panel polygon union and source-panel centroid attribution before clipping; restore canonical world coordinates after region normalization.
 - [ ] Add broader adversarial fuzz/metamorphic geometry tests and independent review for post-opening shells.
 - [x] Add swept-disc collision query against boolean-unioned joined-wall regions, including continuous path checks and hole clearance.
 - [x] Integrate finite-height vertical-cylinder sweeps with walkthrough movement, hosted door passage and wall bands from every storey; cache by immutable model snapshot.
@@ -781,3 +782,10 @@ This increment adds regression coverage only; it does not change collision seman
 - [x] Scale the orientation determinant threshold by segment length so the physical linear tolerance is honored on long wall baselines.
 - [x] Add near/far T-junction, joined-wall collision and strict room-hole-clearance regression fixtures.
 - [ ] Execute the full test/typecheck/audit/build suite and broaden seeded adversarial geometry comparisons after runner allocation is restored.
+
+## Joined-wall panel union conditioning — 2026-11-24
+
+- [x] Run the joined offset-panel union and source-panel attribution in a shared local coordinate frame.
+- [x] Preserve canonical world-coordinate output, stable region IDs and source edge/wall provenance.
+- [x] Add translated L/T/cross/courtyard region fixtures, collision-query equivalence, nested-hole/island room coverage and seeded partition metamorphic tests.
+- [ ] Execute the complete automated suite and browser/device acceptance on the final integrated stack.

@@ -1,3 +1,10 @@
+## Unreleased — local-origin joined-wall panel union (2026-11-24)
+
+- Translate validated offset-panel polygons into one deterministic local frame before boolean union; restore canonical world coordinates only after region normalization and source-panel attribution.
+- Calculate source-panel centroids from local coordinates, avoiding unnecessary cancellation when wall plans use large projected-coordinate offsets.
+- Add deterministic L/T/cross/courtyard translation fixtures, collision-query equivalence, nested-island room coverage and twelve seeded rectangular-partition metamorphic cases.
+- No dependency added. Tests are authored but not executed; parent PR #272's latest code-bearing Actions run [#45112961925](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45112961925) failed before workflow steps were exposed (verify job `137489242490`, steps=null, logs_url=null). No install, audit, typecheck, unit test or production build ran.
+
 ## Unreleased — deterministic endpoint welding in wall-network noding (2026-11-23)
 
 - When a tolerance-classified touch lies just beyond a finite segment endpoint, the derived wall graph now uses the touching endpoint as its shared representative and updates only the working graph endpoint.
