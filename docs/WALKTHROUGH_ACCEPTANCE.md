@@ -311,3 +311,5 @@ Code-bearing geometry head verification for PR #272: Actions run #45112679403 fa
 - [ ] Repeat room coverage for twelve deterministic seeded 3×3 rectangular partitions after translation and room-order reversal.
 - [ ] Confirm source wall baselines and canonical project coordinates are unchanged by the boolean adapter.
 - [ ] Record final integrated commit SHA, tolerance, maximum coordinate magnitude, browser/device and test date. Do not infer arbitrary-precision geometry or survey accuracy from translation stability.
+
+- [ ] Repeat translated joined-wall union fixtures with reversed wall directions and input permutations; confirm region topology, areas and source attribution remain stable, including disconnected runs.

@@ -81,6 +81,9 @@ describe("joined-wall polygon union metamorphic regressions", () => {
       baseline("south", 0, 0, 10, 0), baseline("east", 10, 0, 10, 8),
       baseline("north", 10, 8, 0, 8), baseline("west", 0, 8, 0, 0),
     ] },
+    { name: "disconnected wall runs", walls: [
+      baseline("west-run", 0, 0, 2, 0), baseline("east-run", 5, 0, 7, 0),
+    ] },
   ];
 
   it.each(fixtures)("preserves $name regions after a large world-coordinate translation", fixture => {
@@ -105,6 +108,21 @@ describe("joined-wall polygon union metamorphic regressions", () => {
     }
   });
 
+  it.each(fixtures)("preserves $name region geometry when wall order and endpoint direction are reversed", fixture => {
+    const expected = buildRegions(fixture.walls);
+    const reversedWalls = [...fixture.walls].reverse().map(wall => ({
+      id: wall.id, a: wall.b, b: wall.a,
+    }));
+    const actual = buildRegions(reversedWalls);
+    expect(actual.regions).toHaveLength(expected.regions.length);
+    for (let index = 0; index < expected.regions.length; index += 1) {
+      expect(actual.regions[index].id).toBe(expected.regions[index].id);
+      expect(actual.regions[index].sourceWallIds).toEqual(expected.regions[index].sourceWallIds);
+      expect(actual.regions[index].area).toBeCloseTo(expected.regions[index].area, 8);
+      expect(pointSignature(actual.regions[index].outer)).toEqual(pointSignature(expected.regions[index].outer));
+      expect(actual.regions[index].holes).toHaveLength(expected.regions[index].holes.length);
+    }
+  });
   it("preserves joined-wall collision classification and clearance after translation", () => {
     const walls = fixtures[2].walls;
     const local = buildRegions(walls).regions;

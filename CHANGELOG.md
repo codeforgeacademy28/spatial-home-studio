@@ -1,3 +1,8 @@
+## Unreleased — wall-union input-direction metamorphic coverage (2026-11-24)
+
+- Extend translated joined-wall union regressions to disconnected wall runs and to reversed wall ordering/direction for L/T/cross/courtyard/disconnected fixtures.
+- Preserve source-region identity and geometry signatures under equivalent baseline orientation and ordering. Tests are authored but unexecuted; no dependency added.
+
 ## Unreleased — local-origin joined-wall panel union (2026-11-24)
 
 - Translate validated offset-panel polygons into one deterministic local frame before boolean union; restore canonical world coordinates only after region normalization and source-panel attribution.

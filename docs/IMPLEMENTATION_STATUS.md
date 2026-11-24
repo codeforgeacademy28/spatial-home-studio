@@ -912,3 +912,5 @@ Tests are authored but not executed. The final-head Actions run [#44985146937](h
 No dependency was added. Tests are authored but not executed in this run. The latest parent PR #272 code-bearing Actions run [#45112961925](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45112961925) failed before exposing any job steps: verify job `137489242490` returned `steps: null` and `logs_url: null`. No checkout, install, typecheck, Vitest, dependency audit or production build ran. This PR must remain draft until those checks execute on the final stacked head.
 
 The local-origin transform conditions the boolean union after panel vertices have been generated; it cannot restore sub-ULP detail already lost during world-coordinate construction. Fine-grained CAD input still requires a coordinate frame and linear tolerance consistent with representable precision.
+
+- Extended the metamorphic suite to disconnected wall runs and reversed source wall order/direction; tests remain authored but unexecuted pending runner allocation.
