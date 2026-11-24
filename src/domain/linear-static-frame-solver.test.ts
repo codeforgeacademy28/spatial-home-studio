@@ -84,6 +84,20 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
     expect(estimateEquilibratedConditionNumber1([[1, 1], [1, 1]])).toBe(Number.POSITIVE_INFINITY);
   });
 
+  it("keeps equilibrated condition estimates stable when finite stiffness scales overflow or underflow direct diagonal products", () => {
+    // Diagonal products are 4e400 and 4e-400 respectively, so a direct
+    // sqrt(diagonal[i] * diagonal[j]) loses a well-conditioned matrix.
+    // Diagonal equilibration yields [[1, 1/8], [1/8, 1]], whose exact
+    // induced 1-norm condition number is 9/7.
+    for (const scale of [1e200, 1e-200]) {
+      const estimate = estimateEquilibratedConditionNumber1([
+        [scale, 0.25 * scale],
+        [0.25 * scale, 4 * scale],
+      ]);
+      expect(estimate).toBeCloseTo(9 / 7, 10);
+    }
+  });
+
   it("matches the closed-form axial bar displacement and support reaction", () => {
     const length = 2;
     const force = 1000;
