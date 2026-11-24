@@ -1,3 +1,20 @@
+## Unreleased — PR #274 final-head verification blocker (2026-11-24)
+
+- Push run [#45322437992](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45322437992) for code head `8657f361e9ef0ddce43ec00f133e44fc11f9bca2` completed with failure before steps. Verify job `138203930195` reported `steps: null` and `logs_url: null`; the step endpoint returned an empty array.
+- Dependency installation, npm audit, typecheck, Vitest and production build did not execute. Keep PR #274 draft; no passing verification is claimed.
+
+## Unreleased — wall-union input-direction metamorphic coverage (2026-11-24)
+
+- Extend translated joined-wall union regressions to disconnected wall runs and to reversed wall ordering/direction for L/T/cross/courtyard/disconnected fixtures.
+- Preserve source-region identity and geometry signatures under equivalent baseline orientation and ordering. Tests are authored but unexecuted; no dependency added.
+
+## Unreleased — local-origin joined-wall panel union (2026-11-24)
+
+- Translate validated offset-panel polygons into one deterministic local frame before boolean union; restore canonical world coordinates only after region normalization and source-panel attribution.
+- Calculate source-panel centroids from local coordinates, avoiding unnecessary cancellation when wall plans use large projected-coordinate offsets.
+- Add deterministic L/T/cross/courtyard translation fixtures, collision-query equivalence, nested-island room coverage and twelve seeded rectangular-partition metamorphic cases.
+- No dependency added. Tests are authored but not executed; parent PR #272's latest code-bearing Actions run [#45112961925](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45112961925) failed before workflow steps were exposed (verify job `137489242490`, steps=null, logs_url=null). No install, audit, typecheck, unit test or production build ran.
+
 ## Unreleased — deterministic endpoint welding in wall-network noding (2026-11-23)
 
 - When a tolerance-classified touch lies just beyond a finite segment endpoint, the derived wall graph now uses the touching endpoint as its shared representative and updates only the working graph endpoint.

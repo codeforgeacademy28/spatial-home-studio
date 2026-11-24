@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2026-11-23
+Last updated: 2026-11-24
 
 - The shared point-on-segment predicate now applies the declared linear tolerance as Euclidean distance to the finite segment, including circular endpoint caps. This prevents diagonal endpoint near-misses from being accepted solely because each coordinate offset independently falls inside tolerance. Added primitive, point-in-ring, segment-intersection and wall-network noding regressions. Tolerance-classified endpoint-to-endpoint touches now use a deterministic representative in the derived working graph; authored baselines remain unchanged and snaps that collapse a short wall are refused. Code-bearing head Actions run #45112679403 failed before the first workflow step; verify job 137488361041 returned steps: null, an empty step list and no logs URL, and log retrieval returned HTTP 404 BlobNotFound. Dependency installation, audit, typecheck, unit tests and production build did not execute. No passing verification is claimed.
 
@@ -900,3 +900,19 @@ No runtime verification was available in this increment. The latest parent run #
 Tests are authored but not executed. The final-head Actions run [#44985146937](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/44985146937) failed before execution. Verify job `137093970084` reported `steps: null`, the step-list endpoint returned an empty array, `logs_url` was null, and log retrieval returned HTTP 404 `BlobNotFound`. No dependency installation, audit, typecheck, Vitest or production build ran; no passing verification is claimed.
 
 - The derived wall-network graph now welds two finite endpoints only when their Euclidean separation is within the explicit linear tolerance, choosing a deterministic endpoint representative in the working graph. Authored baseline coordinates remain unchanged, and a snap that would collapse a short segment is refused. Regression coverage includes reversed segment directions and input ordering.
+
+## Joined-wall panel boolean local-origin conditioning — 2026-11-24
+
+- [x] Translate all offset-panel rings into one deterministic minimum-coordinate frame before polygon union.
+- [x] Perform source-panel centroid attribution in the same local frame to avoid summing large absolute coordinates.
+- [x] Restore canonical world coordinates on normalized outer/hole rings after union and attribution; retain area, region IDs and source identity.
+- [x] Add L/T/cross/courtyard translation regressions, collision-query equivalence, nested-island coverage and twelve deterministic seeded floor-partition cases.
+- [ ] Execute dependency installation, npm audit, typecheck, Vitest and production build on the final stacked head; complete browser/device acceptance.
+
+No dependency was added. Tests are authored but not executed in this run. The latest parent PR #272 code-bearing Actions run [#45112961925](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45112961925) failed before exposing any job steps: verify job `137489242490` returned `steps: null` and `logs_url: null`. No checkout, install, typecheck, Vitest, dependency audit or production build ran. This PR must remain draft until those checks execute on the final stacked head.
+
+The local-origin transform conditions the boolean union after panel vertices have been generated; it cannot restore sub-ULP detail already lost during world-coordinate construction. Fine-grained CAD input still requires a coordinate frame and linear tolerance consistent with representable precision.
+
+- Extended the metamorphic suite to disconnected wall runs and reversed source wall order/direction; tests remain authored but unexecuted pending runner allocation.
+
+Final code-bearing push verification for PR #274: Actions run [#45322437992](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45322437992) failed before executing any step. Verify job `138203930195` reported `steps: null` and `logs_url: null`; the job-step endpoint returned an empty array. No checkout, dependency install, npm audit, typecheck, Vitest or production build ran. This is an infrastructure/runner-start failure, not a source-code test result. The PR remains draft.
