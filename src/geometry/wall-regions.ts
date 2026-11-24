@@ -97,7 +97,7 @@ export function unionWallOffsetPanels(
     x: point.x - origin.x,
     y: point.y - origin.y,
   });
-  const localPanels: WallOffsetPanel[] = sortedPanels.map(panel => {
+  const localPanels: WallOffsetPanel[] = sortedPanels.map((panel): WallOffsetPanel => {
     const [a, b, c, d] = panel.corners;
     return { ...panel, corners: [localPoint(a), localPoint(b), localPoint(c), localPoint(d)] };
   });
