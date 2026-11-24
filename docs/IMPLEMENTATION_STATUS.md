@@ -1288,3 +1288,11 @@ MEP (electrical/plumbing/drainage/HVAC/fire), parametric roof/ceiling assemblies
 - Run 45202400604 for head d30b8bc5a6b540078261e124cc16d0ccadbd212e completed with failure.
 - Verify job 137789027782 had steps=null; its job-step endpoint returned an empty array and logs_url was null. No typecheck, Vitest, audit or build ran.
 - No manual Actions retry was triggered.
+
+## Structural solver numerical-diagnostic correction (2026-11-24)
+
+- Hardened `estimateEquilibratedConditionNumber1` in `src/domain/linear-static-frame-solver.ts`: diagonal equilibration now computes `sqrt(Kii) * sqrt(Kjj)` instead of `sqrt(Kii * Kjj)`, avoiding an intermediate overflow/underflow for finite stiffness scales. Non-finite equilibrated entries now return an unresolved (`Infinity`) estimate rather than flowing into LU.
+- Added a deterministic 2×2 regression at global scales 1e200 and 1e-200. Both cases should reduce to `[[1, 1/8], [1/8, 1]]` and return the exact induced 1-norm condition number 9/7.
+- Verification in this run: source/test edits and documentation were committed to a feature branch. GitHub Actions has a persistent pre-runner failure and the local environment cannot resolve `github.com`; therefore the new Vitest case, typecheck, full suite, audit and production build have **not executed**. No pass is claimed.
+- No runtime/development dependency changed. PyNiteFEA remains an isolated Python reference candidate pinned to immutable MIT source revision `88787712a4b0ff2269d266dbef75612e7f8802a9`; no browser solver candidate was newly selected or integrated.
+- Remaining gaps: execute the PyNite and in-repository analytical suites; compare independent closed-form and second-engine results; validate worker deployment/attestation and live PostgreSQL execution; independently characterize mechanisms/conditioning under representative building scales; obtain qualified structural-engineer review. This diagnostic does not establish structural adequacy or code compliance.
