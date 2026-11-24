@@ -1138,3 +1138,10 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Added discipline-specific MEP IFC entities and stair landing surface geometry.
 - Added foundation volume and a UI for source-referenced measured reinforcement, formwork and earthwork BOQ rows.
 - Added an IfcOpenShell schema/round-trip validation script; it remains unexecuted. All engineering outputs remain preliminary.
+
+## 2026-11-24 — Scale-safe structural condition estimate
+
+- Avoid overflow/underflow in diagonal equilibration of the experimental 3D frame solver by multiplying square roots of positive stiffness diagonals instead of multiplying the diagonals first.
+- Return an unresolved condition estimate when equilibrated entries become non-finite.
+- Add extreme finite-scale regression coverage (1e200 and 1e-200) against the exact 2×2 equilibrated condition number 9/7.
+- Document the numerical scope and unverified CI status. No dependency or solver selection changed.

@@ -263,7 +263,13 @@ export function estimateEquilibratedConditionNumber1(matrix: readonly (readonly 
   if (matrix.some(row => row.length !== n || row.some(value => !Number.isFinite(value)))) return Number.POSITIVE_INFINITY;
   const diagonal = matrix.map((row, index) => row[index]);
   if (diagonal.some(value => !Number.isFinite(value) || value <= 0)) return Number.POSITIVE_INFINITY;
-  const scaled = matrix.map((row, i) => row.map((value, j) => value / Math.sqrt(diagonal[i] * diagonal[j])));
+  // Take square roots before multiplying. The direct product diagonal[i] * diagonal[j]
+  // can overflow (or underflow to zero) even when both diagonal entries are finite
+  // and the diagonally equilibrated matrix is perfectly well-conditioned.
+  const diagonalRoots = diagonal.map(value => Math.sqrt(value));
+  if (diagonalRoots.some(value => !Number.isFinite(value) || value === 0)) return Number.POSITIVE_INFINITY;
+  const scaled = matrix.map((row, i) => row.map((value, j) => value / (diagonalRoots[i] * diagonalRoots[j])));
+  if (scaled.some(row => row.some(value => !Number.isFinite(value)))) return Number.POSITIVE_INFINITY;
   let norm1 = 0;
   for (let column = 0; column < n; column++) {
     let sum = 0;

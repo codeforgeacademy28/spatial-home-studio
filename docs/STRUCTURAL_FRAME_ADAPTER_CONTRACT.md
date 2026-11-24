@@ -177,3 +177,11 @@ These are input-integrity checks only. They do not execute PyNite, estimate cond
 ## PyNite SI material density mapping (2026-11-17)
 
 The canonical model density is mass density in kg/m^3. The pinned PyNiteFEA source uses Material.rho as weight density in its self-weight path (rho*A -> force per member length) and divides rho*L*A by gravity in its consistent-mass path. The engine-specific model plan therefore retains densityKgPerM3 and emits rhoNPerM3 = densityKgPerM3 * 9.80665 for the PyNite rho argument. A future modal worker must use gravity=9.80665 m/s^2. The current linear-static plan does not generate self-weight loads automatically. This avoids a silent factor-of-g conversion and prevents implicit self-weight duplication.
+
+## Numerical conditioning diagnostic — scale-safe diagonal equilibration (2026-11-24)
+
+The experimental in-repository dense frame solver estimates the induced 1-norm condition number of its diagonally equilibrated reduced stiffness matrix. For positive diagonal entries, the scaling denominator is now formed as `sqrt(Kii) * sqrt(Kjj)` rather than `sqrt(Kii * Kjj)`. Taking square roots before multiplication avoids overflow/underflow in the intermediate diagonal product when the original entries are finite, while preserving the same mathematical diagonal scaling.
+
+The estimator also fails closed to positive infinity if a diagonal root or any equilibrated matrix entry is non-finite. A regression uses a symmetric 2×2 matrix scaled by both 1e200 and 1e-200; its equilibrated matrix is `[[1, 1/8], [1/8, 1]]` and its exact induced 1-norm condition number is 9/7 in both cases.
+
+This is a floating-point conditioning diagnostic for the experimental solver, not a proof of stability, a substitute for independent solver comparison, or an engineering acceptance criterion. Singular/mechanism detection, benchmark execution, member capacity/serviceability, second-order effects and qualified engineering review remain separate gates. No dependency or solver candidate decision changed in this increment.
