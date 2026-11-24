@@ -914,3 +914,5 @@ No dependency was added. Tests are authored but not executed in this run. The la
 The local-origin transform conditions the boolean union after panel vertices have been generated; it cannot restore sub-ULP detail already lost during world-coordinate construction. Fine-grained CAD input still requires a coordinate frame and linear tolerance consistent with representable precision.
 
 - Extended the metamorphic suite to disconnected wall runs and reversed source wall order/direction; tests remain authored but unexecuted pending runner allocation.
+
+Final code-bearing push verification for PR #274: Actions run [#45322437992](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45322437992) failed before executing any step. Verify job `138203930195` reported `steps: null` and `logs_url: null`; the job-step endpoint returned an empty array. No checkout, dependency install, npm audit, typecheck, Vitest or production build ran. This is an infrastructure/runner-start failure, not a source-code test result. The PR remains draft.

@@ -1,3 +1,8 @@
+## Unreleased — PR #274 final-head verification blocker (2026-11-24)
+
+- Push run [#45322437992](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45322437992) for code head `8657f361e9ef0ddce43ec00f133e44fc11f9bca2` completed with failure before steps. Verify job `138203930195` reported `steps: null` and `logs_url: null`; the step endpoint returned an empty array.
+- Dependency installation, npm audit, typecheck, Vitest and production build did not execute. Keep PR #274 draft; no passing verification is claimed.
+
 ## Unreleased — wall-union input-direction metamorphic coverage (2026-11-24)
 
 - Extend translated joined-wall union regressions to disconnected wall runs and to reversed wall ordering/direction for L/T/cross/courtyard/disconnected fixtures.

@@ -313,3 +313,5 @@ Code-bearing geometry head verification for PR #272: Actions run #45112679403 fa
 - [ ] Record final integrated commit SHA, tolerance, maximum coordinate magnitude, browser/device and test date. Do not infer arbitrary-precision geometry or survey accuracy from translation stability.
 
 - [ ] Repeat translated joined-wall union fixtures with reversed wall directions and input permutations; confirm region topology, areas and source attribution remain stable, including disconnected runs.
+
+Verification record for PR #274 final code head `8657f361e9ef0ddce43ec00f133e44fc11f9bca2`: push run [#45322437992](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45322437992) failed before workflow steps. Verify job `138203930195` returned `steps: null`, `logs_url: null`, and the step endpoint returned an empty array. Keep automated and browser acceptance items open.
