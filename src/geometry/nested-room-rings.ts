@@ -1,7 +1,7 @@
 import {
   classifySegmentIntersection,
-  orient2d,
   pointInRing,
+  pointOnSegment,
   signedRingArea,
   validateSimpleRing,
   type GeometryTolerance,
@@ -42,14 +42,6 @@ interface IndexedRing extends SourceBoundaryRing {
 function normalized(ring: Ring2, counterClockwise: boolean): Point2[] {
   const isCounterClockwise = signedRingArea(ring) > 0;
   return isCounterClockwise === counterClockwise ? [...ring] : [...ring].reverse();
-}
-
-function pointOnSegment(point: Point2, segment: Segment2, tolerance: GeometryTolerance): boolean {
-  return Math.abs(orient2d(segment.a, segment.b, point)) <= tolerance.area &&
-    point.x >= Math.min(segment.a.x, segment.b.x) - tolerance.linear &&
-    point.x <= Math.max(segment.a.x, segment.b.x) + tolerance.linear &&
-    point.y >= Math.min(segment.a.y, segment.b.y) - tolerance.linear &&
-    point.y <= Math.max(segment.a.y, segment.b.y) + tolerance.linear;
 }
 
 function pairError(first: SourceBoundaryRing, second: SourceBoundaryRing): Error {
@@ -99,10 +91,12 @@ function validateRingPair(
   for (const touch of touches) {
     const candidates = [touch.first.a, touch.first.b, touch.second.a, touch.second.b]
       .filter(point =>
-        pointOnSegment(point, touch.first, tolerance) &&
-        pointOnSegment(point, touch.second, tolerance));
+        pointOnSegment(touch.first.a, touch.first.b, point, tolerance) &&
+        pointOnSegment(touch.second.a, touch.second.b, point, tolerance));
     const belongsToSharedEdge = candidates.some(point =>
-      overlaps.some(overlap => pointOnSegment(point, overlap.first, tolerance)));
+      overlaps.some(overlap => pointOnSegment(
+        overlap.first.a, overlap.first.b, point, tolerance,
+      )));
     if (!belongsToSharedEdge) throw pairError(first, second);
   }
 

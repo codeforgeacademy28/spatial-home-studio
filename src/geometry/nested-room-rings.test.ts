@@ -121,3 +121,47 @@ describe("complete nested-region fingerprints", () => {
     expect(fingerprintNestedRegion(outer, [], tolerance)).not.toBe(expected);
   });
 });
+
+
+describe("shared-boundary Euclidean tolerance", () => {
+  it("accepts adjacent diagonal faces whose shared edge differs only within radial tolerance", () => {
+    const delta = 0.6e-8;
+    const regions = buildRegionsFromNestedRings([
+      {
+        id: "upper",
+        points: [
+          { x: 0, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 },
+        ],
+      },
+      {
+        id: "lower",
+        points: [
+          { x: 0, y: 0 }, { x: 10, y: 0 },
+          { x: 10 + delta, y: 10 - delta },
+        ],
+      },
+    ], tolerance, { allowSharedBoundaries: true });
+
+    expect(regions).toHaveLength(2);
+    expect(regions.map(region => region.sourceOuterRingId)).toEqual(["upper", "lower"]);
+  });
+
+  it("rejects a diagonal near-miss whose coordinate offsets fit tolerance but radial distance does not", () => {
+    const delta = 0.8e-8;
+    expect(() => buildRegionsFromNestedRings([
+      {
+        id: "upper",
+        points: [
+          { x: 0, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 },
+        ],
+      },
+      {
+        id: "lower",
+        points: [
+          { x: 0, y: 0 }, { x: 10, y: 0 },
+          { x: 10 + delta, y: 10 - delta },
+        ],
+      },
+    ], tolerance, { allowSharedBoundaries: true })).toThrow(/intersect or touch/);
+  });
+});

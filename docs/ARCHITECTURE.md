@@ -561,3 +561,8 @@ Wall-network construction may select one existing endpoint as a deterministic re
 This closes a conditioning gap between the earlier room-coverage and collision-region validators (which already used a shared local origin) and the upstream wall-panel union. Large absolute/projected coordinates no longer needlessly enter the clipping kernel or the source-panel centroid average.
 
 The translation cannot recover precision already lost while generating or storing world-coordinate panel vertices. Select a linear tolerance no smaller than the representable spacing at the largest absolute coordinate, and prefer project-local coordinates for fine detail. This is numerical conditioning, not arbitrary-precision geometry or survey accuracy.
+
+
+## Shared nested-boundary tolerance predicate
+
+`buildRegionsFromNestedRings` reuses the geometry core's `pointOnSegment` predicate when deciding whether a tolerance-classified endpoint touch belongs to an already shared edge. This keeps wall-network noding, strict hole clearance and nested-face adjacency on one physical linear-tolerance contract: a clamped Euclidean point-to-finite-segment distance with circular endpoint caps. A duplicated area-only orientation/bounding-box predicate is not used for adjacency decisions. Authored ring coordinates remain unchanged; the tolerance only governs classification.
