@@ -1145,3 +1145,11 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Return an unresolved condition estimate when equilibrated entries become non-finite.
 - Add extreme finite-scale regression coverage (1e200 and 1e-200) against the exact 2×2 equilibrated condition number 9/7.
 - Document the numerical scope and unverified CI status. No dependency or solver selection changed.
+
+
+## 2026-11-25 — Reduced-stiffness definiteness preflight
+
+- Added scale-equilibrated symmetry and Cholesky checks before the experimental 3D frame solver's dense LU solve.
+- Fail closed for asymmetric, indefinite, singular or near-mechanism reduced stiffness matrices.
+- Added minimum dimensionless Cholesky-pivot and symmetry-residual diagnostics plus focused regression fixtures.
+- Tests are authored but not executed because GitHub Actions jobs are failing before runner allocation; no build or numerical benchmark pass is claimed.
