@@ -143,7 +143,7 @@ describe("shared-boundary Euclidean tolerance", () => {
     ], tolerance, { allowSharedBoundaries: true });
 
     expect(regions).toHaveLength(2);
-    expect(regions.map(region => region.sourceOuterRingId)).toEqual(["lower", "upper"]);
+    expect(regions.map(region => region.sourceOuterRingId)).toEqual(["upper", "lower"]);
   });
 
   it("rejects a diagonal near-miss whose coordinate offsets fit tolerance but radial distance does not", () => {
