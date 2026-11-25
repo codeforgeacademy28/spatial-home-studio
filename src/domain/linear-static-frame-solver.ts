@@ -94,6 +94,9 @@ export interface LinearFrameAnalysisResult {
     minimumScaledPivot: number;
     pivotThreshold: number;
     estimatedEquilibratedConditionNumber1: number;
+    minimumEquilibratedCholeskyPivot: number;
+    maximumEquilibratedSymmetryResidual: number;
+    definitenessCheckMethod: string;
     conditionEstimateMethod: string;
     conditioningWarning: string | null;
     pivotMetricNote: string;
@@ -340,6 +343,108 @@ export function estimateEquilibratedConditionNumber1(matrix: readonly (readonly 
   }
   const condition = norm1 * inverseNorm;
   return Number.isFinite(condition) ? Math.max(1, condition) : Number.POSITIVE_INFINITY;
+}
+
+/**
+ * Checks the reduced elastic stiffness after symmetric diagonal equilibration.
+ * Dimensionless Cholesky pivots screen for loss of positive definiteness and
+ * near-mechanisms before the general LU solve. This is not a stability certificate.
+ */
+export interface EquilibratedStiffnessDiagnostics {
+  minimumCholeskyPivot: number;
+  maximumSymmetryResidual: number;
+}
+
+export function diagnoseEquilibratedStiffness(
+  matrix: readonly (readonly number[])[],
+  relativePivotTolerance = 1e-12,
+): EquilibratedStiffnessDiagnostics {
+  const n = matrix.length;
+  if (!Number.isFinite(relativePivotTolerance) || relativePivotTolerance <= 0 || relativePivotTolerance >= 1) {
+    throw new StructuralSolverError("INVALID_STIFFNESS_DIAGNOSTIC_OPTIONS", "The equilibrated Cholesky pivot tolerance must be finite and between zero and one");
+  }
+  if (n === 0) return { minimumCholeskyPivot: 1, maximumSymmetryResidual: 0 };
+  if (matrix.some(row => row.length !== n || row.some(value => !Number.isFinite(value)))) {
+    throw new StructuralSolverError("INVALID_STIFFNESS_MATRIX", "Reduced stiffness matrix must be square and finite");
+  }
+
+  const diagonal = matrix.map((row, index) => row[index]);
+  if (diagonal.some(value => value <= 0)) {
+    throw new StructuralSolverError("NON_POSITIVE_STIFFNESS_DIAGONAL", "Reduced elastic stiffness must have strictly positive diagonal entries after restraints are applied");
+  }
+  const roots = diagonal.map(value => Math.sqrt(value));
+  if (roots.some(value => !Number.isFinite(value) || value === 0)) {
+    throw new StructuralSolverError("INVALID_STIFFNESS_SCALING", "Reduced stiffness diagonal cannot be safely equilibrated");
+  }
+  const equilibrated = matrix.map((row, i) => row.map((value, j) => {
+    const denominator = roots[i] * roots[j];
+    return denominator > 0 && Number.isFinite(denominator) ? value / denominator : Number.NaN;
+  }));
+  if (equilibrated.some(row => row.some(value => !Number.isFinite(value)))) {
+    throw new StructuralSolverError("INVALID_STIFFNESS_SCALING", "Equilibrated reduced stiffness contains a non-finite entry");
+  }
+
+  let maximumSymmetryResidual = 0;
+  const symmetryFactor = 64 * Number.EPSILON * Math.max(1, n);
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      const a = equilibrated[i][j];
+      const b = equilibrated[j][i];
+      const residual = Math.abs(a - b);
+      maximumSymmetryResidual = Math.max(maximumSymmetryResidual, residual);
+      const symmetryTolerance = symmetryFactor * Math.max(1, Math.abs(a), Math.abs(b));
+      if (residual > symmetryTolerance) {
+        throw new StructuralSolverError("NON_SYMMETRIC_STIFFNESS", "Reduced elastic stiffness lost symmetry beyond floating-point assembly tolerance", {
+          row: i,
+          column: j,
+          symmetryResidual: residual,
+          tolerance: symmetryTolerance,
+        });
+      }
+    }
+  }
+
+  const lower = zeros(n);
+  let minimumCholeskyPivot = Number.POSITIVE_INFINITY;
+  for (let row = 0; row < n; row++) {
+    for (let column = 0; column <= row; column++) {
+      let accumulated = 0;
+      for (let k = 0; k < column; k++) accumulated += lower[row][k] * lower[column][k];
+      if (row === column) {
+        const pivot = equilibrated[row][row] - accumulated;
+        if (!Number.isFinite(pivot)) {
+          throw new StructuralSolverError("NON_FINITE_STIFFNESS_FACTOR", "Equilibrated Cholesky factorization produced a non-finite pivot", { row });
+        }
+        if (pivot < -relativePivotTolerance) {
+          throw new StructuralSolverError("NON_POSITIVE_DEFINITE_STIFFNESS", "Reduced elastic stiffness is indefinite; inspect stiffness assembly, releases and support conditions", {
+            row,
+            choleskyPivot: pivot,
+            threshold: relativePivotTolerance,
+          });
+        }
+        if (pivot <= relativePivotTolerance) {
+          throw new StructuralSolverError("SINGULAR_OR_MECHANISM", "Reduced elastic stiffness has a zero or unresolved Cholesky pivot; an internal mechanism or insufficient restraint may exist", {
+            row,
+            choleskyPivot: pivot,
+            threshold: relativePivotTolerance,
+          });
+        }
+        minimumCholeskyPivot = Math.min(minimumCholeskyPivot, pivot);
+        lower[row][column] = Math.sqrt(pivot);
+      } else {
+        const symmetricEntry = (equilibrated[row][column] + equilibrated[column][row]) / 2;
+        lower[row][column] = (symmetricEntry - accumulated) / lower[column][column];
+        if (!Number.isFinite(lower[row][column])) {
+          throw new StructuralSolverError("NON_FINITE_STIFFNESS_FACTOR", "Equilibrated Cholesky factorization produced a non-finite coefficient", {
+            row,
+            column,
+          });
+        }
+      }
+    }
+  }
+
+  return { minimumCholeskyPivot, maximumSymmetryResidual };
 }
 
 /** Scaled partial-pivot Gaussian elimination. The reported pivot metric is not a condition number. */
@@ -1006,6 +1111,7 @@ export function solveLinearStaticFrame(
   const free = Array.from({ length: dofCount }, (_, index) => index).filter(index => !fixed.has(index));
   const reducedStiffness = free.map(i => free.map(j => globalStiffness[i][j]));
   const reducedLoads = free.map(index => globalLoads[index]);
+  const definiteness = diagnoseEquilibratedStiffness(reducedStiffness, tolerance);
   const estimatedCondition = estimateEquilibratedConditionNumber1(reducedStiffness);
   const solved = solveDense(reducedStiffness, reducedLoads, tolerance);
   const displacements = Array(dofCount).fill(0);
@@ -1101,6 +1207,9 @@ export function solveLinearStaticFrame(
       minimumScaledPivot: solved.minimumScaledPivot,
       pivotThreshold: tolerance,
       estimatedEquilibratedConditionNumber1: estimatedCondition,
+      minimumEquilibratedCholeskyPivot: definiteness.minimumCholeskyPivot,
+      maximumEquilibratedSymmetryResidual: definiteness.maximumSymmetryResidual,
+      definitenessCheckMethod: "Symmetric diagonal equilibration followed by Cholesky factorization; dimensionless pivot screening only, not a stability certificate",
       conditionEstimateMethod: "Computed 1-norm condition estimate from LU inverse columns on diagonally equilibrated reduced stiffness",
       conditioningWarning: !Number.isFinite(estimatedCondition) ? "Condition estimate is unresolved; do not interpret the solution as numerically reliable." : estimatedCondition >= 1e10 ? "Estimated equilibrated condition number is high (>= 1e10); results may be sensitive to input precision and modelling assumptions." : null,
       pivotMetricNote: "Minimum scaled elimination pivot; a screening metric only, not a matrix condition number or stability certificate.",
