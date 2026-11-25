@@ -41,3 +41,8 @@ Strict hole containment uses the shared point-on-segment predicate. Its final te
 
 
 Wall-network endpoint-to-endpoint touches within the Euclidean linear tolerance are represented by one deterministic endpoint in the derived graph. The source wall baselines remain unchanged; ambiguous snaps that would collapse a short segment are not applied. This does not perform transitive fuzzy clustering or automatic repair of arbitrary near-coincident networks.
+
+
+## Shared-edge tolerance consistency
+
+When `allowSharedBoundaries` is enabled, a touch is accepted only when its common endpoint belongs to a collinear shared edge and the two face interiors are on opposite sides. The endpoint-on-edge check uses the shared Euclidean `pointOnSegment` predicate from `primitives.ts`; it does not use a second area-only determinant or an axis-aligned expanded box. Diagonal shared boundaries therefore use the same radial physical tolerance as wall-network junctions and strict room-hole clearance. A diagonal near-miss whose individual X/Y offsets are below tolerance but whose Euclidean distance exceeds it remains rejected.
