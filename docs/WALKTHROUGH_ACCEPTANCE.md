@@ -323,3 +323,6 @@ Verification record for PR #274 final code head `8657f361e9ef0ddce43ec00f133e44f
 - [ ] Repeat with reversed ring winding, cyclic start vertices and ring input ordering; confirm deterministic region IDs/order and no source-coordinate mutation.
 - [ ] Confirm point-only contacts and nested rings touching their parent remain rejected even when shared-edge adjacency is enabled.
 - [ ] Record final integrated commit SHA, geometry tolerance and test date; automated regression and browser acceptance remain separate gates.
+
+
+Verification record for PR #276 code head `7ce2e0e2000dada124889d57980f9cd2f059de22`: Actions run [#45543223567](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45543223567) failed before execution. Verify job `138966511527` returned `steps: null`, the step endpoint returned an empty array and log retrieval returned HTTP 404 `BlobNotFound`. Automated and browser acceptance items remain open.
