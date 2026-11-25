@@ -1005,3 +1005,11 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Added regression tests for overlapping, adjacent and nested-island region sets, duplicate IDs, area metadata mismatch and malformed collision-volume input.
 - Updated architecture, implementation status, roadmap and consolidated walkthrough acceptance documentation.
 - GitHub Actions verification remains blocked before job steps; typecheck, tests, audit and production build have not executed for this increment.
+
+
+## Unreleased — nested shared-boundary Euclidean tolerance (2026-11-25)
+
+- Replaced the nested-ring module's duplicate area-only/bounding-box endpoint predicate with the shared Euclidean finite-segment predicate.
+- Added diagonal shared-boundary acceptance within radial tolerance and rejection when coordinate-wise offsets are below tolerance but Euclidean distance is above it.
+- Preserved strict rejection of point-only contacts, nested touching rings and same-side shared-edge duplicates.
+- No dependency or schema change. Automated verification remains pending on the final stacked head.
