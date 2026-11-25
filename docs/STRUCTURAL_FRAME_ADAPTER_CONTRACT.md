@@ -191,12 +191,12 @@ This is a floating-point conditioning diagnostic for the experimental solver, no
 
 Before the in-repository dense LU solve, the free-DOF stiffness matrix is checked after symmetric diagonal equilibration. The check:
 
-- rejects non-square/non-finite matrices and non-positive diagonal entries;
+- rejects non-square/non-finite matrices, negative stiffness diagonals, and zero diagonals (the latter are classified as a mechanism);
 - verifies matrix symmetry to a scale-aware floating-point tolerance;
 - performs a Cholesky factorization on the dimensionless equilibrated matrix;
 - rejects materially negative pivots as NON_POSITIVE_DEFINITE_STIFFNESS;
 - rejects zero or pivots at/below the configured relative pivot tolerance as SINGULAR_OR_MECHANISM;
-- reports the minimum dimensionless Cholesky pivot and maximum equilibrated symmetry residual in numerical diagnostics.
+- reports the minimum dimensionless Cholesky pivot and maximum relative equilibrated symmetry residual in numerical diagnostics.
 
 The Cholesky pivot threshold reuses relativePivotTolerance (default 1e-12). Since diagonal equilibration makes the original diagonal entries unity, these pivots are dimensionless and do not depend on force/length unit scale. The check is a conservative numerical preflight, not an eigenvalue proof, a buckling check or a structural-stability certificate. The existing LU solve and equilibrium calculations still run only after the preflight succeeds.
 
