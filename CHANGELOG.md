@@ -1150,6 +1150,6 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 ## 2026-11-25 — Reduced-stiffness definiteness preflight
 
 - Added scale-equilibrated symmetry and Cholesky checks before the experimental 3D frame solver's dense LU solve.
-- Fail closed for asymmetric, indefinite, singular or near-mechanism reduced stiffness matrices.
+- Fail closed for asymmetric, indefinite, singular or near-mechanism reduced stiffness matrices; zero diagonal DOFs are classified as mechanisms, and the reported symmetry residual is relative to the equilibrated entry scale.
 - Added minimum dimensionless Cholesky-pivot and symmetry-residual diagnostics plus focused regression fixtures.
 - Tests are authored but not executed because GitHub Actions jobs are failing before runner allocation; no build or numerical benchmark pass is claimed.
