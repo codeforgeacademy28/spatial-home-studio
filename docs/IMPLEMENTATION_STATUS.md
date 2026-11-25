@@ -916,3 +916,11 @@ The local-origin transform conditions the boolean union after panel vertices hav
 - Extended the metamorphic suite to disconnected wall runs and reversed source wall order/direction; tests remain authored but unexecuted pending runner allocation.
 
 Final code-bearing push verification for PR #274: Actions run [#45322437992](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45322437992) failed before executing any step. Verify job `138203930195` reported `steps: null` and `logs_url: null`; the job-step endpoint returned an empty array. No checkout, dependency install, npm audit, typecheck, Vitest or production build ran. This is an infrastructure/runner-start failure, not a source-code test result. The PR remains draft.
+
+## 2026-11-25 — nested shared-boundary tolerance unification (draft PR #276)
+
+- Replaced the nested-ring module's duplicate endpoint-on-segment helper with the shared `primitives.pointOnSegment` predicate.
+- Shared-boundary adjacency now uses the same dimensionally consistent orientation precheck and Euclidean finite-segment distance as wall-network noding and strict hole-clearance validation.
+- Added diagonal shared-edge regressions for an endpoint within radial tolerance and a coordinate-wise near-miss outside radial tolerance.
+- No dependency, schema or authored-coordinate change.
+- Tests are authored but not executed in this run. GitHub Actions runner startup has previously failed before workflow steps; typecheck, Vitest, audit, production build and browser acceptance remain unverified for this increment.
