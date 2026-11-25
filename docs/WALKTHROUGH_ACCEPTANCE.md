@@ -315,3 +315,11 @@ Code-bearing geometry head verification for PR #272: Actions run #45112679403 fa
 - [ ] Repeat translated joined-wall union fixtures with reversed wall directions and input permutations; confirm region topology, areas and source attribution remain stable, including disconnected runs.
 
 Verification record for PR #274 final code head `8657f361e9ef0ddce43ec00f133e44fc11f9bca2`: push run [#45322437992](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45322437992) failed before workflow steps. Verify job `138203930195` returned `steps: null`, `logs_url: null`, and the step endpoint returned an empty array. Keep automated and browser acceptance items open.
+
+## Nested shared-boundary Euclidean tolerance — 2026-11-25
+
+- [ ] Confirm adjacent diagonal faces with a shared edge whose endpoint discrepancy is within the configured Euclidean linear tolerance are accepted only when interiors lie on opposite sides.
+- [ ] Confirm a diagonal endpoint with each coordinate offset below tolerance but radial distance above tolerance is not accepted as shared adjacency.
+- [ ] Repeat with reversed ring winding, cyclic start vertices and ring input ordering; confirm deterministic region IDs/order and no source-coordinate mutation.
+- [ ] Confirm point-only contacts and nested rings touching their parent remain rejected even when shared-edge adjacency is enabled.
+- [ ] Record final integrated commit SHA, geometry tolerance and test date; automated regression and browser acceptance remain separate gates.
