@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   solveLinearStaticFrame,
   estimateEquilibratedConditionNumber1,
+  diagnoseEquilibratedStiffness,
   StructuralSolverError,
 } from "./linear-static-frame-solver";
 import type { StructuralModel, StructuralSupportRestraints } from "./structural-model";
@@ -25,6 +26,16 @@ const FIXED: StructuralSupportRestraints = {
 
 function support(id: string, nodeId: string, restraints: StructuralSupportRestraints) {
   return { id, nodeId, kind: "custom" as const, restraints };
+}
+
+function expectStructuralErrorCode(run: () => unknown, code: string): void {
+  try {
+    run();
+    throw new Error("Expected StructuralSolverError " + code);
+  } catch (error) {
+    expect(error).toBeInstanceOf(StructuralSolverError);
+    expect((error as StructuralSolverError).code).toBe(code);
+  }
 }
 
 function expectReferenceClose(actual: number, expected: number): void {
@@ -98,6 +109,40 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
     }
   });
 
+  it("reports positive-definite equilibrated stiffness and its minimum Cholesky pivot", () => {
+    const result = diagnoseEquilibratedStiffness([[4, 2], [2, 3]]);
+    expect(result.minimumCholeskyPivot).toBeCloseTo(2 / 3, 12);
+    expect(result.maximumSymmetryResidual).toBe(0);
+  });
+
+  it("classifies a zero diagonal degree of freedom as a mechanism", () => {
+    expectStructuralErrorCode(() => diagnoseEquilibratedStiffness([[0, 0], [0, 1]]), "SINGULAR_OR_MECHANISM");
+  });
+
+  it("rejects an indefinite reduced stiffness instead of solving it as an ordinary frame", () => {
+    expectStructuralErrorCode(() => diagnoseEquilibratedStiffness([[1, 2], [2, 1]]), "NON_POSITIVE_DEFINITE_STIFFNESS");
+  });
+
+  it("rejects a zero or near-zero equilibrated Cholesky pivot as a mechanism", () => {
+    expectStructuralErrorCode(() => diagnoseEquilibratedStiffness([[1, 1], [1, 1]]), "SINGULAR_OR_MECHANISM");
+    expectStructuralErrorCode(() => diagnoseEquilibratedStiffness([[1, 1 - 1e-13], [1 - 1e-13, 1]]), "SINGULAR_OR_MECHANISM");
+  });
+
+  it("rejects material asymmetry in the reduced stiffness matrix", () => {
+    expectStructuralErrorCode(() => diagnoseEquilibratedStiffness([[1, 0.1], [0.2, 1]]), "NON_SYMMETRIC_STIFFNESS");
+  });
+
+  it("keeps the Cholesky preflight scale-invariant for extreme finite stiffness magnitudes", () => {
+    for (const scale of [1e200, 1e-200]) {
+      const result = diagnoseEquilibratedStiffness([
+        [scale, 0.25 * scale],
+        [0.25 * scale, 4 * scale],
+      ]);
+      expect(result.minimumCholeskyPivot).toBeCloseTo(63 / 64, 12);
+      expect(result.maximumSymmetryResidual).toBe(0);
+    }
+  });
+
   it("matches the closed-form axial bar displacement and support reaction", () => {
     const length = 2;
     const force = 1000;
@@ -115,6 +160,9 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
     expect(result.numericalDiagnostics.estimatedEquilibratedConditionNumber1).toBeGreaterThanOrEqual(1);
     expect(Number.isFinite(result.numericalDiagnostics.estimatedEquilibratedConditionNumber1)).toBe(true);
     expect(result.numericalDiagnostics.conditionEstimateMethod).toContain("Computed 1-norm");
+    expect(result.numericalDiagnostics.minimumEquilibratedCholeskyPivot).toBeGreaterThan(1e-12);
+    expect(result.numericalDiagnostics.maximumEquilibratedSymmetryResidual).toBeLessThanOrEqual(64 * Number.EPSILON * result.numericalDiagnostics.freeDofCount);
+    expect(result.numericalDiagnostics.definitenessCheckMethod).toContain("Cholesky");
     expect(result.numericalDiagnostics.conditioningWarning).toBeNull();
   });
 

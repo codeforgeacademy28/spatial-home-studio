@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2026-11-24
+Last updated: 2026-11-25
 
 ## Implemented
 
@@ -1296,3 +1296,12 @@ MEP (electrical/plumbing/drainage/HVAC/fire), parametric roof/ceiling assemblies
 - Verification in this run: source/test edits and documentation were committed to a feature branch. GitHub Actions has a persistent pre-runner failure and the local environment cannot resolve `github.com`; therefore the new Vitest case, typecheck, full suite, audit and production build have **not executed**. No pass is claimed.
 - No runtime/development dependency changed. PyNiteFEA remains an isolated Python reference candidate pinned to immutable MIT source revision `88787712a4b0ff2269d266dbef75612e7f8802a9`; no browser solver candidate was newly selected or integrated.
 - Remaining gaps: execute the PyNite and in-repository analytical suites; compare independent closed-form and second-engine results; validate worker deployment/attestation and live PostgreSQL execution; independently characterize mechanisms/conditioning under representative building scales; obtain qualified structural-engineer review. This diagnostic does not establish structural adequacy or code compliance.
+
+
+## Reduced-stiffness definiteness diagnostic (2026-11-25)
+
+- Added a symmetric diagonal-equilibration and Cholesky preflight before the experimental dense frame LU solve.
+- The preflight rejects non-symmetric reduced stiffness, materially indefinite stiffness, zero diagonal DOFs and zero/near-zero dimensionless Cholesky pivots. This adds a fail-closed screen for invalid stiffness assembly and internal mechanisms that a general LU solve could otherwise solve when the matrix is nonsingular but indefinite.
+- Added numerical result fields for minimum equilibrated Cholesky pivot and maximum relative equilibrated symmetry residual. The existing stability status remains not-certified.
+- Five focused matrix fixtures are authored: positive-definite, indefinite, singular/near-mechanism, asymmetric and extreme-scale cases. No execution is claimed; GitHub Actions runner failures remain a blocker.
+- This is a numerical preflight only. It does not prove global stability, member capacity, serviceability, buckling resistance, second-order adequacy or code compliance. PyNite remains a separate unexecuted reference worker and qualified structural-engineer review remains mandatory.
