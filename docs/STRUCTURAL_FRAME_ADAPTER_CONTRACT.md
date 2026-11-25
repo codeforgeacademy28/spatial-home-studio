@@ -185,3 +185,19 @@ The experimental in-repository dense frame solver estimates the induced 1-norm c
 The estimator also fails closed to positive infinity if a diagonal root or any equilibrated matrix entry is non-finite. A regression uses a symmetric 2×2 matrix scaled by both 1e200 and 1e-200; its equilibrated matrix is `[[1, 1/8], [1/8, 1]]` and its exact induced 1-norm condition number is 9/7 in both cases.
 
 This is a floating-point conditioning diagnostic for the experimental solver, not a proof of stability, a substitute for independent solver comparison, or an engineering acceptance criterion. Singular/mechanism detection, benchmark execution, member capacity/serviceability, second-order effects and qualified engineering review remain separate gates. No dependency or solver candidate decision changed in this increment.
+
+
+## Reduced-stiffness positive-definiteness preflight (2026-11-25)
+
+Before the in-repository dense LU solve, the free-DOF stiffness matrix is checked after symmetric diagonal equilibration. The check:
+
+- rejects non-square/non-finite matrices and non-positive diagonal entries;
+- verifies matrix symmetry to a scale-aware floating-point tolerance;
+- performs a Cholesky factorization on the dimensionless equilibrated matrix;
+- rejects materially negative pivots as NON_POSITIVE_DEFINITE_STIFFNESS;
+- rejects zero or pivots at/below the configured relative pivot tolerance as SINGULAR_OR_MECHANISM;
+- reports the minimum dimensionless Cholesky pivot and maximum equilibrated symmetry residual in numerical diagnostics.
+
+The Cholesky pivot threshold reuses relativePivotTolerance (default 1e-12). Since diagonal equilibration makes the original diagonal entries unity, these pivots are dimensionless and do not depend on force/length unit scale. The check is a conservative numerical preflight, not an eigenvalue proof, a buckling check or a structural-stability certificate. The existing LU solve and equilibrium calculations still run only after the preflight succeeds.
+
+Focused fixtures cover a positive-definite matrix, an indefinite matrix, a singular/near-mechanism matrix, an asymmetric matrix and the same positive-definite matrix at 1e200 and 1e-200 stiffness scales. They are authored but remain unexecuted while GitHub Actions cannot allocate a runner.
