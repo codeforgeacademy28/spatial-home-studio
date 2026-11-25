@@ -369,8 +369,19 @@ export function diagnoseEquilibratedStiffness(
   }
 
   const diagonal = matrix.map((row, index) => row[index]);
-  if (diagonal.some(value => value <= 0)) {
-    throw new StructuralSolverError("NON_POSITIVE_STIFFNESS_DIAGONAL", "Reduced elastic stiffness must have strictly positive diagonal entries after restraints are applied");
+  const negativeDiagonalIndex = diagonal.findIndex(value => value < 0);
+  if (negativeDiagonalIndex >= 0) {
+    throw new StructuralSolverError("NON_POSITIVE_STIFFNESS_DIAGONAL", "Reduced elastic stiffness has a negative diagonal entry", {
+      index: negativeDiagonalIndex,
+      value: diagonal[negativeDiagonalIndex],
+    });
+  }
+  const zeroDiagonalIndex = diagonal.findIndex(value => value === 0);
+  if (zeroDiagonalIndex >= 0) {
+    throw new StructuralSolverError("SINGULAR_OR_MECHANISM", "Reduced elastic stiffness has an unconstrained zero-stiffness degree of freedom", {
+      index: zeroDiagonalIndex,
+      value: diagonal[zeroDiagonalIndex],
+    });
   }
   const roots = diagonal.map(value => Math.sqrt(value));
   if (roots.some(value => !Number.isFinite(value) || value === 0)) {
@@ -390,15 +401,15 @@ export function diagnoseEquilibratedStiffness(
     for (let j = i + 1; j < n; j++) {
       const a = equilibrated[i][j];
       const b = equilibrated[j][i];
-      const residual = Math.abs(a - b);
-      maximumSymmetryResidual = Math.max(maximumSymmetryResidual, residual);
-      const symmetryTolerance = symmetryFactor * Math.max(1, Math.abs(a), Math.abs(b));
-      if (residual > symmetryTolerance) {
+      const symmetryScale = Math.max(1, Math.abs(a), Math.abs(b));
+      const relativeResidual = Math.abs(a / symmetryScale - b / symmetryScale);
+      maximumSymmetryResidual = Math.max(maximumSymmetryResidual, relativeResidual);
+      if (relativeResidual > symmetryFactor) {
         throw new StructuralSolverError("NON_SYMMETRIC_STIFFNESS", "Reduced elastic stiffness lost symmetry beyond floating-point assembly tolerance", {
           row: i,
           column: j,
-          symmetryResidual: residual,
-          tolerance: symmetryTolerance,
+          relativeSymmetryResidual: relativeResidual,
+          tolerance: symmetryFactor,
         });
       }
     }
@@ -432,7 +443,7 @@ export function diagnoseEquilibratedStiffness(
         minimumCholeskyPivot = Math.min(minimumCholeskyPivot, pivot);
         lower[row][column] = Math.sqrt(pivot);
       } else {
-        const symmetricEntry = (equilibrated[row][column] + equilibrated[column][row]) / 2;
+        const symmetricEntry = equilibrated[row][column] / 2 + equilibrated[column][row] / 2;
         lower[row][column] = (symmetricEntry - accumulated) / lower[column][column];
         if (!Number.isFinite(lower[row][column])) {
           throw new StructuralSolverError("NON_FINITE_STIFFNESS_FACTOR", "Equilibrated Cholesky factorization produced a non-finite coefficient", {
