@@ -24,7 +24,7 @@ export type LinearFrameAnalysisSelection =
   | { kind: "load-combination"; id: string };
 
 export interface LinearFrameSolverOptions {
-  /** Relative scaled-pivot threshold. This is not a condition-number estimate. */
+  /** Relative LU scaled-pivot and equilibrated Cholesky-pivot threshold; not a condition-number estimate. */
   relativePivotTolerance?: number;
   /** Dense solver safety limit; 360 DOFs is 60 six-DOF nodes. */
   maxDofs?: number;
