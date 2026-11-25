@@ -115,6 +115,10 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
     expect(result.maximumSymmetryResidual).toBe(0);
   });
 
+  it("classifies a zero diagonal degree of freedom as a mechanism", () => {
+    expectStructuralErrorCode(() => diagnoseEquilibratedStiffness([[0, 0], [0, 1]]), "SINGULAR_OR_MECHANISM");
+  });
+
   it("rejects an indefinite reduced stiffness instead of solving it as an ordinary frame", () => {
     expectStructuralErrorCode(() => diagnoseEquilibratedStiffness([[1, 2], [2, 1]]), "NON_POSITIVE_DEFINITE_STIFFNESS");
   });
@@ -156,6 +160,9 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
     expect(result.numericalDiagnostics.estimatedEquilibratedConditionNumber1).toBeGreaterThanOrEqual(1);
     expect(Number.isFinite(result.numericalDiagnostics.estimatedEquilibratedConditionNumber1)).toBe(true);
     expect(result.numericalDiagnostics.conditionEstimateMethod).toContain("Computed 1-norm");
+    expect(result.numericalDiagnostics.minimumEquilibratedCholeskyPivot).toBeGreaterThan(1e-12);
+    expect(result.numericalDiagnostics.maximumEquilibratedSymmetryResidual).toBeLessThanOrEqual(64 * Number.EPSILON * result.numericalDiagnostics.freeDofCount);
+    expect(result.numericalDiagnostics.definitenessCheckMethod).toContain("Cholesky");
     expect(result.numericalDiagnostics.conditioningWarning).toBeNull();
   });
 
