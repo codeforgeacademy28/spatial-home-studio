@@ -789,3 +789,10 @@ This increment adds regression coverage only; it does not change collision seman
 - [x] Preserve canonical world-coordinate output, stable region IDs and source edge/wall provenance.
 - [x] Add translated L/T/cross/courtyard region fixtures, collision-query equivalence, nested-hole/island room coverage and seeded partition metamorphic tests.
 - [ ] Execute the complete automated suite and browser/device acceptance on the final integrated stack.
+
+
+### Nested room-boundary tolerance consistency
+
+- [x] Reuse the shared Euclidean finite-segment predicate for nested-ring shared-edge endpoint classification (draft PR #276).
+- [ ] Complete adversarial shared-edge segmentation, near-coincident boundary and large-coordinate topology comparisons.
+- [ ] Complete interactive room merge/split, boundary repair preview and reviewed semantic reassignment.
