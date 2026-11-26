@@ -935,4 +935,4 @@ Final-head CI record for PR #276 code head `7ce2e0e2000dada124889d57980f9cd2f059
 - A tolerance-only near contact remains collision-positive when within the configured linear tolerance, but no longer reports a fabricated zero minimum boundary distance.
 - Added regressions for within-tolerance and beyond-tolerance parallel paths, plus a true shallow-angle crossing.
 - No dependency or canonical model/schema change.
-- Tests are authored but not executed. PR-head Actions and local test execution are pending; do not infer success from the code diff.
+- Tests are authored but not executed. Code-bearing head `f43b821aeab020072bb07185f6e70675a53aaf98` Actions run [#45750498283](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45750498283) failed before workflow steps; verify job `139676982021` reported `steps: null` and `logs_url: null`, the step endpoint returned an empty array, and log retrieval returned HTTP 404 `BlobNotFound`. Dependency installation, npm audit, typecheck, Vitest and production build did not execute. No passing verification is claimed.

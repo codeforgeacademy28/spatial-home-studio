@@ -334,3 +334,6 @@ Verification record for PR #276 code head `7ce2e0e2000dada124889d57980f9cd2f059d
 - [ ] Sweep through a wall at a shallow angle whose endpoint offsets are individually within tolerance: report zero distance for the true crossing.
 - [ ] Repeat with reversed wall direction, region ordering, a courtyard hole boundary and a large translated coordinate frame.
 - [ ] Verify the same collision snapshot drives both walkthrough blocking and diagnostic clearance; browser/device acceptance remains a separate release gate.
+
+
+Verification record for PR #278 code-bearing head `f43b821aeab020072bb07185f6e70675a53aaf98`: Actions run [#45750498283](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45750498283) failed before workflow steps. Verify job `139676982021` returned `steps: null` and `logs_url: null`; the step endpoint returned an empty array and log retrieval returned HTTP 404 `BlobNotFound`. Automated and browser acceptance items remain open.

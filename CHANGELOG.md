@@ -1027,3 +1027,10 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Preserve tolerance-aware collision decisions (`radius + linear tolerance`) while reporting physical centre-path clearance.
 - Add regressions for a sub-tolerance parallel near contact, a beyond-tolerance clear path and a shallow-angle true crossing.
 - No dependency or schema change. Automated verification remains pending.
+
+
+## CI verification record — PR #278 code-bearing head (2026-11-26)
+
+- Head `f43b821aeab020072bb07185f6e70675a53aaf98` triggered Actions run [#45750498283](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45750498283). The first attempt failed before workflow steps; one failed-job rerun was attempted and also failed before steps.
+- Latest verify job `139676982021` reported `steps: null` and `logs_url: null`; the step endpoint returned an empty array and log retrieval returned HTTP 404 `BlobNotFound`.
+- Dependency installation, npm audit, typecheck, Vitest and production build did not execute. No passing verification is claimed; PR #278 remains draft.
