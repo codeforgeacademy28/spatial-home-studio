@@ -149,6 +149,39 @@ describe("queryWallRegionCollision", () => {
       start: { x: 0, y: 0 }, end: { x: 1, y: 1 }, radius: 0.1,
     }, malformed, tolerance)).toThrow(/counter-clockwise/);
   });
+  it("reports physical clearance for a tolerance-classified near contact", () => {
+    const region = rectangleRegion("near", 0, 0, 2, 2);
+    const withinTolerance = 0.5e-8;
+    const near = queryWallRegionCollision({
+      start: { x: -withinTolerance, y: 0.5 },
+      end: { x: -withinTolerance, y: 1.5 },
+      radius: 0,
+    }, [region], tolerance);
+    expect(near.collides).toBe(true);
+    expect(near.collidingRegionIds).toEqual(["near"]);
+    expect(near.minimumBoundaryDistance).toBeCloseTo(withinTolerance, 15);
+
+    const beyondTolerance = 2e-8;
+    const clear = queryWallRegionCollision({
+      start: { x: -beyondTolerance, y: 0.5 },
+      end: { x: -beyondTolerance, y: 1.5 },
+      radius: 0,
+    }, [region], tolerance);
+    expect(clear.collides).toBe(false);
+    expect(clear.minimumBoundaryDistance).toBeCloseTo(beyondTolerance, 15);
+  });
+
+  it("reports zero clearance for a true shallow-angle crossing", () => {
+    const region = rectangleRegion("crossed", 0, 0, 2, 2);
+    const result = queryWallRegionCollision({
+      start: { x: -0.9e-8, y: 0.5 },
+      end: { x: 0.9e-8, y: 1.5 },
+      radius: 0,
+    }, [region], tolerance);
+    expect(result.collides).toBe(true);
+    expect(result.minimumBoundaryDistance).toBe(0);
+  });
+
   it("keeps swept-disc boundary distance stable in a large coordinate frame", () => {
     const offset = 1_000_000_000;
     const region = rectangleRegion("translated", offset, -offset, offset + 2, -offset + 2);

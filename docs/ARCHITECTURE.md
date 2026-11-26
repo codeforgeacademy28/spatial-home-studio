@@ -566,3 +566,7 @@ The translation cannot recover precision already lost while generating or storin
 ## Shared nested-boundary tolerance predicate
 
 `buildRegionsFromNestedRings` reuses the geometry core's `pointOnSegment` predicate when deciding whether a tolerance-classified endpoint touch belongs to an already shared edge. This keeps wall-network noding, strict hole clearance and nested-face adjacency on one physical linear-tolerance contract: a clamped Euclidean point-to-finite-segment distance with circular endpoint caps. A duplicated area-only orientation/bounding-box predicate is not used for adjacency decisions. Authored ring coordinates remain unchanged; the tolerance only governs classification.
+
+## Unexpanded swept-wall clearance diagnostics (2026-11-26)
+
+The wall-region collision query reports the physical Euclidean distance between the camera-centre sweep segment and each outer/hole boundary. A strict floating-point segment-crossing predicate returns zero only for an actual represented crossing, endpoint contact or collinear overlap; otherwise the shared clamped point-to-finite-segment distance supplies the minimum. The geometry tolerance is applied separately in the collision threshold (`distance <= radius + tolerance.linear`). Consequently, a tolerance-classified near contact may still be a collision while `minimumBoundaryDistance` remains the non-zero physical clearance. This diagnostic is based on JavaScript floating-point coordinates, not arbitrary-precision predicates.

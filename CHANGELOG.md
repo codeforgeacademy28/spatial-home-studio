@@ -1019,3 +1019,18 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 
 - Final code head `7ce2e0e2000dada124889d57980f9cd2f059de22` triggered Actions run [#45543223567](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45543223567); verify job `138966511527` failed before steps (`steps: null`, empty step list, log retrieval HTTP 404 `BlobNotFound`).
 - Dependency installation, npm audit, typecheck, Vitest and production build did not execute. No passing verification is claimed; PR #276 remains draft.
+
+## Unreleased — unexpanded joined-wall sweep clearance (2026-11-26, draft PR #278)
+
+- Separate true segment intersection from tolerance-expanded contact so the minimum boundary distance is not forced to zero for a non-intersecting near contact.
+- Reuse the shared Euclidean point-to-finite-segment primitive for moving and stationary sweep distances.
+- Preserve tolerance-aware collision decisions (`radius + linear tolerance`) while reporting physical centre-path clearance.
+- Add regressions for a sub-tolerance parallel near contact, a beyond-tolerance clear path and a shallow-angle true crossing.
+- No dependency or schema change. Automated verification remains pending.
+
+
+## CI verification record — PR #278 code-bearing head (2026-11-26)
+
+- Head `f43b821aeab020072bb07185f6e70675a53aaf98` triggered Actions run [#45750498283](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45750498283). The first attempt failed before workflow steps; one failed-job rerun was attempted and also failed before steps.
+- Latest verify job `139676982021` reported `steps: null` and `logs_url: null`; the step endpoint returned an empty array and log retrieval returned HTTP 404 `BlobNotFound`.
+- Dependency installation, npm audit, typecheck, Vitest and production build did not execute. No passing verification is claimed; PR #278 remains draft.
