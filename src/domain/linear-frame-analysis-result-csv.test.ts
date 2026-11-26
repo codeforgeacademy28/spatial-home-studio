@@ -45,8 +45,10 @@ function result(overrides: Partial<LinearFrameAnalysisResult> = {}): LinearFrame
     },
     numericalDiagnostics: {
       freeDofCount: 6, minimumScaledPivot: 0.25, pivotThreshold: 1e-12,
-      estimatedEquilibratedConditionNumber1: 12,
-      conditionEstimateMethod: "computed-inverse-1-norm", conditioningWarning: "screening warning", pivotMetricNote: "pivot is not condition",
+      estimatedEquilibratedConditionNumber1: 12, minimumEquilibratedCholeskyPivot: 0.5,
+      maximumEquilibratedSymmetryResidual: 0, reducedSystemFactorizationStatus: "performed",
+      definitenessCheckMethod: "Cholesky preflight", conditionEstimateMethod: "computed-inverse-1-norm",
+      conditioningWarning: "screening warning", pivotMetricNote: "pivot is not condition",
     },
     limitations: ["experimental", "not a design check"],
     ...overrides,
@@ -101,6 +103,10 @@ describe("linear frame analysis CSV", () => {
     expect(csv).toContain('"B,1"');
     expect(csv).toContain("local_axis_z_z");
     expect(csv).toContain("condition_estimate_method");
+    expect(csv).toContain("reduced_system_factorization_status");
+    expect(csv).toContain("minimum_equilibrated_cholesky_pivot");
+    expect(csv).toContain("maximum_equilibrated_symmetry_residual");
+    expect(csv).toContain('"Cholesky preflight"');
     expect(csv).toContain('"computed-inverse-1-norm"');
     expect(csv).toContain('"screening warning"');
     expect(csv).toContain('"experimental; not a design check"');
@@ -121,7 +127,37 @@ describe("linear frame analysis CSV", () => {
     expect(metadata[headers.indexOf("dx_m")]).toBe("");
     expect(metadata[headers.indexOf("solver_engine")]).toBe("spatial-home-studio-3d-euler-bernoulli-frame");
     expect(metadata[headers.indexOf("condition_estimate_method")]).toBe("computed-inverse-1-norm");
+    expect(metadata[headers.indexOf("reduced_system_factorization_status")]).toBe("performed");
+    expect(metadata[headers.indexOf("minimum_equilibrated_cholesky_pivot")]).toBe("0.5");
     expect(metadata[headers.indexOf("member_actions_within_tolerance")]).toBe("true");
+  });
+
+  it("exports empty-system factorization metrics as blank rather than synthetic numeric values", () => {
+    const base = result();
+    const csv = linearFrameAnalysisResultToCsv({
+      ...base,
+      numericalDiagnostics: {
+        ...base.numericalDiagnostics,
+        freeDofCount: 0,
+        reducedSystemFactorizationStatus: "not-applicable-no-free-dofs",
+        minimumScaledPivot: null,
+        estimatedEquilibratedConditionNumber1: null,
+        minimumEquilibratedCholeskyPivot: null,
+        maximumEquilibratedSymmetryResidual: null,
+        definitenessCheckMethod: "Not applicable: no free DOFs",
+        conditionEstimateMethod: "Not applicable: no free DOFs",
+        conditioningWarning: null,
+        pivotMetricNote: "Not applicable: no free DOFs",
+      },
+    });
+    const rows = csv.trimEnd().split(/\r?\n/);
+    const headers = parseCsvRow(rows[0]!);
+    const metadata = parseCsvRow(rows[1]!);
+    expect(metadata[headers.indexOf("reduced_system_factorization_status")]).toBe("not-applicable-no-free-dofs");
+    for (const column of ["minimum_scaled_pivot", "condition_estimate_1_norm", "minimum_equilibrated_cholesky_pivot", "maximum_equilibrated_symmetry_residual"]) {
+      expect(metadata[headers.indexOf(column)]).toBe("");
+    }
+    expect(metadata[headers.indexOf("definiteness_check_method")]).toBe("Not applicable: no free DOFs");
   });
 
   it("sorts node and member records by ID independent of input order", () => {

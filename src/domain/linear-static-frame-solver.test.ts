@@ -90,6 +90,11 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
     expect(estimateEquilibratedConditionNumber1([[1, 0.9], [0.9, 1]])).toBeCloseTo(19, 9);
   });
 
+  it("returns null rather than a synthetic condition estimate for an empty reduced system", () => {
+    expect(estimateEquilibratedConditionNumber1([])).toBeNull();
+    expect(diagnoseEquilibratedStiffness([])).toEqual({ minimumCholeskyPivot: null, maximumSymmetryResidual: null });
+  });
+
   it("returns an unresolved estimate for malformed or singular matrices", () => {
     expect(estimateEquilibratedConditionNumber1([[1, 2], [2]])).toBe(Number.POSITIVE_INFINITY);
     expect(estimateEquilibratedConditionNumber1([[1, 1], [1, 1]])).toBe(Number.POSITIVE_INFINITY);
@@ -141,6 +146,25 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
       expect(result.minimumCholeskyPivot).toBeCloseTo(63 / 64, 12);
       expect(result.maximumSymmetryResidual).toBe(0);
     }
+  });
+
+  it("marks factorization and conditioning diagnostics not applicable when every DOF is restrained", () => {
+    const model = oneBeam(2, [
+      support("s0", "n0", FIXED),
+      support("s1", "n1", FIXED),
+    ], []);
+    const result = solveLinearStaticFrame(model, LEVELS, "LC1");
+    expect(result.numericalDiagnostics.freeDofCount).toBe(0);
+    expect(result.numericalDiagnostics.reducedSystemFactorizationStatus).toBe("not-applicable-no-free-dofs");
+    expect(result.numericalDiagnostics.minimumScaledPivot).toBeNull();
+    expect(result.numericalDiagnostics.estimatedEquilibratedConditionNumber1).toBeNull();
+    expect(result.numericalDiagnostics.minimumEquilibratedCholeskyPivot).toBeNull();
+    expect(result.numericalDiagnostics.maximumEquilibratedSymmetryResidual).toBeNull();
+    expect(result.numericalDiagnostics.conditioningWarning).toBeNull();
+    expect(result.numericalDiagnostics.definitenessCheckMethod).toContain("Not applicable");
+    expect(result.numericalDiagnostics.conditionEstimateMethod).toContain("Not applicable");
+    expect(result.equilibrium.withinTolerance).toBe(true);
+    expect(result.nodeResults.every(node => node.displacementM.every(value => value === 0) && node.rotationRad.every(value => value === 0))).toBe(true);
   });
 
   it("matches the closed-form axial bar displacement and support reaction", () => {
