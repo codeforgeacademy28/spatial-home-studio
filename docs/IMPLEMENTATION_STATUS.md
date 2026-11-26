@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2026-11-25
+Last updated: 2026-11-26
 
 ## Implemented
 
@@ -1305,3 +1305,14 @@ MEP (electrical/plumbing/drainage/HVAC/fire), parametric roof/ceiling assemblies
 - Added numerical result fields for minimum equilibrated Cholesky pivot and maximum relative equilibrated symmetry residual. The existing stability status remains not-certified.
 - Five focused matrix fixtures are authored: positive-definite, indefinite, singular/near-mechanism, asymmetric and extreme-scale cases. No execution is claimed; GitHub Actions runner failures remain a blocker.
 - This is a numerical preflight only. It does not prove global stability, member capacity, serviceability, buckling resistance, second-order adequacy or code compliance. PyNite remains a separate unexecuted reference worker and qualified structural-engineer review remains mandatory.
+
+
+## No-free-DOF numerical diagnostic semantics (2026-11-26)
+
+- Corrected empty reduced-system reporting. When every authored DOF is restrained, the reduced matrix has dimension zero and no LU/Cholesky factorization or condition estimate is performed.
+- Replaced prior synthetic `1` sentinels with `null` for minimum LU pivot, minimum equilibrated Cholesky pivot, maximum symmetry residual, and equilibrated 1-norm condition estimate. Added `reducedSystemFactorizationStatus` with explicit `not-applicable-no-free-dofs` state; method/note strings explain the skipped calculations.
+- Kept the constrained-displacement/reaction recovery path intact. A zero-free-DOF result is not a structural-safety or adequacy finding.
+- Extended deterministic analysis CSV with the factorization status, Cholesky pivot, symmetry residual and method; not-applicable numeric values are blank cells, not zero.
+- Added focused regressions for an all-restrained two-node frame, empty matrix helpers, CSV column alignment and null export semantics.
+- Tests are authored but not executed in this environment. The latest inspected CI runs for PRs #96–#98 and #277 failed before runner allocation with empty/null step lists; no typecheck, Vitest, audit or production build was run. No passing verification is claimed.
+- No dependencies or solver selection changed. PyNiteFEA remains an isolated MIT-licensed reference worker pinned to immutable source revision `88787712a4b0ff2269d266dbef75612e7f8802a9`; its numerical benchmarks remain unexecuted. Qualified structural-engineer review remains mandatory.

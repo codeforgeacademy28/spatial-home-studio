@@ -201,3 +201,14 @@ Before the in-repository dense LU solve, the free-DOF stiffness matrix is checke
 The Cholesky pivot threshold reuses relativePivotTolerance (default 1e-12). Since diagonal equilibration makes the original diagonal entries unity, these pivots are dimensionless and do not depend on force/length unit scale. The check is a conservative numerical preflight, not an eigenvalue proof, a buckling check or a structural-stability certificate. The existing LU solve and equilibrium calculations still run only after the preflight succeeds.
 
 Focused fixtures cover a positive-definite matrix, an indefinite matrix, a singular/near-mechanism matrix, an asymmetric matrix and the same positive-definite matrix at 1e200 and 1e-200 stiffness scales. They are authored but remain unexecuted while GitHub Actions cannot allocate a runner.
+
+
+## Empty reduced systems and honest numerical diagnostics (2026-11-26)
+
+A model may have zero free degrees of freedom after authored support restraints are applied. In that case the reduced stiffness matrix is empty: no LU elimination, Cholesky factorization, or condition estimate has been performed. The previous numeric sentinel values of `1` for minimum pivots and condition estimate were not measured results and could be mistaken for a well-conditioned factorization.
+
+The solver now reports `reducedSystemFactorizationStatus = "not-applicable-no-free-dofs"` and emits `null` for the minimum LU pivot, minimum equilibrated Cholesky pivot, maximum symmetry residual, and equilibrated condition estimate. The method fields explicitly say the corresponding operation was not performed. For non-empty reduced systems, existing finite numerical metrics remain unchanged. A zero-free-DOF model may still have authored support reactions recovered from the constrained residual; this diagnostic change does not classify it as structurally adequate or safe.
+
+The deterministic analysis CSV now includes the factorization status, Cholesky pivot, equilibrated symmetry residual, and definiteness-check method. Null numeric metrics are emitted as empty cells, not zero or a fabricated unit value. Tests cover both a fully restrained two-node frame and the exported metadata alignment.
+
+These are truthful reporting semantics for an empty algebraic system. They do not replace independent solver benchmarks, internal-mechanism assessment for non-empty systems, professional review, or any design/code check.

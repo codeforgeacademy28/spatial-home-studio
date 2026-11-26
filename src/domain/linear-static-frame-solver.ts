@@ -91,11 +91,12 @@ export interface LinearFrameAnalysisResult {
   equilibrium: FrameEquilibriumResult;
   numericalDiagnostics: {
     freeDofCount: number;
-    minimumScaledPivot: number;
+    minimumScaledPivot: number | null;
     pivotThreshold: number;
-    estimatedEquilibratedConditionNumber1: number;
-    minimumEquilibratedCholeskyPivot: number;
-    maximumEquilibratedSymmetryResidual: number;
+    estimatedEquilibratedConditionNumber1: number | null;
+    minimumEquilibratedCholeskyPivot: number | null;
+    maximumEquilibratedSymmetryResidual: number | null;
+    reducedSystemFactorizationStatus: "performed" | "not-applicable-no-free-dofs";
     definitenessCheckMethod: string;
     conditionEstimateMethod: string;
     conditioningWarning: string | null;
@@ -260,9 +261,9 @@ function addInto(target: number[], source: readonly number[]): void {
  * Computes the inverse 1-norm from all LU inverse columns after diagonal equilibration.
  * This floating-point diagnostic is not a stability certificate.
  */
-export function estimateEquilibratedConditionNumber1(matrix: readonly (readonly number[])[]): number {
+export function estimateEquilibratedConditionNumber1(matrix: readonly (readonly number[])[]): number | null {
   const n = matrix.length;
-  if (n === 0) return 1;
+  if (n === 0) return null;
   if (matrix.some(row => row.length !== n || row.some(value => !Number.isFinite(value)))) return Number.POSITIVE_INFINITY;
   const diagonal = matrix.map((row, index) => row[index]);
   if (diagonal.some(value => !Number.isFinite(value) || value <= 0)) return Number.POSITIVE_INFINITY;
@@ -351,8 +352,8 @@ export function estimateEquilibratedConditionNumber1(matrix: readonly (readonly 
  * near-mechanisms before the general LU solve. This is not a stability certificate.
  */
 export interface EquilibratedStiffnessDiagnostics {
-  minimumCholeskyPivot: number;
-  maximumSymmetryResidual: number;
+  minimumCholeskyPivot: number | null;
+  maximumSymmetryResidual: number | null;
 }
 
 export function diagnoseEquilibratedStiffness(
@@ -363,7 +364,7 @@ export function diagnoseEquilibratedStiffness(
   if (!Number.isFinite(relativePivotTolerance) || relativePivotTolerance <= 0 || relativePivotTolerance >= 1) {
     throw new StructuralSolverError("INVALID_STIFFNESS_DIAGNOSTIC_OPTIONS", "The equilibrated Cholesky pivot tolerance must be finite and between zero and one");
   }
-  if (n === 0) return { minimumCholeskyPivot: 1, maximumSymmetryResidual: 0 };
+  if (n === 0) return { minimumCholeskyPivot: null, maximumSymmetryResidual: null };
   if (matrix.some(row => row.length !== n || row.some(value => !Number.isFinite(value)))) {
     throw new StructuralSolverError("INVALID_STIFFNESS_MATRIX", "Reduced stiffness matrix must be square and finite");
   }
@@ -464,9 +465,9 @@ function solveDense(
   rhs: readonly number[],
   relativeTolerance: number,
   failureCode = "SINGULAR_OR_MECHANISM",
-): { solution: number[]; minimumScaledPivot: number } {
+): { solution: number[]; minimumScaledPivot: number | null } {
   const n = input.length;
-  if (n === 0) return { solution: [], minimumScaledPivot: 1 };
+  if (n === 0) return { solution: [], minimumScaledPivot: null };
   const a = input.map(row => [...row]);
   const b = [...rhs];
   const rowScale = a.map(row => Math.max(...row.map(Math.abs)));
@@ -1220,10 +1221,17 @@ export function solveLinearStaticFrame(
       estimatedEquilibratedConditionNumber1: estimatedCondition,
       minimumEquilibratedCholeskyPivot: definiteness.minimumCholeskyPivot,
       maximumEquilibratedSymmetryResidual: definiteness.maximumSymmetryResidual,
-      definitenessCheckMethod: "Symmetric diagonal equilibration followed by Cholesky factorization; dimensionless pivot screening only, not a stability certificate",
-      conditionEstimateMethod: "Computed 1-norm condition estimate from LU inverse columns on diagonally equilibrated reduced stiffness",
-      conditioningWarning: !Number.isFinite(estimatedCondition) ? "Condition estimate is unresolved; do not interpret the solution as numerically reliable." : estimatedCondition >= 1e10 ? "Estimated equilibrated condition number is high (>= 1e10); results may be sensitive to input precision and modelling assumptions." : null,
-      pivotMetricNote: "Minimum scaled elimination pivot; a screening metric only, not a matrix condition number or stability certificate.",
+      reducedSystemFactorizationStatus: free.length === 0 ? "not-applicable-no-free-dofs" : "performed",
+      definitenessCheckMethod: free.length === 0
+        ? "Not applicable: no free DOFs; no reduced stiffness Cholesky factorization was performed."
+        : "Symmetric diagonal equilibration followed by Cholesky factorization; dimensionless pivot screening only, not a stability certificate",
+      conditionEstimateMethod: free.length === 0
+        ? "Not applicable: no free DOFs; no reduced stiffness condition estimate was computed."
+        : "Computed 1-norm condition estimate from LU inverse columns on diagonally equilibrated reduced stiffness",
+      conditioningWarning: estimatedCondition === null ? null : !Number.isFinite(estimatedCondition) ? "Condition estimate is unresolved; do not interpret the solution as numerically reliable." : estimatedCondition >= 1e10 ? "Estimated equilibrated condition number is high (>= 1e10); results may be sensitive to input precision and modelling assumptions." : null,
+      pivotMetricNote: solved.minimumScaledPivot === null
+        ? "Not applicable: no free DOFs; no elimination pivots were generated."
+        : "Minimum scaled elimination pivot; a screening metric only, not a matrix condition number or stability certificate.",
     },
     limitations: [...LIMITATIONS],
   };

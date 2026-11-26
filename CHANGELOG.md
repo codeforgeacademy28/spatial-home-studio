@@ -1153,3 +1153,11 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Fail closed for asymmetric, indefinite, singular or near-mechanism reduced stiffness matrices; zero diagonal DOFs are classified as mechanisms, and the reported symmetry residual is relative to the equilibrated entry scale.
 - Added minimum dimensionless Cholesky-pivot and symmetry-residual diagnostics plus focused regression fixtures.
 - Tests are authored but not executed because GitHub Actions jobs are failing before runner allocation; no build or numerical benchmark pass is claimed.
+
+
+## 2026-11-26 — Report empty reduced systems without synthetic solver metrics
+
+- For fully restrained models with zero free DOFs, report factorization status as not applicable and return null for LU/Cholesky pivots, equilibrated symmetry residual and condition estimate instead of synthetic numeric `1` values.
+- Keep constrained displacement/reaction recovery intact; explicitly avoid implying structural adequacy from a zero-dimensional reduced system.
+- Extend the deterministic analysis CSV with factorization status and Cholesky/symmetry diagnostics; null metrics serialize as empty cells.
+- Add solver and CSV regression coverage. Tests remain unexecuted because the observed GitHub Actions runs failed before runner allocation; no typecheck, test, audit or production-build pass is claimed.
