@@ -16,7 +16,7 @@ const headers = [
   "member_local_moment_residual_x_Nm", "member_local_moment_residual_y_Nm", "member_local_moment_residual_z_Nm",
   "member_force_residual_magnitude_N", "member_moment_residual_magnitude_Nm",
   "member_action_equilibrium_within_tolerance",
-  "solver_engine", "solver_status", "condition_estimate_method", "definiteness_check_method", "conditioning_warning",
+  "solver_engine", "solver_status", "condition_estimate_method", "conditioning_warning",
   "pivot_metric_note", "limitations", "free_dof_force_residual_max_N",
   "free_dof_moment_residual_max_Nm", "global_force_residual_x_N", "global_force_residual_y_N",
   "global_force_residual_z_N", "global_moment_residual_x_Nm", "global_moment_residual_y_Nm",
@@ -46,7 +46,7 @@ export function linearFrameAnalysisResultToCsv(result: LinearFrameAnalysisResult
     .map(item => `${item.loadCaseId}=${item.factor}`).join(";");
   const audit = [
     result.engine, result.status, result.numericalDiagnostics.conditionEstimateMethod,
-    result.numericalDiagnostics.definitenessCheckMethod, result.numericalDiagnostics.conditioningWarning, result.numericalDiagnostics.pivotMetricNote,
+    result.numericalDiagnostics.conditioningWarning, result.numericalDiagnostics.pivotMetricNote,
     result.limitations.join("; "), result.equilibrium.freeDofForceResidualMaxN,
     result.equilibrium.freeDofMomentResidualMaxNm, ...result.equilibrium.globalForceResidualN,
     ...result.equilibrium.globalMomentResidualNm, result.equilibrium.memberForceResidualMaxN,

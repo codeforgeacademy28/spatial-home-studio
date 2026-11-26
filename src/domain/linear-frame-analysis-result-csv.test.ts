@@ -96,6 +96,8 @@ function csvColumnCount(line: string): number {
 describe("linear frame analysis CSV", () => {
   it("exports SI node results, member actions, local axes and complete solver audit metadata", () => {
     const csv = linearFrameAnalysisResultToCsv(result());
+    const header = parseCsvRow(csv.split(/\r?\n/, 1)[0]!);
+    expect(header.filter(column => column === "definiteness_check_method")).toHaveLength(1);
     expect(csv).toContain('"analysis_kind","analysis_id"');
     expect(csv).toContain('"load-combination","ULS, primary"');
     expect(csv).toContain('"DEAD=1.2;LIVE=1.5"');
