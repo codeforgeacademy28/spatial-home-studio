@@ -326,3 +326,11 @@ Verification record for PR #274 final code head `8657f361e9ef0ddce43ec00f133e44f
 
 
 Verification record for PR #276 code head `7ce2e0e2000dada124889d57980f9cd2f059de22`: Actions run [#45543223567](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45543223567) failed before execution. Verify job `138966511527` returned `steps: null`, the step endpoint returned an empty array and log retrieval returned HTTP 404 `BlobNotFound`. Automated and browser acceptance items remain open.
+
+## Joined-wall sweep clearance diagnostics
+
+- [ ] Move parallel to a joined wall at a gap below linear tolerance with a zero-radius test sweep: collision is tolerance-positive, while the reported minimum boundary distance equals the non-zero physical gap.
+- [ ] Repeat with a gap above linear tolerance: no collision and the reported distance remains the physical gap.
+- [ ] Sweep through a wall at a shallow angle whose endpoint offsets are individually within tolerance: report zero distance for the true crossing.
+- [ ] Repeat with reversed wall direction, region ordering, a courtyard hole boundary and a large translated coordinate frame.
+- [ ] Verify the same collision snapshot drives both walkthrough blocking and diagnostic clearance; browser/device acceptance remains a separate release gate.

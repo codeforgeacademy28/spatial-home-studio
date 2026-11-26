@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2026-11-24
+Last updated: 2026-11-26
 
 - The shared point-on-segment predicate now applies the declared linear tolerance as Euclidean distance to the finite segment, including circular endpoint caps. This prevents diagonal endpoint near-misses from being accepted solely because each coordinate offset independently falls inside tolerance. Added primitive, point-in-ring, segment-intersection and wall-network noding regressions. Tolerance-classified endpoint-to-endpoint touches now use a deterministic representative in the derived working graph; authored baselines remain unchanged and snaps that collapse a short wall are refused. Code-bearing head Actions run #45112679403 failed before the first workflow step; verify job 137488361041 returned steps: null, an empty step list and no logs URL, and log retrieval returned HTTP 404 BlobNotFound. Dependency installation, audit, typecheck, unit tests and production build did not execute. No passing verification is claimed.
 
@@ -927,3 +927,12 @@ Final code-bearing push verification for PR #274: Actions run [#45322437992](htt
 
 
 Final-head CI record for PR #276 code head `7ce2e0e2000dada124889d57980f9cd2f059de22`: GitHub Actions run [#45543223567](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45543223567) completed with failure before execution. Verify job `138966511527` reported `steps: null`; the step endpoint returned an empty array and log retrieval returned HTTP 404 `BlobNotFound`. No checkout, dependency installation, npm audit, typecheck, Vitest or production build ran. This is a runner/job-start failure, not a source-code test result. Keep PR #276 draft.
+
+## 2026-11-26 — unexpanded joined-wall sweep clearance (draft PR #278)
+
+- Separated exact-with-respect-to-represented-coordinates segment intersection from tolerance-based collision classification.
+- Reused the geometry core's clamped Euclidean point-to-finite-segment distance for both stationary and moving sweeps.
+- A tolerance-only near contact remains collision-positive when within the configured linear tolerance, but no longer reports a fabricated zero minimum boundary distance.
+- Added regressions for within-tolerance and beyond-tolerance parallel paths, plus a true shallow-angle crossing.
+- No dependency or canonical model/schema change.
+- Tests are authored but not executed. PR-head Actions and local test execution are pending; do not infer success from the code diff.

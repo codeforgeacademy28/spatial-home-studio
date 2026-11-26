@@ -796,3 +796,9 @@ This increment adds regression coverage only; it does not change collision seman
 - [x] Reuse the shared Euclidean finite-segment predicate for nested-ring shared-edge endpoint classification (draft PR #276).
 - [ ] Complete adversarial shared-edge segmentation, near-coincident boundary and large-coordinate topology comparisons.
 - [ ] Complete interactive room merge/split, boundary repair preview and reviewed semantic reassignment.
+
+## Joined-wall sweep distance diagnostics — 2026-11-26
+
+- [x] Keep tolerance-expanded collision classification separate from the unexpanded Euclidean centre-path clearance reported to diagnostics (draft PR #278).
+- [x] Reuse the shared finite-segment distance primitive and explicitly reject non-finite distance/intersection arithmetic.
+- [ ] Execute collision, geometry, typecheck, audit and production-build suites on the final stacked head; complete browser/device walkthrough acceptance.

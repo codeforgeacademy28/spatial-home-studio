@@ -1,6 +1,8 @@
 import { union, type Geom } from "polyclip-ts";
 import {
   classifySegmentIntersection,
+  distancePointToSegment,
+  orient2d,
   pointInRing,
   signedRingArea,
   minimumCoordinateOrigin,
@@ -22,30 +24,59 @@ export interface WallRegionCollisionResult {
   collides: boolean;
   /** Stable, sorted IDs of joined wall regions touched by the swept footprint. */
   collidingRegionIds: readonly string[];
-  /** Minimum centre-path distance to any outer or hole boundary, in metres. */
+  /** Unexpanded Euclidean centre-path distance to any outer or hole boundary, in metres. */
   minimumBoundaryDistance: number;
 }
 
-function pointSegmentDistance(point: Point2, segment: Segment2): number {
-  const dx = segment.b.x - segment.a.x;
-  const dy = segment.b.y - segment.a.y;
-  const relativeX = point.x - segment.a.x;
-  const relativeY = point.y - segment.a.y;
-  const lengthSquared = dx * dx + dy * dy;
-  const t = Math.max(0, Math.min(1,
-    (relativeX * dx + relativeY * dy) / lengthSquared,
-  ));
-  return Math.hypot(relativeX - t * dx, relativeY - t * dy);
+/**
+ * Exact-with-respect-to-the-current floating-point coordinates segment crossing.
+ * Unlike classifySegmentIntersection, this predicate does not inflate geometry
+ * by the caller's physical tolerance. It is used only to decide whether the
+ * centre path's true Euclidean distance is zero.
+ */
+function pointOnExactSegment(point: Point2, segment: Segment2, orientation: number): boolean {
+  return orientation === 0 &&
+    point.x >= Math.min(segment.a.x, segment.b.x) &&
+    point.x <= Math.max(segment.a.x, segment.b.x) &&
+    point.y >= Math.min(segment.a.y, segment.b.y) &&
+    point.y <= Math.max(segment.a.y, segment.b.y);
 }
 
-function segmentDistance(first: Segment2, second: Segment2, tolerance: GeometryTolerance): number {
-  if (classifySegmentIntersection(first, second, tolerance) !== "none") return 0;
-  return Math.min(
-    pointSegmentDistance(first.a, second),
-    pointSegmentDistance(first.b, second),
-    pointSegmentDistance(second.a, first),
-    pointSegmentDistance(second.b, first),
-  );
+function segmentsIntersectExactly(first: Segment2, second: Segment2): boolean {
+  const o1 = orient2d(first.a, first.b, second.a);
+  const o2 = orient2d(first.a, first.b, second.b);
+  const o3 = orient2d(second.a, second.b, first.a);
+  const o4 = orient2d(second.a, second.b, first.b);
+  if (![o1, o2, o3, o4].every(Number.isFinite)) {
+    throw new Error("Wall sweep intersection arithmetic exceeded the finite numeric range");
+  }
+
+  const firstStraddles = (o1 > 0 && o2 < 0) || (o1 < 0 && o2 > 0);
+  const secondStraddles = (o3 > 0 && o4 < 0) || (o3 < 0 && o4 > 0);
+  return (firstStraddles && secondStraddles) ||
+    pointOnExactSegment(second.a, first, o1) ||
+    pointOnExactSegment(second.b, first, o2) ||
+    pointOnExactSegment(first.a, second, o3) ||
+    pointOnExactSegment(first.b, second, o4);
+}
+
+/**
+ * Returns the unexpanded Euclidean distance between two finite segments.
+ * Tolerance-based contact is applied later by the collision threshold; it must
+ * not overwrite the physical clearance reported to diagnostics.
+ */
+function segmentDistance(first: Segment2, second: Segment2): number {
+  if (segmentsIntersectExactly(first, second)) return 0;
+  const distances = [
+    distancePointToSegment(first.a, second),
+    distancePointToSegment(first.b, second),
+    distancePointToSegment(second.a, first),
+    distancePointToSegment(second.b, first),
+  ];
+  if (!distances.every(Number.isFinite)) {
+    throw new Error("Wall sweep distance exceeded the finite numeric range");
+  }
+  return Math.min(...distances);
 }
 
 function validateRegion(region: WallPlanRegion, tolerance: GeometryTolerance): number {
@@ -232,8 +263,8 @@ export function queryWallRegionCollision(
       for (let index = 0; index < ring.length; index += 1) {
         const edge: Segment2 = { a: ring[index], b: ring[(index + 1) % ring.length] };
         const distance = stationary
-          ? pointSegmentDistance(sweep.start, edge)
-          : segmentDistance(movement, edge, tolerance);
+          ? distancePointToSegment(sweep.start, edge)
+          : segmentDistance(movement, edge);
         regionDistance = Math.min(regionDistance, distance);
       }
     }
