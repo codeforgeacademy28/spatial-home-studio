@@ -344,3 +344,6 @@ Verification record for PR #276 code head `7ce2e0e2000dada124889d57980f9cd2f059d
 
 
 Verification record for PR #278 code-bearing head `f43b821aeab020072bb07185f6e70675a53aaf98`: Actions run [#45750498283](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45750498283) failed before workflow steps. Verify job `139676982021` returned `steps: null` and `logs_url: null`; the step endpoint returned an empty array and log retrieval returned HTTP 404 `BlobNotFound`. Automated and browser acceptance items remain open.
+
+
+Verification record for PR #280 final code/documentation head before this CI note: Actions run [#45936751145](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45936751145) failed before workflow steps. Verify job `140301601281` returned `steps: null` and `logs_url: null`; the step endpoint returned an empty array and log retrieval returned HTTP 404 `BlobNotFound`. Dependency installation, npm audit, typecheck, Vitest and production build did not execute. Keep PR #280 draft; browser/device acceptance remains open.
