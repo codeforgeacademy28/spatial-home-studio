@@ -49,6 +49,13 @@ Record browser/device, commit SHA, test date and any failed step in the PR discu
 
 ## Joined-wall collision checks added
 
+### Sub-tolerance movement and physical clearance
+
+- [ ] Move toward a wall by a non-zero distance shorter than the linear contact tolerance; confirm collision uses the full swept segment and reports the closest point, not the starting pose.
+- [ ] Move away from a wall by a non-zero distance shorter than the linear contact tolerance; confirm the sweep remains clear when its complete segment stays beyond `radius + tolerance.linear` and reports the endpoint-side minimum distance.
+- [ ] Confirm only exactly identical start/end coordinates take the stationary point-distance path; tolerance must not collapse movement.
+
+
 - [ ] Verify joined L/T/cross junctions at actual browser camera scale, including finite end clearances.
 - [ ] Verify door passage at sill/head boundaries and confirm windows remain non-traversable.
 - [ ] Verify movement while ascending/descending stairs selects the correct wall vertical band.
