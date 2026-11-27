@@ -3,7 +3,7 @@
 - Treat a sweep as stationary only when start and end coordinates are exactly equal. A non-zero movement shorter than the linear contact tolerance now uses full finite-segment distance rather than measuring only from its start point.
 - Keep physical clearance unexpanded; apply the configured linear tolerance only to the collision threshold.
 - Add approaching and receding sub-tolerance sweep regressions, and update architecture, implementation status, roadmap and consolidated walkthrough acceptance documentation.
-- No dependency added. Tests are authored but not executed; final-head Actions, dependency audit, typecheck, Vitest and production build remain unverified until a runner executes the workflow.
+- No dependency added. Tests are authored but not executed. Final-head Actions run [#45936751145](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45936751145), verify job `140301601281`, failed before steps (`steps: null`, `logs_url: null`); the step endpoint returned an empty array and log retrieval returned HTTP 404 `BlobNotFound`. Dependency installation, npm audit, typecheck, Vitest and production build did not execute; no passing verification is claimed.
 
 ## Unreleased — PR #274 final-head verification blocker (2026-11-24)
 
