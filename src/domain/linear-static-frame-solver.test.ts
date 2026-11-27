@@ -222,6 +222,48 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
     }
   });
 
+  it("rejects a finite load that overflows while being scaled into equilibrated coordinates", () => {
+    const base = oneBeam(2, [support("fixed", "n0", FIXED)], [{
+      id: "overflow-equilibrated-load",
+      targetKind: "node",
+      targetId: "n1",
+      kind: "point-force",
+      components: [0, 0, 1e300],
+    }]);
+    const scaledModel: StructuralModel = {
+      ...base,
+      materials: (base.materials ?? []).map(material => ({
+        ...material,
+        elasticModulusPa: material.elasticModulusPa * 1e-150,
+      })),
+    };
+    expectStructuralErrorCode(
+      () => solveLinearStaticFrame(scaledModel, LEVELS, "LC1"),
+      "NON_FINITE_EQUILIBRATED_LOAD",
+    );
+  });
+
+  it("rejects a non-finite physical displacement during unscaling instead of returning an invalid result", () => {
+    const base = oneBeam(2, [support("fixed", "n0", FIXED)], [{
+      id: "overflow-displacement",
+      targetKind: "node",
+      targetId: "n1",
+      kind: "point-force",
+      components: [0, 0, 1e15],
+    }]);
+    const scaledModel: StructuralModel = {
+      ...base,
+      materials: (base.materials ?? []).map(material => ({
+        ...material,
+        elasticModulusPa: material.elasticModulusPa * 1e-300,
+      })),
+    };
+    expectStructuralErrorCode(
+      () => solveLinearStaticFrame(scaledModel, LEVELS, "LC1"),
+      "NON_FINITE_DISPLACEMENT",
+    );
+  });
+
   it("maps a diagonal plan-axis axial bar through global loads, local axes, displacements and reactions", () => {
     const length = 2;
     const force = 1_000;
