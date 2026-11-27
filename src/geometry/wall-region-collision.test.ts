@@ -149,6 +149,26 @@ describe("queryWallRegionCollision", () => {
       start: { x: 0, y: 0 }, end: { x: 1, y: 1 }, radius: 0.1,
     }, malformed, tolerance)).toThrow(/counter-clockwise/);
   });
+  it("measures a non-zero sweep shorter than linear tolerance over its full segment", () => {
+    const region = rectangleRegion("short-motion", 0, 0, 2, 2);
+    const approaching = queryWallRegionCollision({
+      start: { x: -1.5e-8, y: 0.5 },
+      end: { x: -0.5e-8, y: 0.5 },
+      radius: 0,
+    }, [region], tolerance);
+    expect(approaching.collides).toBe(true);
+    expect(approaching.collidingRegionIds).toEqual(["short-motion"]);
+    expect(approaching.minimumBoundaryDistance).toBeCloseTo(0.5e-8, 15);
+
+    const receding = queryWallRegionCollision({
+      start: { x: -3e-8, y: 1.5 },
+      end: { x: -2.5e-8, y: 1.5 },
+      radius: 0,
+    }, [region], tolerance);
+    expect(receding.collides).toBe(false);
+    expect(receding.minimumBoundaryDistance).toBeCloseTo(2.5e-8, 15);
+  });
+
   it("reports physical clearance for a tolerance-classified near contact", () => {
     const region = rectangleRegion("near", 0, 0, 2, 2);
     const withinTolerance = 0.5e-8;
