@@ -32,6 +32,7 @@
 - [x] Localize joined-wall offset-panel polygon union and source-panel centroid attribution before clipping; restore canonical world coordinates after region normalization.
 - [ ] Add broader adversarial fuzz/metamorphic geometry tests and independent review for post-opening shells.
 - [x] Add swept-disc collision query against boolean-unioned joined-wall regions, including continuous path checks and hole clearance.
+- [x] Preserve every non-zero swept segment, including motion shorter than the linear contact tolerance; apply tolerance only to the collision threshold and report full-segment Euclidean clearance.
 - [x] Integrate finite-height vertical-cylinder sweeps with walkthrough movement, hosted door passage and wall bands from every storey; cache by immutable model snapshot.
 - [x] Add finite-height vertical-cylinder collision against validated horizontal storey slab prisms, including strict non-penetrating face contact and stairwell/courtyard holes.
 - [x] Add continuous finite-height vertical-cylinder collision against triangulated single-plane normal-thickness roof prisms, preserving courtyard holes and disconnected regions.
