@@ -1,3 +1,10 @@
+## Unreleased — solve the reduced frame system in symmetric equilibrated coordinates (2026-11-27)
+
+- Apply the same symmetric diagonal equilibration to the actual dense LU solve that is already used by the Cholesky preflight and condition estimator: solve the equilibrated reduced stiffness/load system, then recover original SI displacements.
+- Reject malformed/non-finite reduced systems, unsafe diagonal scaling, non-finite equilibrated loads and non-finite displacement recovery; do not regularize or silently alter the stiffness.
+- Expose the exact reduced-system solve method in numerical diagnostics and deterministic CSV exports; clarify that the minimum scaled pivot is measured on the equilibrated matrix.
+- Add extreme common stiffness/load-scale cantilever regression coverage, deterministic overflow-failure fixtures and CSV method-alignment assertions. Tests remain unexecuted while GitHub Actions runner allocation is blocked.
+
 ## Unreleased — independently audit PyNite global and member equilibrium (2026-11-23)
 
 - Recompute whole-model force/moment resultants from canonical SI nodal/member loads, exact combination factors and returned support reactions after worker-result parsing.

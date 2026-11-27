@@ -156,6 +156,7 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
     const result = solveLinearStaticFrame(model, LEVELS, "LC1");
     expect(result.numericalDiagnostics.freeDofCount).toBe(0);
     expect(result.numericalDiagnostics.reducedSystemFactorizationStatus).toBe("not-applicable-no-free-dofs");
+    expect(result.numericalDiagnostics.reducedSystemSolveMethod).toBe("not-applicable-no-free-dofs");
     expect(result.numericalDiagnostics.minimumScaledPivot).toBeNull();
     expect(result.numericalDiagnostics.estimatedEquilibratedConditionNumber1).toBeNull();
     expect(result.numericalDiagnostics.minimumEquilibratedCholeskyPivot).toBeNull();
@@ -181,6 +182,7 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
     expect(result.nodeResults.find(node => node.nodeId === "n0")!.reactionNAndNm.forceN[0]).toBeCloseTo(-force, 7);
     expect(result.equilibrium.withinTolerance).toBe(true);
     expect(result.memberResults[0].localStartAction[0]).toBeCloseTo(-force, 7);
+    expect(result.numericalDiagnostics.reducedSystemSolveMethod).toBe("symmetric-diagonal-equilibration+scaled-partial-pivot-lu");
     expect(result.numericalDiagnostics.estimatedEquilibratedConditionNumber1).toBeGreaterThanOrEqual(1);
     expect(Number.isFinite(result.numericalDiagnostics.estimatedEquilibratedConditionNumber1)).toBe(true);
     expect(result.numericalDiagnostics.conditionEstimateMethod).toContain("Computed 1-norm");
@@ -188,6 +190,78 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
     expect(result.numericalDiagnostics.maximumEquilibratedSymmetryResidual).toBeLessThanOrEqual(64 * Number.EPSILON * result.numericalDiagnostics.freeDofCount);
     expect(result.numericalDiagnostics.definitenessCheckMethod).toContain("Cholesky");
     expect(result.numericalDiagnostics.conditioningWarning).toBeNull();
+  });
+
+  it("keeps cantilever displacement invariant when stiffness and applied load are scaled together across extreme finite ranges", () => {
+    const length = 2;
+    const force = -1_000;
+    const expected = force * length ** 3 / (3 * MATERIAL.elasticModulusPa * SECTION.inertiaYM4);
+    for (const factor of [1e140, 1e-140]) {
+      const base = oneBeam(length, [support("fixed", "n0", FIXED)], [{
+        id: "scaled-tip",
+        targetKind: "node",
+        targetId: "n1",
+        kind: "point-force",
+        components: [0, 0, force * factor],
+      }]);
+      const scaledModel: StructuralModel = {
+        ...base,
+        materials: (base.materials ?? []).map(material => ({
+          ...material,
+          elasticModulusPa: material.elasticModulusPa * factor,
+        })),
+      };
+      const result = solveLinearStaticFrame(scaledModel, LEVELS, "LC1");
+      const tip = result.nodeResults.find(node => node.nodeId === "n1")!;
+      expect(Number.isFinite(tip.displacementM[2])).toBe(true);
+      expect(tip.displacementM[2]).toBeCloseTo(expected, 9);
+      expect(result.numericalDiagnostics.reducedSystemSolveMethod)
+        .toBe("symmetric-diagonal-equilibration+scaled-partial-pivot-lu");
+      expect(Number.isFinite(result.numericalDiagnostics.minimumScaledPivot)).toBe(true);
+      expect(Number.isFinite(result.numericalDiagnostics.estimatedEquilibratedConditionNumber1)).toBe(true);
+    }
+  });
+
+  it("rejects a finite load that overflows while being scaled into equilibrated coordinates", () => {
+    const base = oneBeam(2, [support("fixed", "n0", FIXED)], [{
+      id: "overflow-equilibrated-load",
+      targetKind: "node",
+      targetId: "n1",
+      kind: "point-force",
+      components: [0, 0, 1e300],
+    }]);
+    const scaledModel: StructuralModel = {
+      ...base,
+      materials: (base.materials ?? []).map(material => ({
+        ...material,
+        elasticModulusPa: material.elasticModulusPa * 1e-150,
+      })),
+    };
+    expectStructuralErrorCode(
+      () => solveLinearStaticFrame(scaledModel, LEVELS, "LC1"),
+      "NON_FINITE_EQUILIBRATED_LOAD",
+    );
+  });
+
+  it("rejects a non-finite physical displacement during unscaling instead of returning an invalid result", () => {
+    const base = oneBeam(2, [support("fixed", "n0", FIXED)], [{
+      id: "overflow-displacement",
+      targetKind: "node",
+      targetId: "n1",
+      kind: "point-force",
+      components: [0, 0, 1e15],
+    }]);
+    const scaledModel: StructuralModel = {
+      ...base,
+      materials: (base.materials ?? []).map(material => ({
+        ...material,
+        elasticModulusPa: material.elasticModulusPa * 1e-300,
+      })),
+    };
+    expectStructuralErrorCode(
+      () => solveLinearStaticFrame(scaledModel, LEVELS, "LC1"),
+      "NON_FINITE_DISPLACEMENT",
+    );
   });
 
   it("maps a diagonal plan-axis axial bar through global loads, local axes, displacements and reactions", () => {

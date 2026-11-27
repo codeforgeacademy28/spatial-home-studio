@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2026-11-26
+Last updated: 2026-11-27
 
 ## Implemented
 
@@ -1316,3 +1316,15 @@ MEP (electrical/plumbing/drainage/HVAC/fire), parametric roof/ceiling assemblies
 - Added focused regressions for an all-restrained two-node frame, empty matrix helpers, CSV column alignment and null export semantics.
 - Tests are authored but not executed in this environment. The latest inspected CI runs for PRs #96–#98 and #277 failed before runner allocation with empty/null step lists; no typecheck, Vitest, audit or production build was run. No passing verification is claimed.
 - No dependencies or solver selection changed. PyNiteFEA remains an isolated MIT-licensed reference worker pinned to immutable source revision `88787712a4b0ff2269d266dbef75612e7f8802a9`; its numerical benchmarks remain unexecuted. Qualified structural-engineer review remains mandatory.
+
+
+## Symmetrically equilibrated reduced-system solve (2026-11-27)
+
+- Changed the experimental 3D frame solver to solve K u=f in symmetric diagonal-equilibration coordinates: D=diag(sqrt(Kii)), A=D^-1 K D^-1, g=D^-1 f, solve A y=g, then recover u=D^-1 y.
+- The same equilibrated stiffness is now the basis for the Cholesky preflight, condition estimate and dense scaled-partial-pivot LU solve. Reactions/member actions continue to use the original global stiffness, original applied loads and recovered SI displacements.
+- Added deterministic rejection for malformed/non-finite reduced systems, unsafe stiffness scaling, non-finite equilibrated loads and non-finite unscaled displacement recovery. No matrix regularization or silent repair is performed.
+- Added reducedSystemSolveMethod to numerical diagnostics and the CSV export. The pivot note now identifies that the minimum elimination pivot is measured on the equilibrated reduced system. Empty systems continue to report the solve method as not applicable.
+- Added a cantilever regression that scales elastic modulus and applied load together by 1e140 and 1e-140 and checks that the physical displacement remains unchanged. Added negative regressions for equilibrated-load overflow and non-finite physical displacement recovery, plus CSV metadata assertions for the solve method.
+- Verification status: code/test/documentation changes are committed to a feature branch. GitHub Actions is currently unable to allocate a runner on the inspected PR heads; therefore the new Vitest cases, typecheck, full test suite, dependency audit and production build have not executed. No pass is claimed. The independent arithmetic transformation is exact by substitution, but it is not a substitute for running the implementation.
+- No dependency or solver selection changed. PyNiteFEA remains an isolated MIT-licensed reference worker pinned to immutable source revision 88787712a4b0ff2269d266dbef75612e7f8802a9; its real-engine benchmarks remain unexecuted. npm and Python runtime lockfiles remain outstanding.
+- Remaining gates: execute repository and worker suites when Actions runners are available; compare PyNite and in-repository solver results against closed-form axial/cantilever/simply-supported and frame benchmarks; verify representative mixed-stiffness models and worker deployment; obtain qualified structural-engineer review. This solver remains experimental and does not establish structural adequacy or code compliance.

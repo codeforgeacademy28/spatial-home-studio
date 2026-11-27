@@ -47,6 +47,7 @@ function result(overrides: Partial<LinearFrameAnalysisResult> = {}): LinearFrame
       freeDofCount: 6, minimumScaledPivot: 0.25, pivotThreshold: 1e-12,
       estimatedEquilibratedConditionNumber1: 12, minimumEquilibratedCholeskyPivot: 0.5,
       maximumEquilibratedSymmetryResidual: 0, reducedSystemFactorizationStatus: "performed",
+      reducedSystemSolveMethod: "symmetric-diagonal-equilibration+scaled-partial-pivot-lu",
       definitenessCheckMethod: "Cholesky preflight", conditionEstimateMethod: "computed-inverse-1-norm",
       conditioningWarning: "screening warning", pivotMetricNote: "pivot is not condition",
     },
@@ -106,6 +107,7 @@ describe("linear frame analysis CSV", () => {
     expect(csv).toContain("local_axis_z_z");
     expect(csv).toContain("condition_estimate_method");
     expect(csv).toContain("reduced_system_factorization_status");
+    expect(csv).toContain("reduced_system_solve_method");
     expect(csv).toContain("minimum_equilibrated_cholesky_pivot");
     expect(csv).toContain("maximum_equilibrated_symmetry_residual");
     expect(csv).toContain('"Cholesky preflight"');
@@ -130,6 +132,7 @@ describe("linear frame analysis CSV", () => {
     expect(metadata[headers.indexOf("solver_engine")]).toBe("spatial-home-studio-3d-euler-bernoulli-frame");
     expect(metadata[headers.indexOf("condition_estimate_method")]).toBe("computed-inverse-1-norm");
     expect(metadata[headers.indexOf("reduced_system_factorization_status")]).toBe("performed");
+    expect(metadata[headers.indexOf("reduced_system_solve_method")]).toBe("symmetric-diagonal-equilibration+scaled-partial-pivot-lu");
     expect(metadata[headers.indexOf("minimum_equilibrated_cholesky_pivot")]).toBe("0.5");
     expect(metadata[headers.indexOf("member_actions_within_tolerance")]).toBe("true");
   });
@@ -142,6 +145,7 @@ describe("linear frame analysis CSV", () => {
         ...base.numericalDiagnostics,
         freeDofCount: 0,
         reducedSystemFactorizationStatus: "not-applicable-no-free-dofs",
+        reducedSystemSolveMethod: "not-applicable-no-free-dofs",
         minimumScaledPivot: null,
         estimatedEquilibratedConditionNumber1: null,
         minimumEquilibratedCholeskyPivot: null,
@@ -156,6 +160,7 @@ describe("linear frame analysis CSV", () => {
     const headers = parseCsvRow(rows[0]!);
     const metadata = parseCsvRow(rows[1]!);
     expect(metadata[headers.indexOf("reduced_system_factorization_status")]).toBe("not-applicable-no-free-dofs");
+    expect(metadata[headers.indexOf("reduced_system_solve_method")]).toBe("not-applicable-no-free-dofs");
     for (const column of ["minimum_scaled_pivot", "condition_estimate_1_norm", "minimum_equilibrated_cholesky_pivot", "maximum_equilibrated_symmetry_residual"]) {
       expect(metadata[headers.indexOf(column)]).toBe("");
     }

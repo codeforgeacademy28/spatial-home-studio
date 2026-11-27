@@ -212,3 +212,14 @@ The solver now reports `reducedSystemFactorizationStatus = "not-applicable-no-fr
 The deterministic analysis CSV now includes the factorization status, Cholesky pivot, equilibrated symmetry residual, and definiteness-check method. Null numeric metrics are emitted as empty cells, not zero or a fabricated unit value. Tests cover both a fully restrained two-node frame and the exported metadata alignment.
 
 These are truthful reporting semantics for an empty algebraic system. They do not replace independent solver benchmarks, internal-mechanism assessment for non-empty systems, professional review, or any design/code check.
+
+
+## Symmetric diagonal equilibration for the actual reduced-system solve (2026-11-27)
+
+The in-repository solver now performs its dense LU solve on the same symmetrically diagonally equilibrated reduced stiffness matrix used by the Cholesky preflight and condition estimate. Let D = diag(sqrt(Kii)), A = D^-1 K D^-1, and g = D^-1 f. The solver computes A y = g with scaled partial-pivot LU, then recovers the physical displacement vector as u = D^-1 y. Reactions and member actions continue to be recovered from the original unscaled global stiffness/load model and the recovered SI displacements.
+
+This avoids asking the LU factorization to operate on the raw reduced matrix when translational and rotational DOFs or member stiffness scales differ substantially. The solve boundary rejects non-finite or dimensionally misaligned reduced systems, non-positive scaling diagonals, non-finite equilibrated loads, and non-finite recovered displacements with deterministic errors. It does not regularize, perturb or silently repair a matrix.
+
+The reducedSystemSolveMethod diagnostic records symmetric-diagonal-equilibration+scaled-partial-pivot-lu for a non-empty solve and not-applicable-no-free-dofs when no solve is performed. minimumScaledPivot now explicitly describes the elimination pivot on the equilibrated reduced matrix; it remains a screening metric, not a condition number or stability certificate. The CSV includes the method so exported results retain the numerical path used.
+
+A focused cantilever regression scales both elastic modulus and applied point load together by 1e140 and 1e-140; the expected physical displacement is unchanged. Additional failure fixtures require deterministic rejection when a finite load overflows during equilibration or when the recovered physical displacement overflows. These tests are authored but not executed because the latest Actions run failed before any runner step. No external dependency or solver candidate changed. PyNite remains a separate pinned MIT reference worker whose real-engine benchmark execution is still outstanding. This numerical scaling change does not establish structural adequacy, member capacity/serviceability, code compliance or construction safety; qualified structural-engineer review remains mandatory.
