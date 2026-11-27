@@ -1,10 +1,12 @@
 # Implementation status
 
-Last updated: 2026-11-26
+Last updated: 2026-11-27
 
 - The shared point-on-segment predicate now applies the declared linear tolerance as Euclidean distance to the finite segment, including circular endpoint caps. This prevents diagonal endpoint near-misses from being accepted solely because each coordinate offset independently falls inside tolerance. Added primitive, point-in-ring, segment-intersection and wall-network noding regressions. Tolerance-classified endpoint-to-endpoint touches now use a deterministic representative in the derived working graph; authored baselines remain unchanged and snaps that collapse a short wall are refused. Code-bearing head Actions run #45112679403 failed before the first workflow step; verify job 137488361041 returned steps: null, an empty step list and no logs URL, and log retrieval returned HTTP 404 BlobNotFound. Dependency installation, audit, typecheck, unit tests and production build did not execute. No passing verification is claimed.
 
 ## Implemented
+
+- Joined-wall sweep degeneracy is based on exact endpoint equality rather than `movementLength <= tolerance.linear`. Non-zero sweeps shorter than the contact tolerance are evaluated over the complete segment; physical minimum boundary distance is not replaced by the start-point distance. Added approaching/receding sub-tolerance regressions. Final-head Actions run [#45936751145](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45936751145) failed before execution: verify job `140301601281` returned `steps: null` and `logs_url: null`; the step endpoint returned an empty array and log retrieval returned HTTP 404 `BlobNotFound`. Dependency installation, npm audit, typecheck, Vitest and production build did not execute. No passing verification is claimed.
 
 - Added deterministic acute/near-parallel wall-offset regression coverage across seven junction angles (2°–178°), including large-origin translation, bounded miter reach, finite output and source-order invariance. This is authored test coverage; the current branch's CI runner failure means the tests have not yet been executed.
 

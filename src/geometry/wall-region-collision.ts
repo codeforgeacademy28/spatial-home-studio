@@ -245,7 +245,9 @@ export function queryWallRegionCollision(
   }
 
   const movement: Segment2 = { a: sweep.start, b: sweep.end };
-  const stationary = Math.hypot(sweep.end.x - sweep.start.x, sweep.end.y - sweep.start.y) <= tolerance.linear;
+  // Linear tolerance belongs to the collision threshold, not to path degeneracy.
+  // Any representable non-zero movement must be measured over its full segment.
+  const stationary = sweep.start.x === sweep.end.x && sweep.start.y === sweep.end.y;
   const midpoint = {
     x: sweep.start.x + (sweep.end.x - sweep.start.x) / 2,
     y: sweep.start.y + (sweep.end.y - sweep.start.y) / 2,

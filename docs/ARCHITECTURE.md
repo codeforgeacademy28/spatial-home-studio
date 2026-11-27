@@ -56,6 +56,8 @@ The deterministic geometry layer exposes `queryWallRegionCollision`, which accep
 
 The primitive is renderer-independent and returns region IDs plus minimum centre-path boundary distance. It remains the planar subroutine used by `queryWallSolidCylinderCollision`, which clips a finite-height vertical-cylinder sweep to each opening-aware wall band's vertical overlap interval. The walkthrough controller integrates that query across all storeys. The planar query alone is not a full 3D body model or code-compliance validator.
 
+A sweep is stationary only when both endpoint coordinates are exactly equal. A non-zero segment is never collapsed merely because its length is at or below the physical contact tolerance: the full segment determines minimum Euclidean clearance, while `radius + tolerance.linear` is applied separately to the collision decision. This keeps sub-tolerance movement diagnostics physically meaningful.
+
 
 ## Room coverage validation
 
