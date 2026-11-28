@@ -1,3 +1,8 @@
+## Unreleased — PR #282 vertical wall-sweep verification blocker (2026-11-28)
+
+- PR workflow run [#46104958971](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46104958971) failed before verification steps. Verify job `140855521500` returned `steps: null` and `logs_url: null`; no checkout, dependency installation, npm audit, typecheck, Vitest or production build ran. No passing verification is claimed.
+- PR #282 adds exact-endpoint stationary classification for vertical wall-band sweeps, sub-tolerance approach/departure regressions and weighted clipped-coordinate interpolation. Keep the PR draft; browser/device acceptance remains open.
+
 ## Unreleased — preserve sub-tolerance joined-wall sweep segments (2026-11-27)
 
 - Treat a sweep as stationary only when start and end coordinates are exactly equal. A non-zero movement shorter than the linear contact tolerance now uses full finite-segment distance rather than measuring only from its start point.
