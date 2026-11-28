@@ -347,3 +347,13 @@ Verification record for PR #278 code-bearing head `f43b821aeab020072bb07185f6e70
 
 
 Verification record for PR #280 final code/documentation head before this CI note: Actions run [#45936751145](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45936751145) failed before workflow steps. Verify job `140301601281` returned `steps: null` and `logs_url: null`; the step endpoint returned an empty array and log retrieval returned HTTP 404 `BlobNotFound`. Dependency installation, npm audit, typecheck, Vitest and production build did not execute. Keep PR #280 draft; browser/device acceptance remains open.
+
+
+## Sub-tolerance vertical wall-band sweeps
+
+- [ ] Move a finite-height body upward by a non-zero foot-elevation distance shorter than the linear tolerance, starting just outside and ending inside the expanded wall-band overlap; confirm the clipped plan path still detects wall collision.
+- [ ] Reverse the same vertical/plan sweep; confirm collision result, layer attribution and clearance are invariant.
+- [ ] Move a body out of a wall-band overlap by a non-zero vertical distance shorter than linear tolerance while its later plan path approaches the wall; confirm the later, vertically disjoint portion is not tested against that wall band.
+- [ ] Confirm exactly equal start/end foot elevations use the stationary interval path; a merely sub-tolerance delta must not.
+- [ ] Repeat with descending movement, non-zero body radius, hosted door openings and multiple adjacent wall bands.
+- [ ] Record final integrated commit SHA and test date. Automated tests and browser/device walkthrough acceptance remain separate gates.

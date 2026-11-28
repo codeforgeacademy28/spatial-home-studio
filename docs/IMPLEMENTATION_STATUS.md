@@ -6,6 +6,9 @@ Last updated: 2026-11-27
 
 ## Implemented
 
+- Finite-height wall collision no longer treats a non-zero vertical foot-elevation sweep at or below linear tolerance as stationary. The configured tolerance expands the wall/body overlap band, while the plan path is clipped to the actual overlap parameter interval. Weighted interpolation avoids avoidable overflow in finite opposite-sign endpoint differences; derived interval/interpolation arithmetic now fails explicitly when it leaves the finite numeric range. Added approaching/receding sub-tolerance vertical sweep regressions. Tests are authored but not executed; verification status is recorded in the PR and changelog.
+
+
 - Joined-wall sweep degeneracy is based on exact endpoint equality rather than `movementLength <= tolerance.linear`. Non-zero sweeps shorter than the contact tolerance are evaluated over the complete segment; physical minimum boundary distance is not replaced by the start-point distance. Added approaching/receding sub-tolerance regressions. Final-head Actions run [#45936751145](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45936751145) failed before execution: verify job `140301601281` returned `steps: null` and `logs_url: null`; the step endpoint returned an empty array and log retrieval returned HTTP 404 `BlobNotFound`. Dependency installation, npm audit, typecheck, Vitest and production build did not execute. No passing verification is claimed.
 
 - Added deterministic acute/near-parallel wall-offset regression coverage across seven junction angles (2°–178°), including large-origin translation, bounded miter reach, finite output and source-order invariance. This is authored test coverage; the current branch's CI runner failure means the tests have not yet been executed.

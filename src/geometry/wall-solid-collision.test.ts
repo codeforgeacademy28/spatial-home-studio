@@ -184,6 +184,65 @@ describe("queryWallSolidCylinderCollision", () => {
     expect(queryWallSolidCylinderCollision(verticalSweep, model, tolerance).collides).toBe(true);
   });
 
+  it("clips a sub-tolerance vertical approach to the portion that overlaps the wall band", () => {
+    const elevated = wall("elevated", [0, 0], [4, 0], {
+      baseElevation: 2,
+      height: 1,
+    });
+    const model = buildWallSolidCollisionModel(volumeFor([elevated]), tolerance);
+    const verticalSweep: WallSolidBodySweep = {
+      start: {
+        plan: { x: 0.5, y: 0 },
+        footElevation: 0.999999985,
+      },
+      end: {
+        plan: { x: 2.5, y: 0 },
+        footElevation: 0.999999995,
+      },
+      radius: 0.05,
+      height: 1,
+    };
+
+    // The vertical travel is shorter than linear tolerance. The body starts
+    // just below the expanded overlap band and enters it during the sweep.
+    const result = queryWallSolidCylinderCollision(verticalSweep, model, tolerance);
+    expect(result.collides).toBe(true);
+    expect(result.collidingLayerIndices).toEqual([0]);
+
+    const reversed = queryWallSolidCylinderCollision({
+      ...verticalSweep,
+      start: verticalSweep.end,
+      end: verticalSweep.start,
+    }, model, tolerance);
+    expect(reversed).toEqual(result);
+  });
+
+  it("does not extend a sub-tolerance vertical departure beyond the actual wall-band overlap", () => {
+    const elevated = wall("elevated", [0, 0], [4, 0], {
+      baseElevation: 2,
+      height: 1,
+    });
+    const model = buildWallSolidCollisionModel(volumeFor([elevated]), tolerance);
+    const verticalSweep: WallSolidBodySweep = {
+      start: {
+        plan: { x: -2, y: 0.3 },
+        footElevation: 0.999999995,
+      },
+      end: {
+        plan: { x: 2, y: 0.05 },
+        footElevation: 0.999999985,
+      },
+      radius: 0.05,
+      height: 1,
+    };
+
+    // Only the first half of this short vertical movement overlaps the wall
+    // band. The plan path approaches the wall only after the body has left it.
+    const result = queryWallSolidCylinderCollision(verticalSweep, model, tolerance);
+    expect(result.collides).toBe(false);
+    expect(result.collidingLayerIndices).toEqual([]);
+  });
+
   it("allows a body that fits through a hosted door void", () => {
     const host = wall("host", [0, 0], [4, 0]);
     const door: HostedOpening = {

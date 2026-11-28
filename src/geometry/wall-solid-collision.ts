@@ -214,23 +214,43 @@ function verticalOverlapInterval(
   const minimumFoot = layerBase - bodyHeight - linearTolerance;
   const maximumFoot = layerTop + linearTolerance;
   const delta = endFoot - startFoot;
+  if (![minimumFoot, maximumFoot, delta].every(Number.isFinite)) {
+    throw new Error("Vertical wall sweep interval exceeded the finite numeric range");
+  }
 
-  if (Math.abs(delta) <= linearTolerance) {
+  // Contact tolerance expands the admissible wall/body overlap interval; it
+  // must not turn a represented non-zero vertical movement into a stationary
+  // pose. Clip every non-zero sweep to the actual parameter interval.
+  if (startFoot === endFoot) {
     return startFoot >= minimumFoot && startFoot <= maximumFoot
       ? { start: 0, end: 1 }
       : null;
   }
 
-  const first = (minimumFoot - startFoot) / delta;
-  const second = (maximumFoot - startFoot) / delta;
+  const firstNumerator = minimumFoot - startFoot;
+  const secondNumerator = maximumFoot - startFoot;
+  if (![firstNumerator, secondNumerator].every(Number.isFinite)) {
+    throw new Error("Vertical wall sweep interval exceeded the finite numeric range");
+  }
+  const first = firstNumerator / delta;
+  const second = secondNumerator / delta;
+  if (![first, second].every(Number.isFinite)) {
+    throw new Error("Vertical wall sweep parameter exceeded the finite numeric range");
+  }
   const lower = Math.max(0, Math.min(first, second));
   const upper = Math.min(1, Math.max(first, second));
   if (lower > upper) return null;
-  return { start: Math.max(0, lower), end: Math.min(1, upper) };
+  return { start: lower, end: upper };
 }
 
 function interpolate(first: number, second: number, parameter: number): number {
-  return first + (second - first) * parameter;
+  // Weighted interpolation avoids overflowing (second - first) for finite,
+  // opposite-sign coordinates whose convex combination is still representable.
+  const value = first * (1 - parameter) + second * parameter;
+  if (!Number.isFinite(value)) {
+    throw new Error("Wall sweep interpolation exceeded the finite numeric range");
+  }
+  return value;
 }
 
 /**
