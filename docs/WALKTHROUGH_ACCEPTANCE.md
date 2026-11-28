@@ -357,3 +357,6 @@ Verification record for PR #280 final code/documentation head before this CI not
 - [ ] Confirm exactly equal start/end foot elevations use the stationary interval path; a merely sub-tolerance delta must not.
 - [ ] Repeat with descending movement, non-zero body radius, hosted door openings and multiple adjacent wall bands.
 - [ ] Record final integrated commit SHA and test date. Automated tests and browser/device walkthrough acceptance remain separate gates.
+
+
+Verification record for PR #282 head `f8f2f7cd6ddc90fa69d5adfebc773e4523a2b64f`: Actions run [#46104958971](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46104958971) failed before verification steps. Verify job `140855521500` returned `steps: null` and `logs_url: null`; dependency installation, npm audit, typecheck, Vitest and production build did not execute. Keep all automated and browser acceptance items open.
