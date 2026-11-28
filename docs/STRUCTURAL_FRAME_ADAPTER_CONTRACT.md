@@ -223,3 +223,17 @@ This avoids asking the LU factorization to operate on the raw reduced matrix whe
 The reducedSystemSolveMethod diagnostic records symmetric-diagonal-equilibration+scaled-partial-pivot-lu for a non-empty solve and not-applicable-no-free-dofs when no solve is performed. minimumScaledPivot now explicitly describes the elimination pivot on the equilibrated reduced matrix; it remains a screening metric, not a condition number or stability certificate. The CSV includes the method so exported results retain the numerical path used.
 
 A focused cantilever regression scales both elastic modulus and applied point load together by 1e140 and 1e-140; the expected physical displacement is unchanged. Additional failure fixtures require deterministic rejection when a finite load overflows during equilibration or when the recovered physical displacement overflows. These tests are authored but not executed because the latest Actions run failed before any runner step. No external dependency or solver candidate changed. PyNite remains a separate pinned MIT reference worker whose real-engine benchmark execution is still outstanding. This numerical scaling change does not establish structural adequacy, member capacity/serviceability, code compliance or construction safety; qualified structural-engineer review remains mandatory.
+
+
+## Underflow-safe equilibrated load and displacement mapping (2026-11-28)
+
+Symmetric diagonal equilibration can overflow (already rejected) but can also underflow a non-zero finite value to exact zero. That is a different failure: the transformed system would no longer contain the authored reduced load, or the recovered physical displacement would silently lose a non-zero solver response. A small absolute equilibrium tolerance must not make such a lost response look acceptable.
+
+The in-repository solver now rejects both transformations explicitly:
+
+- UNDERFLOW_EQUILIBRATED_LOAD: a non-zero reduced SI load becomes exactly zero while forming g = D^-1 f.
+- UNDERFLOW_RECOVERED_DISPLACEMENT: a non-zero equilibrated solution component becomes exactly zero while recovering u = D^-1 y.
+
+The errors include the affected reduced DOF index and the source/scaling values. Exact zero input loads and exact zero solved components remain valid. This is a representability guard, not a minimum meaningful engineering load/displacement threshold; it does not impose a design tolerance or imply structural adequacy.
+
+Two beam-model regressions use finite, model-valid material/load values to exercise each conversion. They are authored but must be executed by Vitest/CI before the change is considered verified.

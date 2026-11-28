@@ -243,6 +243,48 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
     );
   });
 
+  it("rejects a non-zero reduced load that underflows to zero during equilibration", () => {
+    const base = oneBeam(2, [support("fixed", "n0", FIXED)], [{
+      id: "underflow-equilibrated-load",
+      targetKind: "node",
+      targetId: "n1",
+      kind: "point-force",
+      components: [0, 0, 1e-200],
+    }]);
+    const scaledModel: StructuralModel = {
+      ...base,
+      materials: (base.materials ?? []).map(material => ({
+        ...material,
+        elasticModulusPa: material.elasticModulusPa * 1e288,
+      })),
+    };
+    expectStructuralErrorCode(
+      () => solveLinearStaticFrame(scaledModel, LEVELS, "LC1"),
+      "UNDERFLOW_EQUILIBRATED_LOAD",
+    );
+  });
+
+  it("rejects a non-zero equilibrated displacement that underflows during physical SI recovery", () => {
+    const base = oneBeam(2, [support("fixed", "n0", FIXED)], [{
+      id: "underflow-recovered-displacement",
+      targetKind: "node",
+      targetId: "n1",
+      kind: "point-force",
+      components: [0, 0, 1e-200],
+    }]);
+    const scaledModel: StructuralModel = {
+      ...base,
+      materials: (base.materials ?? []).map(material => ({
+        ...material,
+        elasticModulusPa: material.elasticModulusPa * 1e189,
+      })),
+    };
+    expectStructuralErrorCode(
+      () => solveLinearStaticFrame(scaledModel, LEVELS, "LC1"),
+      "UNDERFLOW_RECOVERED_DISPLACEMENT",
+    );
+  });
+
   it("rejects a non-finite physical displacement during unscaling instead of returning an invalid result", () => {
     const base = oneBeam(2, [support("fixed", "n0", FIXED)], [{
       id: "overflow-displacement",

@@ -1,3 +1,9 @@
+## Unreleased — reject underflowed loads and displacements in the equilibrated frame solve (2026-11-28)
+
+- Reject a non-zero reduced SI load that becomes exact zero during symmetric stiffness equilibration (UNDERFLOW_EQUILIBRATED_LOAD).
+- Reject a non-zero equilibrated displacement that becomes exact zero during recovery to physical SI units (UNDERFLOW_RECOVERED_DISPLACEMENT).
+- Add finite-input beam regressions for both representational-loss paths. Tests remain unexecuted pending CI runner availability; no build or solver benchmark pass is claimed.
+
 ## Unreleased — solve the reduced frame system in symmetric equilibrated coordinates (2026-11-27)
 
 - Apply the same symmetric diagonal equilibration to the actual dense LU solve that is already used by the Cholesky preflight and condition estimator: solve the equilibrated reduced stiffness/load system, then recover original SI displacements.
