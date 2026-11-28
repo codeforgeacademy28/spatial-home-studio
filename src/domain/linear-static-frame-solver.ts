@@ -563,11 +563,27 @@ function solveSymmetricallyEquilibrated(
   if (equilibratedLoads.some(value => !Number.isFinite(value))) {
     throw new StructuralSolverError("NON_FINITE_EQUILIBRATED_LOAD", "Reduced load vector became non-finite during symmetric stiffness equilibration");
   }
+  const underflowedLoadIndex = rhs.findIndex((value, index) => value !== 0 && equilibratedLoads[index] === 0);
+  if (underflowedLoadIndex >= 0) {
+    throw new StructuralSolverError(
+      "UNDERFLOW_EQUILIBRATED_LOAD",
+      "A non-zero reduced load became zero during symmetric stiffness equilibration; refusing to solve a changed load system",
+      { dofIndex: underflowedLoadIndex, originalLoad: rhs[underflowedLoadIndex], diagonalRoot: roots[underflowedLoadIndex] },
+    );
+  }
 
   const solved = solveDense(equilibrated, equilibratedLoads, relativeTolerance);
   const solution = solved.solution.map((value, index) => value / roots[index]);
   if (solution.some(value => !Number.isFinite(value))) {
     throw new StructuralSolverError("NON_FINITE_DISPLACEMENT", "Unscaled displacement recovery produced a non-finite value");
+  }
+  const underflowedDisplacementIndex = solved.solution.findIndex((value, index) => value !== 0 && solution[index] === 0);
+  if (underflowedDisplacementIndex >= 0) {
+    throw new StructuralSolverError(
+      "UNDERFLOW_RECOVERED_DISPLACEMENT",
+      "A non-zero equilibrated displacement became zero when converted back to physical SI units",
+      { dofIndex: underflowedDisplacementIndex, equilibratedDisplacement: solved.solution[underflowedDisplacementIndex], diagonalRoot: roots[underflowedDisplacementIndex] },
+    );
   }
   return { solution, minimumScaledPivot: solved.minimumScaledPivot };
 }
