@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2026-11-27
+Last updated: 2026-11-28
 
 ## Implemented
 
@@ -1328,3 +1328,14 @@ MEP (electrical/plumbing/drainage/HVAC/fire), parametric roof/ceiling assemblies
 - Verification status: code/test/documentation changes are committed to a feature branch. GitHub Actions is currently unable to allocate a runner on the inspected PR heads; therefore the new Vitest cases, typecheck, full test suite, dependency audit and production build have not executed. No pass is claimed. The independent arithmetic transformation is exact by substitution, but it is not a substitute for running the implementation.
 - No dependency or solver selection changed. PyNiteFEA remains an isolated MIT-licensed reference worker pinned to immutable source revision 88787712a4b0ff2269d266dbef75612e7f8802a9; its real-engine benchmarks remain unexecuted. npm and Python runtime lockfiles remain outstanding.
 - Remaining gates: execute repository and worker suites when Actions runners are available; compare PyNite and in-repository solver results against closed-form axial/cantilever/simply-supported and frame benchmarks; verify representative mixed-stiffness models and worker deployment; obtain qualified structural-engineer review. This solver remains experimental and does not establish structural adequacy or code compliance.
+
+
+## Underflow-safe symmetric equilibration (2026-11-28)
+
+- Added fail-closed detection when a non-zero reduced SI load becomes exactly zero during the D^-1 f transformation (UNDERFLOW_EQUILIBRATED_LOAD).
+- Added fail-closed detection when a non-zero equilibrated solution component becomes exactly zero while recovering physical SI displacement (UNDERFLOW_RECOVERED_DISPLACEMENT).
+- This prevents a transformed system from silently dropping an authored non-zero load or returning a zero displacement after representational underflow. Exact zero loads/responses remain valid; no arbitrary engineering minimum threshold is introduced.
+- Added two beam-model regressions using finite inputs that target the load-scaling and displacement-recovery underflow paths. The fixtures are authored but not yet executed.
+- No dependencies or solver candidates changed. The external PyNite worker remains an isolated MIT reference implementation; real-engine closed-form parity and artifact provenance remain unverified.
+- The latest observed CI runs for PRs #96, #97, #98 and #281 all failed before any runner step (steps: null, logs_url: null). Typecheck, Vitest, dependency audit, production build and browser/integration tests have not executed. No pass is claimed.
+- Remaining work: execute the new regressions and full repository suite when a runner is available; run PyNite axial/cantilever/simply-supported and frame parity benchmarks; complete reproducible npm/Python lockfiles and worker attestation; obtain qualified structural-engineer review. This guard does not establish structural adequacy or code compliance.
