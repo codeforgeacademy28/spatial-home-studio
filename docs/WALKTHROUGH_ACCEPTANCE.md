@@ -360,3 +360,11 @@ Verification record for PR #280 final code/documentation head before this CI not
 
 
 Verification record for PR #282 head `f8f2f7cd6ddc90fa69d5adfebc773e4523a2b64f`: Actions run [#46104958971](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46104958971) failed before verification steps. Verify job `140855521500` returned `steps: null` and `logs_url: null`; dependency installation, npm audit, typecheck, Vitest and production build did not execute. Keep all automated and browser acceptance items open.
+
+## Wall-shell face orientation
+
+- [x] Automated regression rejects one reversed side face even though every undirected edge still has incidence two.
+- [ ] Confirm valid stitched shells for solid walls, door openings, window sill/head reveals, courtyards, disjoint regions and mixed-height bands pass the directed-edge check in CI.
+- [ ] Compare shell orientation and signed volume with an independent mesh oracle.
+- [ ] Confirm rendered wall solids and walkthrough collision consume the same validated shell snapshot.
+- [ ] Complete browser/device walkthrough acceptance; this geometry check does not certify structural or code compliance.

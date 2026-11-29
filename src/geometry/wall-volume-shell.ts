@@ -184,14 +184,18 @@ export interface WallBoundaryValidation {
 export function validateWallBoundaryShell(
   faces: readonly WallBoundaryFace[],
 ): WallBoundaryValidation {
-  const incidence = new Map<string, number>();
+  const incidence = new Map<string, { forward: number; reverse: number }>();
   const vertexLinks = new Map<string, Map<string, Set<string>>>();
   const addEdge = (a: WallSolidPoint3, b: WallSolidPoint3) => {
     const first = edgeVertexKey(a);
     const second = edgeVertexKey(b);
     if (first === second) throw new Error("Unified wall shell contains a degenerate edge");
-    const key = first < second ? `${first}|${second}` : `${second}|${first}`;
-    incidence.set(key, (incidence.get(key) ?? 0) + 1);
+    const forward = first < second;
+    const key = forward ? `${first}|${second}` : `${second}|${first}`;
+    const use = incidence.get(key) ?? { forward: 0, reverse: 0 };
+    if (forward) use.forward += 1;
+    else use.reverse += 1;
+    incidence.set(key, use);
   };
   const addRing = (ring: readonly WallSolidPoint3[]) => {
     if (ring.length < 3) throw new Error("Unified wall shell contains a face ring with fewer than three vertices");
@@ -224,9 +228,19 @@ export function validateWallBoundaryShell(
       for (const hole of face.holes) addRing(hole);
     }
   }
-  const invalidEdges = [...incidence.entries()].filter(([, count]) => count !== 2);
+  const invalidEdges = [...incidence.entries()].filter(([, use]) =>
+    use.forward + use.reverse !== 2,
+  );
   if (invalidEdges.length) {
     throw new Error(`Unified wall shell is not edge-closed: ${invalidEdges.length} edges do not have incidence two`);
+  }
+  const inconsistentlyOrientedEdges = [...incidence.entries()].filter(([, use]) =>
+    use.forward !== 1 || use.reverse !== 1,
+  );
+  if (inconsistentlyOrientedEdges.length) {
+    throw new Error(
+      `Unified wall shell has inconsistent face winding: ${inconsistentlyOrientedEdges.length} shared edges are not traversed in opposite directions`,
+    );
   }
 
   for (const [vertex, graph] of vertexLinks) {
