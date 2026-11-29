@@ -167,4 +167,18 @@ describe("validateWallBoundaryShell vertex links", () => {
     ];
     expect(() => validateWallBoundaryShell(touching)).toThrow(/disconnected vertex link/);
   });
+
+  it("rejects a closed edge-incidence shell with one face wound in the same direction as its neighbour", () => {
+    const faces = cubeFaces("cube", 0, 0, 1, 1, 0, 1);
+    const reversedOneFace = faces.map(face => {
+      if (face.kind !== "side" || face.id !== "cube:side:0") return face;
+      const [a, b, c, d] = face.vertices;
+      return { ...face, vertices: [d, c, b, a] as const };
+    });
+
+    // Undirected edge counts remain two, so this specifically exercises the
+    // oriented-edge invariant rather than the existing closure-count check.
+    expect(() => validateWallBoundaryShell(reversedOneFace))
+      .toThrow(/inconsistent face winding/);
+  });
 });
