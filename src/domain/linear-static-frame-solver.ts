@@ -1180,6 +1180,28 @@ export function solveLinearStaticFrame(
     }
   }
 
+  // Finite authored values can still overflow while element contributions are
+  // transformed and accumulated. Check the assembled system before restraint
+  // reduction so fully restrained models cannot bypass these guards.
+  for (let row = 0; row < dofCount; row++) {
+    if (!Number.isFinite(globalLoads[row])) {
+      throw new StructuralSolverError(
+        "NON_FINITE_GLOBAL_LOAD",
+        "Assembled global load vector contains a non-finite component after load accumulation",
+        { dofIndex: row },
+      );
+    }
+    for (let column = 0; column < dofCount; column++) {
+      if (!Number.isFinite(globalStiffness[row][column])) {
+        throw new StructuralSolverError(
+          "NON_FINITE_GLOBAL_STIFFNESS",
+          "Assembled global stiffness contains a non-finite entry after member contributions were accumulated",
+          { row, column },
+        );
+      }
+    }
+  }
+
   const fixed = new Set<number>();
   for (const support of [...(model.supports ?? [])].sort((a, b) => compareIds(a.id, b.id))) {
     const base = nodeIndex.get(support.nodeId)! * 6;
@@ -1196,6 +1218,14 @@ export function solveLinearStaticFrame(
   free.forEach((globalDof, index) => { displacements[globalDof] = solved.solution[index]; });
 
   const residual = multiplyVector(globalStiffness, displacements).map((value, index) => value - globalLoads[index]);
+  const nonFiniteResidualDof = residual.findIndex(value => !Number.isFinite(value));
+  if (nonFiniteResidualDof >= 0) {
+    throw new StructuralSolverError(
+      "NON_FINITE_GLOBAL_RESIDUAL",
+      "Global stiffness-displacement residual contains a non-finite force or moment component; reactions cannot be reported",
+      { dofIndex: nonFiniteResidualDof },
+    );
+  }
   let freeDofForceResidualMaxN = 0;
   let freeDofMomentResidualMaxNm = 0;
   for (const index of free) {
@@ -1247,6 +1277,22 @@ export function solveLinearStaticFrame(
       totalMoment[axis] += couple[axis] + momentFromForce[axis];
     }
   });
+  const nonFiniteForceComponent = totalForce.findIndex(value => !Number.isFinite(value));
+  if (nonFiniteForceComponent >= 0) {
+    throw new StructuralSolverError(
+      "NON_FINITE_GLOBAL_EQUILIBRIUM_RESULTANT",
+      "Global force resultant became non-finite while summing nodal loads and support reactions",
+      { resultant: "force", component: nonFiniteForceComponent },
+    );
+  }
+  const nonFiniteMomentComponent = totalMoment.findIndex(value => !Number.isFinite(value));
+  if (nonFiniteMomentComponent >= 0) {
+    throw new StructuralSolverError(
+      "NON_FINITE_GLOBAL_EQUILIBRIUM_RESULTANT",
+      "Global moment resultant became non-finite while summing nodal loads and support reactions",
+      { resultant: "moment", component: nonFiniteMomentComponent },
+    );
+  }
   const forceMagnitude = norm(totalForce);
   const momentMagnitude = norm(totalMoment);
   const memberForceResidualMaxN = Math.max(0, ...memberResults.map(member => member.equilibrium.forceResidualMagnitudeN));
