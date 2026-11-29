@@ -941,3 +941,12 @@ Final-head CI record for PR #276 code head `7ce2e0e2000dada124889d57980f9cd2f059
 - Added regressions for within-tolerance and beyond-tolerance parallel paths, plus a true shallow-angle crossing.
 - No dependency or canonical model/schema change.
 - Tests are authored but not executed. Code-bearing head `f43b821aeab020072bb07185f6e70675a53aaf98` Actions run [#45750498283](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45750498283) failed before workflow steps; verify job `139676982021` reported `steps: null` and `logs_url: null`, the step endpoint returned an empty array, and log retrieval returned HTTP 404 `BlobNotFound`. Dependency installation, npm audit, typecheck, Vitest and production build did not execute. No passing verification is claimed.
+
+## Wall boundary face-winding validation
+
+- Added directed edge-use accounting to `validateWallBoundaryShell`.
+- A closed shell now requires exactly two uses of every undirected edge, with one traversal in each direction; inconsistent adjacent-face winding is rejected.
+- Added a regression that reverses one side face of an otherwise closed cube. Undirected incidence remains two, so the fixture isolates the winding invariant.
+- No geometry coordinates, face construction, canonical schema or dependencies changed.
+- **Verification:** test authored; not executed. GitHub Actions runner availability and local checkout remain blockers. Typecheck, full Vitest suite, dependency audit and production build are unverified.
+- **Still outstanding:** global outward-orientation/signed-volume validation, triangle/face self-intersection checks, independent shell oracle comparison, and browser walkthrough acceptance.
