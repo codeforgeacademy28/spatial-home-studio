@@ -1046,3 +1046,12 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Head `f43b821aeab020072bb07185f6e70675a53aaf98` triggered Actions run [#45750498283](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/45750498283). The first attempt failed before workflow steps; one failed-job rerun was attempted and also failed before steps.
 - Latest verify job `139676982021` reported `steps: null` and `logs_url: null`; the step endpoint returned an empty array and log retrieval returned HTTP 404 `BlobNotFound`.
 - Dependency installation, npm audit, typecheck, Vitest and production build did not execute. No passing verification is claimed; PR #278 remains draft.
+
+## Unreleased — oriented wall-shell edge pairing
+
+- Extended `validateWallBoundaryShell` to require one forward and one reverse use for each undirected boundary edge, in addition to incidence-two closure and a single-cycle vertex link.
+- Rejects inconsistent adjacent-face winding that previously passed undirected edge counts.
+- Added a cube regression that reverses one side face while preserving incidence two.
+- No geometry-generation behavior, dependency or canonical schema changed.
+- Regression test authored but not executed; typecheck, full tests, audit and production build remain unverified while GitHub Actions jobs fail before executable steps.
+- Global outward orientation, signed-volume validation and geometric self-intersection checks remain future work.
