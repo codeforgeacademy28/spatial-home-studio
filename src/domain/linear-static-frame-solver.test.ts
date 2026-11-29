@@ -865,4 +865,52 @@ describe("experimental deterministic 3D linear-static frame solver", () => {
     expect(result.equilibrium.withinTolerance).toBe(true);
   });
 
+  it("rejects non-finite stiffness accumulated from individually finite member contributions, even when all DOFs are restrained", () => {
+    const nodes = [
+      { id: "n0", levelId: "L0", position: [0, 0] as const, elevation: 0 },
+      { id: "n1", levelId: "L0", position: [1, 0] as const, elevation: 0 },
+      { id: "n2", levelId: "L0", position: [2, 0] as const, elevation: 0 },
+    ];
+    const beams = [
+      { id: "b1", levelId: "L0", start: [0, 0] as const, end: [1, 0] as const, width: 0.1, depth: 0.2, baseElevation: 0, materialId: "extreme", sectionId: "tiny" },
+      { id: "b2", levelId: "L0", start: [1, 0] as const, end: [2, 0] as const, width: 0.1, depth: 0.2, baseElevation: 0, materialId: "extreme", sectionId: "tiny" },
+    ];
+    const connections = [
+      { id: "b1-start", nodeId: "n0", memberKind: "beam" as const, memberId: "b1", memberEnd: "start" as const, type: "rigid" as const },
+      { id: "b1-end", nodeId: "n1", memberKind: "beam" as const, memberId: "b1", memberEnd: "end" as const, type: "rigid" as const },
+      { id: "b2-start", nodeId: "n1", memberKind: "beam" as const, memberId: "b2", memberEnd: "start" as const, type: "rigid" as const },
+      { id: "b2-end", nodeId: "n2", memberKind: "beam" as const, memberId: "b2", memberEnd: "end" as const, type: "rigid" as const },
+    ];
+    const model: StructuralModel = {
+      ...beamModel(nodes, beams, connections, [
+        support("s0", "n0", FIXED),
+        support("s1", "n1", FIXED),
+        support("s2", "n2", FIXED),
+      ], []),
+      materials: [{ ...MATERIAL, id: "extreme", elasticModulusPa: 1e307 }],
+      sections: [{
+        ...SECTION, id: "tiny", areaM2: 10,
+        inertiaYM4: 1e-307, inertiaZM4: 1e-307, torsionalConstantM4: 1e-307,
+      }],
+    };
+    expectStructuralErrorCode(
+      () => solveLinearStaticFrame(model, LEVELS, "LC1"),
+      "NON_FINITE_GLOBAL_STIFFNESS",
+    );
+  });
+
+  it("rejects overflow when finite nodal loads accumulate into a non-finite global load component", () => {
+    const model = oneBeam(2, [
+      support("s0", "n0", FIXED),
+      support("s1", "n1", FIXED),
+    ], [
+      { id: "large-1", targetKind: "node", targetId: "n0", kind: "point-force", components: [0, Number.MAX_VALUE, 0] },
+      { id: "large-2", targetKind: "node", targetId: "n0", kind: "point-force", components: [0, Number.MAX_VALUE, 0] },
+    ]);
+    expectStructuralErrorCode(
+      () => solveLinearStaticFrame(model, LEVELS, "LC1"),
+      "NON_FINITE_GLOBAL_LOAD",
+    );
+  });
+
 });
