@@ -1,3 +1,7 @@
+## 2026-11-29
+
+- **Structural solver finite-result guards:** reject non-finite global stiffness entries and accumulated loads before support reduction; reject non-finite global displacement residuals before reaction mapping and non-finite force/moment resultants before returning analysis output. Added regression fixtures for overflow during accumulation of individually finite member stiffness contributions and nodal loads. Tests remain unexecuted because the available Actions run failed before steps began; no typecheck, test, audit or production-build pass is claimed.
+
 ## Unreleased — reject underflowed loads and displacements in the equilibrated frame solve (2026-11-28)
 
 - Reject a non-zero reduced SI load that becomes exact zero during symmetric stiffness equilibration (UNDERFLOW_EQUILIBRATED_LOAD).
