@@ -572,3 +572,9 @@ The translation cannot recover precision already lost while generating or storin
 ## Unexpanded swept-wall clearance diagnostics (2026-11-26)
 
 The wall-region collision query reports the physical Euclidean distance between the camera-centre sweep segment and each outer/hole boundary. A strict floating-point segment-crossing predicate returns zero only for an actual represented crossing, endpoint contact or collinear overlap; otherwise the shared clamped point-to-finite-segment distance supplies the minimum. The geometry tolerance is applied separately in the collision threshold (`distance <= radius + tolerance.linear`). Consequently, a tolerance-classified near contact may still be a collision while `minimumBoundaryDistance` remains the non-zero physical clearance. This diagnostic is based on JavaScript floating-point coordinates, not arbitrary-precision predicates.
+
+## Oriented wall-shell edge validation
+
+The post-opening wall boundary validator now checks orientation as well as undirected edge incidence. Every undirected shell edge must occur exactly twice: once in each direction. A pair of faces that both traverse a shared edge in the same direction is rejected even when its undirected incidence count is two and every vertex link appears locally cyclic.
+
+This is a consistency check, not a proof that the shell is globally outward-oriented, self-intersection-free, or suitable for structural analysis. Geometric self-intersection and signed-volume/orientation checks remain separate validation work.
