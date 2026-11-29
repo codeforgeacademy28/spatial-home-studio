@@ -804,3 +804,11 @@ This increment adds regression coverage only; it does not change collision seman
 - [x] Keep tolerance-expanded collision classification separate from the unexpanded Euclidean centre-path clearance reported to diagnostics (draft PR #278).
 - [x] Reuse the shared finite-segment distance primitive and explicitly reject non-finite distance/intersection arithmetic.
 - [ ] Execute collision, geometry, typecheck, audit and production-build suites on the final stacked head; complete browser/device walkthrough acceptance.
+
+### Wall-shell orientation hardening
+
+- [x] Require every shared undirected wall-shell edge to be used exactly twice, once in each direction; reject inconsistent face winding.
+- [x] Add a focused regression where one face of an otherwise closed cube is reversed while undirected edge incidence remains two.
+- [ ] Add signed-volume/global outward-orientation validation with explicit handling for disconnected shell components and holes.
+- [ ] Add geometric self-intersection checks and independent shell-reference fixtures.
+- [ ] Execute the full geometry suite and browser/device walkthrough after CI runner access is restored.
