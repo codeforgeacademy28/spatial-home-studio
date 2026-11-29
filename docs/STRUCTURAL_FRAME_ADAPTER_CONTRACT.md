@@ -237,3 +237,19 @@ The in-repository solver now rejects both transformations explicitly:
 The errors include the affected reduced DOF index and the source/scaling values. Exact zero input loads and exact zero solved components remain valid. This is a representability guard, not a minimum meaningful engineering load/displacement threshold; it does not impose a design tolerance or imply structural adequacy.
 
 Two beam-model regressions use finite, model-valid material/load values to exercise each conversion. They are authored but must be executed by Vitest/CI before the change is considered verified.
+
+
+## Finite-result guards at the global assembly boundary (2026-11-29)
+
+Finite model inputs and finite per-member values do not guarantee that their transformed or accumulated global contributions remain representable in IEEE-754 binary64 arithmetic. The in-repository experimental frame solver therefore checks every assembled global stiffness entry and global load component for finiteness **before support reduction**. This ordering is intentional: a fully restrained model has no reduced system and must not bypass the assembly checks.
+
+After solving, the solver also rejects a non-finite global (K u-f) residual before reactions are mapped, and rejects non-finite force/moment resultants before constructing the public equilibrium record. Stable error codes are:
+
+- `NON_FINITE_GLOBAL_STIFFNESS`: an assembled stiffness entry is not finite;
+- `NON_FINITE_GLOBAL_LOAD`: an accumulated global load component is not finite;
+- `NON_FINITE_GLOBAL_RESIDUAL`: the global displacement residual cannot be represented finitely;
+- `NON_FINITE_GLOBAL_EQUILIBRIUM_RESULTANT`: global force or moment summation is non-finite.
+
+These guards do not clip, rescale, regularize or silently discard model values. They prevent a result containing NaN/Infinity reactions or equilibrium residuals from being returned. The checks are numerical integrity guards, not stability, strength, serviceability or code checks.
+
+Two focused regressions exercise (1) overflow caused by adding individually finite stiffness contributions at a shared node while all DOFs are restrained, and (2) overflow caused by accumulating individually finite nodal loads. Both tests are authored but remain unexecuted until a working test runner is available.
