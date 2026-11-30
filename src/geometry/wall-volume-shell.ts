@@ -180,24 +180,109 @@ export interface WallBoundaryValidation {
   vertexCount: number;
 }
 
-/** Validate both edge incidence and the single-cycle link around every vertex. */
+function faceRings(face: WallBoundaryFace): readonly (readonly WallSolidPoint3[])[] {
+  return face.kind === "side" ? [face.vertices] : [face.outer, ...face.holes];
+}
+
+/**
+ * Computes the oriented volume of one edge-connected boundary component.
+ * Cap holes are separate, oppositely wound boundary loops of the same face,
+ * so their signed fan contributions subtract their enclosed void area.
+ */
+function signedComponentVolume(
+  faces: readonly WallBoundaryFace[],
+  componentIndices: readonly number[],
+): number {
+  const points: WallSolidPoint3[] = [];
+  for (const faceIndex of componentIndices) {
+    for (const ring of faceRings(faces[faceIndex])) {
+      for (const point of ring) {
+        if (![point.x, point.y, point.z].every(Number.isFinite)) {
+          throw new Error("Unified wall shell contains a non-finite vertex");
+        }
+        points.push(point);
+      }
+    }
+  }
+  if (points.length === 0) throw new Error("Unified wall shell contains an empty component");
+
+  // A component-local origin avoids multiplying large absolute project
+  // coordinates in the tetrahedral volume sum.
+  const origin = [...points].sort((a, b) => {
+    if (a.x !== b.x) return a.x < b.x ? -1 : 1;
+    if (a.y !== b.y) return a.y < b.y ? -1 : 1;
+    if (a.z !== b.z) return a.z < b.z ? -1 : 1;
+    return 0;
+  })[0];
+
+  let sum = 0;
+  let compensation = 0;
+  const addTriangle = (a: WallSolidPoint3, b: WallSolidPoint3, c: WallSolidPoint3) => {
+    const ax = a.x - origin.x;
+    const ay = a.y - origin.y;
+    const az = a.z - origin.z;
+    const bx = b.x - origin.x;
+    const by = b.y - origin.y;
+    const bz = b.z - origin.z;
+    const cx = c.x - origin.x;
+    const cy = c.y - origin.y;
+    const cz = c.z - origin.z;
+    const crossX = by * cz - bz * cy;
+    const crossY = bz * cx - bx * cz;
+    const crossZ = bx * cy - by * cx;
+    const contribution = (ax * crossX + ay * crossY + az * crossZ) / 6;
+    if (![ax, ay, az, bx, by, bz, cx, cy, cz, crossX, crossY, crossZ, contribution]
+      .every(Number.isFinite)) {
+      throw new Error("Unified wall shell signed-volume arithmetic is non-finite");
+    }
+    const adjusted = contribution - compensation;
+    const next = sum + adjusted;
+    compensation = (next - sum) - adjusted;
+    sum = next;
+    if (!Number.isFinite(sum) || !Number.isFinite(compensation)) {
+      throw new Error("Unified wall shell signed-volume accumulation is non-finite");
+    }
+  };
+  const addRing = (ring: readonly WallSolidPoint3[]) => {
+    if (ring.length < 3) throw new Error("Unified wall shell contains a face ring with fewer than three vertices");
+    for (let index = 1; index < ring.length - 1; index += 1) {
+      addTriangle(ring[0], ring[index], ring[index + 1]);
+    }
+  };
+
+  for (const faceIndex of componentIndices) {
+    const face = faces[faceIndex];
+    if (face.kind === "side") {
+      const [a, b, c, d] = face.vertices;
+      addTriangle(a, b, c);
+      addTriangle(a, c, d);
+    } else {
+      addRing(face.outer);
+      for (const hole of face.holes) addRing(hole);
+    }
+  }
+  return sum;
+}
+
+/** Validate edge incidence, face winding, outward component volume and vertex links. */
 export function validateWallBoundaryShell(
   faces: readonly WallBoundaryFace[],
 ): WallBoundaryValidation {
-  const incidence = new Map<string, { forward: number; reverse: number }>();
+  const incidence = new Map<string, { forward: number; reverse: number; faces: number[] }>();
   const vertexLinks = new Map<string, Map<string, Set<string>>>();
-  const addEdge = (a: WallSolidPoint3, b: WallSolidPoint3) => {
+  const addEdge = (a: WallSolidPoint3, b: WallSolidPoint3, faceIndex: number) => {
     const first = edgeVertexKey(a);
     const second = edgeVertexKey(b);
     if (first === second) throw new Error("Unified wall shell contains a degenerate edge");
     const forward = first < second;
-    const key = forward ? `${first}|${second}` : `${second}|${first}`;
-    const use = incidence.get(key) ?? { forward: 0, reverse: 0 };
+    const key = forward ? first + "|" + second : second + "|" + first;
+    const use = incidence.get(key) ?? { forward: 0, reverse: 0, faces: [] };
     if (forward) use.forward += 1;
     else use.reverse += 1;
+    use.faces.push(faceIndex);
     incidence.set(key, use);
   };
-  const addRing = (ring: readonly WallSolidPoint3[]) => {
+  const addRing = (ring: readonly WallSolidPoint3[], faceIndex: number) => {
     if (ring.length < 3) throw new Error("Unified wall shell contains a face ring with fewer than three vertices");
     for (let index = 0; index < ring.length; index += 1) {
       const current = edgeVertexKey(ring[index]);
@@ -217,38 +302,47 @@ export function validateWallBoundaryShell(
       graph.set(next, nextNeighbors);
     }
     for (let index = 0; index < ring.length; index += 1) {
-      addEdge(ring[index], ring[(index + 1) % ring.length]);
+      addEdge(ring[index], ring[(index + 1) % ring.length], faceIndex);
     }
   };
 
-  for (const face of faces) {
-    if (face.kind === "side") addRing(face.vertices);
-    else {
-      addRing(face.outer);
-      for (const hole of face.holes) addRing(hole);
-    }
+  for (let faceIndex = 0; faceIndex < faces.length; faceIndex += 1) {
+    const face = faces[faceIndex];
+    for (const ring of faceRings(face)) addRing(ring, faceIndex);
   }
   const invalidEdges = [...incidence.entries()].filter(([, use]) =>
     use.forward + use.reverse !== 2,
   );
   if (invalidEdges.length) {
-    throw new Error(`Unified wall shell is not edge-closed: ${invalidEdges.length} edges do not have incidence two`);
+    throw new Error("Unified wall shell is not edge-closed: " + invalidEdges.length +
+      " edges do not have incidence two");
   }
   const inconsistentlyOrientedEdges = [...incidence.entries()].filter(([, use]) =>
     use.forward !== 1 || use.reverse !== 1,
   );
   if (inconsistentlyOrientedEdges.length) {
     throw new Error(
-      `Unified wall shell has inconsistent face winding: ${inconsistentlyOrientedEdges.length} shared edges are not traversed in opposite directions`,
+      "Unified wall shell has inconsistent face winding: " +
+      inconsistentlyOrientedEdges.length +
+      " shared edges are not traversed in opposite directions",
     );
+  }
+
+  const faceNeighbors = faces.map(() => new Set<number>());
+  for (const [edge, use] of incidence) {
+    if (use.faces.length !== 2 || use.faces[0] === use.faces[1]) {
+      throw new Error("Unified wall shell edge " + edge + " is not shared by two distinct faces");
+    }
+    faceNeighbors[use.faces[0]].add(use.faces[1]);
+    faceNeighbors[use.faces[1]].add(use.faces[0]);
   }
 
   for (const [vertex, graph] of vertexLinks) {
     if (graph.size < 3 || [...graph.values()].some(neighbors => neighbors.size !== 2)) {
-      throw new Error(`Unified wall shell has a non-manifold vertex link at ${vertex}`);
+      throw new Error("Unified wall shell has a non-manifold vertex link at " + vertex);
     }
     const first = graph.keys().next().value as string | undefined;
-    if (!first) throw new Error(`Unified wall shell has an empty vertex link at ${vertex}`);
+    if (!first) throw new Error("Unified wall shell has an empty vertex link at " + vertex);
     const visited = new Set<string>([first]);
     const queue = [first];
     while (queue.length) {
@@ -261,7 +355,37 @@ export function validateWallBoundaryShell(
       }
     }
     if (visited.size !== graph.size) {
-      throw new Error(`Unified wall shell has a disconnected vertex link at ${vertex}`);
+      throw new Error("Unified wall shell has a disconnected vertex link at " + vertex);
+    }
+  }
+
+  const faceOrder = faces.map((face, index) => index).sort((a, b) =>
+    faces[a].id.localeCompare(faces[b].id) || a - b,
+  );
+  const visitedFaces = new Set<number>();
+  for (const startIndex of faceOrder) {
+    if (visitedFaces.has(startIndex)) continue;
+    const component: number[] = [];
+    const queue = [startIndex];
+    visitedFaces.add(startIndex);
+    while (queue.length) {
+      const current = queue.shift()!;
+      component.push(current);
+      for (const neighbor of faceNeighbors[current]) {
+        if (!visitedFaces.has(neighbor)) {
+          visitedFaces.add(neighbor);
+          queue.push(neighbor);
+        }
+      }
+    }
+    component.sort((a, b) => faces[a].id.localeCompare(faces[b].id) || a - b);
+    const signedVolume = signedComponentVolume(faces, component);
+    if (!Number.isFinite(signedVolume) || signedVolume <= 0) {
+      const componentId = faces[component[0]]?.id ?? String(startIndex);
+      throw new Error(
+        "Unified wall shell component " + componentId +
+        " is not globally outward-oriented: signed volume must be finite and positive",
+      );
     }
   }
   return { edgeCount: incidence.size, vertexCount: vertexLinks.size };
