@@ -578,3 +578,10 @@ The wall-region collision query reports the physical Euclidean distance between 
 The post-opening wall boundary validator now checks orientation as well as undirected edge incidence. Every undirected shell edge must occur exactly twice: once in each direction. A pair of faces that both traverse a shared edge in the same direction is rejected even when its undirected incidence count is two and every vertex link appears locally cyclic.
 
 This is a consistency check, not a proof that the shell is globally outward-oriented, self-intersection-free, or suitable for structural analysis. Geometric self-intersection and signed-volume/orientation checks remain separate validation work.
+
+
+## Wall-shell component outward orientation
+
+After edge-incidence, opposite-directed edge-use and vertex-link checks, the wall-shell validator now partitions faces into edge-connected components and computes a signed boundary volume for each component. Side quads are split into two oriented triangles; cap outer rings and hole rings are accumulated with their authored opposite winding, so courtyard voids subtract from the material volume while remaining part of the same connected boundary component.
+
+The tetrahedral sum is evaluated relative to a deterministic component-local origin and accumulated with compensation. Each component must have a finite positive signed volume under the right-hand outward convention. This also prevents a disconnected inward-wound component from being hidden by the positive volume of another component. It is a floating-point orientation check, not a geometric self-intersection test or an arbitrary-precision proof.
