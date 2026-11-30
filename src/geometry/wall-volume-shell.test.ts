@@ -131,7 +131,7 @@ describe("stitchWallOpeningVolume", () => {
 function reverseBoundaryFace(face: WallBoundaryFace): WallBoundaryFace {
   if (face.kind === "side") {
     const [a, b, c, d] = face.vertices;
-    return { ...face, vertices: [d, c, b, a] };
+    return { ...face, vertices: [d, c, b, a] as const };
   }
   return {
     ...face,
@@ -202,10 +202,9 @@ describe("validateWallBoundaryShell vertex links", () => {
   it("validates each disconnected solid component independently", () => {
     const first = cubeFaces("first", 0, 0, 1, 1, 0, 1);
     const second = cubeFaces("second", 3, 0, 4, 1, 0, 1);
-    expect(validateWallBoundaryShell([...second, ...first])).toEqual({
-      edgeCount: 24,
-      vertexCount: 16,
-    });
+    const expected = { edgeCount: 24, vertexCount: 16 };
+    expect(validateWallBoundaryShell([...second, ...first])).toEqual(expected);
+    expect(validateWallBoundaryShell([...first, ...second])).toEqual(expected);
     expect(() => validateWallBoundaryShell([
       ...first,
       ...second.map(reverseBoundaryFace),
