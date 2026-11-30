@@ -129,7 +129,10 @@ describe("stitchWallOpeningVolume", () => {
 
 
 function reverseBoundaryFace(face: WallBoundaryFace): WallBoundaryFace {
-  if (face.kind === "side") return { ...face, vertices: [...face.vertices].reverse() as unknown as typeof face.vertices };
+  if (face.kind === "side") {
+    const [a, b, c, d] = face.vertices;
+    return { ...face, vertices: [d, c, b, a] };
+  }
   return {
     ...face,
     outer: [...face.outer].reverse(),
@@ -189,7 +192,8 @@ describe("validateWallBoundaryShell vertex links", () => {
     // oriented-edge invariant rather than the existing closure-count check.
     expect(() => validateWallBoundaryShell(reversedOneFace))
       .toThrow(/inconsistent face winding/);
-  })
+  });
+
   it("rejects a consistently inward-wound closed component", () => {
     const faces = cubeFaces("inward", 0, 0, 1, 1, 0, 1).map(reverseBoundaryFace);
     expect(() => validateWallBoundaryShell(faces)).toThrow(/not globally outward-oriented/);
@@ -258,5 +262,4 @@ describe("validateWallBoundaryShell vertex links", () => {
     ];
     expect(validateWallBoundaryShell(faces)).toEqual({ edgeCount: 24, vertexCount: 16 });
   });
-;
 });
