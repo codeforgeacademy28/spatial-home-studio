@@ -1055,3 +1055,24 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - No geometry-generation behavior, dependency or canonical schema changed.
 - Regression test authored but not executed; typecheck, full tests, audit and production build remain unverified while GitHub Actions jobs fail before executable steps.
 - Global outward orientation, signed-volume validation and geometric self-intersection checks remain future work.
+
+
+## Unreleased — wall-shell component outward orientation
+
+- Partitioned closed oriented wall shells by shared-face edges and require each edge-connected material component to have a finite positive signed volume.
+- Evaluate side quads as oriented triangles and cap outer/hole loops as signed fan contributions; courtyard holes subtract volume while remaining in the same face-connected component.
+- Use a deterministic component-local origin and compensated summation to reduce cancellation from large absolute coordinates and accumulated triangle terms.
+- Added regressions for a globally inward cube, disconnected components with one inward component, a translated cube and a courtyard-hole prism.
+- No dependency or canonical schema change. Tests are authored but not executed; CI runner availability remains a verification blocker.
+- Geometric self-intersection detection and independent mesh-oracle comparison remain outstanding.
+
+
+
+## CI verification record — wall-shell component outward orientation (2026-11-30)
+
+- Final PR #286 head `9fba08c3030e2efbc8495624a672e30300fcaa08` triggered Actions run [#46349329871](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46349329871).
+- Verify job `141618955760` failed before executable steps: `steps: null`, `logs_url: null`, empty step-list response and HTTP 404 `BlobNotFound` when retrieving logs.
+- Dependency installation, npm audit, typecheck, Vitest and production build did not execute. No passing verification is claimed.
+
+
+- Documentation-head follow-up `2198d0e6daebd169580602fe8a60539d39400952` triggered Actions run [#46349416130](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46349416130); verify job `141619240664` again failed before steps with no logs (HTTP 404 `BlobNotFound`). No automated checks executed.

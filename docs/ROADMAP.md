@@ -812,3 +812,15 @@ This increment adds regression coverage only; it does not change collision seman
 - [ ] Add signed-volume/global outward-orientation validation with explicit handling for disconnected shell components and holes.
 - [ ] Add geometric self-intersection checks and independent shell-reference fixtures.
 - [ ] Execute the full geometry suite and browser/device walkthrough after CI runner access is restored.
+
+
+### Wall-shell global orientation and component volume
+
+- [x] Partition a validated shell into edge-connected face components.
+- [x] Compute compensated signed volume in a deterministic component-local coordinate frame.
+- [x] Require each disconnected material component to have finite positive outward-oriented volume.
+- [x] Preserve courtyard holes as oppositely wound cap boundary rings within the same component.
+- [x] Add regressions for inward winding, disconnected components, large coordinate translation and courtyard holes.
+- [ ] Add geometric self-intersection checks for non-adjacent faces/triangles, with shared-edge/shared-vertex exclusions.
+- [ ] Compare generated shell volume and orientation against an independent mesh oracle.
+- [ ] Execute the geometry suite, typecheck, audit, production build and browser walkthrough on the final stack.

@@ -368,3 +368,20 @@ Verification record for PR #282 head `f8f2f7cd6ddc90fa69d5adfebc773e4523a2b64f`:
 - [ ] Compare shell orientation and signed volume with an independent mesh oracle.
 - [ ] Confirm rendered wall solids and walkthrough collision consume the same validated shell snapshot.
 - [ ] Complete browser/device walkthrough acceptance; this geometry check does not certify structural or code compliance.
+
+
+## Wall-shell global outward orientation
+
+- [ ] Confirm valid stitched shells for walls with doors, windows, sill/head reveals, raised bases and mixed-height bands have positive signed volume per edge-connected component.
+- [ ] Confirm a globally reversed closed shell is rejected even though every shared edge is paired in opposite directions.
+- [ ] Confirm two disjoint outward-oriented wall solids are accepted independently and an inward-oriented second component is rejected.
+- [ ] Confirm courtyard-hole boundary loops subtract void volume while remaining connected through their cap faces.
+- [ ] Repeat signed-volume checks after large plan-coordinate translations and verify deterministic results under face-order permutation.
+- [ ] Compare volume/orientation with an independent mesh reference and complete browser/device walkthrough acceptance.
+
+
+
+Verification record for PR #286 final head `9fba08c3030e2efbc8495624a672e30300fcaa08`: Actions run [#46349329871](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46349329871) failed before verification steps. Verify job `141618955760` reported `steps: null` and `logs_url: null`; the step endpoint returned an empty array and log retrieval returned HTTP 404 `BlobNotFound`. Dependency installation, npm audit, typecheck, Vitest and production build did not execute. Keep automated and browser acceptance items open.
+
+
+Documentation-head follow-up for PR #286: Actions run [#46349416130](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46349416130), job `141619240664`, failed before executable steps with `steps: null` and `logs_url: null`; the step endpoint returned an empty array and log retrieval returned HTTP 404 `BlobNotFound`. No automated verification ran.
