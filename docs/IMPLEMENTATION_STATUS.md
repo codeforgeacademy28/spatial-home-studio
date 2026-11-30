@@ -1342,3 +1342,11 @@ MEP (electrical/plumbing/drainage/HVAC/fire), parametric roof/ceiling assemblies
 
 
 - **2026-11-29 — finite global assembly/result guards:** the experimental 3D frame solver now rejects non-finite global stiffness and accumulated load entries before support reduction, so fully restrained models cannot bypass those checks. It also rejects non-finite (K u-f) residuals before reaction mapping and non-finite global force/moment resultants before result construction. Stable errors are `NON_FINITE_GLOBAL_STIFFNESS`, `NON_FINITE_GLOBAL_LOAD`, `NON_FINITE_GLOBAL_RESIDUAL` and `NON_FINITE_GLOBAL_EQUILIBRIUM_RESULTANT`. Added two focused regressions for finite-input stiffness accumulation overflow and finite nodal-load accumulation overflow. Tests are authored but unexecuted; current GitHub Actions runs have failed before executing steps, and local typecheck/test/build are not verified. No dependency or solver candidate changed. The solver remains experimental and requires qualified structural-engineer review.
+
+
+## Structural solver validation increment — pinned PyNite simply-supported beam reference (2026-11-30)
+
+- Added a real-engine PyNiteFEA 3.2.1 regression for a 4 m simply-supported beam under full-span uniform load, split into two 2 m members to expose the exact midspan node response.
+- The fixture checks closed-form support reactions, midspan deflection and moment, zero support end moments, and global force/moment balance. A single global RX restraint removes the otherwise free torsional rigid-body mode without prescribing in-plane end bending moments.
+- Updated the PyNite input-mapping and benchmark documentation plus worker README coverage. Pinned source remains 88787712a4b0ff2269d266dbef75612e7f8802a9 (MIT); no dependency or solver implementation changed.
+- The benchmark is authored but not executed in this run. GitHub Actions must run the dedicated worker workflow against the immutable source before any real-engine pass is claimed. The application typecheck, Vitest suite, production build, OpenSeesPy parity and PostgreSQL integration remain unverified for this new head.
