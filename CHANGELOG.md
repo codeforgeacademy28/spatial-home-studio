@@ -1,3 +1,7 @@
+## 2026-11-30
+
+- **Pinned PyNite simply-supported beam benchmark:** add a real-engine two-element 4 m beam fixture under a full-span uniform load. Compare both support reactions, exact midspan deflection/moment references, simple-support end moments, and global force/moment balance. Update benchmark, PyNite mapping, worker README and implementation-status documentation. The test is authored but not executed; no PyNite or application CI pass is claimed.
+
 ## 2026-11-29
 
 - **Structural solver finite-result guards:** reject non-finite global stiffness entries and accumulated loads before support reduction; reject non-finite global displacement residuals before reaction mapping and non-finite force/moment resultants before returning analysis output. Added regression fixtures for overflow during accumulation of individually finite member stiffness contributions and nodal loads. Tests remain unexecuted because the available Actions run failed before steps began; no typecheck, test, audit or production-build pass is claimed.
