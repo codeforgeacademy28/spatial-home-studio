@@ -329,3 +329,11 @@ After the empty-frame guard and regression were committed, GitHub Actions run 45
 ### Latest PR head workflow (2026-11-23)
 
 Run 45202400604 is associated with head d30b8bc5a6b540078261e124cc16d0ccadbd212e. It completed with failure; verify job 137789027782 had steps=null, the job-step endpoint returned an empty array, and logs_url was null. No verification command ran. No manual retry was triggered.
+
+## Real-engine simply-supported uniform-load regression (2026-11-30)
+
+The pinned worker test suite now includes a two-element simply-supported beam under a full-span global-Y uniform load. The 4 m span is split at 2 m so the midspan displacement is returned as a node result. The left support restrains translations plus global RX solely to remove the free torsional rigid-body mode; the right support restrains global Y/Z translations and leaves global X free. Both support RZ rotations are free, preserving the simple in-plane bending boundary condition.
+
+Each 2 m member receives -1,000 N/m in LC1 and the existing 1.5 load-combination factor gives w = 1,500 N/m. With L = 4 m, E = 200 GPa and IZ = 1.2e-5 m^4, the independent references are 3,000 N at each support, 3,000 N m maximum midspan moment and -0.002083333333333333 m midspan deflection. The test also verifies zero simple-support end moments and force/moment balance from the returned reactions.
+
+The regression is authored in workers/pynite/test_worker.py; it has not yet executed against the immutable PyNite source. The dedicated worker workflow must pass before this can be reported as real-engine verified. No dependency or upstream source revision changed.
