@@ -128,6 +128,15 @@ describe("stitchWallOpeningVolume", () => {
 });
 
 
+function reverseBoundaryFace(face: WallBoundaryFace): WallBoundaryFace {
+  if (face.kind === "side") return { ...face, vertices: [...face.vertices].reverse() as unknown as typeof face.vertices };
+  return {
+    ...face,
+    outer: [...face.outer].reverse(),
+    holes: face.holes.map(hole => [...hole].reverse()),
+  };
+}
+
 function cubeFaces(id: string, x0: number, y0: number, x1: number, y1: number, z0: number, z1: number): WallBoundaryFace[] {
   const ring = [
     { x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 },
@@ -180,5 +189,74 @@ describe("validateWallBoundaryShell vertex links", () => {
     // oriented-edge invariant rather than the existing closure-count check.
     expect(() => validateWallBoundaryShell(reversedOneFace))
       .toThrow(/inconsistent face winding/);
+  })
+  it("rejects a consistently inward-wound closed component", () => {
+    const faces = cubeFaces("inward", 0, 0, 1, 1, 0, 1).map(reverseBoundaryFace);
+    expect(() => validateWallBoundaryShell(faces)).toThrow(/not globally outward-oriented/);
   });
+
+  it("validates each disconnected solid component independently", () => {
+    const first = cubeFaces("first", 0, 0, 1, 1, 0, 1);
+    const second = cubeFaces("second", 3, 0, 4, 1, 0, 1);
+    expect(validateWallBoundaryShell([...second, ...first])).toEqual({
+      edgeCount: 24,
+      vertexCount: 16,
+    });
+    expect(() => validateWallBoundaryShell([
+      ...first,
+      ...second.map(reverseBoundaryFace),
+    ])).toThrow(/not globally outward-oriented/);
+  });
+
+  it("accepts a translated closed component using component-local volume coordinates", () => {
+    const translated = cubeFaces("translated", 1e12, -1e12, 1e12 + 1, -1e12 + 1, 1e12, 1e12 + 1);
+    expect(validateWallBoundaryShell(translated)).toEqual({ edgeCount: 12, vertexCount: 8 });
+  });
+
+  it("counts a courtyard hole as part of the same outward-oriented solid component", () => {
+    const outer = [
+      { x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 4 }, { x: 0, y: 4 },
+    ];
+    const hole = [
+      { x: 1, y: 1 }, { x: 1, y: 3 }, { x: 3, y: 3 }, { x: 3, y: 1 },
+    ];
+    const point = (p: { x: number; y: number }, z: number) => ({ x: p.x, y: p.y, z });
+    const sideFaces = (ring: readonly { x: number; y: number }[], id: string): WallBoundaryFace[] =>
+      ring.map((a, index) => {
+        const b = ring[(index + 1) % ring.length];
+        return {
+          id: id + ":side:" + index,
+          kind: "side" as const,
+          layerIndex: 0,
+          regionId: "courtyard",
+          ringIndex: id === "outer" ? 0 : 1,
+          edgeIndex: index,
+          vertices: [point(a, 0), point(b, 0), point(b, 2), point(a, 2)] as const,
+        };
+      });
+    const faces: WallBoundaryFace[] = [
+      ...sideFaces(outer, "outer"),
+      ...sideFaces(hole, "hole"),
+      {
+        id: "courtyard:bottom",
+        kind: "cap",
+        surface: "bottom",
+        facing: "down",
+        elevation: 0,
+        outer: [...outer].reverse().map(p => point(p, 0)),
+        holes: [[...hole].reverse().map(p => point(p, 0))],
+      },
+      {
+        id: "courtyard:top",
+        kind: "cap",
+        surface: "top",
+        facing: "up",
+        elevation: 2,
+        outer: outer.map(p => point(p, 2)),
+        holes: [hole.map(p => point(p, 2))],
+      },
+    ];
+    expect(validateWallBoundaryShell(faces)).toEqual({ edgeCount: 24, vertexCount: 16 });
+  });
+;
 });
