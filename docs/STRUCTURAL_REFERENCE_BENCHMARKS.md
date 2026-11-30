@@ -220,3 +220,23 @@ This fixture targets the global-to-local transformation and result mapping for h
 ### CI verification for Fixture F (2026-11-14)
 
 GitHub Actions run [43601722545](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/43601722545) completed successfully on commit dbc0c5828a577c7f5f28e0008bc52791072ddf90. Dependency installation completed; npm audit reported 0 vulnerabilities; the high/critical dependency gate, TypeScript typecheck and production build passed. Vitest reported 46 test files and 360 tests passed, including the three plan-diagonal axial orientations. Vite transformed 2,181 modules and completed the production build in 6.82 seconds. This verifies software behaviour for the recorded test suite, not independent solver parity, structural adequacy or safety.
+
+
+## PyNite reference-worker fixture — simply supported beam under full-span uniform load (2026-11-30)
+
+This is an external real-engine benchmark in workers/pynite/test_worker.py, executed through the pinned PyNiteFEA 3.2.1 worker path rather than the in-repository TypeScript solver.
+
+- Span: 4 m, split into two 2 m members with an explicit midspan node so the reference displacement is directly observable.
+- Supports: left pin restrains global translations and global RX; right roller restrains global Y/Z translations while global X remains free. The single RX restraint removes the otherwise free rigid-body torsion mode; both support RZ rotations remain free, so no in-plane end moment is prescribed.
+- Each member receives a full-length global FY = -1,000 N/m load in load case LC1. The fixture's explicit 1.5 combination factor gives w = 1,500 N/m downward.
+- Material modulus E = 200 GPa; section IZ = 1.2e-5 m^4, consistent with the worker's horizontal-member local-axis convention.
+
+Independent simply-supported Euler–Bernoulli references:
+
+    RA = RB = wL/2 = 3,000 N
+    Mmax = wL^2/8 = 3,000 N m
+    delta_mid = -5wL^4/(384 E IZ) = -0.002083333333333333 m
+
+The test compares both vertical support reactions, the midspan vertical displacement and rotation, the zero end moments at the two simple supports, total vertical reaction against the integrated load, and the global moment balance about the left support. The midspan moment is independently reconstructed from the left reaction and the left-half distributed-load resultant.
+
+The test is authored and will run in the dedicated pynite-worker.yml workflow because the changed path is under workers/pynite/**. It has not been executed in this run; no PyNite benchmark pass is claimed. The pinned upstream source remains revision 88787712a4b0ff2269d266dbef75612e7f8802a9, SPDX MIT; this fixture changes no solver runtime or dependency. This is a numerical benchmark only, not structural adequacy, code compliance or construction approval.
