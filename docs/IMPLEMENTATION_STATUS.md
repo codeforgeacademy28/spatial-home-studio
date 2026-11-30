@@ -950,3 +950,15 @@ Final-head CI record for PR #276 code head `7ce2e0e2000dada124889d57980f9cd2f059
 - No geometry coordinates, face construction, canonical schema or dependencies changed.
 - **Verification:** test authored; not executed. GitHub Actions runner availability and local checkout remain blockers. Typecheck, full Vitest suite, dependency audit and production build are unverified.
 - **Still outstanding:** global outward-orientation/signed-volume validation, triangle/face self-intersection checks, independent shell oracle comparison, and browser walkthrough acceptance.
+
+
+## Wall-shell signed-volume orientation validation
+
+- Partitioned the closed, consistently wound shell into edge-connected face components.
+- Compute a component-local, compensated signed-volume sum from oriented side-face triangles and cap boundary rings. Oppositely wound cap holes subtract courtyard voids without being treated as independent solids.
+- Reject non-finite, zero or negative component signed volume, so every disconnected material component must use the global outward convention.
+- Added regressions for a globally inward cube, independently checked disconnected cubes (including one inward component), a large translated cube and a courtyard-hole prism.
+- Added a distinct-face incidence guard for each paired shell edge.
+- No dependency, canonical model or generated geometry change.
+- **Verification:** tests authored but not executed in this run; typecheck, full Vitest, audit, production build and browser acceptance remain unverified until a GitHub Actions runner executes.
+- **Still outstanding:** face/triangle geometric self-intersection, non-planar/degenerate cap triangulation policy, independent mesh-oracle comparison and rendered/collision snapshot parity.
