@@ -273,6 +273,134 @@ class WorkerTests(unittest.TestCase):
         self.assertAlmostEqual(root["reactionsNAndNm"][1], -design_line_load * 4.0, delta=1e-5)
         self.assertAlmostEqual(root["reactionsNAndNm"][5], -design_line_load * 4.0**2 / 2.0, delta=1e-4)
 
+    def test_real_pynite_simply_supported_beam_uniform_load_matches_closed_form(self):
+        try:
+            from Pynite import FEModel3D  # noqa: F401
+        except ImportError:
+            self.skipTest("Pinned PyNite source/runtime is not installed in this test environment")
+
+        data = plan_fixture()
+        length = 4.0
+        segment_length = length / 2.0
+        data["nodes"] = [
+            {"name": "n0", "xM": 0.0, "yM": 0.0, "zM": 0.0},
+            {"name": "nm", "xM": segment_length, "yM": 0.0, "zM": 0.0},
+            {"name": "n1", "xM": length, "yM": 0.0, "zM": 0.0},
+        ]
+
+        template = data["members"][0]
+
+        def segment(name, start_node, end_node):
+            member = dict(template)
+            member.update({
+                "name": name,
+                "iNode": start_node,
+                "jNode": end_node,
+                "lengthM": segment_length,
+                "startConnection": {
+                    **template["startConnection"],
+                    "id": name + "-start",
+                },
+                "endConnection": {
+                    **template["endConnection"],
+                    "id": name + "-end",
+                },
+            })
+            return member
+
+        data["members"] = [
+            segment("beam-left", "n0", "nm"),
+            segment("beam-right", "nm", "n1"),
+        ]
+        # Pin/roller translations represent a simply supported span. RX is
+        # restrained only at the left support to remove the otherwise free
+        # rigid-body torsion mode; it does not restrain in-plane beam bending.
+        data["supports"] = [
+            {
+                "supportId": "pin-left",
+                "sourceKind": "custom",
+                "nodeName": "n0",
+                "restraintMask": [True, True, True, True, False, False],
+            },
+            {
+                "supportId": "roller-right",
+                "sourceKind": "custom",
+                "nodeName": "n1",
+                "restraintMask": [False, True, True, False, False, False],
+            },
+        ]
+        data["releases"] = [
+            {"memberName": member["name"], "flags": [False] * 12}
+            for member in data["members"]
+        ]
+        authored_intensity = -1000.0
+        data["loads"] = [
+            {
+                "kind": "member-distributed-load",
+                "sourceLoadId": "simply-supported-left-udl",
+                "sourceLoadCaseId": "LC1",
+                "memberName": member["name"],
+                "direction": "FY",
+                "startIntensityNPerM": authored_intensity,
+                "endIntensityNPerM": authored_intensity,
+                "startDistanceM": 0.0,
+                "endDistanceM": segment_length,
+                "caseName": "LC1",
+            }
+            for member in data["members"]
+        ]
+        # plan_fixture's authored combination factor is 1.5.
+        result = execute_plan(data)
+        actual_intensity = abs(authored_intensity) * 1.5
+        elastic_modulus = 200e9
+        inertia_about_local_z = 1.2e-5
+        expected_reaction = actual_intensity * length / 2.0
+        expected_midspan_moment = actual_intensity * length**2 / 8.0
+        expected_midspan_deflection = (
+            -5.0 * actual_intensity * length**4
+            / (384.0 * elastic_modulus * inertia_about_local_z)
+        )
+
+        nodes = {node["nodeId"]: node for node in result["nodes"]}
+        left = nodes["n0"]
+        middle = nodes["nm"]
+        right = nodes["n1"]
+        self.assertAlmostEqual(
+            middle["displacementsMAndRad"][1],
+            expected_midspan_deflection,
+            delta=abs(expected_midspan_deflection) * 1e-6,
+        )
+        self.assertAlmostEqual(left["reactionsNAndNm"][1], expected_reaction, delta=1e-5)
+        self.assertAlmostEqual(right["reactionsNAndNm"][1], expected_reaction, delta=1e-5)
+        self.assertAlmostEqual(left["displacementsMAndRad"][1], 0.0, delta=1e-10)
+        self.assertAlmostEqual(right["displacementsMAndRad"][1], 0.0, delta=1e-10)
+        self.assertAlmostEqual(middle["displacementsMAndRad"][5], 0.0, delta=1e-8)
+
+        members = {member["memberId"]: member for member in result["members"]}
+        self.assertAlmostEqual(members["beam-left"]["localEndActionsNAndNm"][5], 0.0, delta=1e-5)
+        self.assertAlmostEqual(members["beam-right"]["localEndActionsNAndNm"][11], 0.0, delta=1e-5)
+
+        self.assertAlmostEqual(
+            left["reactionsNAndNm"][1] + right["reactionsNAndNm"][1],
+            actual_intensity * length,
+            delta=1e-5,
+        )
+        self.assertAlmostEqual(
+            right["reactionsNAndNm"][1] * length
+            - actual_intensity * length * (length / 2.0),
+            0.0,
+            delta=1e-4,
+        )
+        reconstructed_midspan_moment = (
+            left["reactionsNAndNm"][1] * (length / 2.0)
+            - actual_intensity * (length / 2.0) ** 2 / 2.0
+        )
+        self.assertAlmostEqual(
+            reconstructed_midspan_moment,
+            expected_midspan_moment,
+            delta=1e-4,
+        )
+
     def test_real_pynite_member_point_load_matches_closed_form_tip_deflection(self):
         try:
             from Pynite import FEModel3D  # noqa: F401
