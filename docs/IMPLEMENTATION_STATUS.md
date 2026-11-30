@@ -962,3 +962,13 @@ Final-head CI record for PR #276 code head `7ce2e0e2000dada124889d57980f9cd2f059
 - No dependency, canonical model or generated geometry change.
 - **Verification:** tests authored but not executed in this run; typecheck, full Vitest, audit, production build and browser acceptance remain unverified until a GitHub Actions runner executes.
 - **Still outstanding:** face/triangle geometric self-intersection, non-planar/degenerate cap triangulation policy, independent mesh-oracle comparison and rendered/collision snapshot parity.
+
+
+
+## Final-head verification — wall-shell component outward orientation (2026-11-30)
+
+- PR #286 final code head `9fba08c3030e2efbc8495624a672e30300fcaa08` triggered Actions run [#46349329871](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46349329871).
+- Verify job `141618955760` completed with failure but exposed `steps: null` and `logs_url: null`; the job-step endpoint returned an empty array and log retrieval returned HTTP 404 `BlobNotFound`.
+- No checkout, dependency installation, npm audit, typecheck, Vitest or production build executed. Combined commit status returned no individual checks.
+- The signed-volume regressions are committed but unexecuted. This is a pre-step workflow/job failure, not a passing or failing source-level test result.
+- Browser/device acceptance and independent mesh-oracle comparison remain outstanding.
