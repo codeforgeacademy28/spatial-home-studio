@@ -382,3 +382,6 @@ Verification record for PR #282 head `f8f2f7cd6ddc90fa69d5adfebc773e4523a2b64f`:
 
 
 Verification record for PR #286 final head `9fba08c3030e2efbc8495624a672e30300fcaa08`: Actions run [#46349329871](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46349329871) failed before verification steps. Verify job `141618955760` reported `steps: null` and `logs_url: null`; the step endpoint returned an empty array and log retrieval returned HTTP 404 `BlobNotFound`. Dependency installation, npm audit, typecheck, Vitest and production build did not execute. Keep automated and browser acceptance items open.
+
+
+Documentation-head follow-up for PR #286: Actions run [#46349416130](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46349416130), job `141619240664`, failed before executable steps with `steps: null` and `logs_url: null`; the step endpoint returned an empty array and log retrieval returned HTTP 404 `BlobNotFound`. No automated verification ran.
