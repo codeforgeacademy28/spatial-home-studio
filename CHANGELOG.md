@@ -1065,3 +1065,11 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Added regressions for a globally inward cube, disconnected components with one inward component, a translated cube and a courtyard-hole prism.
 - No dependency or canonical schema change. Tests are authored but not executed; CI runner availability remains a verification blocker.
 - Geometric self-intersection detection and independent mesh-oracle comparison remain outstanding.
+
+
+
+## CI verification record — wall-shell component outward orientation (2026-11-30)
+
+- Final PR #286 head `9fba08c3030e2efbc8495624a672e30300fcaa08` triggered Actions run [#46349329871](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46349329871).
+- Verify job `141618955760` failed before executable steps: `steps: null`, `logs_url: null`, empty step-list response and HTTP 404 `BlobNotFound` when retrieving logs.
+- Dependency installation, npm audit, typecheck, Vitest and production build did not execute. No passing verification is claimed.
