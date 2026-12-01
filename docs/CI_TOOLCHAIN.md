@@ -1,6 +1,6 @@
 # CI toolchain and npm peer-resolution incident
 
-**Status:** remediation committed to a draft PR; CI confirmation pending.  
+**Status:** npm CLI pin and dependency installation confirmed in PR #289 CI; typecheck exposed a separate test syntax error, corrected on PR #290 pending rerun.  
 **Last updated:** 2026-12-01
 
 ## Observed failure
