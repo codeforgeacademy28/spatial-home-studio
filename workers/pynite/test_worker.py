@@ -468,7 +468,7 @@ class WorkerTests(unittest.TestCase):
             "sourceLoadCaseId": "LC1",
             "nodeName": "nm",
             "direction": "FY",
-            "magnitudeN": authored_load,
+            "magnitude": authored_load,
             "caseName": "LC1",
         }]
 
