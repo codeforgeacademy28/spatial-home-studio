@@ -31,7 +31,7 @@ From the repository root, with the pinned PyNite source checkout at `./pynite-so
 PYTHONPATH="$PWD/pynite-source" python -m unittest discover -s workers/pynite -p "test_*.py" -v
 ```
 
-The suite includes fake-engine boundary tests and real PyNite axial-bar, cantilever, simply-supported uniform-load, member-load, portal-frame, multi-storey-frame, release and mesh-refinement benchmarks. The dedicated GitHub Actions workflow runs both the pinned worker suite and the separate OpenSeesPy portal-frame comparison.
+The suite includes fake-engine boundary tests and real PyNite axial-bar, cantilever, simply-supported uniform-load and midspan point-load, member-load, portal-frame, multi-storey-frame, release and mesh-refinement benchmarks. The branch-push workflow at .github/workflows/pynite-benchmarks.yml is configured to run the pinned PyNite worker suite independently of the Node/TypeScript application checks; it still needs to be made available from the repository default branch or explicitly dispatched before a run can be observed. The separate OpenSeesPy portal-frame comparison remains a distinct workflow.
 
 ## Scope and safety
 
@@ -103,3 +103,9 @@ The audit rejects empty frame plans rather than allowing a vacuous pass. It uses
 The application and PyNite workflow jobs that invoke npm pin Node.js to `22.23.5` and upgrade the bundled npm CLI to `11.21.3` before dependency installation. This avoids the observed npm 10.9.9 Arborist peer-resolution crash (`Cannot read properties of null (reading 'edgesOut')`) before the worker's Python tests can start. The pinned npm CLI declares Node compatibility `^20.17.0 || >=22.9.0`; Node 22.23.5 satisfies that range.
 
 This is a CI toolchain pin, not a complete application dependency lock. The repository still needs a committed npm lockfile and a switch from `npm install` to `npm ci` before the full JavaScript dependency graph is reproducible. The PyNite source revision and Python runtime package pins remain separate from this Node/npm toolchain.
+
+## Simply supported midspan point-load benchmark
+
+The real PyNite suite now also executes the two-element simply supported beam from Fixture C in STRUCTURAL_REFERENCE_BENCHMARKS.md. It applies an authored -2,000/1.5 N nodal load at the shared midspan node; the fixture's 1.5 load-combination factor produces the 2,000 N analysis load. The test compares support reactions, midspan deflection, both adjacent member-end moment magnitudes, zero support moments, force equilibrium and moment equilibrium with the independent closed-form solution.
+
+The branch-push workflow is configured to check out the immutable PyNite source SHA, verify the MIT license marker, install the exact NumPy/SciPy/Matplotlib/PrettyTable versions and run test_worker.py without depending on the application's npm installation or TypeScript test suite. This avoids losing the real-engine benchmark result when unrelated frontend tests fail. The first worker workflow run 46668964012 executed 35 tests: 34 passed and the new point-load case failed because the test used magnitudeN instead of the node-load protocol's magnitude field. The field was corrected in commit 3307606c78a7c8e39c4807c4456dc74de3e4e656; the rerun is pending, so the new benchmark is not yet verified.

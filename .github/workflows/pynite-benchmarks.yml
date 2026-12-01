@@ -1,0 +1,53 @@
+name: Pinned PyNite analytical benchmarks
+
+on:
+  push:
+    branches:
+      - "feature/pynite-*"
+    paths:
+      - "workers/pynite/**"
+      - "docs/STRUCTURAL_REFERENCE_BENCHMARKS.md"
+      - "docs/PYNITE_FEA_3_2_1_INPUT_MAPPING.md"
+      - "docs/IMPLEMENTATION_STATUS.md"
+      - "CHANGELOG.md"
+      - ".github/workflows/pynite-benchmarks.yml"
+  pull_request:
+    paths:
+      - "workers/pynite/**"
+      - "docs/STRUCTURAL_REFERENCE_BENCHMARKS.md"
+      - "docs/PYNITE_FEA_3_2_1_INPUT_MAPPING.md"
+      - "docs/IMPLEMENTATION_STATUS.md"
+      - "CHANGELOG.md"
+      - ".github/workflows/pynite-benchmarks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-pinned-pynite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: JWock82/Pynite
+          ref: 88787712a4b0ff2269d266dbef75612e7f8802a9
+          path: pynite-source
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Verify immutable PyNite source revision
+        run: |
+          test "$(git -C pynite-source rev-parse HEAD)" = "88787712a4b0ff2269d266dbef75612e7f8802a9"
+          grep -q "MIT License" pynite-source/LICENSE
+      - name: Install pinned worker runtime
+        run: |
+          python -m pip install --disable-pip-version-check --only-binary=:all: numpy==2.4.6 scipy==1.17.1 matplotlib==3.11.1 prettytable==3.18.0
+      - name: Run real PyNite worker and analytical benchmarks
+        env:
+          PYTHONPATH: ${{ github.workspace }}/pynite-source
+        run: python -m unittest discover -s workers/pynite -p "test_worker.py" -v
