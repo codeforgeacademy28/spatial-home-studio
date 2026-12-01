@@ -398,3 +398,6 @@ Documentation-head follow-up for PR #286: Actions run [#46349416130](https://git
 - [ ] Compare against an independent mesh oracle and record browser/device, final integrated commit SHA and test date. No structural, construction-code or safety compliance is inferred from this geometric check.
 
 Verification record for PR #288: code and regression tests were committed on `feature/wall-shell-side-face-intersection`. Automated execution is pending; keep all checklist items open until the final stacked head has successful typecheck, unit tests, dependency audit and production build, followed by browser/device acceptance.
+
+
+CI verification record for PR #288 final code head `f2f006e840d40a1bc3a41610c1c0c6965967401c`: run [#46572457266](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46572457266), job `142386657125`, and one retry job `142386879023`. Both completed checkout and Node setup, then failed during `npm install` under Node `v22.23.5` / npm `10.9.9` with `Cannot read properties of null (reading 'edgesOut')`. Audit, typecheck, Vitest and production build were skipped. Keep every acceptance item open; no test pass is claimed.
