@@ -31,6 +31,8 @@
 - [x] Add deterministic acute/near-parallel wall-offset angle-sweep regressions with large-origin translation, bounded miter reach and input-order invariance.
 - [x] Localize joined-wall offset-panel polygon union and source-panel centroid attribution before clipping; restore canonical world coordinates after region normalization.
 - [ ] Add broader adversarial fuzz/metamorphic geometry tests and independent review for post-opening shells.
+- [x] Reject non-adjacent wall side-face triangle intersections with sweep-and-prune AABB filtering and SAT axes that include coplanar overlap; add translated and overlapping-component regressions.
+- [ ] Extend shell intersection checks to cap/side and cap/cap surfaces, remove the conservative shared-vertex exclusion where a non-local intersection can still occur, and compare results with an independent mesh oracle.
 - [x] Add swept-disc collision query against boolean-unioned joined-wall regions, including continuous path checks and hole clearance.
 - [x] Preserve every non-zero swept segment, including motion shorter than the linear contact tolerance; apply tolerance only to the collision threshold and report full-segment Euclidean clearance.
 - [x] Integrate finite-height vertical-cylinder sweeps with walkthrough movement, hosted door passage and wall bands from every storey; cache by immutable model snapshot.
