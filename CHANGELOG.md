@@ -1,6 +1,6 @@
 ## 2026-12-01 — Preserve small finite structural loads
 
-- Removed the fixed 1e-9 geometric epsilon from structural load non-zero validation. After finite checks, an authored load is non-zero when any component is exactly non-zero; exact-zero vectors remain invalid. This lets tiny finite loads reach the solver's explicit equilibration/recovery underflow guards instead of being rejected as malformed. Added a 1e-200 N model-validation regression and documented the dimensional rationale. Follow-up PR is stacked on PR #291; solver regression execution is pending.
+- Removed the fixed 1e-9 geometric epsilon from structural load non-zero validation. After finite checks, an authored load is non-zero when any component is exactly non-zero; exact-zero vectors remain invalid. This lets tiny finite loads reach the solver's explicit equilibration/recovery underflow guards instead of being rejected as malformed. Added a 1e-200 N model-validation regression and documented the dimensional rationale. Follow-up PR is stacked on PR #291. CI run 46667463082 passed typecheck and all 41 frame-solver plus 12 structural-model tests; overall Vitest still had 500 passed/5 failed assertions and nine empty Node server suites, so the production build was skipped. The PyNite Python worker was not run.
 
 ## 2026-12-01 — CI typecheck regression repairs
 
