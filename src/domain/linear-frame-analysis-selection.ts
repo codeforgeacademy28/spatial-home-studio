@@ -9,7 +9,7 @@ export function encodeLinearFrameAnalysisSelection(selection: LinearFrameAnalysi
 }
 
 /** Decode only explicit, non-empty keys; callers still let the solver validate model membership. */
-export function decodeLinearFrameAnalysisSelection(value: string): LinearFrameAnalysisSelection | null {
+export function decodeLinearFrameAnalysisSelection(value: string): Exclude<LinearFrameAnalysisSelection, string> | null {
   if (value.startsWith("case:") && value.length > 5) {
     return { kind: "load-case", id: value.slice(5) };
   }
