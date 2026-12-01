@@ -175,6 +175,21 @@ describe("deterministic structural primitives", () => {
     expect(validateStructuralModel(badRelease, demoBuilding.levels).map(issue => issue.code)).toContain("INVALID_MEMBER_END_RELEASES");
   });
 
+  it("accepts finite non-zero loads below geometric tolerance for numerical diagnostics", () => {
+    const tinyLoad: StructuralModel = {
+      ...model,
+      nodes: [{ id: "tiny-load-node", levelId: "ground", position: [0, 0], elevation: 0 }],
+      loadCases: [{
+        id: "tiny-load-case", name: "Tiny finite load", category: "other",
+        loads: [{
+          id: "tiny-load", targetKind: "node", targetId: "tiny-load-node",
+          kind: "point-force", components: [0, 0, 1e-200],
+        }],
+      }],
+    };
+    expect(validateStructuralModel(tinyLoad, demoBuilding.levels)).toEqual([]);
+  });
+
   it("does not mutate source geometry and remains deterministic", () => {
     const before = JSON.stringify(model);
     const first = calculateStructuralQuantitySchedule(model, demoBuilding.levels);
