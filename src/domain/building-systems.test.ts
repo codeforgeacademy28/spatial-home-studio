@@ -175,7 +175,7 @@ describe("building systems domain", () => {
     const second = { ...row, id:row.id + "-second", quantity:1e308 };
     expect(() => buildBoq([first, second], [first, second].map(item => ({
       itemId:item.id, currency:"INR" as const, ratePerUnit:1, sourceName:"Test source", sourceReference:"Test ref", observedOn:"2026-11-21",
-    }))).toThrow(/subtotal overflows/);
+    })))).toThrow(/subtotal overflows/);
   });
   it("requires routed MEP components to use metre quantities and finish coats to be positive integers", () => {
     const component = { id:"bad-route-unit", discipline:"electrical" as const, kind:"cable" as const, levelId:"ground", name:"Cable", unit:"each" as const, route:[{ start:[0,0,0] as const, end:[1,0,0] as const }] };
