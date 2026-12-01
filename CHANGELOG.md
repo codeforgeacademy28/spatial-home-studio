@@ -1208,3 +1208,11 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Keep constrained displacement/reaction recovery intact; explicitly avoid implying structural adequacy from a zero-dimensional reduced system.
 - Extend the deterministic analysis CSV with factorization status and Cholesky/symmetry diagnostics; null metrics serialize as empty cells.
 - Add solver and CSV regression coverage. Tests remain unexecuted because the observed GitHub Actions runs failed before runner allocation; no typecheck, test, audit or production-build pass is claimed.
+
+
+## 2026-12-01 — Correct direct PyNite load-case regression input
+
+- Fixed the load-case-selection test fixture: selecting LC-A at factor 1 now rebuilds its adapter rows with factorApplied 1 and unscaled source force/moment components instead of reusing the -0.5-scaled ULS rows.
+- Asserted the actual PyNite nodal-moment and member-point-load operations emitted for the direct load case. Production factor-provenance validation remains strict.
+- PR #293's dedicated PyNite workflow run 46669292006 passed all 35 worker tests on immutable PyNite source revision 88787712a4b0ff2269d266dbef75612e7f8802a9. Its application CI run 46669290831 passed install, audit and typecheck but failed Vitest (500 passed, 5 failed assertions; nine Node .mjs files also discovered as empty suites); production build was skipped.
+- This follow-up's own CI is pending. No application suite or production-build pass is claimed.
