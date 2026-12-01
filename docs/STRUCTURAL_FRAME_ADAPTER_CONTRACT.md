@@ -253,3 +253,11 @@ After solving, the solver also rejects a non-finite global (K u-f) residual befo
 These guards do not clip, rescale, regularize or silently discard model values. They prevent a result containing NaN/Infinity reactions or equilibrium residuals from being returned. The checks are numerical integrity guards, not stability, strength, serviceability or code checks.
 
 Two focused regressions exercise (1) overflow caused by adding individually finite stiffness contributions at a shared node while all DOFs are restrained, and (2) overflow caused by accumulating individually finite nodal loads. Both tests are authored but remain unexecuted until a working test runner is available.
+
+## Finite load magnitudes and numerical underflow
+
+Structural model validation distinguishes an exactly zero load vector from a finite, non-zero load regardless of magnitude. It must not reuse the geometric tolerance (currently 1e-9) as an absolute force, moment or line-load threshold: those quantities have different SI dimensions, and such a threshold incorrectly discards small but authored loads before the solver's numerical diagnostics can inspect them.
+
+All load components are first required to be finite. A load is non-zero when at least one component is exactly different from zero. Finite values that later underflow during stiffness equilibration or physical displacement recovery are rejected by the solver's explicit underflow errors; they are not silently replaced by zero. Exact zero vectors remain invalid as authored loads.
+
+This policy preserves scale invariance of model validation and leaves representability decisions to the numerical solve boundary. It does not imply that arbitrarily small loads are physically meaningful or that an analysis result is suitable for design.
