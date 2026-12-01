@@ -461,7 +461,7 @@ class WorkerTests(unittest.TestCase):
             {"memberName": member["name"], "flags": [False] * 12}
             for member in data["members"]
         ]
-        authored_load = -1000.0
+        authored_load = -2000.0 / 1.5
         data["loads"] = [{
             "kind": "node-load",
             "sourceLoadId": "simply-supported-midspan-point-load",
