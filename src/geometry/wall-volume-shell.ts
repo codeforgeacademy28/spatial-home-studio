@@ -7,6 +7,7 @@ import {
 import type { WallPlanRegion } from "./wall-regions";
 import type { WallOpeningVolumeResult } from "./wall-opening-volume";
 import type { WallSolidPoint3 } from "./wall-solids";
+import { assertNoWallShellSideFaceSelfIntersections } from "./wall-shell-intersections";
 
 type Ring = [number, number][];
 type Polygon = Ring[];
@@ -388,6 +389,7 @@ export function validateWallBoundaryShell(
       );
     }
   }
+  assertNoWallShellSideFaceSelfIntersections(faces);
   return { edgeCount: incidence.size, vertexCount: vertexLinks.size };
 }
 

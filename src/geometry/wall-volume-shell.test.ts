@@ -262,3 +262,38 @@ describe("validateWallBoundaryShell vertex links", () => {
     expect(validateWallBoundaryShell(faces)).toEqual({ edgeCount: 24, vertexCount: 16 });
   });
 });
+
+
+describe("wall shell side-face self-intersections", () => {
+  it("rejects transverse intersections between disconnected wall-solid components", () => {
+    const first = cubeFaces("first", 0, 0, 1, 1, 0, 1);
+    const crossing = cubeFaces("crossing", 0.5, 0.25, 1.5, 1.25, 0.1, 1.1);
+
+    // Both components are independently closed and outward-oriented. Their
+    // vertical side surfaces cross without sharing a topological vertex.
+    expect(() => validateWallBoundaryShell([...first, ...crossing]))
+      .toThrow(/side-face self-intersection/);
+  });
+
+  it("rejects coplanar positive-area overlap between side faces", () => {
+    const first = cubeFaces("first", 0, 0, 1, 1, 0, 1);
+    const overlapping = cubeFaces("overlapping", 0.4, 0, 1.4, 1, 0, 1);
+
+    expect(() => validateWallBoundaryShell([...overlapping, ...first]))
+      .toThrow(/side-face self-intersection/);
+  });
+
+  it("detects transverse side-face intersections after large coordinate translation", () => {
+    const origin = 1e12;
+    const first = cubeFaces(
+      "translated-first", origin, -origin, origin + 1, -origin + 1, origin, origin + 1,
+    );
+    const crossing = cubeFaces(
+      "translated-crossing", origin + 0.5, -origin + 0.25,
+      origin + 1.5, -origin + 1.25, origin + 0.1, origin + 1.1,
+    );
+
+    expect(() => validateWallBoundaryShell([...first, ...crossing]))
+      .toThrow(/side-face self-intersection/);
+  });
+});

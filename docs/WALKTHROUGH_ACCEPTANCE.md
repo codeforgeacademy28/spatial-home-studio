@@ -385,3 +385,19 @@ Verification record for PR #286 final head `9fba08c3030e2efbc8495624a672e30300fc
 
 
 Documentation-head follow-up for PR #286: Actions run [#46349416130](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46349416130), job `141619240664`, failed before executable steps with `steps: null` and `logs_url: null`; the step endpoint returned an empty array and log retrieval returned HTTP 404 `BlobNotFound`. No automated verification ran.
+
+
+## Wall-shell side-face self-intersection — 2026-12-01
+
+- [ ] Confirm two individually closed, outward-oriented wall-solid components whose vertical side faces cross are rejected before a collision snapshot is published.
+- [ ] Confirm positive-area coplanar overlap between side faces is rejected even when component vertex/edge topology is independently closed.
+- [ ] Confirm spatially separated disconnected components and ordinary adjacent faces sharing their expected exact vertices remain accepted.
+- [ ] Repeat transverse intersection detection after a large coordinate translation and with reversed face input ordering; confirm the same face-pair diagnostic is selected.
+- [ ] Confirm side-face triangles use the same quad diagonal as signed-volume validation and coplanar SAT includes in-plane edge normals.
+- [ ] Add cap/side, cap/cap, and non-local shared-vertex intersection cases before marking complete shell self-intersection validation.
+- [ ] Compare against an independent mesh oracle and record browser/device, final integrated commit SHA and test date. No structural, construction-code or safety compliance is inferred from this geometric check.
+
+Verification record for PR #288: code and regression tests were committed on `feature/wall-shell-side-face-intersection`. Automated execution is pending; keep all checklist items open until the final stacked head has successful typecheck, unit tests, dependency audit and production build, followed by browser/device acceptance.
+
+
+CI verification record for PR #288 final code head `f2f006e840d40a1bc3a41610c1c0c6965967401c`: run [#46572457266](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46572457266), job `142386657125`, and one retry job `142386879023`. Both completed checkout and Node setup, then failed during `npm install` under Node `v22.23.5` / npm `10.9.9` with `Cannot read properties of null (reading 'edgesOut')`. Audit, typecheck, Vitest and production build were skipped. Keep every acceptance item open; no test pass is claimed.

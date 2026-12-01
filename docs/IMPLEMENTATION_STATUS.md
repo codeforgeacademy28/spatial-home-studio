@@ -975,3 +975,21 @@ Final-head CI record for PR #276 code head `7ce2e0e2000dada124889d57980f9cd2f059
 
 
 - Final documentation-head follow-up `2198d0e6daebd169580602fe8a60539d39400952` triggered Actions run [#46349416130](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46349416130). Verify job `141619240664` also failed before steps (`steps: null`, `logs_url: null`); the step endpoint returned an empty array and log retrieval returned HTTP 404 `BlobNotFound`. No verification commands executed.
+
+
+## 2026-12-01 — wall-shell side-face intersection validation
+
+- Added a renderer-independent sweep-and-prune broad phase over side-face triangle AABBs and a triangle separating-axis narrow phase. The axis set includes both face normals, all edge cross-products and in-plane edge normals for coplanar triangle overlap.
+- The shell validator now rejects transverse and coplanar side-face intersections between non-adjacent faces after closure, directed-edge, vertex-link and per-component orientation checks.
+- Added regression fixtures for intersecting disconnected solids, coplanar side-face overlap and large-coordinate translated intersections. Existing adjacent-face cube, disconnected non-touching components and courtyard-hole shell fixtures remain in the suite.
+- The check intentionally excludes triangle pairs from one quad and pairs sharing an exact vertex. Cap/side and cap/cap intersections, and non-local intersections between vertex-sharing triangles, remain unimplemented. This increment must not be described as complete shell self-intersection validation.
+- No dependency added. The implementation and tests are committed; automated execution is pending the final-head Actions result. Typecheck, Vitest, npm audit, production build and browser acceptance are not claimed as passed.
+
+
+### PR #288 final-head CI result — 2026-12-01
+
+- Final code head: `f2f006e840d40a1bc3a41610c1c0c6965967401c`; PR workflow run [#46572457266](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46572457266).
+- Runner allocation, checkout and Node setup succeeded. The runner used Node `v22.23.5` with npm `10.9.9`.
+- `npm install` failed twice, including one retry, with the exact error `Cannot read properties of null (reading 'edgesOut')`. Dependency audit, vulnerability gate, typecheck, Vitest and production build were skipped.
+- The failure is consistent with a reported npm 10.9.9 Arborist peer-graph crash (npm/cli issue [#9787](https://github.com/npm/cli/issues/9787)); this is a likely toolchain cause, not a proven diagnosis of this repository's exact dependency edge. No dependency or CI workflow change was made in this geometry PR.
+- Do not mark the new tests as passed. A reproducible install environment (for example, a supported npm 11 toolchain after CI workflow review) is required before automated verification.

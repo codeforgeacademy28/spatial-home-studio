@@ -1,3 +1,11 @@
+## Unreleased — wall-shell side-face self-intersection validation (2026-12-01)
+
+- Added a renderer-independent sweep-and-prune AABB broad phase and triangle SAT narrow phase for non-adjacent side-face triangles in stitched wall shells.
+- SAT checks face normals, edge cross-products and in-plane edge normals so transverse intersections and coplanar side-face overlaps are both considered.
+- Added regressions for crossing disconnected solids, coplanar overlap and large-coordinate translation. Existing valid adjacent-face and courtyard-hole shell cases remain covered.
+- The check excludes same-quad triangle pairs and pairs sharing an exact vertex. Cap/side, cap/cap and non-local shared-vertex intersections remain open; this is not complete mesh self-intersection validation.
+- No runtime dependency added. Tests are authored but not yet executed; no typecheck, audit or production-build pass is claimed.
+
 ## Unreleased — PR #282 vertical wall-sweep verification blocker (2026-11-28)
 
 - PR workflow run [#46104958971](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46104958971) failed before verification steps. Verify job `140855521500` returned `steps: null` and `logs_url: null`; no checkout, dependency installation, npm audit, typecheck, Vitest or production build ran. No passing verification is claimed.
@@ -1076,3 +1084,10 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 
 
 - Documentation-head follow-up `2198d0e6daebd169580602fe8a60539d39400952` triggered Actions run [#46349416130](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46349416130); verify job `141619240664` again failed before steps with no logs (HTTP 404 `BlobNotFound`). No automated checks executed.
+
+
+## Unreleased — PR #288 CI dependency-install blocker (2026-12-01)
+
+- Final code head `f2f006e840d40a1bc3a41610c1c0c6965967401c`, Actions run [#46572457266](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46572457266): checkout and Node setup succeeded, but `npm install` failed with `Cannot read properties of null (reading 'edgesOut')` on Node `v22.23.5` / npm `10.9.9`.
+- One failed-job retry reproduced the same install error. Dependency audit, vulnerability gate, typecheck, Vitest and production build were skipped. No passing verification is claimed.
+- This matches a reported npm 10.9.9 Arborist issue ([npm/cli #9787](https://github.com/npm/cli/issues/9787)); exact dependency-graph root cause remains unconfirmed. No dependency or workflow changes were included in PR #288.
