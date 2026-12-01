@@ -52,7 +52,7 @@ describe("PyNite worker protocol", () => {
     expect(createPyNiteWorkerRequest(plan)).toEqual({ protocolVersion: 1, plan });
     expect(() => createPyNiteWorkerRequest({
       ...plan, solver: { ...plan.solver, sourceRevision: "other" },
-    } as PyNiteFEA321ModelPlan)).toThrowError(PyNiteWorkerProtocolError);
+    } as unknown as PyNiteFEA321ModelPlan)).toThrowError(PyNiteWorkerProtocolError);
   });
 
   it("accepts finite result rows only when all node/member IDs match the plan", () => {
