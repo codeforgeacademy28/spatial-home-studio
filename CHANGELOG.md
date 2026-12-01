@@ -1084,3 +1084,10 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 
 
 - Documentation-head follow-up `2198d0e6daebd169580602fe8a60539d39400952` triggered Actions run [#46349416130](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46349416130); verify job `141619240664` again failed before steps with no logs (HTTP 404 `BlobNotFound`). No automated checks executed.
+
+
+## Unreleased — PR #288 CI dependency-install blocker (2026-12-01)
+
+- Final code head `f2f006e840d40a1bc3a41610c1c0c6965967401c`, Actions run [#46572457266](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46572457266): checkout and Node setup succeeded, but `npm install` failed with `Cannot read properties of null (reading 'edgesOut')` on Node `v22.23.5` / npm `10.9.9`.
+- One failed-job retry reproduced the same install error. Dependency audit, vulnerability gate, typecheck, Vitest and production build were skipped. No passing verification is claimed.
+- This matches a reported npm 10.9.9 Arborist issue ([npm/cli #9787](https://github.com/npm/cli/issues/9787)); exact dependency-graph root cause remains unconfirmed. No dependency or workflow changes were included in PR #288.
