@@ -1,3 +1,7 @@
+## 2026-12-01
+
+- **CI npm toolchain remediation:** the latest observed npm 10.9.9 install on Node 22.23.5 failed in Arborist peer resolution with "Cannot read properties of null (reading 'edgesOut')" (Actions run 46572686816). Pin Node 22.23.5 and npm CLI 11.21.3 in application CI and the Node-based PyNite workflow jobs; assert the npm version before installing dependencies. Upstream npm issue #9787 records the npm 10 failure and npm 11 fix. This is a toolchain remediation awaiting CI confirmation, not a test pass. No npm lockfile exists yet, so full dependency reproducibility remains outstanding. See docs/CI_TOOLCHAIN.md.
+
 ## 2026-11-30
 
 - **Pinned PyNite simply-supported beam benchmark:** add a real-engine two-element 4 m beam fixture under a full-span uniform load. Compare both support reactions, exact midspan deflection/moment references, simple-support end moments, and global force/moment balance. Update benchmark, PyNite mapping, worker README and implementation-status documentation. The test is authored but not executed; no PyNite or application CI pass is claimed.
