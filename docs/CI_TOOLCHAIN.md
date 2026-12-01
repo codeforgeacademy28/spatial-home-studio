@@ -36,10 +36,10 @@ The workflows install the exact npm CLI version and assert `npm --version` befor
 
 ## Verification status
 
-- The failing PR #288 log was inspected and the failure was reproduced as a recorded CI event; no local reproduction is claimed.
-- The workflow change is committed on a branch stacked on structural PR #287.
-- The remediation itself is **not yet verified** until GitHub Actions executes the new pinned-install step and reaches subsequent jobs.
-- No typecheck, Vitest, production build, PyNite unittest, OpenSeesPy parity or PostgreSQL integration pass is claimed by this documentation.
+- PR #289 application CI run [46665471666](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46665471666) confirmed Node 22.23.5 setup, npm 11.21.3 installation/version assertion, npm install of 164 packages and both audit steps with 0 vulnerabilities. Typecheck then failed with TS1005 at src/domain/building-systems.test.ts:178; Vitest and production build were skipped.
+- PR #290 run [46666005333](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46666005333) repeated successful toolchain, install and audit steps, then typecheck reported 13 errors in App.tsx, ifc4-generic-import.ts, ifc4.ts and pynite-worker-protocol.test.ts. Unit tests and production build were skipped.
+- PR #291 contains narrow type-contract corrections for those diagnostics on a separate branch stacked on PR #290. A fresh typecheck/test/build run is pending.
+- No passing typecheck, Vitest, production build, PyNite unittest, OpenSeesPy parity or PostgreSQL integration is claimed yet.
 
 ## Remaining reproducibility work
 
