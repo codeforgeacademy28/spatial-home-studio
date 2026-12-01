@@ -735,7 +735,7 @@ export default function App() {
                 <button className="export-button" type="button" onClick={exportStructuralAnalysis} style={{ width: "100%", justifyContent: "center" }}>Export analysis results CSV</button>
                 <div className="property-grid">
                   <div><span>FREE DOFs</span><strong>{analysisResult.numericalDiagnostics.freeDofCount}</strong></div>
-                  <div><span>CONDITION ESTIMATE</span><strong>{Number.isFinite(analysisResult.numericalDiagnostics.estimatedEquilibratedConditionNumber1) ? analysisResult.numericalDiagnostics.estimatedEquilibratedConditionNumber1.toPrecision(4) : "Unresolved"}</strong></div>
+                  <div><span>CONDITION ESTIMATE</span><strong>{typeof analysisResult.numericalDiagnostics.estimatedEquilibratedConditionNumber1 === "number" && Number.isFinite(analysisResult.numericalDiagnostics.estimatedEquilibratedConditionNumber1) ? analysisResult.numericalDiagnostics.estimatedEquilibratedConditionNumber1.toPrecision(4) : "Unresolved"}</strong></div>
                 </div>
                 <div className="property-note">Global force residual: {analysisResult.equilibrium.globalForceResidualMagnitudeN.toExponential(3)} N · moment residual: {analysisResult.equilibrium.globalMomentResidualMagnitudeNm.toExponential(3)} N·m. Equilibrium tolerance: {analysisResult.equilibrium.withinTolerance ? "met" : "not met"}.</div>
                 {analysisResult.numericalDiagnostics.conditioningWarning && <div className="property-note" style={{ color: "#9a6427" }}>{analysisResult.numericalDiagnostics.conditioningWarning}</div>}

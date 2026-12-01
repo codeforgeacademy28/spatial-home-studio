@@ -1367,3 +1367,10 @@ MEP (electrical/plumbing/drainage/HVAC/fire), parametric roof/ceiling assemblies
 - Corrected the missing closing parenthesis in the overflowing BOQ subtotal assertion. The expression and test intent are unchanged; no production BOQ implementation was modified.
 - This is a minimal follow-up on a separate branch stacked on the CI toolchain PR #289, preserving that PR's focused scope.
 - **Verification pending:** the correction is committed, but the new PR's typecheck, Vitest suite and production build must execute before it can be called verified. No test pass is claimed.
+
+## CI typecheck regression repairs (2026-12-01)
+
+- After the BOQ test syntax correction, application CI run [46666005333](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46666005333) passed Node/npm pinning, dependency installation and audit (0 vulnerabilities), then reached TypeScript typecheck and reported 13 errors in four files: App.tsx, ifc4-generic-import.ts, ifc4.ts and pynite-worker-protocol.test.ts.
+- Corrected the remote analysis selection decoder's return type to exclude its local string shorthand, guarded the nullable condition estimate before formatting it in the UI, explicitly typed recursive IFC placement results, copied readonly IFC route tuples into mutable serializer arrays, and routed an intentionally invalid worker-plan test fixture through unknown before its negative cast.
+- These changes are type-contract corrections; the IFC coordinate math and runtime model data are unchanged, and the protocol test still exercises runtime rejection of a wrong source revision.
+- **Verification pending:** the fixes are committed on a separate follow-up branch stacked on PR #290. A new CI run must confirm typecheck, then execute Vitest and production build. No pass is claimed.
