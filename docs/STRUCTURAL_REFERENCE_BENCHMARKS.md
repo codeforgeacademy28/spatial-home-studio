@@ -120,7 +120,7 @@ Reference equations for a central point load:
 
 - Each vertical reaction: R = P/2 = 1,000 N.
 - Maximum midspan moment: Mmax = PL/4 = 2,000 N·m.
-- Midspan deflection magnitude: δ = PL³/(48EI) = 0.002777777777777778 m.
+- Midspan deflection magnitude: δ = PL³/(48EI) = 0.0011111111111111111 m.
 
 Automated solver comparison:
 
@@ -255,7 +255,7 @@ The Python reference worker now builds Fixture C as two 2 m members sharing an e
 | Second moment about local z | 1.2e-5 m⁴ |
 | Member layout | Two 2 m members with a shared centre node |
 
-Closed-form references remain those in Fixture C: each vertical support reaction is 1,000 N, the maximum centre moment is 2,000 N·m, and the centre vertical deflection is -0.002777777777777778 m. Both support bending moments are zero and the centre rotation is zero by symmetry.
+Closed-form references remain those in Fixture C: each vertical support reaction is 1,000 N, the maximum centre moment is 2,000 N·m, and the centre vertical deflection is -0.0011111111111111111 m. Both support bending moments are zero and the centre rotation is zero by symmetry.
 
 The PyNite test also checks the absolute bending moment at both adjacent member ends at the shared centre node, vertical force equilibrium, moment equilibrium about the left support and the reaction-based reconstruction of the centre moment. The left-only RX restraint removes the spatial torsional rigid-body mode without restraining in-plane beam bending; support RZ remains free.
 
