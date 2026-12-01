@@ -1,3 +1,11 @@
+## Unreleased — wall-shell side-face self-intersection validation (2026-12-01)
+
+- Added a renderer-independent sweep-and-prune AABB broad phase and triangle SAT narrow phase for non-adjacent side-face triangles in stitched wall shells.
+- SAT checks face normals, edge cross-products and in-plane edge normals so transverse intersections and coplanar side-face overlaps are both considered.
+- Added regressions for crossing disconnected solids, coplanar overlap and large-coordinate translation. Existing valid adjacent-face and courtyard-hole shell cases remain covered.
+- The check excludes same-quad triangle pairs and pairs sharing an exact vertex. Cap/side, cap/cap and non-local shared-vertex intersections remain open; this is not complete mesh self-intersection validation.
+- No runtime dependency added. Tests are authored but not yet executed; no typecheck, audit or production-build pass is claimed.
+
 ## Unreleased — PR #282 vertical wall-sweep verification blocker (2026-11-28)
 
 - PR workflow run [#46104958971](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46104958971) failed before verification steps. Verify job `140855521500` returned `steps: null` and `logs_url: null`; no checkout, dependency installation, npm audit, typecheck, Vitest or production build ran. No passing verification is claimed.
