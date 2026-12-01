@@ -31,7 +31,7 @@ From the repository root, with the pinned PyNite source checkout at `./pynite-so
 PYTHONPATH="$PWD/pynite-source" python -m unittest discover -s workers/pynite -p "test_*.py" -v
 ```
 
-The suite includes fake-engine boundary tests and real PyNite axial-bar, cantilever, simply-supported uniform-load and midspan point-load, member-load, portal-frame, multi-storey-frame, release and mesh-refinement benchmarks. The branch-push workflow at .github/workflows/pynite-benchmarks.yml runs the pinned PyNite worker suite independently of the Node/TypeScript application checks. The separate OpenSeesPy portal-frame comparison remains a distinct workflow.
+The suite includes fake-engine boundary tests and real PyNite axial-bar, cantilever, simply-supported uniform-load and midspan point-load, member-load, portal-frame, multi-storey-frame, release and mesh-refinement benchmarks. The branch-push workflow at .github/workflows/pynite-benchmarks.yml is configured to run the pinned PyNite worker suite independently of the Node/TypeScript application checks; it still needs to be made available from the repository default branch or explicitly dispatched before a run can be observed. The separate OpenSeesPy portal-frame comparison remains a distinct workflow.
 
 ## Scope and safety
 
@@ -108,4 +108,4 @@ This is a CI toolchain pin, not a complete application dependency lock. The repo
 
 The real PyNite suite now also executes the two-element simply supported beam from Fixture C in STRUCTURAL_REFERENCE_BENCHMARKS.md. It applies an authored -2,000/1.5 N nodal load at the shared midspan node; the fixture's 1.5 load-combination factor produces the 2,000 N analysis load. The test compares support reactions, midspan deflection, both adjacent member-end moment magnitudes, zero support moments, force equilibrium and moment equilibrium with the independent closed-form solution.
 
-The dedicated branch-push workflow checks out the immutable PyNite source SHA, verifies the MIT license marker, installs the exact NumPy/SciPy/Matplotlib/PrettyTable versions and runs test_worker.py without depending on the application's npm installation or TypeScript test suite. This avoids losing the real-engine benchmark result when unrelated frontend tests fail. The workflow result is authoritative; an authored test is not considered verified until the run completes successfully.
+The branch-push workflow is configured to check out the immutable PyNite source SHA, verify the MIT license marker, install the exact NumPy/SciPy/Matplotlib/PrettyTable versions and run test_worker.py without depending on the application's npm installation or TypeScript test suite. This avoids losing the real-engine benchmark result when unrelated frontend tests fail. The workflow file is not yet on default branch main and no run was returned for the current feature-branch commit, so this test remains unverified until the workflow is enabled and completes successfully.
