@@ -1,3 +1,7 @@
+## 2026-12-01 — Preserve small finite structural loads
+
+- Removed the fixed 1e-9 geometric epsilon from structural load non-zero validation. After finite checks, an authored load is non-zero when any component is exactly non-zero; exact-zero vectors remain invalid. This lets tiny finite loads reach the solver's explicit equilibration/recovery underflow guards instead of being rejected as malformed. Added a 1e-200 N model-validation regression and documented the dimensional rationale. Follow-up PR is stacked on PR #291; solver regression execution is pending.
+
 ## 2026-12-01 — CI typecheck regression repairs
 
 - Fixed 13 strict TypeScript errors exposed after npm 11.21.3 allowed CI to progress: remote structural-selection narrowing and nullable condition formatting; recursive IFC placement return/parameter inference; readonly IFC route tuple serialization; and the deliberately invalid PyNite source-revision test cast. Runtime IFC coordinate operations and solver model contracts are unchanged. The follow-up PR is stacked on PR #290; typecheck, Vitest and production build are pending a fresh run.
