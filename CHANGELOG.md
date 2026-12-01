@@ -1,6 +1,7 @@
 ## 2026-12-01 — Pinned PyNite simply-supported midspan point-load benchmark
 
 - Added a real PyNite worker benchmark for closed-form Fixture C using two 2 m members, a shared midspan node and a 2,000 N factored nodal point load. It checks reactions, midspan displacement/rotation, support and centre member-end moments, and global force/moment equilibrium.
+- Corrected Fixture C's closed-form midspan deflection to 0.0011111111111111111 m from PL³/(48EI) for P=2,000 N, L=4 m, E=200 GPa and I=1.2e-5 m⁴; the prior documented 0.002777777777777778 m was arithmetically inconsistent with those inputs.
 - Added a Python-only feature-branch workflow that verifies the immutable PyNite source SHA and runs the worker test module with exact dependency versions, independently of npm/TypeScript CI. The run is pending; no real-engine benchmark pass is claimed yet.
 
 ## 2026-12-01 — Preserve small finite structural loads
