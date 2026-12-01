@@ -240,3 +240,23 @@ Independent simply-supported Euler–Bernoulli references:
 The test compares both vertical support reactions, the midspan vertical displacement and rotation, the zero end moments at the two simple supports, total vertical reaction against the integrated load, and the global moment balance about the left support. The midspan moment is independently reconstructed from the left reaction and the left-half distributed-load resultant.
 
 The test is authored and will run in the dedicated pynite-worker.yml workflow because the changed path is under workers/pynite/**. It has not been executed in this run; no PyNite benchmark pass is claimed. The pinned upstream source remains revision 88787712a4b0ff2269d266dbef75612e7f8802a9, SPDX MIT; this fixture changes no solver runtime or dependency. This is a numerical benchmark only, not structural adequacy, code compliance or construction approval.
+
+## Pinned PyNite execution of Fixture C — simply supported midspan point load
+
+The Python reference worker now builds Fixture C as two 2 m members sharing an explicit midspan node and applies the point load directly to that node. This is an independent-engine comparison of the existing TypeScript closed-form fixture, not a second copy of the in-repository solver.
+
+| Input | Value |
+|---|---:|
+| Span | 4 m |
+| Authored nodal load | -2,000/1.5 N |
+| Load-combination factor | 1.5 |
+| Analysis point load | -2,000 N |
+| Elastic modulus | 200 GPa |
+| Second moment about local z | 1.2e-5 m⁴ |
+| Member layout | Two 2 m members with a shared centre node |
+
+Closed-form references remain those in Fixture C: each vertical support reaction is 1,000 N, the maximum centre moment is 2,000 N·m, and the centre vertical deflection is -0.002777777777777778 m. Both support bending moments are zero and the centre rotation is zero by symmetry.
+
+The PyNite test also checks the absolute bending moment at both adjacent member ends at the shared centre node, vertical force equilibrium, moment equilibrium about the left support and the reaction-based reconstruction of the centre moment. The left-only RX restraint removes the spatial torsional rigid-body mode without restraining in-plane beam bending; support RZ remains free.
+
+**Execution status:** the test is authored in workers/pynite/test_worker.py. A branch-push-only Python workflow now checks out the pinned PyNite source revision and runs the worker test module independently of npm/TypeScript checks. The result remains unverified until that workflow completes successfully.
