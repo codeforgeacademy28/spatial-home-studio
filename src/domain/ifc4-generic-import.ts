@@ -1,6 +1,7 @@
 import type { BuildingModel, Level, Wall } from "./building";
 
 interface StepEntity { type: string; args: string[] }
+interface AxisPlacement3D { origin: number[]; x: number[]; z: number[] }
 function splitArgs(input: string): string[] {
   const result: string[] = [];
   let depth = 0, quoted = false, current = "";
@@ -110,7 +111,7 @@ function direction(records: Map<number, StepEntity>, id: number | null): number[
   const entity = records.get(id);
   return entity?.type === "IFCDIRECTION" ? tuple(entity.args[0]) : null;
 }
-function axisPlacement(records: Map<number, StepEntity>, id: number | null) {
+function axisPlacement(records: Map<number, StepEntity>, id: number | null): AxisPlacement3D | null {
   if (!id) return { origin: [0, 0, 0], x: [1, 0, 0], z: [0, 0, 1] };
   const entity = records.get(id);
   if (!entity || entity.type !== "IFCAXIS2PLACEMENT3D") return null;
@@ -120,7 +121,7 @@ function axisPlacement(records: Map<number, StepEntity>, id: number | null) {
   if (!origin || origin.length < 3 || z.length < 3 || x.length < 3) return null;
   return { origin, x, z };
 }
-function productOrigin(records: Map<number, StepEntity>, placementId: number | null, visited = new Set<number>()) {
+function productOrigin(records: Map<number, StepEntity>, placementId: number | null, visited = new Set<number>()): AxisPlacement3D | null {
   if (!placementId) return { origin: [0, 0, 0], x: [1, 0, 0], z: [0, 0, 1] };
   if (visited.has(placementId) || visited.size > 64) return null;
   visited.add(placementId);
