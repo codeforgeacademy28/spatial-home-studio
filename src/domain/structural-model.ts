@@ -391,8 +391,8 @@ export function validateStructuralModel(
       const endComponentsValid = load.endComponents === undefined ||
         (load.kind === "distributed-force" && load.targetKind === "member" &&
           load.endComponents.length === 3 && load.endComponents.every(Number.isFinite));
-      const hasNonZeroIntensity = load.components.some(component => Math.abs(component) > EPSILON) ||
-        (load.endComponents?.some(component => Math.abs(component) > EPSILON) ?? false);
+      const hasNonZeroIntensity = load.components.some(component => component !== 0) ||
+        (load.endComponents?.some(component => component !== 0) ?? false);
       if (!["point-force", "distributed-force", "moment"].includes(load.kind) || !targetKindValid ||
           !memberPointPositionValid || !locationMetadataValid || !distributedPositionValid || !endComponentsValid ||
           load.components.length !== 3 || !load.components.every(Number.isFinite) || !hasNonZeroIntensity) {
