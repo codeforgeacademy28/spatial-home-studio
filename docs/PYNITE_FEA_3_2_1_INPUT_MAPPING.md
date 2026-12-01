@@ -337,3 +337,10 @@ The pinned worker test suite now includes a two-element simply-supported beam un
 Each 2 m member receives -1,000 N/m in LC1 and the existing 1.5 load-combination factor gives w = 1,500 N/m. With L = 4 m, E = 200 GPa and IZ = 1.2e-5 m^4, the independent references are 3,000 N at each support, 3,000 N m maximum midspan moment and -0.002083333333333333 m midspan deflection. The test also verifies zero simple-support end moments and force/moment balance from the returned reactions.
 
 The regression is authored in workers/pynite/test_worker.py; it has not yet executed against the immutable PyNite source. The dedicated worker workflow must pass before this can be reported as real-engine verified. No dependency or upstream source revision changed.
+
+
+## Direct load-case selection and factor provenance
+
+A direct load-case selection is represented by exactly one selected factor of **1.0**. Every adapter load row for that selected case must therefore carry `factorApplied: 1`, and its applied force, moment or distributed intensity must equal its unscaled source components. The PyNite model-plan serializer emits the source components and applies the selected factor once through the internal analysis load combination.
+
+Do not create a load-case plan by changing only the analysis selection on already factored load-combination rows. For example, an LC-A row prepared for a ULS combination factor of -0.5 is not valid input for a direct LC-A selection at factor 1. Rebuild the selected adapter rows from the source load case. The serializer deliberately rejects stale factor provenance and inconsistent applied vectors with `PYNITE_LOAD_FACTOR_MISMATCH`; this validation is retained.
