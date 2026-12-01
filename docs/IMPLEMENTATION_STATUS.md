@@ -1360,3 +1360,10 @@ MEP (electrical/plumbing/drainage/HVAC/fire), parametric roof/ceiling assemblies
 - **Reproducibility gap remains:** package.json still has version ranges and no committed npm lockfile exists on this branch. This change pins Node/npm tooling but does not lock the application dependency graph; generate and review a lockfile, then use npm ci, before claiming reproducible JavaScript installs.
 - PRs #96, #97 and #98 remain open/draft/unmerged with their original bases and heads. Their latest inspected workflow runs (44859847276, 44859861438 and 44859877712) failed before exposing executable steps; earlier successful runs are historical only.
 - No solver candidate, structural model contract, solver mathematics or human engineering review gate changed. The in-repository solver and PyNite reference worker remain experimental; qualified structural-engineer review remains mandatory.
+
+## CI-exposed BOQ test syntax correction (2026-12-01)
+
+- After the npm 11.21.3 remediation allowed dependency installation and audit to complete, application CI reached TypeScript typecheck and exposed TS1005 at src/domain/building-systems.test.ts:178.
+- Corrected the missing closing parenthesis in the overflowing BOQ subtotal assertion. The expression and test intent are unchanged; no production BOQ implementation was modified.
+- This is a minimal follow-up on a separate branch stacked on the CI toolchain PR #289, preserving that PR's focused scope.
+- **Verification pending:** the correction is committed, but the new PR's typecheck, Vitest suite and production build must execute before it can be called verified. No test pass is claimed.
