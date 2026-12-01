@@ -217,14 +217,44 @@ describe("PyNiteFEA 3.2.1 deterministic model mapping", () => {
     });
   });
 
-  it("preserves the exact source load-case selection identity in the worker plan", () => {
+  it("preserves the exact source load-case selection identity and unit factor in the worker plan", () => {
     const base = makeInput();
+    // makeInput() defaults to the ULS combination, where LC-A is factored by -0.5.
+    // A direct load-case selection is a different analysis: its factor is exactly
+    // 1, so its adapter rows must carry unscaled source components as well.
+    const selectedLoads = base.loads
+      .filter(load => load.sourceLoadCaseId === "LC-A")
+      .map(load => {
+        if (load.kind === "node-moment") {
+          return { ...load, factorApplied: 1, appliedMomentNm: load.sourceComponents };
+        }
+        if (load.kind === "member-point-force") {
+          return { ...load, factorApplied: 1, appliedForceN: load.sourceComponents };
+        }
+        throw new Error("Fixture expected only LC-A nodal-moment and member-point loads");
+      });
     const plan = createPyNiteFEA321ModelPlan(makeInput({
       analysis: { kind: "load-case", id: "LC-A", loadFactors: [{ loadCaseId: "LC-A", factor: 1 }] },
-      loads: base.loads.filter(load => load.sourceLoadCaseId === "LC-A"),
+      loads: selectedLoads,
     }));
     expect(plan.sourceAnalysisSelection).toEqual({ kind: "load-case", id: "LC-A" });
     expect(plan.loadCombination.factors).toEqual({ "LC-A": 1 });
+    expect(plan.loads).toEqual([
+      {
+        kind: "member-point-load", sourceLoadId: "load-member-point", sourceLoadCaseId: "LC-A",
+        memberName: "beam-1", direction: "FY", magnitudeN: -100,
+        distanceFromStartM: 0.5, caseName: "LC-A",
+      },
+      {
+        kind: "member-point-load", sourceLoadId: "load-member-point", sourceLoadCaseId: "LC-A",
+        memberName: "beam-1", direction: "FZ", magnitudeN: 20,
+        distanceFromStartM: 0.5, caseName: "LC-A",
+      },
+      {
+        kind: "node-load", sourceLoadId: "load-node-moment", sourceLoadCaseId: "LC-A",
+        nodeName: "n1", direction: "MZ", magnitude: 8, caseName: "LC-A",
+      },
+    ]);
   });
 
   it("sorts nodes and members deterministically and maps material shear modulus for isotropic elasticity", () => {
