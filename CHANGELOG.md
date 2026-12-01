@@ -1,3 +1,7 @@
+## 2026-12-01 — CI npm pin execution result
+
+- PR #289 Actions run 46665471666 verified the Node 22.23.5/npm 11.21.3 pin, installed 164 packages and passed both npm audit steps with 0 vulnerabilities. Typecheck then exposed TS1005 at src/domain/building-systems.test.ts:178; unit tests and production build were skipped. PR #290 contains the minimal missing-parenthesis correction; its CI rerun is pending. No application test/build or structural benchmark pass is claimed.
+
 ## 2026-12-01 — CI-exposed BOQ test syntax correction
 
 - Fixed a missing closing parenthesis in the overflowing BOQ subtotal test assertion after the pinned npm toolchain allowed CI to reach TypeScript typecheck. No production quantity/BOQ logic changed. Follow-up PR is stacked on CI remediation PR #289; typecheck, Vitest and build remain pending execution.
