@@ -158,7 +158,7 @@ export function exportBuildingToIfc4(building: BuildingModel): Ifc4ExportResult 
   };
   const addPolylineBody=(route:readonly {start:readonly [number,number,number];end:readonly [number,number,number]}[])=>{
     if(!route.length)throw new Error("Empty IFC route");
-    const coords:number[][]=[route[0].start as number[]];for(const s of route){if(![...s.start,...s.end].every(Number.isFinite))throw new Error("Invalid IFC route");coords.push(s.end as number[]);}
+    const coords:number[][]=[Array.from(route[0].start)];for(const s of route){if(![...s.start,...s.end].every(Number.isFinite))throw new Error("Invalid IFC route");coords.push(Array.from(s.end));}
     const ids=coords.map(p=>add("IFCCARTESIANPOINT","("+p.map(v=>v.toExponential()).join(",")+")")),line=add("IFCPOLYLINE","("+ids.map(v=>"#"+v).join(",")+")"),shape=add("IFCSHAPEREPRESENTATION","#2,'Body','Curve3D',(#"+line+")");
     return {placement:0,representation:add("IFCPRODUCTDEFINITIONSHAPE","$,$,(#"+shape+")")};
   };
