@@ -1,3 +1,7 @@
+## 2026-12-01 — CI-exposed BOQ test syntax correction
+
+- Fixed a missing closing parenthesis in the overflowing BOQ subtotal test assertion after the pinned npm toolchain allowed CI to reach TypeScript typecheck. No production quantity/BOQ logic changed. Follow-up PR is stacked on CI remediation PR #289; typecheck, Vitest and build remain pending execution.
+
 ## 2026-12-01
 
 - **CI npm toolchain remediation:** the latest observed npm 10.9.9 install on Node 22.23.5 failed in Arborist peer resolution with "Cannot read properties of null (reading 'edgesOut')" (Actions run 46572686816). Pin Node 22.23.5 and npm CLI 11.21.3 in application CI and the Node-based PyNite workflow jobs; assert the npm version before installing dependencies. Upstream npm issue #9787 records the npm 10 failure and npm 11 fix. This is a toolchain remediation awaiting CI confirmation, not a test pass. No npm lockfile exists yet, so full dependency reproducibility remains outstanding. See docs/CI_TOOLCHAIN.md.
