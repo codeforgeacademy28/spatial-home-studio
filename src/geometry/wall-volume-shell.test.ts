@@ -277,7 +277,7 @@ describe("wall shell side-face self-intersections", () => {
 
   it("rejects coplanar positive-area overlap between side faces", () => {
     const first = cubeFaces("first", 0, 0, 1, 1, 0, 1);
-    const overlapping = cubeFaces("overlapping", 0.5, 0, 1.5, 1, 0, 1);
+    const overlapping = cubeFaces("overlapping", 0.4, 0, 1.4, 1, 0, 1);
 
     expect(() => validateWallBoundaryShell([...overlapping, ...first]))
       .toThrow(/side-face self-intersection/);
