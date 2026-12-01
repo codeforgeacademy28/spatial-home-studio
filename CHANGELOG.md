@@ -1,3 +1,8 @@
+## 2026-12-01 — Pinned PyNite simply-supported midspan point-load benchmark
+
+- Added a real PyNite worker benchmark for closed-form Fixture C using two 2 m members, a shared midspan node and a 2,000 N factored nodal point load. It checks reactions, midspan displacement/rotation, support and centre member-end moments, and global force/moment equilibrium.
+- Added a Python-only feature-branch workflow that verifies the immutable PyNite source SHA and runs the worker test module with exact dependency versions, independently of npm/TypeScript CI. The run is pending; no real-engine benchmark pass is claimed yet.
+
 ## 2026-12-01 — Preserve small finite structural loads
 
 - Removed the fixed 1e-9 geometric epsilon from structural load non-zero validation. After finite checks, an authored load is non-zero when any component is exactly non-zero; exact-zero vectors remain invalid. This lets tiny finite loads reach the solver's explicit equilibration/recovery underflow guards instead of being rejected as malformed. Added a 1e-200 N model-validation regression and documented the dimensional rationale. Follow-up PR is stacked on PR #291. CI run 46667463082 passed typecheck and all 41 frame-solver plus 12 structural-model tests; overall Vitest still had 500 passed/5 failed assertions and nine empty Node server suites, so the production build was skipped. The PyNite Python worker was not run.
