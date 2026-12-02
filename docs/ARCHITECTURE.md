@@ -612,3 +612,8 @@ The application CI uses strict TypeScript with unused-local and unused-parameter
 ## Adjacent-face contact exclusion
 
 The cap-aware triangle pass receives the validated shell face-adjacency graph. Triangle pairs from source faces that share a topological shell edge are excluded as expected boundary contact, as are same-face triangulation pairs and exact shared-vertex pairs. This prevents a cap triangle from being reported as intersecting the side face that bounds it when cap triangulation and side-face segmentation differ. The trade-off is explicit: non-local intersections between triangles belonging to adjacent source faces are not classified by this incremental pass and remain part of the independent mesh-oracle/self-intersection work.
+
+
+## T-junction endpoint projection under physical tolerance
+
+When a wall endpoint is classified as touching the interior of another finite baseline within the declared linear tolerance, the derived wall graph uses the orthogonal projection onto that host baseline as the shared node. The branch's working endpoint is moved to that representative; authored source baselines remain immutable. Candidate projections are ordered by distance, coordinates and stable wall IDs so wall input order and endpoint direction do not change the result. Endpoint-cap contacts continue to use the existing deterministic endpoint representative, and points beyond tolerance are not welded. This prevents a tolerance-sized kink from propagating into offset panels and joined-wall collision geometry.
