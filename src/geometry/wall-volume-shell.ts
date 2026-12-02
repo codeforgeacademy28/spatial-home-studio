@@ -389,7 +389,7 @@ export function validateWallBoundaryShell(
       );
     }
   }
-  assertNoWallShellFaceSelfIntersections(faces);
+  assertNoWallShellFaceSelfIntersections(faces, faceNeighbors);
   return { edgeCount: incidence.size, vertexCount: vertexLinks.size };
 }
 
