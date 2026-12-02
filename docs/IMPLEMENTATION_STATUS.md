@@ -993,3 +993,11 @@ Final-head CI record for PR #276 code head `7ce2e0e2000dada124889d57980f9cd2f059
 - `npm install` failed twice, including one retry, with the exact error `Cannot read properties of null (reading 'edgesOut')`. Dependency audit, vulnerability gate, typecheck, Vitest and production build were skipped.
 - The failure is consistent with a reported npm 10.9.9 Arborist peer-graph crash (npm/cli issue [#9787](https://github.com/npm/cli/issues/9787)); this is a likely toolchain cause, not a proven diagnosis of this repository's exact dependency edge. No dependency or CI workflow change was made in this geometry PR.
 - Do not mark the new tests as passed. A reproducible install environment (for example, a supported npm 11 toolchain after CI workflow review) is required before automated verification.
+
+
+## CI npm toolchain recovery — 2026-12-02
+
+- The wall-shell PR #288 final-head run used Node `v22.23.5` / npm `10.9.9`; runner setup and checkout succeeded, then `npm install` failed with the Arborist `edgesOut` error. Audit, typecheck, tests and build were not reached.
+- The independent structural stack's PR #294 application run [#46671055577](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46671055577) confirms Node/npm pinning to npm `11.21.3` gets through dependency installation, both audit steps and TypeScript typecheck on that branch. Its Vitest step failed on a structural fixture; its production build was skipped. This is toolchain evidence, not verification of the wall-shell branch.
+- PR #295 applies the same exact Node/npm pin to the wall-shell stack so its own tests can run. The wall-shell suite and production build remain unverified until this branch's Actions run completes.
+- No package dependency or lockfile was changed. Reproducible lockfile-based installation remains open.
