@@ -826,3 +826,11 @@ This increment adds regression coverage only; it does not change collision seman
 - [ ] Add geometric self-intersection checks for non-adjacent faces/triangles, with shared-edge/shared-vertex exclusions.
 - [ ] Compare generated shell volume and orientation against an independent mesh oracle.
 - [ ] Execute the geometry suite, typecheck, audit, production build and browser walkthrough on the final stack.
+
+
+### CI reproducibility and verification gate — 2026-12-02
+
+- [x] Pin the application CI runtime to Node.js 22.23.5 and npm CLI 11.21.3; assert the npm version before installing dependencies.
+- [ ] Run the wall-shell stack's install, audit, typecheck, complete Vitest suite and production build on its own final head.
+- [ ] Generate and review a package lockfile using the pinned npm CLI, then move CI from `npm install` to `npm ci`.
+- [ ] Record each verification stage separately; do not infer a passing test/build from successful installation or audit.
