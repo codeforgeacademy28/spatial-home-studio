@@ -28,7 +28,9 @@ describe("parametric window assembly geometry", () => {
     expect(glazing.centerY).toBeCloseTo(1.45, 12);
     expect(glazing.width).toBeCloseTo(1.1, 12);
     expect(parts.find(part => part.id === "left-jamb")).toMatchObject({ centerX: 1.025, height: 1 });
-    expect(parts.find(part => part.id === "right-jamb")).toMatchObject({ centerX: 2.175, height: 1 });
+    const rightJamb = parts.find(part => part.id === "right-jamb")!;
+    expect(rightJamb.centerX).toBeCloseTo(2.175, 12);
+    expect(rightJamb.height).toBe(1);
     expect(Object.isFrozen(parts)).toBe(true);
     expect(parts.every(Object.isFrozen)).toBe(true);
   });
