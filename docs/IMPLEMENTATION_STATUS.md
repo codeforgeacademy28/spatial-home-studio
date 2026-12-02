@@ -1059,3 +1059,11 @@ Final-head CI record for PR #276 code head `7ce2e0e2000dada124889d57980f9cd2f059
 - PR #301 updates five assertions that contradicted existing documented semantics rather than changing production geometry: a closed rotated-wall door leaf follows the host baseline; undoing removal restores the previously edited ceiling; a 16 m² courtyard hole is excluded from the 84 m² usable floor target, so an unassigned target has 84 m² uncovered; window dimensions use floating-point tolerance; and ceiling collision is tested with actual penetration rather than exact soffit contact.
 - No production source or runtime collision policy changes in this test-only increment.
 - **Verification:** updated assertions committed; final-head typecheck, full Vitest and production build pending.
+
+
+## Final two regression expectation corrections — 2026-12-02
+
+- PR #301 run [#46808863681](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46808863681) passed npm install, both audit steps and strict typecheck. Vitest reported 541 passed / 2 failed; production build was skipped.
+- The remaining failures were another floating-point exact comparison for the right window jamb (2.1750000000000003 versus 2.175) and the outer-material ceiling collision assertion still testing exact soffit contact rather than penetration.
+- PR #301 now uses a numeric tolerance for the right-jamb center and tests positive penetration in both disconnected ceiling material regions. The courtyard-hole and outside-region samples remain clear at the same plan points.
+- **Verification:** follow-up assertions committed; final-head CI must re-run the full suite and production build.
