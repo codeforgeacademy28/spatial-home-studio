@@ -66,3 +66,16 @@ PR #297 run [#46807796450](https://github.com/codeforgeacademy28/spatial-home-st
 - Two failures were the demo opening-aware wall-shell fixtures, where a side face and its top cap shared a validated shell edge but were reported as intersecting. PR #298 excludes topologically adjacent source-face pairs from the triangle candidate pass.
 - The other 19 failures occurred in door-leaf geometry, ceiling edit/collision, nested room extraction, window assembly, wall-region/metamorphic geometry and walkthrough integration. Their relation to the wall-shell change has not yet been isolated; they remain release blockers.
 - Production build: skipped because Vitest failed. No full-suite or production-build pass is claimed.
+
+
+## Cap-aware geometry run and remaining failures — 2026-12-02
+
+PR #298 final-head run [#46808104790](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46808104790), job 143211128356, and duplicate push run [#46808123240](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46808123240):
+- npm 11.21.3 assertion and dependency installation: passed.
+- Audit summary and high/critical gate: passed; zero vulnerabilities reported.
+- Strict TypeScript typecheck: passed.
+- Vitest: 534 passed, 7 failed across 57 files (7 files failed).
+- The two demo opening-aware wall-shell failures from PR #297 no longer appear after the adjacency correction. The remaining failures are door-leaf plan pose, ceiling edit/undo-redo, nested room extraction, window assembly, ceiling-solid collision and two near T-junction joined-wall geometry tests.
+- Production build: skipped because Vitest failed.
+
+PR #299 addresses the near T-junction failures by projecting a tolerance-classified endpoint onto the interior host baseline in the derived graph. The other five failure groups remain open and require independent diagnosis. No complete test-suite or production-build pass is claimed.
