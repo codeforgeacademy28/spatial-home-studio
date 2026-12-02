@@ -1120,3 +1120,11 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Final code head `f2f006e840d40a1bc3a41610c1c0c6965967401c`, Actions run [#46572457266](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46572457266): checkout and Node setup succeeded, but `npm install` failed with `Cannot read properties of null (reading 'edgesOut')` on Node `v22.23.5` / npm `10.9.9`.
 - One failed-job retry reproduced the same install error. Dependency audit, vulnerability gate, typecheck, Vitest and production build were skipped. No passing verification is claimed.
 - This matches a reported npm 10.9.9 Arborist issue ([npm/cli #9787](https://github.com/npm/cli/issues/9787)); exact dependency-graph root cause remains unconfirmed. No dependency or workflow changes were included in PR #288.
+
+
+## Unreleased — project near T-junction endpoints onto host baselines (2026-12-02)
+
+- Project a tolerance-classified endpoint onto the interior host segment before adding the shared graph node; update only the derived branch endpoint and leave authored wall baselines unchanged.
+- Order projection candidates deterministically by distance, coordinates and stable IDs to preserve input-order and endpoint-direction invariance.
+- Add three near T-junction projection permutations and verify exact host-line alignment; joined offset-panel and collision regressions remain pending the PR's own CI run.
+- Latest cap-aware geometry CI: strict typecheck passed, 534/541 Vitest tests passed, 7 failed; production build skipped. The remaining door-leaf, ceiling, room-extraction, window and T-junction failures are not claimed resolved.
