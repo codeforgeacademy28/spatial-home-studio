@@ -101,3 +101,13 @@ PR #299 run [#46808418672](https://github.com/codeforgeacademy28/spatial-home-st
 - exact ceiling soffit contact is clear, while positive penetration is blocked.
 
 These are test-only changes; no runtime implementation was modified. The final dependent stack still needs complete Vitest and production-build verification.
+
+
+## Follow-up to regression expectation cleanup — 2026-12-02
+
+PR #301 run [#46808863681](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46808863681):
+- npm 11.21.3 setup/install, audit (0 vulnerabilities), high/critical gate and strict typecheck: passed.
+- Vitest: 541 passed, 2 failed across 57 files.
+- Remaining failures: right-jamb center used exact float equality (actual 2.1750000000000003), and the ceiling test's outer-material sample still touched the soffit exactly while expecting penetration.
+- The dependent PR #301 branch now uses toBeCloseTo for the right-jamb center and raises the body foot elevation to 1.0 m for both material-region collision samples, leaving the courtyard void/outside samples clear.
+- Production build was skipped after the two test failures. Re-run final-head Vitest and production build; no pass is claimed yet.
