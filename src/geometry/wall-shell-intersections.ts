@@ -1,7 +1,7 @@
 import { ShapeUtils, Vector2 } from "three";
 import type { WallBoundaryFace } from "./wall-volume-shell";
 import type { WallSolidPoint3 } from "./wall-solids";
-import { signedRingArea, type Point2 } from "./primitives";
+import { signedRingArea } from "./primitives";
 
 type Vector3 = readonly [number, number, number];
 
@@ -56,7 +56,7 @@ function makeTriangle(
 ): Triangle {
   const coordinates = vertices.flatMap(point => [point.x, point.y, point.z]);
   if (!coordinates.every(Number.isFinite)) {
-    throw new Error("Unified wall shell side face contains a non-finite vertex");
+    throw new Error("Unified wall shell face contains a non-finite vertex");
   }
 
   const edges = [
@@ -66,7 +66,7 @@ function makeTriangle(
   ];
   const maximumEdgeLength = Math.max(...edges.map(magnitude));
   if (!Number.isFinite(maximumEdgeLength) || maximumEdgeLength === 0) {
-    throw new Error("Unified wall shell contains a degenerate side-face triangle");
+    throw new Error("Unified wall shell contains a degenerate face triangle");
   }
 
   return {
@@ -115,7 +115,7 @@ function trianglesIntersect(a: Triangle, b: Triangle): boolean {
   const scale = Math.max(a.maximumEdgeLength, b.maximumEdgeLength);
   const areaEpsilon = 64 * Number.EPSILON * scale * scale;
   if (magnitude(normalA) <= areaEpsilon || magnitude(normalB) <= areaEpsilon) {
-    throw new Error("Unified wall shell contains a numerically degenerate side-face triangle");
+    throw new Error("Unified wall shell contains a numerically degenerate face triangle");
   }
 
   const axes: Vector3[] = [];
