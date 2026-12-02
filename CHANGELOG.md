@@ -1,4 +1,12 @@
 
+## Unreleased — exclude expected adjacent wall-shell face contact (2026-12-02)
+
+- Pass the validated shell face-adjacency graph into cap-aware triangle intersection validation and exclude triangle pairs from source faces that share a topological shell edge.
+- This addresses false-positive cap/side boundary contacts in the multi-band demo wall shell while retaining non-adjacent side/side, cap/side and cap/cap intersection checks.
+- Non-local intersections between triangles belonging to adjacent faces remain an explicit limitation; independent mesh-oracle validation is still required.
+- Regression execution before this correction: 520/541 Vitest tests passed; two failures were the demo shell adjacency false positives, and 19 failures remain in other suites. Typecheck passed; production build was skipped. Re-run the final head before claiming resolution.
+
+
 ## Unreleased — strict TypeScript CI recovery (2026-12-02)
 
 - Correct the strict TypeScript errors exposed after the npm 11 toolchain pin: canonical tuple typing for a ceiling persistence fixture, optional hosted-opening typing in door-leaf tests, a precise MultiPolygon return type for joined-region union input, an unused shell-face callback parameter, and scalar linear-tolerance mapping in walkthrough door-leaf collision.

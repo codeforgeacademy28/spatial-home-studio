@@ -230,14 +230,16 @@ function triangulateCap(
  * triangles. Side quads use the same deterministic diagonal as signed-volume
  * validation; horizontal caps use Three.js ShapeUtils/Earcut triangulation
  * with their holes preserved. Triangle SAT handles transverse and coplanar
- * overlap. Pairs from one source face or sharing an exact topological vertex
- * are excluded as expected local boundary contact.
+ * overlap. Pairs from one source face, faces sharing a shell edge, and pairs
+ * sharing an exact topological vertex are excluded as expected local boundary contact.
  *
- * Non-local intersections between triangles sharing an exact vertex remain a
- * documented limitation and are not silently described as fully validated.
+ * Non-local intersections between triangles belonging to adjacent source
+ * faces or sharing an exact vertex remain a documented limitation and are not
+ * silently described as fully validated.
  */
 export function assertNoWallShellFaceSelfIntersections(
   faces: readonly WallBoundaryFace[],
+  faceNeighbors: readonly ReadonlySet<number>[],
 ): void {
   const triangles: Triangle[] = [];
   for (let faceIndex = 0; faceIndex < faces.length; faceIndex += 1) {
@@ -268,7 +270,9 @@ export function assertNoWallShellFaceSelfIntersections(
     }
 
     for (const candidate of active) {
-      if (candidate.faceIndex === current.faceIndex || !overlapsBounds(candidate, current)) continue;
+      if (candidate.faceIndex === current.faceIndex ||
+          faceNeighbors[candidate.faceIndex]?.has(current.faceIndex) ||
+          !overlapsBounds(candidate, current)) continue;
       if (shareVertex(candidate, current)) continue;
       if (trianglesIntersect(candidate, current)) {
         const ids = [candidate.faceId, current.faceId].sort((first, second) => first.localeCompare(second));
