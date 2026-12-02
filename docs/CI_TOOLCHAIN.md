@@ -89,3 +89,42 @@ PR #299 run [#46808418672](https://github.com/codeforgeacademy28/spatial-home-st
 - The near T-junction wall-region collision test now passes. The exact T-junction metamorphic test still fails in branch panel winding; PR #300 corrects the branch's local left/right orientation and adds four endpoint/host-direction fixtures.
 - Other failures: rotated door-leaf pose expectation, ceiling remove/undo expectation, nested-room coverage expectation, window floating-point equality and ceiling exact-touch expectation.
 - Production build: skipped after Vitest failure.
+
+
+## Regression expectation corrections — 2026-12-02
+
+PR #299 run [#46808418672](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46808418672) reported six test failures after typecheck passed. PR #300 addresses the T-junction branch panel orientation. PR #301 corrects five remaining test expectations to match existing semantics:
+- wall-local closed-door orientation on a vertical host;
+- undoing a removal restores the edited pre-removal state;
+- the courtyard hole is excluded from the usable target, so an unassigned 84 m² target is 84 m² uncovered;
+- window-derived dimensions use floating-point comparisons;
+- exact ceiling soffit contact is clear, while positive penetration is blocked.
+
+These are test-only changes; no runtime implementation was modified. The final dependent stack still needs complete Vitest and production-build verification.
+
+
+## Follow-up to regression expectation cleanup — 2026-12-02
+
+PR #301 run [#46808863681](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46808863681):
+- npm 11.21.3 setup/install, audit (0 vulnerabilities), high/critical gate and strict typecheck: passed.
+- Vitest: 541 passed, 2 failed across 57 files.
+- Remaining failures: right-jamb center used exact float equality (actual 2.1750000000000003), and the ceiling test's outer-material sample still touched the soffit exactly while expecting penetration.
+- The dependent PR #301 branch now uses toBeCloseTo for the right-jamb center and raises the body foot elevation to 1.0 m for both material-region collision samples, leaving the courtyard void/outside samples clear.
+- Production build was skipped after the two test failures. Re-run final-head Vitest and production build; no pass is claimed yet.
+
+
+## Final geometry-stack CI result — 2026-12-02
+
+The final code-bearing PR #301 head b90eb8b495e038d92e1f1f6b2748a637c9da727a passed [GitHub Actions run #46809048672](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46809048672):
+- Exact Node.js 22.23.5 / npm CLI 11.21.3 pin assertion: passed.
+- npm install: 150 packages installed; 0 vulnerabilities reported.
+- npm audit summary and high/critical gate: passed.
+- TypeScript typecheck: passed.
+- Vitest: 57/57 files, 543/543 tests passed.
+- Production build: passed in 6.76 seconds.
+
+Warnings/remaining reproducibility:
+- npm 11 reported esbuild@0.28.2 postinstall is not yet covered by allowScripts. The optional platform binary was available and the production build passed; do not broaden lifecycle-script approval without dependency/provenance review.
+- GitHub warns actions/checkout@v4 and actions/setup-node@v4 target Node 20 and are being forced to Node 24. This did not fail the run; action-version maintenance remains.
+- The repository still lacks a reviewed package-lock.json and uses npm install rather than npm ci.
+- Browser/device walkthrough acceptance, independent mesh-oracle comparison and qualified engineering review remain outstanding.

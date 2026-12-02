@@ -876,3 +876,32 @@ This increment adds regression coverage only; it does not change collision seman
 - [x] Apply start/end orientation mapping exactly once during panel assembly.
 - [x] Add four orientation permutations and validate every generated panel as a simple ring.
 - [ ] Re-run joined-wall metamorphic, offset-panel union and collision coverage tests on the final head.
+
+
+### Geometry regression expectation alignment — 2026-12-02
+
+- [x] Align rotated-host door pose assertion with wall-local closed-leaf direction.
+- [x] Align remove/undo expectation with the last state before removal.
+- [x] Align nested room coverage with usable target area excluding courtyard holes.
+- [x] Use floating-point tolerance for derived window dimensions.
+- [x] Test ceiling penetration separately from exact soffit contact.
+- [ ] Re-run the complete suite and production build on the final dependent stack head.
+
+
+### Final geometry regression cleanup — 2026-12-02
+
+- [x] Use numeric tolerance for both glazing and right-jamb derived dimensions.
+- [x] Test positive penetration in both disconnected ceiling material regions while retaining clear courtyard/outside samples.
+- [ ] Re-run the complete Vitest suite and production build on the updated PR #301 head.
+
+
+### Geometry foundation automated gate — 2026-12-02
+
+- [x] Restore application CI installation with pinned Node 22.23.5 / npm 11.21.3.
+- [x] Pass dependency audit and high/critical vulnerability gate (0 vulnerabilities reported).
+- [x] Pass strict TypeScript typecheck on the final geometry stack.
+- [x] Pass the full Vitest suite: 543/543 tests across 57 files.
+- [x] Pass the production build.
+- [ ] Add and review a package lockfile, then switch CI to npm ci.
+- [ ] Complete browser/device walkthrough acceptance and independent mesh-oracle comparison.
+- [ ] Obtain qualified engineering review for any structural or code-related claims.

@@ -622,3 +622,17 @@ When a wall endpoint is classified as touching the interior of another finite ba
 ## T-junction branch panel side orientation
 
 At a three-ray T node, the branch cap corners are now derived from the branch ray's own left normal. The join record is always stored relative to the ray pointing outward from the node; panel assembly performs the start/end reversal once when mapping that record to the baseline's local left/right sides. This keeps the branch panel winding simple for both edge endpoint directions and either host-baseline orientation. The host-face selection and unequal-thickness policy are unchanged.
+
+
+## Regression expectation conventions for parametric geometry
+
+- A closed door leaf at zero swing angle follows its host wall baseline in the wall's local direction, including vertical/rotated plan baselines.
+- Undoing a removal restores the state immediately before removal; if the object had been edited before removal, the edited state is restored.
+- Room coverage uncovered area is measured only over the explicit usable floor domain. A target hole is excluded from target area; an unassigned usable domain remains uncovered.
+- Derived dimensions use numeric tolerances rather than exact binary floating-point equality.
+- A body exactly touching a ceiling soffit is non-colliding under the existing open-contact policy; penetration into the solid is colliding.
+
+
+## Automated verification evidence — 2026-12-02
+
+On the final code-bearing geometry stack head (PR #301 head b90eb8b495e038d92e1f1f6b2748a637c9da727a), GitHub Actions run [#46809048672](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46809048672) completed successfully: dependency installation, audit, strict typecheck, 543/543 Vitest tests and production build (6.76 seconds). This is automated repository verification only; browser/device walkthrough acceptance and qualified engineering review remain separate.

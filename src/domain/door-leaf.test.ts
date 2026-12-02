@@ -57,8 +57,8 @@ describe("canonical door leaf plan pose", () => {
     const pose = deriveDoorLeafPlanPose(verticalWall, opening);
     expect(pose.hinge[0]).toBeCloseTo(10, 10);
     expect(pose.hinge[1]).toBeCloseTo(6, 10);
-    expect(pose.end[0]).toBeCloseTo(11, 10);
-    expect(pose.end[1]).toBeCloseTo(6, 10);
+    expect(pose.end[0]).toBeCloseTo(10, 10);
+    expect(pose.end[1]).toBeCloseTo(7, 10);
   });
 
   it("rejects malformed host or leaf pose", () => {

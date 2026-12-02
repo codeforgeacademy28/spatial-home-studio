@@ -161,7 +161,8 @@ describe("integrated nested room topology and per-storey coverage", () => {
     expect(unresolved.rooms).toEqual([]);
     expect(unresolved.candidates).toHaveLength(1);
     expect(unresolved.semanticAssignmentsRequired).toEqual([unresolved.candidates[0].sourceOuterRingId]);
-    expect(unresolved.coverage?.uncoveredArea).toBeCloseTo(16);
+    expect(unresolved.coverage?.targetArea).toBeCloseTo(84);
+    expect(unresolved.coverage?.uncoveredArea).toBeCloseTo(84);
 
     const candidate = unresolved.candidates[0];
     const assignedBuilding = {

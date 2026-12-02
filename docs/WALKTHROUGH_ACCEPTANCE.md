@@ -444,3 +444,30 @@ CI verification record for PR #288 final code head `f2f006e840d40a1bc3a41610c1c0
 - [ ] Repeat with the host baseline reversed and branch baseline reversed independently.
 - [ ] Confirm joined-region union and collision results are invariant under wall order and endpoint direction.
 - [ ] Re-run the near T-junction within-tolerance projection regression and the beyond-tolerance non-weld regression.
+
+
+## Geometry semantic regression acceptance — added 2026-12-02
+
+- [ ] Confirm a closed door leaf follows a rotated host baseline and preserves wall-local orientation.
+- [ ] Confirm undoing removal restores the last edited ceiling state.
+- [ ] Confirm a courtyard hole is excluded from usable floor target area and uncovered area is computed over the remaining domain.
+- [ ] Confirm derived window dimensions within numeric tolerance.
+- [ ] Confirm exact ceiling soffit contact is clear and positive penetration collides.
+
+
+## Disconnected ceiling-region collision acceptance — added 2026-12-02
+
+- [ ] Confirm positive penetration collides in each disconnected ceiling material region.
+- [ ] Confirm the courtyard hole remains clear.
+- [ ] Confirm the gap between disconnected regions remains clear.
+- [ ] Confirm exact soffit contact remains non-colliding.
+
+
+## Automated geometry CI gate — 2026-12-02
+
+- [x] Pinned application CI install and dependency audit.
+- [x] Strict TypeScript typecheck.
+- [x] Full Vitest suite: 543/543 tests, 57/57 files.
+- [x] Production build.
+- [ ] Browser/device walkthrough and visual parity acceptance.
+- [ ] Independent mesh-oracle comparison and qualified engineering review.
