@@ -360,7 +360,7 @@ export function validateWallBoundaryShell(
     }
   }
 
-  const faceOrder = faces.map((face, index) => index).sort((a, b) =>
+  const faceOrder = faces.map((_, index) => index).sort((a, b) =>
     faces[a].id.localeCompare(faces[b].id) || a - b,
   );
   const visitedFaces = new Set<number>();
