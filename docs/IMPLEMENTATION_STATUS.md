@@ -1404,3 +1404,14 @@ MEP (electrical/plumbing/drainage/HVAC/fire), parametric roof/ceiling assemblies
 
 
 The PR #294 application CI run reduced the source-level failing assertions from five to four and confirmed the complete 38-test PyNite model-plan suite passes. Remaining application test failures are outside this focused load-case fixture correction; the production build remains unverified because Vitest fails earlier in the workflow.
+
+
+## 2026-12-02 — Partial-span linearly varying PyNite load benchmark (execution pending)
+
+- Added a real PyNiteFEA 3.2.1 cantilever benchmark for a global-FY linearly varying distributed load applied only over 1 m to 3 m of a 4 m member. The authored intensities are -500/1.5 and -1,500/1.5 N/m with the existing explicit 1.5 combination factor.
+- Added independent integration references for the 2,000 N downward resultant, 13,000/3 N m root moment, -0.006652777777777778 m free-end vertical displacement and -0.002083333333333333 rad free-end rotation. The test also checks support force and moment equilibrium.
+- Updated `docs/STRUCTURAL_REFERENCE_BENCHMARKS.md` with the load function, SI units, influence-function derivation, tolerances, pinned PyNite source revision and explicit limitations.
+- The dedicated workflow is configured to run for changes under `workers/pynite/**`; its result for this increment is pending. The prior PR #294 dedicated run [46671054968](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46671054968) executed all 35 worker tests successfully, including the simply-supported uniform and midspan point-load fixtures. That prior pass does not verify this new test.
+- The PR #294 application run [46671055577](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46671055577) passed dependency installation, both audit steps and TypeScript typecheck, then failed the overall Vitest step (501 passed, 4 failed assertions plus nine Node `.mjs` empty-suite discoveries); production build was skipped. This increment changes no TypeScript application code and does not resolve those application CI failures.
+- Remaining gates: execute this new worker benchmark in CI; fix the outstanding application test failures and Vitest discovery; obtain an independent second-engine comparison and qualified structural-engineer review. No structural adequacy or code compliance is claimed.
+

@@ -273,6 +273,83 @@ class WorkerTests(unittest.TestCase):
         self.assertAlmostEqual(root["reactionsNAndNm"][1], -design_line_load * 4.0, delta=1e-5)
         self.assertAlmostEqual(root["reactionsNAndNm"][5], -design_line_load * 4.0**2 / 2.0, delta=1e-4)
 
+    def test_real_pynite_partial_span_linearly_varying_load_matches_closed_form_cantilever(self):
+        try:
+            from Pynite import FEModel3D  # noqa: F401
+        except ImportError:
+            self.skipTest("Pinned PyNite source/runtime is not installed in this test environment")
+
+        data = plan_fixture()
+        # The 1.5 combination factor produces q(x) = -500*x N/m on 1 <= x <= 3.
+        # The load is zero outside that interval; distances are measured from the
+        # member i-end in metres, and intensities are global FY in N/m.
+        data["loads"] = [{
+            "kind": "member-distributed-load",
+            "sourceLoadId": "partial-linear-varying-load",
+            "sourceLoadCaseId": "LC1",
+            "memberName": "beam",
+            "direction": "FY",
+            "startIntensityNPerM": -500.0 / 1.5,
+            "endIntensityNPerM": -1500.0 / 1.5,
+            "startDistanceM": 1.0,
+            "endDistanceM": 3.0,
+            "caseName": "LC1",
+        }]
+
+        result = execute_plan(data)
+        tip = next(node for node in result["nodes"] if node["nodeId"] == "n1")
+        root = next(node for node in result["nodes"] if node["nodeId"] == "n0")
+
+        elastic_modulus = 200e9
+        second_moment = 1.2e-5
+        flexural_rigidity = elastic_modulus * second_moment
+
+        # Independent integration of q(x) = -500*x over [1, 3]:
+        # W = integral(q dx) = -2,000 N
+        # M_root = integral(x*q dx) = -13,000/3 N m
+        # theta_tip = integral(q*x^2 dx)/(2EI) = -10,000/(2EI) rad
+        # v_tip = integral(q*x^2*(3L-x) dx)/(6EI)
+        #        = -47,900/(3EI) m, for L = 4 m.
+        expected_vertical_reaction = 2000.0
+        expected_root_moment = 13000.0 / 3.0
+        expected_tip_rotation = -10000.0 / (2.0 * flexural_rigidity)
+        expected_tip_deflection = -47900.0 / (3.0 * flexural_rigidity)
+
+        self.assertAlmostEqual(
+            tip["displacementsMAndRad"][1],
+            expected_tip_deflection,
+            delta=abs(expected_tip_deflection) * 1e-6,
+        )
+        self.assertAlmostEqual(
+            tip["displacementsMAndRad"][5],
+            expected_tip_rotation,
+            delta=abs(expected_tip_rotation) * 1e-6,
+        )
+        self.assertAlmostEqual(
+            root["reactionsNAndNm"][1],
+            expected_vertical_reaction,
+            delta=1e-5,
+        )
+        self.assertAlmostEqual(
+            root["reactionsNAndNm"][5],
+            expected_root_moment,
+            delta=1e-4,
+        )
+
+        # Check force and moment equilibrium independently of PyNite's statics flag.
+        applied_vertical_resultant = -2000.0
+        applied_moment_about_root = -(13000.0 / 3.0)
+        self.assertAlmostEqual(
+            root["reactionsNAndNm"][1] + applied_vertical_resultant,
+            0.0,
+            delta=1e-5,
+        )
+        self.assertAlmostEqual(
+            root["reactionsNAndNm"][5] + applied_moment_about_root,
+            0.0,
+            delta=1e-4,
+        )
+
     def test_real_pynite_simply_supported_beam_uniform_load_matches_closed_form(self):
         try:
             from Pynite import FEModel3D  # noqa: F401

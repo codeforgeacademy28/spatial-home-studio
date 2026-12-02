@@ -260,3 +260,43 @@ Closed-form references remain those in Fixture C: each vertical support reaction
 The PyNite test also checks the absolute bending moment at both adjacent member ends at the shared centre node, vertical force equilibrium, moment equilibrium about the left support and the reaction-based reconstruction of the centre moment. The left-only RX restraint removes the spatial torsional rigid-body mode without restraining in-plane beam bending; support RZ remains free.
 
 **Execution status:** worker run [46668964012](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46668964012) checked out the pinned source and installed the exact Python dependencies, then ran 35 tests: 34 passed and this new test failed at protocol validation because node-load expects the field magnitude rather than magnitudeN. The test input was corrected in commit 3307606c78a7c8e39c4807c4456dc74de3e4e656. A rerun is pending; no PyNite result for Fixture C is claimed yet.
+
+
+## Fixture G — cantilever with a partial-span linearly varying distributed load
+
+This real-engine PyNiteFEA 3.2.1 worker benchmark exercises the adapter's partial-span distributed-load mapping with different start/end intensities. It uses one 4 m cantilever member, fixed at its i-end, with the load applied only from 1 m to 3 m.
+
+| Input | Value |
+|---|---:|
+| Member length | 4 m |
+| Load interval from member i-end | 1 m to 3 m |
+| Authored start intensity | -500/1.5 N/m |
+| Authored end intensity | -1,500/1.5 N/m |
+| Load-combination factor | 1.5 |
+| Actual start/end intensity | -500 N/m / -1,500 N/m |
+| Actual load function on the interval | q(x) = -500x N/m, 1 <= x <= 3 |
+| Elastic modulus E | 200 GPa |
+| Second moment Iz | 1.2e-5 m^4 |
+| Support | All six DOFs fixed at the member i-end |
+| Load direction | Global FY |
+
+The load is zero outside the authored interval. Distances are physical metres from the member i-end; intensities are newtons per metre. The test preserves the worker's explicit 1.5 load-combination factor and does not pre-apply that factor to the exported plan values.
+
+Independent integration of the linearly varying load gives:
+
+    W = integral_1^3 q(x) dx = -2,000 N
+    M_root = integral_1^3 x q(x) dx = -13,000/3 N m
+
+For a cantilever with a transverse point load at position x, the free-end influence functions are x^2(3L-x)/(6EI) for vertical displacement and x^2/(2EI) for rotation. Integrating those functions against q(x) over [1, 3], with L = 4 m, gives:
+
+    v_tip = -47,900/(3EI) = -0.006652777777777778 m
+    theta_tip = -10,000/(2EI) = -0.002083333333333333 rad
+    RY_root = +2,000 N
+    RMZ_root = +13,000/3 N m
+
+The PyNite regression compares the actual free-end vertical displacement and RZ rotation with the integrated references, and compares the fixed support FY reaction and MZ reaction with the independent resultant and moment. It separately checks vertical-force and root-moment equilibrium. Tolerances are 1e-6 relative for non-zero displacement/rotation, 1e-5 N for support shear and 1e-4 N m for support moment.
+
+The fixture tests one straight Euler–Bernoulli member and the pinned worker's global-FY partial-span linearly varying load API. It does not verify arbitrary multi-member load sharing, geometric nonlinearity, shear deformation, or code design. PyNite source remains pinned at `88787712a4b0ff2269d266dbef75612e7f8802a9` (MIT); the benchmark adds no dependency and does not change the runtime adapter.
+
+**Execution status:** authored on the structural solver stack; the dedicated PyNite workflow result is pending. No real-engine result is claimed until that workflow completes. This numerical benchmark is not a structural adequacy, construction safety, code-compliance or engineering-certification decision.
+
