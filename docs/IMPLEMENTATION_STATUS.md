@@ -1067,3 +1067,16 @@ Final-head CI record for PR #276 code head `7ce2e0e2000dada124889d57980f9cd2f059
 - The remaining failures were another floating-point exact comparison for the right window jamb (2.1750000000000003 versus 2.175) and the outer-material ceiling collision assertion still testing exact soffit contact rather than penetration.
 - PR #301 now uses a numeric tolerance for the right-jamb center and tests positive penetration in both disconnected ceiling material regions. The courtyard-hole and outside-region samples remain clear at the same plan points.
 - **Verification:** follow-up assertions committed; final-head CI must re-run the full suite and production build.
+
+
+## Final geometry-stack verification — 2026-12-02
+
+PR #301 final code-bearing head b90eb8b495e038d92e1f1f6b2748a637c9da727a passed GitHub Actions run [#46809048672](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46809048672):
+- Node.js 22.23.5 and npm CLI 11.21.3 pinned and asserted.
+- Dependency installation: 150 packages; 0 vulnerabilities reported.
+- npm audit summary and high/critical gate: passed.
+- Strict TypeScript typecheck: passed.
+- Vitest: 57/57 files and 543/543 tests passed.
+- Production build: passed in 6.76 seconds.
+
+Non-blocking warnings remain: npm 11 reported esbuild@0.28.2's postinstall script is not in allowScripts, but the optional platform binary was present and the production build passed; GitHub warned that actions/checkout@v4 and actions/setup-node@v4 target Node 20 and are being forced onto Node 24. The app workflow still uses npm install and has no reviewed lockfile, so lockfile-based npm ci remains open. Browser/device acceptance and engineering sign-off remain outstanding.

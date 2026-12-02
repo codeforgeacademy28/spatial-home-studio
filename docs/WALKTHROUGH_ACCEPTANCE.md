@@ -461,3 +461,13 @@ CI verification record for PR #288 final code head `f2f006e840d40a1bc3a41610c1c0
 - [ ] Confirm the courtyard hole remains clear.
 - [ ] Confirm the gap between disconnected regions remains clear.
 - [ ] Confirm exact soffit contact remains non-colliding.
+
+
+## Automated geometry CI gate — 2026-12-02
+
+- [x] Pinned application CI install and dependency audit.
+- [x] Strict TypeScript typecheck.
+- [x] Full Vitest suite: 543/543 tests, 57/57 files.
+- [x] Production build.
+- [ ] Browser/device walkthrough and visual parity acceptance.
+- [ ] Independent mesh-oracle comparison and qualified engineering review.

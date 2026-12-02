@@ -631,3 +631,8 @@ At a three-ray T node, the branch cap corners are now derived from the branch ra
 - Room coverage uncovered area is measured only over the explicit usable floor domain. A target hole is excluded from target area; an unassigned usable domain remains uncovered.
 - Derived dimensions use numeric tolerances rather than exact binary floating-point equality.
 - A body exactly touching a ceiling soffit is non-colliding under the existing open-contact policy; penetration into the solid is colliding.
+
+
+## Automated verification evidence — 2026-12-02
+
+On the final code-bearing geometry stack head (PR #301 head b90eb8b495e038d92e1f1f6b2748a637c9da727a), GitHub Actions run [#46809048672](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46809048672) completed successfully: dependency installation, audit, strict typecheck, 543/543 Vitest tests and production build (6.76 seconds). This is automated repository verification only; browser/device walkthrough acceptance and qualified engineering review remain separate.
