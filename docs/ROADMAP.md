@@ -868,3 +868,11 @@ This increment adds regression coverage only; it does not change collision seman
 - [ ] Re-run joined offset-panel union, region coverage and collision regressions on the final stack.
 - [ ] Complete acute-angle L/T/cross, narrow-gap and nearly coincident edge stress fixtures.
 - [ ] Complete room-boundary merge/split, semantic reassignment and interactive repair.
+
+
+### T-junction offset-panel winding — 2026-12-02
+
+- [x] Derive branch panel left/right corners from the branch outward-ray normal.
+- [x] Apply start/end orientation mapping exactly once during panel assembly.
+- [x] Add four orientation permutations and validate every generated panel as a simple ring.
+- [ ] Re-run joined-wall metamorphic, offset-panel union and collision coverage tests on the final head.
