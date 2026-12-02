@@ -264,7 +264,7 @@ describe("validateWallBoundaryShell vertex links", () => {
 });
 
 
-describe("wall shell side-face self-intersections", () => {
+describe("wall shell face self-intersections", () => {
   it("rejects transverse intersections between disconnected wall-solid components", () => {
     const first = cubeFaces("first", 0, 0, 1, 1, 0, 1);
     const crossing = cubeFaces("crossing", 0.5, 0.25, 1.5, 1.25, 0.1, 1.1);
@@ -272,7 +272,7 @@ describe("wall shell side-face self-intersections", () => {
     // Both components are independently closed and outward-oriented. Their
     // vertical side surfaces cross without sharing a topological vertex.
     expect(() => validateWallBoundaryShell([...first, ...crossing]))
-      .toThrow(/side-face self-intersection/);
+      .toThrow(/face self-intersection/);
   });
 
   it("rejects coplanar positive-area overlap between side faces", () => {
@@ -280,7 +280,7 @@ describe("wall shell side-face self-intersections", () => {
     const overlapping = cubeFaces("overlapping", 0.4, 0, 1.4, 1, 0, 1);
 
     expect(() => validateWallBoundaryShell([...overlapping, ...first]))
-      .toThrow(/side-face self-intersection/);
+      .toThrow(/face self-intersection/);
   });
 
   it("detects transverse side-face intersections after large coordinate translation", () => {
@@ -294,6 +294,43 @@ describe("wall shell side-face self-intersections", () => {
     );
 
     expect(() => validateWallBoundaryShell([...first, ...crossing]))
-      .toThrow(/side-face self-intersection/);
+      .toThrow(/face self-intersection/);
+  });
+});
+
+
+describe("wall shell cap/side and cap/cap self-intersections", () => {
+  it("rejects a disconnected inner solid whose side crosses an outer component cap", () => {
+    const outer = cubeFaces("outer", 0, 0, 2, 2, 0, 1);
+    const crossingCap = cubeFaces("crossing-cap", 0.5, 0.5, 1.5, 1.5, 0.5, 1.5);
+
+    // The inner component is wholly inside the outer plan footprint. Its
+    // vertical faces cross the outer top cap, while no side/side pair crosses.
+    expect(() => validateWallBoundaryShell([...outer, ...crossingCap]))
+      .toThrow(/face self-intersection/);
+  });
+
+  it("rejects coplanar overlap between a lower top cap and an upper bottom cap", () => {
+    const lower = cubeFaces("lower", 0, 0, 2, 2, 0, 1);
+    const upper = cubeFaces("upper", 0.5, 0.5, 1.5, 1.5, 1, 2);
+
+    // The footprints overlap at the shared elevation, but the vertical side
+    // faces remain spatially separated; only the cap pair overlaps in area.
+    expect(() => validateWallBoundaryShell([...lower, ...upper]))
+      .toThrow(/face self-intersection/);
+  });
+
+  it("detects cap/side intersections after a large coordinate translation", () => {
+    const origin = 1e12;
+    const outer = cubeFaces(
+      "translated-outer", origin, -origin, origin + 2, -origin + 2, origin, origin + 1,
+    );
+    const crossingCap = cubeFaces(
+      "translated-inner", origin + 0.5, -origin + 0.5,
+      origin + 1.5, -origin + 1.5, origin + 0.5, origin + 1.5,
+    );
+
+    expect(() => validateWallBoundaryShell([...outer, ...crossingCap]))
+      .toThrow(/face self-intersection/);
   });
 });

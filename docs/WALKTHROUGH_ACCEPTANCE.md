@@ -401,3 +401,14 @@ Verification record for PR #288: code and regression tests were committed on `fe
 
 
 CI verification record for PR #288 final code head `f2f006e840d40a1bc3a41610c1c0c6965967401c`: run [#46572457266](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46572457266), job `142386657125`, and one retry job `142386879023`. Both completed checkout and Node setup, then failed during `npm install` under Node `v22.23.5` / npm `10.9.9` with `Cannot read properties of null (reading 'edgesOut')`. Audit, typecheck, Vitest and production build were skipped. Keep every acceptance item open; no test pass is claimed.
+
+
+## Wall-shell cap intersection acceptance — added 2026-12-02
+
+- [ ] Run the closed-cube and courtyard-hole cap triangulation regressions.
+- [ ] Run the internal-solid side-through-outer-cap regression.
+- [ ] Run the lower-top/upper-bottom coplanar cap-overlap regression.
+- [ ] Run the large-coordinate cap/side regression.
+- [ ] Verify valid side/cap shared boundaries and triangulation seams are not reported as self-intersections.
+- [ ] Compare cap and side intersection results with an independent mesh oracle.
+- [ ] Verify the rendered wall mesh and walkthrough collision consume the same validated shell snapshot.

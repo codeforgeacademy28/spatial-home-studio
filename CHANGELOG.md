@@ -1,3 +1,11 @@
+## Unreleased — wall-shell cap/side and cap/cap intersection validation (2026-12-02)
+
+- Extended the wall-shell triangle self-intersection pass from side faces to horizontal polygon-with-holes caps using the existing Three.js ShapeUtils/Earcut dependency.
+- Verify cap triangulation preserves outer area minus hole areas, then include cap/side and cap/cap pairs in the sweep-and-prune/SAT pass.
+- Added regressions for an internal solid crossing an outer cap, coplanar overlap between stacked component caps, and large-coordinate cap/side intersection. Existing courtyard-hole validation now exercises cap triangulation.
+- Exact shared-vertex triangle pairs remain excluded as expected local boundary contact; non-local intersections between such pairs remain outstanding. This is not yet complete mesh self-intersection validation.
+- No new dependency, canonical geometry mutation or renderer change. Tests are committed but unexecuted; CI verification is pending the pinned npm toolchain PR #295.
+
 ## Unreleased — pin application CI npm toolchain (2026-12-02)
 
 - Pin GitHub Actions application CI to Node.js 22.23.5 and npm CLI 11.21.3, asserting the exact npm version before dependency installation.

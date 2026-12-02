@@ -1,5 +1,7 @@
+import { ShapeUtils, Vector2 } from "three";
 import type { WallBoundaryFace } from "./wall-volume-shell";
 import type { WallSolidPoint3 } from "./wall-solids";
+import { signedRingArea } from "./primitives";
 
 type Vector3 = readonly [number, number, number];
 
@@ -47,14 +49,14 @@ function shareVertex(a: Triangle, b: Triangle): boolean {
 }
 
 function makeTriangle(
-  face: Extract<WallBoundaryFace, { kind: "side" }>,
+  faceId: string,
   faceIndex: number,
   triangleIndex: number,
   vertices: readonly [WallSolidPoint3, WallSolidPoint3, WallSolidPoint3],
 ): Triangle {
   const coordinates = vertices.flatMap(point => [point.x, point.y, point.z]);
   if (!coordinates.every(Number.isFinite)) {
-    throw new Error("Unified wall shell side face contains a non-finite vertex");
+    throw new Error("Unified wall shell face contains a non-finite vertex");
   }
 
   const edges = [
@@ -64,11 +66,11 @@ function makeTriangle(
   ];
   const maximumEdgeLength = Math.max(...edges.map(magnitude));
   if (!Number.isFinite(maximumEdgeLength) || maximumEdgeLength === 0) {
-    throw new Error("Unified wall shell contains a degenerate side-face triangle");
+    throw new Error("Unified wall shell contains a degenerate face triangle");
   }
 
   return {
-    faceId: face.id,
+    faceId,
     faceIndex,
     triangleIndex,
     vertices,
@@ -113,7 +115,7 @@ function trianglesIntersect(a: Triangle, b: Triangle): boolean {
   const scale = Math.max(a.maximumEdgeLength, b.maximumEdgeLength);
   const areaEpsilon = 64 * Number.EPSILON * scale * scale;
   if (magnitude(normalA) <= areaEpsilon || magnitude(normalB) <= areaEpsilon) {
-    throw new Error("Unified wall shell contains a numerically degenerate side-face triangle");
+    throw new Error("Unified wall shell contains a numerically degenerate face triangle");
   }
 
   const axes: Vector3[] = [];
@@ -149,29 +151,106 @@ function trianglesIntersect(a: Triangle, b: Triangle): boolean {
   return true;
 }
 
+function capRing(
+  face: Extract<WallBoundaryFace, { kind: "cap" }>,
+  ring: readonly WallSolidPoint3[],
+  counterClockwise: boolean,
+  label: string,
+): WallSolidPoint3[] {
+  if (ring.length < 3) throw new Error("Unified wall shell cap " + face.id + " has an invalid " + label + " ring");
+  if (ring.some(point => ![point.x, point.y, point.z].every(Number.isFinite) || point.z !== face.elevation)) {
+    throw new Error("Unified wall shell cap " + face.id + " must contain finite vertices at its declared elevation");
+  }
+  const plan = ring.map(point => ({ x: point.x, y: point.y }));
+  const area = signedRingArea(plan);
+  if (!Number.isFinite(area) || area === 0) {
+    throw new Error("Unified wall shell cap " + face.id + " has a degenerate " + label + " ring");
+  }
+  return (area > 0) === counterClockwise ? [...ring] : [...ring].reverse();
+}
+
+/** Triangulate one horizontal polygon-with-holes cap using the existing Three.js/Earcut dependency. */
+function triangulateCap(
+  face: Extract<WallBoundaryFace, { kind: "cap" }>,
+  faceIndex: number,
+): Triangle[] {
+  const outer = capRing(face, face.outer, true, "outer");
+  const holes = face.holes.map((ring, index) => capRing(face, ring, false, "hole " + (index + 1)));
+  const rings = [outer, ...holes];
+  const flattened = rings.flat();
+  const contour = outer.map(point => new Vector2(point.x, point.y));
+  const holeContours = holes.map(ring => ring.map(point => new Vector2(point.x, point.y)));
+  const triangulated = ShapeUtils.triangulateShape(contour, holeContours);
+  if (triangulated.length === 0) {
+    throw new Error("Unified wall shell cap " + face.id + " could not be triangulated");
+  }
+
+  const outerArea = signedRingArea(outer.map(point => ({ x: point.x, y: point.y })));
+  const holeArea = holes.reduce((sum, ring) =>
+    sum + signedRingArea(ring.map(point => ({ x: point.x, y: point.y }))), 0);
+  const expectedArea = outerArea + holeArea;
+  const maximumEdgeLength = Math.max(...rings.flatMap(ring => ring.map((point, index) =>
+    magnitude(subtract(ring[(index + 1) % ring.length], point)))));
+  const areaEpsilon = 128 * Number.EPSILON * maximumEdgeLength * maximumEdgeLength;
+  if (!Number.isFinite(expectedArea) || expectedArea <= areaEpsilon ||
+      !Number.isFinite(maximumEdgeLength) || maximumEdgeLength === 0) {
+    throw new Error("Unified wall shell cap " + face.id + " has invalid polygon-with-holes area");
+  }
+
+  let triangulatedArea = 0;
+  const triangles = triangulated.map((indices, triangleIndex) => {
+    if (indices.length !== 3 || indices.some(index =>
+      !Number.isInteger(index) || index < 0 || index >= flattened.length)) {
+      throw new Error("Unified wall shell cap " + face.id + " produced an invalid triangle index");
+    }
+    const vertices = indices.map(index => flattened[index]) as [
+      WallSolidPoint3, WallSolidPoint3, WallSolidPoint3,
+    ];
+    const area = Math.abs(signedRingArea(vertices.map(point => ({ x: point.x, y: point.y }))));
+    if (!Number.isFinite(area) || area <= areaEpsilon) {
+      throw new Error("Unified wall shell cap " + face.id + " produced a degenerate triangle");
+    }
+    triangulatedArea += area;
+    return makeTriangle(face.id, faceIndex, triangleIndex, vertices);
+  });
+  const areaTolerance = Math.max(
+    areaEpsilon * Math.max(1, triangulated.length),
+    expectedArea * 1e-10,
+  );
+  if (!Number.isFinite(triangulatedArea) || Math.abs(triangulatedArea - expectedArea) > areaTolerance) {
+    throw new Error("Unified wall shell cap " + face.id + " triangulation does not preserve its hole-aware area");
+  }
+  return triangles;
+}
+
 /**
- * Rejects intersections between non-adjacent side-face triangles.
+ * Rejects intersections between non-adjacent side and cap triangles.
  *
  * A sweep-and-prune AABB broad phase avoids comparing spatially separated
- * triangles. Triangle SAT handles both transverse and coplanar overlap. Pairs
- * belonging to one quad or sharing an exact topological vertex are excluded:
- * their expected diagonal/edge/vertex contact is part of the shell boundary.
+ * triangles. Side quads use the same deterministic diagonal as signed-volume
+ * validation; horizontal caps use Three.js ShapeUtils/Earcut triangulation
+ * with their holes preserved. Triangle SAT handles transverse and coplanar
+ * overlap. Pairs from one source face or sharing an exact topological vertex
+ * are excluded as expected local boundary contact.
  *
- * Cap/side and cap/cap intersections, and non-local intersections between
- * triangles that share a vertex, are intentionally left to later increments.
+ * Non-local intersections between triangles sharing an exact vertex remain a
+ * documented limitation and are not silently described as fully validated.
  */
-export function assertNoWallShellSideFaceSelfIntersections(
+export function assertNoWallShellFaceSelfIntersections(
   faces: readonly WallBoundaryFace[],
 ): void {
   const triangles: Triangle[] = [];
   for (let faceIndex = 0; faceIndex < faces.length; faceIndex += 1) {
     const face = faces[faceIndex];
-    if (face.kind !== "side") continue;
-    const [a, b, c, d] = face.vertices;
-    triangles.push(
-      makeTriangle(face, faceIndex, 0, [a, b, c]),
-      makeTriangle(face, faceIndex, 1, [a, c, d]),
-    );
+    if (face.kind === "side") {
+      const [a, b, c, d] = face.vertices;
+      triangles.push(
+        makeTriangle(face.id, faceIndex, 0, [a, b, c]),
+        makeTriangle(face.id, faceIndex, 1, [a, c, d]),
+      );
+    } else {
+      triangles.push(...triangulateCap(face, faceIndex));
+    }
   }
 
   triangles.sort((a, b) =>
@@ -194,7 +273,7 @@ export function assertNoWallShellSideFaceSelfIntersections(
       if (trianglesIntersect(candidate, current)) {
         const ids = [candidate.faceId, current.faceId].sort((first, second) => first.localeCompare(second));
         throw new Error(
-          "Unified wall shell has a side-face self-intersection between " + ids[0] + " and " + ids[1],
+          "Unified wall shell has a face self-intersection between " + ids[0] + " and " + ids[1],
         );
       }
     }
