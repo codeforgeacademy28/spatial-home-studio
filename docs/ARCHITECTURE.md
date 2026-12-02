@@ -607,3 +607,8 @@ Wall-shell cap triangulation is used only as a deterministic geometric validatio
 ## Strict TypeScript verification boundary
 
 The application CI uses strict TypeScript with unused-local and unused-parameter checks enabled. Geometry helpers retain precise polygon-set return types, authored door openings use the canonical optional-leaf schema, and the walkthrough adapter passes the linear component of the shared geometry tolerance to the door-leaf query. These are compile-time/API-boundary corrections; they do not change authored geometry or collision policy.
+
+
+## Adjacent-face contact exclusion
+
+The cap-aware triangle pass receives the validated shell face-adjacency graph. Triangle pairs from source faces that share a topological shell edge are excluded as expected boundary contact, as are same-face triangulation pairs and exact shared-vertex pairs. This prevents a cap triangle from being reported as intersecting the side face that bounds it when cap triangulation and side-face segmentation differ. The trade-off is explicit: non-local intersections between triangles belonging to adjacent source faces are not classified by this incremental pass and remain part of the independent mesh-oracle/self-intersection work.
