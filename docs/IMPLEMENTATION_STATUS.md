@@ -1001,3 +1001,13 @@ Final-head CI record for PR #276 code head `7ce2e0e2000dada124889d57980f9cd2f059
 - The independent structural stack's PR #294 application run [#46671055577](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46671055577) confirms Node/npm pinning to npm `11.21.3` gets through dependency installation, both audit steps and TypeScript typecheck on that branch. Its Vitest step failed on a structural fixture; its production build was skipped. This is toolchain evidence, not verification of the wall-shell branch.
 - PR #295 applies the same exact Node/npm pin to the wall-shell stack so its own tests can run. The wall-shell suite and production build remain unverified until this branch's Actions run completes.
 - No package dependency or lockfile was changed. Reproducible lockfile-based installation remains open.
+
+
+## Wall-shell cap/side and cap/cap intersection validation — 2026-12-02
+
+- Extended the wall-shell triangle pass to triangulate horizontal cap faces with the existing Three.js ShapeUtils/Earcut implementation; outer rings and holes are normalized and cap triangulation must preserve net polygon area.
+- The sweep-and-prune broad phase and pair-local triangle SAT now compare non-adjacent side/side, side/cap and cap/cap triangle pairs. Same-face triangulation pairs and exact shared-vertex boundary contacts remain excluded.
+- Added regressions for an internal component side crossing an outer cap, coplanar overlap between lower/upper caps, and a translated cap/side crossing at large coordinates. The existing courtyard-hole shell fixture now also passes through cap triangulation as part of validation.
+- No new package, canonical geometry mutation or renderer change.
+- **Verification:** source and regression changes committed; the new tests have not yet run. PR #295 pins the application CI toolchain so the next geometry head can reach install/audit/typecheck/tests/build. No test or build pass is claimed.
+- **Still outstanding:** non-local intersections between triangles sharing exact vertices, independent mesh-oracle comparison, and rendered-versus-collision snapshot parity.
