@@ -89,3 +89,15 @@ PR #299 run [#46808418672](https://github.com/codeforgeacademy28/spatial-home-st
 - The near T-junction wall-region collision test now passes. The exact T-junction metamorphic test still fails in branch panel winding; PR #300 corrects the branch's local left/right orientation and adds four endpoint/host-direction fixtures.
 - Other failures: rotated door-leaf pose expectation, ceiling remove/undo expectation, nested-room coverage expectation, window floating-point equality and ceiling exact-touch expectation.
 - Production build: skipped after Vitest failure.
+
+
+## Regression expectation corrections — 2026-12-02
+
+PR #299 run [#46808418672](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46808418672) reported six test failures after typecheck passed. PR #300 addresses the T-junction branch panel orientation. PR #301 corrects five remaining test expectations to match existing semantics:
+- wall-local closed-door orientation on a vertical host;
+- undoing a removal restores the edited pre-removal state;
+- the courtyard hole is excluded from the usable target, so an unassigned 84 m² target is 84 m² uncovered;
+- window-derived dimensions use floating-point comparisons;
+- exact ceiling soffit contact is clear, while positive penetration is blocked.
+
+These are test-only changes; no runtime implementation was modified. The final dependent stack still needs complete Vitest and production-build verification.
