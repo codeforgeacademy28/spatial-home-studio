@@ -1,3 +1,9 @@
+## Unreleased — pin application CI npm toolchain (2026-12-02)
+
+- Pin GitHub Actions application CI to Node.js 22.23.5 and npm CLI 11.21.3, asserting the exact npm version before dependency installation.
+- This applies the npm 11 Arborist peer-resolution fix to the wall-shell stack after its npm 10.9.9 install failure. The independent PR #294 run confirms install, audit and typecheck can complete with the pin, but its Vitest step failed on a structural fixture; no wall-shell test or build pass is implied.
+- No application dependency or lockfile changed. Lockfile-based `npm ci`, full wall-shell verification and browser acceptance remain outstanding.
+
 ## Unreleased — wall-shell side-face self-intersection validation (2026-12-01)
 
 - Added a renderer-independent sweep-and-prune AABB broad phase and triangle SAT narrow phase for non-adjacent side-face triangles in stitched wall shells.

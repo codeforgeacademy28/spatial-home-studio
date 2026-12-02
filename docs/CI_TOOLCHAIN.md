@@ -1,0 +1,46 @@
+# CI toolchain and npm peer-resolution incident
+
+**Status:** npm pin committed to the wall-shell dependency stack; final-head verification pending.
+**Last updated:** 2026-12-02
+
+## Observed failure
+
+The final PR #288 application run [#46572686816](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46572686816) completed runner setup, checkout and Node setup using Node.js `v22.23.5` with npm `10.9.9`. Dependency installation failed with:
+
+```text
+npm error Cannot read properties of null (reading 'edgesOut')
+```
+
+Audit, typecheck, Vitest and production build did not run on that head.
+
+## Selected CI toolchain
+
+The wall-shell application workflow now pins:
+
+| Tool | Exact version |
+|---|---:|
+| Node.js | `22.23.5` |
+| npm CLI | `11.21.3` |
+
+The workflow installs npm CLI 11.21.3 globally and asserts `npm --version` before `npm install`. The selected Node release satisfies the npm CLI 11.21.3 engine requirement.
+
+Evidence:
+- [npm CLI issue #9787](https://github.com/npm/cli/issues/9787) records the npm 10 Arborist `edgesOut` peer-resolution failure and the fix in npm 11.
+- [npm CLI v11.21.3 release](https://github.com/npm/cli/releases/tag/v11.21.3), published 2026-11-17.
+- [npm CLI v11.21.3 package manifest](https://github.com/npm/cli/blob/v11.21.3/package.json) declares Node engine `^20.17.0 || >=22.9.0`.
+
+The same pin is present in the independent structural-stack PR #289. Its later PR #294 application run [#46671055577](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46671055577) completed dependency installation, dependency audit, the high/critical vulnerability gate and TypeScript typecheck. Vitest then failed on a structural test fixture and production build was skipped. This confirms the npm install recovery on that separate branch; it does not verify the wall-shell branch.
+
+## Scope and verification
+
+This wall-shell CI follow-up changes only the application workflow and documentation. It does not retarget, merge or modify the independent structural PR chain, and it does not alter application dependencies or geometry.
+
+The wall-shell branch's own npm install, audit, typecheck, Vitest and production build remain pending its final-head Actions run. Do not claim them as passed until that run reports each step.
+
+## Reproducibility still open
+
+- `package.json` still contains version ranges.
+- No reviewed application `package-lock.json` is added by this PR.
+- CI still uses `npm install`, not `npm ci`.
+
+Generate and review a lockfile with the pinned npm CLI before switching to lockfile-based installation. Verify platform assumptions and lockfile integrity first.
