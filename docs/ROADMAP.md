@@ -859,3 +859,12 @@ This increment adds regression coverage only; it does not change collision seman
 - [x] Use validated shell edge adjacency to exclude expected cap/side and side/side shared-edge contact from the triangle broad/narrow phase.
 - [ ] Classify non-local intersections between triangles belonging to adjacent source faces without rejecting their expected shared boundary.
 - [ ] Complete independent mesh-oracle comparison and rendered/collision snapshot parity.
+
+
+### Near T-junction offset-panel robustness — 2026-12-02
+
+- [x] Project a tolerance-classified branch endpoint onto the interior host baseline in the derived wall graph; keep authored source coordinates immutable.
+- [x] Add wall-order and endpoint-direction metamorphic regression coverage for the projected node.
+- [ ] Re-run joined offset-panel union, region coverage and collision regressions on the final stack.
+- [ ] Complete acute-angle L/T/cross, narrow-gap and nearly coincident edge stress fixtures.
+- [ ] Complete room-boundary merge/split, semantic reassignment and interactive repair.
