@@ -419,3 +419,11 @@ CI verification record for PR #288 final code head `f2f006e840d40a1bc3a41610c1c0
 - [ ] Confirm strict typecheck completes after the tuple-fixture, door-opening helper, polygon-set type, unused callback and walkthrough tolerance corrections.
 - [ ] Run the complete Vitest suite, including room-region overlap, project storage, door-leaf and cap-aware wall-shell tests.
 - [ ] Run production build before browser/device acceptance.
+
+
+## Adjacent wall-shell face acceptance — added 2026-12-02
+
+- [ ] Re-run the demo opening-aware wall-shell fixtures with top/bottom caps and multiple vertical bands.
+- [ ] Confirm expected shared-edge cap/side contacts are accepted.
+- [ ] Confirm disconnected cap/side and coplanar cap/cap overlap fixtures remain rejected.
+- [ ] Compare non-local intersections between adjacent faces against an independent mesh oracle.
