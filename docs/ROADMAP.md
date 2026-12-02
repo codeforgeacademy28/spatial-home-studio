@@ -852,3 +852,10 @@ This increment adds regression coverage only; it does not change collision seman
 - [x] Run dependency audit and high/critical gate on the geometry stack.
 - [x] Correct the six strict TypeScript errors exposed by the first executable typecheck.
 - [ ] Re-run typecheck, complete Vitest suite and production build on the corrected final head.
+
+
+### Adjacent wall-shell face contact classification — 2026-12-02
+
+- [x] Use validated shell edge adjacency to exclude expected cap/side and side/side shared-edge contact from the triangle broad/narrow phase.
+- [ ] Classify non-local intersections between triangles belonging to adjacent source faces without rejecting their expected shared boundary.
+- [ ] Complete independent mesh-oracle comparison and rendered/collision snapshot parity.
