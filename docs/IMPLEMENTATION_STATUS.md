@@ -1050,3 +1050,12 @@ Final-head CI record for PR #276 code head `7ce2e0e2000dada124889d57980f9cd2f059
 - PR #300 derives branch left/right from the branch ray's own left normal and stores the join consistently relative to the outward ray. Panel assembly performs the start/end swap once. Four regressions cover both host orientations and both branch endpoint directions.
 - **Verification:** code and tests committed; PR #300 final-head CI pending.
 - **Other remaining failures:** door-leaf rotated-host expectation, ceiling edit/remove undo expectation, nested room coverage expectation, window floating-point equality and ceiling-solid exact-touch expectation. These are separately reviewed as test expectation issues in the next acceptance cleanup; no pass is claimed yet.
+
+
+## Geometry regression expectation cleanup — 2026-12-02
+
+- PR #299 CI run [#46808418672](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46808418672) passed strict typecheck and audit (0 vulnerabilities), with 536/542 Vitest tests passing and six failures.
+- PR #300 corrects the exact T-junction branch-panel orientation; its final-head CI is pending.
+- PR #301 updates five assertions that contradicted existing documented semantics rather than changing production geometry: a closed rotated-wall door leaf follows the host baseline; undoing removal restores the previously edited ceiling; a 16 m² courtyard hole is excluded from the 84 m² usable floor target, so an unassigned target has 84 m² uncovered; window dimensions use floating-point tolerance; and ceiling collision is tested with actual penetration rather than exact soffit contact.
+- No production source or runtime collision policy changes in this test-only increment.
+- **Verification:** updated assertions committed; final-head typecheck, full Vitest and production build pending.
