@@ -79,3 +79,13 @@ PR #298 final-head run [#46808104790](https://github.com/codeforgeacademy28/spat
 - Production build: skipped because Vitest failed.
 
 PR #299 addresses the near T-junction failures by projecting a tolerance-classified endpoint onto the interior host baseline in the derived graph. The other five failure groups remain open and require independent diagnosis. No complete test-suite or production-build pass is claimed.
+
+
+## T-junction projection CI outcome — 2026-12-02
+
+PR #299 run [#46808418672](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46808418672), job 143212193474:
+- npm 11.21.3 pin, install, audit (0 vulnerabilities), high/critical gate and strict typecheck: passed.
+- Vitest: 536 passed, 6 failed across 57 files.
+- The near T-junction wall-region collision test now passes. The exact T-junction metamorphic test still fails in branch panel winding; PR #300 corrects the branch's local left/right orientation and adds four endpoint/host-direction fixtures.
+- Other failures: rotated door-leaf pose expectation, ceiling remove/undo expectation, nested-room coverage expectation, window floating-point equality and ceiling exact-touch expectation.
+- Production build: skipped after Vitest failure.

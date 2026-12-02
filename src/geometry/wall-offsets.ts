@@ -241,12 +241,15 @@ export function buildWallOffsetPanels(
         const hostNormal = leftNormal(hostDirection);
         const branchSide = cross(hostDirection, branch.direction) >= 0 ? 1 : -1;
         const hostFace = add(point, scale(hostNormal, branchSide * hostPair[0].halfThickness));
-        const branchLeft = subtract(hostFace, scale(hostDirection, branch.halfThickness));
-        const branchRight = add(hostFace, scale(hostDirection, branch.halfThickness));
-        const branchJoin: SideJoin = branch.endpoint === "start"
-          ? { left: branchLeft, right: branchRight }
-          : { left: branchRight, right: branchLeft };
-        joins.set(endpointKey(branch.edge.id, branch.endpoint), branchJoin);
+        const branchNormal = leftNormal(branch.direction);
+        const branchLeft = add(hostFace, scale(branchNormal, branch.halfThickness));
+        const branchRight = subtract(hostFace, scale(branchNormal, branch.halfThickness));
+        // SideJoin values are expressed relative to the outward endpoint ray;
+        // panel assembly performs the start/end swap for the baseline direction.
+        joins.set(endpointKey(branch.edge.id, branch.endpoint), {
+          left: branchLeft,
+          right: branchRight,
+        });
         continue;
       }
     }

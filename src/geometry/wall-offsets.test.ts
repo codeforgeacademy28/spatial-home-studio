@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { WallElement } from "../domain/schema";
 import { buildWallNetwork, type WallBaseline } from "./wall-network";
 import { buildWallOffsetPanels } from "./wall-offsets";
+import { validateSimpleRing } from "./primitives";
 
 const tolerance = { linear: 1e-8, area: 1e-10 };
 const baseline = (id: string, ax: number, ay: number, bx: number, by: number): WallBaseline => ({
@@ -180,5 +181,24 @@ describe("buildWallOffsetPanels", () => {
     const result = buildWallOffsetPanels(graph, [wall("thin", 0.1), wall("thick", 0.3)]);
     expect(result.panels).toHaveLength(2);
     expect(result.panels[0].corners.every(point => Number.isFinite(point.x) && Number.isFinite(point.y))).toBe(true);
+  });
+});
+
+
+describe("T-junction branch panel orientation", () => {
+  it("keeps branch panels simple for both endpoint directions and host orientations", () => {
+    const variants = [
+      [baseline("host", -2, 0, 2, 0), baseline("stem", 0, -2, 0, 0)],
+      [baseline("host", 2, 0, -2, 0), baseline("stem", 0, -2, 0, 0)],
+      [baseline("host", -2, 0, 2, 0), baseline("stem", 0, 0, 0, -2)],
+      [baseline("host", 2, 0, -2, 0), baseline("stem", 0, 0, 0, -2)],
+    ];
+    for (const input of variants) {
+      const result = build(input);
+      expect(result.panels).toHaveLength(3);
+      for (const panel of result.panels) {
+        expect(validateSimpleRing(panel.corners, tolerance).valid).toBe(true);
+      }
+    }
   });
 });

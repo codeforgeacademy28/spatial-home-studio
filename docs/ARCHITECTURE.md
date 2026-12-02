@@ -617,3 +617,8 @@ The cap-aware triangle pass receives the validated shell face-adjacency graph. T
 ## T-junction endpoint projection under physical tolerance
 
 When a wall endpoint is classified as touching the interior of another finite baseline within the declared linear tolerance, the derived wall graph uses the orthogonal projection onto that host baseline as the shared node. The branch's working endpoint is moved to that representative; authored source baselines remain immutable. Candidate projections are ordered by distance, coordinates and stable wall IDs so wall input order and endpoint direction do not change the result. Endpoint-cap contacts continue to use the existing deterministic endpoint representative, and points beyond tolerance are not welded. This prevents a tolerance-sized kink from propagating into offset panels and joined-wall collision geometry.
+
+
+## T-junction branch panel side orientation
+
+At a three-ray T node, the branch cap corners are now derived from the branch ray's own left normal. The join record is always stored relative to the ray pointing outward from the node; panel assembly performs the start/end reversal once when mapping that record to the baseline's local left/right sides. This keeps the branch panel winding simple for both edge endpoint directions and either host-baseline orientation. The host-face selection and unequal-thickness policy are unchanged.

@@ -436,3 +436,11 @@ CI verification record for PR #288 final code head `f2f006e840d40a1bc3a41610c1c0
 - [ ] Confirm wall input order and both endpoint directions produce the same shared node.
 - [ ] Confirm offset panels remain simple and joined-region union/coverage and collision queries succeed.
 - [ ] Confirm an endpoint beyond linear tolerance is not welded.
+
+
+## T-junction branch orientation acceptance — added 2026-12-02
+
+- [ ] Validate all three wall panels at an exact T junction as simple rings.
+- [ ] Repeat with the host baseline reversed and branch baseline reversed independently.
+- [ ] Confirm joined-region union and collision results are invariant under wall order and endpoint direction.
+- [ ] Re-run the near T-junction within-tolerance projection regression and the beyond-tolerance non-weld regression.
