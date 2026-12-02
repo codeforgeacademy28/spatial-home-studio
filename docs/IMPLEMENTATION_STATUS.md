@@ -1020,3 +1020,13 @@ Final-head CI record for PR #276 code head `7ce2e0e2000dada124889d57980f9cd2f059
 - The errors are: an untyped ceiling fixture's coordinate arrays, an over-narrow door-opening test helper, a polygon-set return type that widened to `Geom`, one unused shell-face map parameter, and a walkthrough call passing the full tolerance object to a scalar linear-tolerance API.
 - PR #297 annotates the ceiling fixture with canonical tuple types, widens the test helper to `HostedOpening`, preserves the `MultiPolygon` return type for union inputs, removes the unused callback parameter and passes `WALK_GEOMETRY_TOLERANCE.linear` to door-leaf collision.
 - Existing project-storage, door-leaf, wall-region overlap and walkthrough regressions cover the affected runtime paths. This repair is not yet verified until its own typecheck and subsequent test/build steps complete.
+
+
+## Adjacent wall-shell face contact correction — 2026-12-02
+
+- The first executable Vitest run after strict typecheck passed reported two false positives in the demo opening-aware wall-shell fixtures: a side face and its top cap were flagged despite being topologically adjacent through a validated shared shell edge.
+- The shell validator now passes its already-validated face-adjacency graph into the triangle pass. Candidate triangle pairs from adjacent source faces are excluded as expected boundary contact, while non-adjacent side/side, cap/side and cap/cap pairs remain checked.
+- This removes the boundary-contact false positive without weakening the disconnected-component cap/side and cap/cap regression fixtures.
+- **Verification before this correction:** install and both audit steps passed (0 vulnerabilities); strict typecheck passed; Vitest ran 541 tests with 520 passing and 21 failing across 9 files; production build was skipped. The two demo wall-shell failures were directly caused by the new cap/side adjacency classification. The remaining 19 failures are in door-leaf, ceiling, room-extraction, window-assembly, geometry-metamorphic, wall-region and walkthrough suites; their relation to this increment has not yet been isolated.
+- **Verification after this correction:** pending its own final-head Actions run.
+- **Limitation:** non-local intersections between triangles from adjacent source faces remain unclassified; this is not complete mesh self-intersection validation.
