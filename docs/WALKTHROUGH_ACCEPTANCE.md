@@ -427,3 +427,12 @@ CI verification record for PR #288 final code head `f2f006e840d40a1bc3a41610c1c0
 - [ ] Confirm expected shared-edge cap/side contacts are accepted.
 - [ ] Confirm disconnected cap/side and coplanar cap/cap overlap fixtures remain rejected.
 - [ ] Compare non-local intersections between adjacent faces against an independent mesh oracle.
+
+
+## Near T-junction offset-panel acceptance — added 2026-12-02
+
+- [ ] Confirm a branch endpoint within linear tolerance is projected onto the interior host baseline in the derived graph.
+- [ ] Confirm authored source wall coordinates remain unchanged.
+- [ ] Confirm wall input order and both endpoint directions produce the same shared node.
+- [ ] Confirm offset panels remain simple and joined-region union/coverage and collision queries succeed.
+- [ ] Confirm an endpoint beyond linear tolerance is not welded.

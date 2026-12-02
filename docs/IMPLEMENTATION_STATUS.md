@@ -1030,3 +1030,13 @@ Final-head CI record for PR #276 code head `7ce2e0e2000dada124889d57980f9cd2f059
 - **Verification before this correction:** install and both audit steps passed (0 vulnerabilities); strict typecheck passed; Vitest ran 541 tests with 520 passing and 21 failing across 9 files; production build was skipped. The two demo wall-shell failures were directly caused by the new cap/side adjacency classification. The remaining 19 failures are in door-leaf, ceiling, room-extraction, window-assembly, geometry-metamorphic, wall-region and walkthrough suites; their relation to this increment has not yet been isolated.
 - **Verification after this correction:** pending its own final-head Actions run.
 - **Limitation:** non-local intersections between triangles from adjacent source faces remain unclassified; this is not complete mesh self-intersection validation.
+
+
+## Joined-wall near T-junction projection — 2026-12-02
+
+- The first executable cap-aware wall-shell run [#46808104790](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46808104790) confirmed npm installation, audit (0 vulnerabilities) and strict typecheck passed. Vitest reported 534 passed / 7 failed across 57 files; production build was skipped.
+- The previous run had 21 failures. The two demo wall-shell cap/side false positives are no longer reported after PR #298's validated adjacent-face exclusion; the remaining failures include a near T-junction offset-panel rejection in both geometry metamorphic and joined-wall collision tests.
+- Root cause: the wall network used the near branch endpoint itself as the shared node even when it lay a few nanometres off the interior host baseline. This introduced a tolerance-sized kink into the host and produced a self-intersecting offset panel.
+- PR #299 projects tolerance-classified interior endpoint-to-segment contacts onto the host line in the derived graph, moves only the working branch endpoint, and preserves authored baseline coordinates. The new regression checks three input-order/direction permutations and exact host-line alignment.
+- **Verification:** implementation and regression committed; PR #299's own typecheck, Vitest and build are pending.
+- **Remaining test failures at the last completed run:** door-leaf plan pose; ceiling edit/undo-redo; nested room extraction semantics; window assembly floating-point assertion; ceiling-solid courtyard/disconnected-region collision; joined-wall T-junction metamorphic and collision fixtures. Do not claim these are resolved by the projection change until the next CI run.

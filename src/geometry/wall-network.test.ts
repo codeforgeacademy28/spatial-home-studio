@@ -162,3 +162,25 @@ describe("endpoint-to-endpoint tolerance welding", () => {
     }
   });
 });
+
+
+describe("interior T-junction endpoint projection", () => {
+  it("snaps a near branch endpoint onto the host baseline independent of order and direction", () => {
+    const variants = [
+      [wall("host", 0, 0, 6, 0), wall("branch", 3, 5e-9, 3, 4)],
+      [wall("host", 6, 0, 0, 0), wall("branch", 3, 4, 3, 5e-9)],
+      [wall("branch", 3, 5e-9, 3, 4), wall("host", 0, 0, 6, 0)],
+    ];
+    for (const input of variants) {
+      const result = buildWallNetwork(input, tol);
+      const junction = result.nodes.find(node =>
+        node.incidentWallIds.includes("host") && node.incidentWallIds.includes("branch"),
+      );
+      expect(junction?.point).toEqual({ x: 3, y: 0 });
+      expect(result.edges.filter(edge => edge.wallId === "host")
+        .every(edge => edge.start.y === 0 && edge.end.y === 0)).toBe(true);
+      expect(result.edges.filter(edge => edge.wallId === "branch")
+        .some(edge => edge.start.y === 0 || edge.end.y === 0)).toBe(true);
+    }
+  });
+});

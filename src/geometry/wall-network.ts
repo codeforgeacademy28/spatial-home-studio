@@ -83,6 +83,22 @@ function parameterOnSegment(point: Point2, segment: Segment2): number {
     : (point.y - segment.a.y) / dy;
 }
 
+/** Project a near endpoint onto a host segment's interior without mutating authored coordinates. */
+function projectEndpointToInteriorSegment(
+  point: Point2,
+  segment: Segment2,
+  tolerance: GeometryTolerance,
+): { point: Point2; distance: number } | null {
+  const t = parameterOnSegment(point, segment);
+  if (!Number.isFinite(t) || t <= 0 || t >= 1) return null;
+  const projected = {
+    x: segment.a.x + (segment.b.x - segment.a.x) * t,
+    y: segment.a.y + (segment.b.y - segment.a.y) * t,
+  };
+  const distance = distance2(point, projected);
+  return distance <= tolerance.linear ? { point: projected, distance } : null;
+}
+
 function liesOnSegment(point: Point2, segment: Segment2, tolerance: GeometryTolerance): boolean {
   return pointOnSegment(segment.a, segment.b, point, tolerance);
 }
@@ -100,9 +116,9 @@ function lineIntersection(first: Segment2, second: Segment2): Point2 {
 }
 
 /**
- * Add a split in the derived graph. If a tolerance-classified touch projects
- * just beyond a finite endpoint, use the touching endpoint as the graph
- * representative and move only the working copy's endpoint. Source baselines
+ * Add a split in the derived graph. Interior endpoint-to-segment touches are
+ * projected onto the host line; endpoint-cap touches use the touching endpoint
+ * as graph representative. Only working-copy endpoints move. Source baselines
  * remain immutable. Do not collapse a short wall when the representative is
  * also within tolerance of its opposite endpoint.
  */
@@ -182,9 +198,24 @@ export function buildWallNetwork(
         });
         continue;
       }
+      const endpointProjections: Array<{ sourceId: string; endpoint: Point2; projected: Point2; distance: number; targetId: string }> = [];
+      for (const [source, target] of [[first, second], [second, first]] as const) {
+        for (const endpoint of [source.a, source.b]) {
+          const projection = projectEndpointToInteriorSegment(endpoint, target, tolerance);
+          if (projection) endpointProjections.push({
+            sourceId: source.id, endpoint, projected: projection.point,
+            distance: projection.distance, targetId: target.id,
+          });
+        }
+      }
+      endpointProjections.sort((a, b) =>
+        a.distance - b.distance || a.endpoint.x - b.endpoint.x || a.endpoint.y - b.endpoint.y ||
+        a.sourceId.localeCompare(b.sourceId) || a.targetId.localeCompare(b.targetId),
+      );
+      const toleranceSnap = endpointProjections[0]?.projected;
       const intersection = relation === "cross"
         ? lineIntersection(first, second)
-        : [first.a, first.b, second.a, second.b].find(point =>
+        : toleranceSnap ?? [first.a, first.b, second.a, second.b].find(point =>
             liesOnSegment(point, first, tolerance) && liesOnSegment(point, second, tolerance));
       if (!intersection) continue;
       addSplit(first, intersection, tolerance);
