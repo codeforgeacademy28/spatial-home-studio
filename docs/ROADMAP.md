@@ -886,3 +886,10 @@ This increment adds regression coverage only; it does not change collision seman
 - [x] Use floating-point tolerance for derived window dimensions.
 - [x] Test ceiling penetration separately from exact soffit contact.
 - [ ] Re-run the complete suite and production build on the final dependent stack head.
+
+
+### Final geometry regression cleanup — 2026-12-02
+
+- [x] Use numeric tolerance for both glazing and right-jamb derived dimensions.
+- [x] Test positive penetration in both disconnected ceiling material regions while retaining clear courtyard/outside samples.
+- [ ] Re-run the complete Vitest suite and production build on the updated PR #301 head.
