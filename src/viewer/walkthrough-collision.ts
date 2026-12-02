@@ -447,7 +447,7 @@ export function isWalkSweepClear(
       radius,
       height: WALK_BODY_HEIGHT,
     };
-    if (queryDoorLeafCylinderCollision(doorSweep, doorLeafGeometry.models, WALK_GEOMETRY_TOLERANCE).collides) return false;
+    if (queryDoorLeafCylinderCollision(doorSweep, doorLeafGeometry.models, WALK_GEOMETRY_TOLERANCE.linear).collides) return false;
   } catch {
     return false;
   }

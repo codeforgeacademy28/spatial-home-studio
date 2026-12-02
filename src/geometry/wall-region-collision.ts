@@ -138,7 +138,7 @@ function validateRegion(region: WallPlanRegion, tolerance: GeometryTolerance): n
 type Polygon = [number, number][][];
 type MultiPolygon = Polygon[];
 
-function polygonGeometry(regions: readonly WallPlanRegion[], origin: Point2): Geom {
+function polygonGeometry(regions: readonly WallPlanRegion[], origin: Point2): MultiPolygon {
   const local = (point: Point2): [number, number] =>
     [point.x - origin.x, point.y - origin.y];
   return regions.map(region => [

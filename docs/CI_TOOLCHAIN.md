@@ -44,3 +44,15 @@ The wall-shell branch's own npm install, audit, typecheck, Vitest and production
 - CI still uses `npm install`, not `npm ci`.
 
 Generate and review a lockfile with the pinned npm CLI before switching to lockfile-based installation. Verify platform assumptions and lockfile integrity first.
+
+
+## First geometry-stack runs after the npm pin — 2026-12-02
+
+PR #295 final-head run [#46807261150](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46807261150), job 143208301835:
+- Node setup and exact npm 11.21.3 assertion: passed.
+- Dependency installation: passed; 150 packages installed, 0 vulnerabilities reported.
+- Dependency audit summary and high/critical gate: passed; zero vulnerabilities reported.
+- Strict TypeScript typecheck: failed with six errors in project-storage.test.ts, door-leaf-collision.test.ts, wall-region-collision.ts, wall-volume-shell.ts and walkthrough-collision.ts.
+- Vitest and production build: skipped after typecheck failed.
+
+PR #296 final-head run [#46807448649](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46807448649), job 143208926392, reproduced the same six TypeScript errors. The new cap-aware intersection source did not add another reported type error. The typecheck corrections are isolated in the dependent PR #297; no test or build pass is claimed.

@@ -98,15 +98,15 @@ describe("persisted structural model", () => {
     expect(() => decodeBuildingProject(encodeBuildingProject(duplicate))).toThrow(/DUPLICATE_ID/);
     const missingLevel = { ...demoBuilding, structural: { ...structural, foundations: [{ ...structural.foundations[0], levelId: "missing" }] } };
     expect(() => decodeBuildingProject(encodeBuildingProject(missingLevel))).toThrow(/UNKNOWN_LEVEL/);
-    const openingIdCollision = {
+    const openingIdCollision: BuildingModel = {
       ...demoBuilding,
       structural,
       ceilings: [{
         id: "ceiling-with-service-opening",
         levelId: "ground",
         name: "Ceiling",
-        regions: [{ outer: [[0, 0], [8, 0], [8, 6], [0, 6]], holes: [] }],
-        openings: [{ id: "column-1", name: "Duct", center: [6, 3], width: 0.4, depth: 0.4, rotationRad: 0 }],
+        regions: [{ outer: [[0, 0], [8, 0], [8, 6], [0, 6]] as const, holes: [] }],
+        openings: [{ id: "column-1", name: "Duct", center: [6, 3] as const, width: 0.4, depth: 0.4, rotationRad: 0 }],
         elevationOffset: 2.7,
         thickness: 0.15,
       }],

@@ -844,3 +844,11 @@ This increment adds regression coverage only; it does not change collision seman
 - [ ] Detect non-local intersections between triangles sharing an exact vertex without rejecting expected shared-edge/shared-vertex boundary contact.
 - [ ] Compare complete shell intersection results against an independent mesh oracle and verify rendered/collision snapshot parity.
 - [ ] Execute the complete geometry suite, typecheck, audit and production build on the final pinned-toolchain stack.
+
+
+### Strict TypeScript CI recovery — 2026-12-02
+
+- [x] Restore npm installation using the exact pinned npm CLI.
+- [x] Run dependency audit and high/critical gate on the geometry stack.
+- [x] Correct the six strict TypeScript errors exposed by the first executable typecheck.
+- [ ] Re-run typecheck, complete Vitest suite and production build on the corrected final head.

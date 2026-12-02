@@ -1,3 +1,10 @@
+
+## Unreleased — strict TypeScript CI recovery (2026-12-02)
+
+- Correct the strict TypeScript errors exposed after the npm 11 toolchain pin: canonical tuple typing for a ceiling persistence fixture, optional hosted-opening typing in door-leaf tests, a precise MultiPolygon return type for joined-region union input, an unused shell-face callback parameter, and scalar linear-tolerance mapping in walkthrough door-leaf collision.
+- Preserve runtime geometry and collision semantics except that the walkthrough now passes the documented linear tolerance value to the door-leaf query.
+- Existing persistence, door-leaf, wall-region overlap and walkthrough regressions cover the affected paths. Re-run typecheck, Vitest and production build on the corrected final head; no pass is claimed.
+
 ## Unreleased — wall-shell cap/side and cap/cap intersection validation (2026-12-02)
 
 - Extended the wall-shell triangle self-intersection pass from side faces to horizontal polygon-with-holes caps using the existing Three.js ShapeUtils/Earcut dependency.

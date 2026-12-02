@@ -602,3 +602,8 @@ Application CI pins Node.js `22.23.5` and npm CLI `11.21.3` before dependency in
 ## Cap triangulation validation boundary
 
 Wall-shell cap triangulation is used only as a deterministic geometric validation representation. It does not replace the canonical polygon-with-holes cap data, alter rendered geometry or subtract courtyard voids from the authored model. Each cap is required to be horizontal at its declared elevation; triangulated area must match outer area minus hole areas within a scale-relative floating-point allowance. Independent mesh-oracle comparison and shared-vertex non-local intersection classification remain required.
+
+
+## Strict TypeScript verification boundary
+
+The application CI uses strict TypeScript with unused-local and unused-parameter checks enabled. Geometry helpers retain precise polygon-set return types, authored door openings use the canonical optional-leaf schema, and the walkthrough adapter passes the linear component of the shared geometry tolerance to the door-leaf query. These are compile-time/API-boundary corrections; they do not change authored geometry or collision policy.
