@@ -1135,3 +1135,10 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Derive the T branch's left/right join corners from its outward ray normal and store them consistently for start and end endpoints; baseline assembly performs the orientation reversal once.
 - Add four exact T-junction regressions covering both host directions and both branch endpoint directions, asserting each offset panel remains a simple ring.
 - PR #299 CI: typecheck passed, 536/542 Vitest tests passed, 6 failed; production build skipped. Re-run the final head before claiming the exact T-junction fix.
+
+
+## Unreleased — align geometry regression expectations with domain semantics (2026-12-02)
+
+- Correct rotated-host closed-door, ceiling remove/undo, nested usable-floor coverage, derived window precision and ceiling exact-contact assertions.
+- These are test-only corrections: wall-local direction, undo history semantics, usable target area excluding holes, floating-point numeric tolerance and open-contact collision policy are unchanged.
+- Final dependent CI must confirm all tests and the production build; no pass is claimed.
