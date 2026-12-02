@@ -412,3 +412,10 @@ CI verification record for PR #288 final code head `f2f006e840d40a1bc3a41610c1c0
 - [ ] Verify valid side/cap shared boundaries and triangulation seams are not reported as self-intersections.
 - [ ] Compare cap and side intersection results with an independent mesh oracle.
 - [ ] Verify the rendered wall mesh and walkthrough collision consume the same validated shell snapshot.
+
+
+## CI typecheck recovery acceptance — added 2026-12-02
+
+- [ ] Confirm strict typecheck completes after the tuple-fixture, door-opening helper, polygon-set type, unused callback and walkthrough tolerance corrections.
+- [ ] Run the complete Vitest suite, including room-region overlap, project storage, door-leaf and cap-aware wall-shell tests.
+- [ ] Run production build before browser/device acceptance.
