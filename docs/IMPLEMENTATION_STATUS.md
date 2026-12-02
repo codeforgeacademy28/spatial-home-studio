@@ -1040,3 +1040,13 @@ Final-head CI record for PR #276 code head `7ce2e0e2000dada124889d57980f9cd2f059
 - PR #299 projects tolerance-classified interior endpoint-to-segment contacts onto the host line in the derived graph, moves only the working branch endpoint, and preserves authored baseline coordinates. The new regression checks three input-order/direction permutations and exact host-line alignment.
 - **Verification:** implementation and regression committed; PR #299's own typecheck, Vitest and build are pending.
 - **Remaining test failures at the last completed run:** door-leaf plan pose; ceiling edit/undo-redo; nested room extraction semantics; window assembly floating-point assertion; ceiling-solid courtyard/disconnected-region collision; joined-wall T-junction metamorphic and collision fixtures. Do not claim these are resolved by the projection change until the next CI run.
+
+
+## T-junction branch panel winding correction — 2026-12-02
+
+- PR #299's final-head run [#46808418672](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46808418672) passed npm installation, audit (0 vulnerabilities) and strict typecheck. Vitest reported 536 passed / 6 failed across 57 files; production build was skipped.
+- The near T-junction joined-wall collision test now passes after endpoint projection, but the exact T-junction metamorphic test still rejected the branch offset panel as a self-intersecting ring.
+- Root cause: the T-branch join used the host-axis direction to label branch left/right and then conditionally swapped the join again for an end endpoint. This could reverse the branch panel at the start-end orientation chosen by the canonical graph.
+- PR #300 derives branch left/right from the branch ray's own left normal and stores the join consistently relative to the outward ray. Panel assembly performs the start/end swap once. Four regressions cover both host orientations and both branch endpoint directions.
+- **Verification:** code and tests committed; PR #300 final-head CI pending.
+- **Other remaining failures:** door-leaf rotated-host expectation, ceiling edit/remove undo expectation, nested room coverage expectation, window floating-point equality and ceiling-solid exact-touch expectation. These are separately reviewed as test expectation issues in the next acceptance cleanup; no pass is claimed yet.
