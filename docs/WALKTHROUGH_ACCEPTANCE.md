@@ -453,3 +453,11 @@ CI verification record for PR #288 final code head `f2f006e840d40a1bc3a41610c1c0
 - [ ] Confirm a courtyard hole is excluded from usable floor target area and uncovered area is computed over the remaining domain.
 - [ ] Confirm derived window dimensions within numeric tolerance.
 - [ ] Confirm exact ceiling soffit contact is clear and positive penetration collides.
+
+
+## Disconnected ceiling-region collision acceptance — added 2026-12-02
+
+- [ ] Confirm positive penetration collides in each disconnected ceiling material region.
+- [ ] Confirm the courtyard hole remains clear.
+- [ ] Confirm the gap between disconnected regions remains clear.
+- [ ] Confirm exact soffit contact remains non-colliding.
