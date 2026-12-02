@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { demoBuilding } from "../domain/building";
+import type { HostedOpening } from "../domain/schema";
 import { buildDoorLeafCollisionModels, queryDoorLeafCylinderCollision } from "./door-leaf-collision";
 import type { VerticalCylinderSweep } from "./convex-solid-collision";
 
@@ -26,8 +27,8 @@ const door = {
     openAngleDegrees: 0,
     thickness: 0.04,
   },
-};
-const building = (opening: typeof door) => ({
+} satisfies HostedOpening;
+const building = (opening: HostedOpening) => ({
   ...demoBuilding,
   levels: [demoBuilding.levels[0]],
   walls: [wall],
