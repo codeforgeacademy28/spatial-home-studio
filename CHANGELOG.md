@@ -1128,3 +1128,10 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Order projection candidates deterministically by distance, coordinates and stable IDs to preserve input-order and endpoint-direction invariance.
 - Add three near T-junction projection permutations and verify exact host-line alignment; joined offset-panel and collision regressions remain pending the PR's own CI run.
 - Latest cap-aware geometry CI: strict typecheck passed, 534/541 Vitest tests passed, 7 failed; production build skipped. The remaining door-leaf, ceiling, room-extraction, window and T-junction failures are not claimed resolved.
+
+
+## Unreleased — correct T-junction branch panel winding (2026-12-02)
+
+- Derive the T branch's left/right join corners from its outward ray normal and store them consistently for start and end endpoints; baseline assembly performs the orientation reversal once.
+- Add four exact T-junction regressions covering both host directions and both branch endpoint directions, asserting each offset panel remains a simple ring.
+- PR #299 CI: typecheck passed, 536/542 Vitest tests passed, 6 failed; production build skipped. Re-run the final head before claiming the exact T-junction fix.
