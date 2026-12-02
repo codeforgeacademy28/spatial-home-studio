@@ -834,3 +834,13 @@ This increment adds regression coverage only; it does not change collision seman
 - [ ] Run the wall-shell stack's install, audit, typecheck, complete Vitest suite and production build on its own final head.
 - [ ] Generate and review a package lockfile using the pinned npm CLI, then move CI from `npm install` to `npm ci`.
 - [ ] Record each verification stage separately; do not infer a passing test/build from successful installation or audit.
+
+
+### Wall-shell face intersection coverage — 2026-12-02
+
+- [x] Triangulate horizontal wall-shell caps with holes using the existing Three.js/Earcut dependency and verify net cap area.
+- [x] Detect non-adjacent side/side, cap/side and cap/cap triangle intersections with a deterministic AABB broad phase and pair-local SAT narrow phase.
+- [x] Add cap/side, coplanar cap/cap and large-coordinate regression fixtures.
+- [ ] Detect non-local intersections between triangles sharing an exact vertex without rejecting expected shared-edge/shared-vertex boundary contact.
+- [ ] Compare complete shell intersection results against an independent mesh oracle and verify rendered/collision snapshot parity.
+- [ ] Execute the complete geometry suite, typecheck, audit and production build on the final pinned-toolchain stack.
