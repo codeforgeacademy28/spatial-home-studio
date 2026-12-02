@@ -56,3 +56,13 @@ PR #295 final-head run [#46807261150](https://github.com/codeforgeacademy28/spat
 - Vitest and production build: skipped after typecheck failed.
 
 PR #296 final-head run [#46807448649](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46807448649), job 143208926392, reproduced the same six TypeScript errors. The new cap-aware intersection source did not add another reported type error. The typecheck corrections are isolated in the dependent PR #297; no test or build pass is claimed.
+
+
+## First executable geometry-stack Vitest outcome — 2026-12-02
+
+PR #297 run [#46807796450](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46807796450), job 143210096522, and duplicate push run [#46807818583](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46807818583), job 143210175407:
+- npm CLI 11.21.3 pin, dependency installation, audit summary, high/critical audit gate and strict TypeScript typecheck: passed.
+- Vitest: 520 passed, 21 failed, across 57 files (9 files failed).
+- Two failures were the demo opening-aware wall-shell fixtures, where a side face and its top cap shared a validated shell edge but were reported as intersecting. PR #298 excludes topologically adjacent source-face pairs from the triangle candidate pass.
+- The other 19 failures occurred in door-leaf geometry, ceiling edit/collision, nested room extraction, window assembly, wall-region/metamorphic geometry and walkthrough integration. Their relation to the wall-shell change has not yet been isolated; they remain release blockers.
+- Production build: skipped because Vitest failed. No full-suite or production-build pass is claimed.
