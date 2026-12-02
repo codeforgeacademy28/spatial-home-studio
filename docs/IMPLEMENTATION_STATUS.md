@@ -1011,3 +1011,12 @@ Final-head CI record for PR #276 code head `7ce2e0e2000dada124889d57980f9cd2f059
 - No new package, canonical geometry mutation or renderer change.
 - **Verification:** source and regression changes committed; the new tests have not yet run. PR #295 pins the application CI toolchain so the next geometry head can reach install/audit/typecheck/tests/build. No test or build pass is claimed.
 - **Still outstanding:** non-local intersections between triangles sharing exact vertices, independent mesh-oracle comparison, and rendered-versus-collision snapshot parity.
+
+
+## Strict typecheck recovery after npm toolchain pin — 2026-12-02
+
+- PR #295 successfully completed Node/npm pinning, dependency installation and both audit steps (0 vulnerabilities), then exposed six strict TypeScript errors in five files. The exact job log is [run #46807261150, job 143208301835](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46807261150/job/143208301835).
+- PR #296 reproduced the same six errors after the new cap-aware wall-shell source was added; its install and audit steps also succeeded. The exact log is [run #46807448649, job 143208926392](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46807448649/job/143208926392).
+- The errors are: an untyped ceiling fixture's coordinate arrays, an over-narrow door-opening test helper, a polygon-set return type that widened to `Geom`, one unused shell-face map parameter, and a walkthrough call passing the full tolerance object to a scalar linear-tolerance API.
+- PR #297 annotates the ceiling fixture with canonical tuple types, widens the test helper to `HostedOpening`, preserves the `MultiPolygon` return type for union inputs, removes the unused callback parameter and passes `WALK_GEOMETRY_TOLERANCE.linear` to door-leaf collision.
+- Existing project-storage, door-leaf, wall-region overlap and walkthrough regressions cover the affected runtime paths. This repair is not yet verified until its own typecheck and subsequent test/build steps complete.
