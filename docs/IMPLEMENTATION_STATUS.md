@@ -1080,3 +1080,11 @@ PR #301 final code-bearing head b90eb8b495e038d92e1f1f6b2748a637c9da727a passed 
 - Production build: passed in 6.76 seconds.
 
 Non-blocking warnings remain: npm 11 reported esbuild@0.28.2's postinstall script is not in allowScripts, but the optional platform binary was present and the production build passed; GitHub warned that actions/checkout@v4 and actions/setup-node@v4 target Node 20 and are being forced onto Node 24. The app workflow still uses npm install and has no reviewed lockfile, so lockfile-based npm ci remains open. Browser/device acceptance and engineering sign-off remain outstanding.
+
+
+## Nested room-region depth regression — 2026-12-03
+
+- Added an explicit two-level nested-island fixture: an outer courtyard region, a disjoint middle ring inside its void, and a third material island inside the middle ring's void.
+- The fixture verifies target/assigned union area (308 m²), zero uncovered/outside/overlap area, and stable semantic assignment across three room IDs.
+- This extends test coverage for the existing representation (each island is a separate region); it does not add arbitrary nested-hole syntax or infer room semantics.
+- Test authored on `test/depth-two-nested-room-islands`; execution, typecheck, audit and production build are pending GitHub Actions.
