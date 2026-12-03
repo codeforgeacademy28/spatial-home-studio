@@ -161,6 +161,36 @@ describe("validateRoomBoundaryCoverage", () => {
   });
 });
 
+
+  it("supports two nested island depths as explicit disjoint material regions", () => {
+    const outerCourtyard: RoomCoverageRegion = {
+      outer: rect(0, 0, 20, 20).outer,
+      holes: [[
+        { x: 4, y: 4 }, { x: 4, y: 16 }, { x: 16, y: 16 }, { x: 16, y: 4 },
+      ]],
+    };
+    const middleCourtyard: RoomCoverageRegion = {
+      outer: rect(6, 6, 14, 14).outer,
+      holes: [[
+        { x: 8, y: 8 }, { x: 8, y: 12 }, { x: 12, y: 12 }, { x: 12, y: 8 },
+      ]],
+    };
+    const innermostIsland = rect(9, 9, 11, 11);
+    const regions = [outerCourtyard, middleCourtyard, innermostIsland];
+    const result = validateRoomBoundaryCoverage({ regions }, [
+      { id: "outer-ring", regions: [outerCourtyard] },
+      { id: "middle-ring", regions: [middleCourtyard] },
+      { id: "inner-island", regions: [innermostIsland] },
+    ], tolerance);
+
+    expect(result.valid).toBe(true);
+    expect(result.targetArea).toBeCloseTo(308, 10);
+    expect(result.assignedUnionArea).toBeCloseTo(308, 10);
+    expect(result.uncoveredArea).toBeCloseTo(0, 10);
+    expect(result.outsideArea).toBeCloseTo(0, 10);
+    expect(result.overlapArea).toBeCloseTo(0, 10);
+  });
+
 describe("validateWallNetworkRoomCoverage", () => {
   const wall = (id: string, ax: number, ay: number, bx: number, by: number): WallBaseline => ({
     id, a: { x: ax, y: ay }, b: { x: bx, y: by },
