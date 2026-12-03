@@ -1416,3 +1416,12 @@ The PR #294 application CI run reduced the source-level failing assertions from 
 - Legacy `.github/workflows/pynite-worker.yml` push run [46894220276](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46894220276) concluded failure but returned no jobs or step logs; the cause cannot be established from the available run data.
 - Remaining gates: resolve application test failures and Vitest discovery; investigate the empty legacy workflow run; obtain an independent second-engine comparison and qualified structural-engineer review. No structural adequacy or code compliance is claimed.
 
+
+
+## 2026-12-03 — Full-span triangular PyNite load benchmark (execution pending)
+
+- Added a real-engine regression for a 4 m cantilever under a full-span triangular global-FY load, zero at the fixed i-end and -1,500 N/m at the free j-end after the explicit 1.5 combination factor.
+- Independent references: 3,000 N vertical reaction, 8,000 N m fixed-end moment, -0.0146666666666667 m free-end displacement and -0.005 rad free-end rotation. The regression also checks force and root-moment equilibrium.
+- Complements the verified partial-span varying-load fixture by covering a full-span profile and exact zero-intensity endpoint. No production solver or dependency changed.
+- New test and docs are committed on a branch stacked on PR #302; execution on the new head is pending. Prior 36/36 worker pass does not verify this increment. Application build and full suite remain separate gates.
+- PyNite remains pinned to immutable MIT source revision 88787712a4b0ff2269d266dbef75612e7f8802a9. This is benchmark evidence only; qualified engineering review remains mandatory.

@@ -1124,5 +1124,40 @@ class FrameValidationTests(unittest.TestCase):
                         f"Mesh refinement should not worsen analytical error: {errors}")
 
 
+    def test_real_pynite_full_span_triangular_load_matches_closed_form_cantilever(self):
+        self._require_pynite()
+        data = plan_fixture()
+        # The 1.5 combination factor produces q(x) = -1500*x/4 N/m
+        # over the full 4 m member: zero at fixed i-end, -1500 N/m at j-end.
+        data["loads"] = [{
+            "kind": "member-distributed-load", "sourceLoadId": "full-span-triangular-load",
+            "sourceLoadCaseId": "LC1", "memberName": "beam", "direction": "FY",
+            "startIntensityNPerM": 0.0, "endIntensityNPerM": -1000.0 / 1.5,
+            "startDistanceM": 0.0, "endDistanceM": 4.0, "caseName": "LC1",
+        }]
+        result = execute_plan(data)
+        tip = next(node for node in result["nodes"] if node["nodeId"] == "n1")
+        root = next(node for node in result["nodes"] if node["nodeId"] == "n0")
+        length, end_intensity = 4.0, -1500.0
+        ei = 200e9 * 1.2e-5
+
+        # q(x)=q_L*x/L: W=q_L*L/2; M_root=q_L*L^2/3;
+        # theta_tip=q_L*L^3/(8EI); v_tip=11*q_L*L^4/(120EI).
+        expected_reaction = -end_intensity * length / 2.0
+        expected_root_moment = -end_intensity * length**2 / 3.0
+        expected_rotation = end_intensity * length**3 / (8.0 * ei)
+        expected_deflection = 11.0 * end_intensity * length**4 / (120.0 * ei)
+
+        self.assertAlmostEqual(tip["displacementsMAndRad"][1], expected_deflection,
+                               delta=abs(expected_deflection) * 1e-6)
+        self.assertAlmostEqual(tip["displacementsMAndRad"][5], expected_rotation,
+                               delta=abs(expected_rotation) * 1e-6)
+        self.assertAlmostEqual(root["reactionsNAndNm"][1], expected_reaction, delta=1e-5)
+        self.assertAlmostEqual(root["reactionsNAndNm"][5], expected_root_moment, delta=1e-4)
+        self.assertAlmostEqual(root["reactionsNAndNm"][1] + end_intensity * length / 2.0,
+                               0.0, delta=1e-5)
+        self.assertAlmostEqual(root["reactionsNAndNm"][5] + end_intensity * length**2 / 3.0,
+                               0.0, delta=1e-4)
+
 if __name__ == "__main__":
     unittest.main()
