@@ -1158,3 +1158,10 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Aligned regression expectations for wall-local door pose, undo-after-remove, usable floor coverage excluding holes, floating-point window dimensions and ceiling penetration versus exact contact.
 - Final code-bearing head passed install, audit (0 vulnerabilities), typecheck, 543/543 Vitest tests and production build (6.76 seconds) in run #46809048672.
 - Lockfile-based npm ci, browser/device acceptance, independent mesh-oracle comparison and qualified engineering review remain open.
+
+
+## Unreleased — depth-two nested room island coverage regression (2026-12-03)
+
+- Add a room-coverage fixture for an outer courtyard, a second material island within its void, and an inner island within the second region's void.
+- Assert exact usable target/assigned area and zero uncovered, outside and inter-room overlap area across explicit room IDs.
+- No production geometry, tolerance, schema or dependency changed. Test is authored but pending CI execution; no verification pass is claimed.

@@ -905,3 +905,11 @@ This increment adds regression coverage only; it does not change collision seman
 - [ ] Add and review a package lockfile, then switch CI to npm ci.
 - [ ] Complete browser/device walkthrough acceptance and independent mesh-oracle comparison.
 - [ ] Obtain qualified engineering review for any structural or code-related claims.
+
+
+### Nested room topology depth follow-up — 2026-12-03
+
+- [x] Add a deterministic coverage regression for two nested island depths represented as separate polygon regions with explicit holes.
+- [ ] Add seeded permutations of nested region order, room order, ring start vertex and large-coordinate translation for the same depth-two topology.
+- [ ] Compare nested-region boolean area and containment against an independent geometry oracle.
+- [ ] Complete interactive boundary repair and semantic room reassignment; topology validation does not infer intended room labels.

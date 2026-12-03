@@ -636,3 +636,8 @@ At a three-ray T node, the branch cap corners are now derived from the branch ra
 ## Automated verification evidence — 2026-12-02
 
 On the final code-bearing geometry stack head (PR #301 head b90eb8b495e038d92e1f1f6b2748a637c9da727a), GitHub Actions run [#46809048672](https://github.com/codeforgeacademy28/spatial-home-studio/actions/runs/46809048672) completed successfully: dependency installation, audit, strict typecheck, 543/543 Vitest tests and production build (6.76 seconds). This is automated repository verification only; browser/device walkthrough acceptance and qualified engineering review remain separate.
+
+
+## Nested room topology representation
+
+Room coverage represents a courtyard or void as a hole on its containing region. Material islands inside that void are separate regions; those regions may themselves contain holes, allowing nested depth without introducing an ambiguous recursive ring type. The depth-two regression checks the outer material, an island ring within its courtyard, and an inner island within the island's void. This representation is a planar set model only: room identity/semantics remain explicit, and validation does not decide whether a region should be a room, corridor or exterior space.
