@@ -913,3 +913,9 @@ This increment adds regression coverage only; it does not change collision seman
 - [ ] Add seeded permutations of nested region order, room order, ring start vertex and large-coordinate translation for the same depth-two topology.
 - [ ] Compare nested-region boolean area and containment against an independent geometry oracle.
 - [ ] Complete interactive boundary repair and semantic room reassignment; topology validation does not infer intended room labels.
+
+### Nested room permutation invariance — 2026-12-04
+
+- [x] Add eight deterministic depth-two nested-room cases varying ring start vertices, target region order, room order and coordinate translation to 1e9.
+- [ ] Add an independent geometry-oracle comparison for nested regions.
+- [ ] Complete interactive room-boundary repair and semantic reassignment.

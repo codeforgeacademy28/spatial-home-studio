@@ -253,3 +253,65 @@ describe("strict room-hole clearance uses physical linear tolerance", () => {
     expect(result.uncoveredArea).toBeCloseTo(0);
   });
 });
+
+
+describe("nested room coverage permutation invariance", () => {
+  const rotateRing = (ring: readonly { x: number; y: number }[], shift: number) =>
+    [...ring.slice(shift % ring.length), ...ring.slice(0, shift % ring.length)];
+
+  const translateAndRotate = (
+    region: RoomCoverageRegion,
+    offset: number,
+    shift: number,
+  ): RoomCoverageRegion => ({
+    outer: rotateRing(region.outer.map(point => ({
+      x: point.x + offset,
+      y: point.y - offset,
+    })), shift),
+    holes: region.holes.map((hole, index) => rotateRing(hole.map(point => ({
+      x: point.x + offset,
+      y: point.y - offset,
+    })), shift + index + 1)),
+  });
+
+  it("preserves depth-two coverage across region, room, ring-start and coordinate permutations", () => {
+    const outer: RoomCoverageRegion = {
+      outer: rect(0, 0, 20, 20).outer,
+      holes: [[
+        { x: 4, y: 4 }, { x: 4, y: 16 }, { x: 16, y: 16 }, { x: 16, y: 4 },
+      ]],
+    };
+    const middle: RoomCoverageRegion = {
+      outer: rect(6, 6, 14, 14).outer,
+      holes: [[
+        { x: 8, y: 8 }, { x: 8, y: 12 }, { x: 12, y: 12 }, { x: 12, y: 8 },
+      ]],
+    };
+    const inner = rect(9, 9, 11, 11);
+
+    for (const offset of [0, 1_000_000_000]) {
+      for (const shift of [0, 1, 2, 3]) {
+        const outerVariant = translateAndRotate(outer, offset, shift);
+        const middleVariant = translateAndRotate(middle, offset, shift + 1);
+        const innerVariant = translateAndRotate(inner, offset, shift + 2);
+        const regions = [outerVariant, middleVariant, innerVariant];
+        const result = validateRoomBoundaryCoverage(
+          { regions: [...regions].reverse() },
+          [
+            { id: "inner-island", regions: [innerVariant] },
+            { id: "middle-ring", regions: [middleVariant] },
+            { id: "outer-ring", regions: [outerVariant] },
+          ],
+          tolerance,
+        );
+
+        expect(result.valid, `offset=${offset}, ringShift=${shift}`).toBe(true);
+        expect(result.targetArea).toBeCloseTo(308, 8);
+        expect(result.assignedUnionArea).toBeCloseTo(308, 8);
+        expect(result.uncoveredArea).toBeCloseTo(0, 8);
+        expect(result.outsideArea).toBeCloseTo(0, 8);
+        expect(result.overlapArea).toBeCloseTo(0, 8);
+      }
+    }
+  });
+});

@@ -1165,3 +1165,9 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Add a room-coverage fixture for an outer courtyard, a second material island within its void, and an inner island within the second region's void.
 - Assert exact usable target/assigned area and zero uncovered, outside and inter-room overlap area across explicit room IDs.
 - No production geometry, tolerance, schema or dependency changed. Test is authored but pending CI execution; no verification pass is claimed.
+
+## Unreleased — nested room coverage permutation regression (2026-12-04)
+
+- Add eight deterministic cases for nested courtyard/island coverage under ring-start rotations, reversed target-region and room order, and 1e9 coordinate translation.
+- Assert invariant 308 m² coverage and zero uncovered, outside and overlap area.
+- No production geometry or dependency changes; final-head CI remains pending.
