@@ -641,3 +641,7 @@ On the final code-bearing geometry stack head (PR #301 head b90eb8b495e038d92e1f
 ## Nested room topology representation
 
 Room coverage represents a courtyard or void as a hole on its containing region. Material islands inside that void are separate regions; those regions may themselves contain holes, allowing nested depth without introducing an ambiguous recursive ring type. The depth-two regression checks the outer material, an island ring within its courtyard, and an inner island within the island's void. This representation is a planar set model only: room identity/semantics remain explicit, and validation does not decide whether a region should be a room, corridor or exterior space.
+
+## Nested room permutation invariants
+
+Room coverage regressions vary cyclic ring start vertices, target region ordering, room ordering and a shared 1e9 coordinate translation. These transformations must not alter the planar material set or its area accounting. The tests retain explicit room IDs and compare coverage diagnostics; they do not infer room semantics or replace an independent geometry oracle.
