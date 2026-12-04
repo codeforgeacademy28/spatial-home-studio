@@ -1088,3 +1088,10 @@ Non-blocking warnings remain: npm 11 reported esbuild@0.28.2's postinstall scrip
 - The fixture verifies target/assigned union area (308 m²), zero uncovered/outside/overlap area, and stable semantic assignment across three room IDs.
 - This extends test coverage for the existing representation (each island is a separate region); it does not add arbitrary nested-hole syntax or infer room semantics.
 - Test authored on `test/depth-two-nested-room-islands`; execution, typecheck, audit and production build are pending GitHub Actions.
+
+## Nested room permutation regression — 2026-12-04
+
+- Added eight deterministic cases across zero and 1e9 coordinate translations and four ring-start rotations.
+- Each case reverses target-region order and room assignment order while preserving stable room IDs.
+- Asserted 308 m² target/assigned union area and zero uncovered, outside and overlap area.
+- Test is committed for CI; execution and full-suite verification are pending.
