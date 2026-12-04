@@ -1232,3 +1232,9 @@ This verifies the repository CI suite for the recorded commit. Browser/device ac
 - Added a real-worker cantilever regression for a full-span triangular global-FY load, zero at the fixed end and -1,500 N/m at the free end after combination scaling.
 - Added independent closed-form displacement, rotation, support reaction and moment checks plus explicit force/moment equilibrium assertions.
 - Documented SI units, combination-factor provenance, equations, immutable PyNite MIT source and limitations. The new-head worker/application workflows are pending; no test or build pass is claimed for this increment.
+
+
+## 2026-12-04 — Audit failed full-span triangular PyNite benchmark
+
+- Recorded final-head workflow evidence for PR #304: PyNite source pin/license/runtime installation passed, but the worker suite had 36 passes and 1 failure. Fixture H measured -0.009777777777777785 m at the free end against the independent Euler–Bernoulli reference -0.014666666666666666 m; unexpected additional statics components also require axis/mapping investigation. Kept the independent oracle unchanged and marked the fixture failed/unverified.
+- Application CI passed dependency installation, audit and typecheck, then failed Vitest (501 passed / 4 failed; nine Node .mjs files discovered as empty Vitest suites); production build skipped. No structural result is accepted from the failed benchmark.
