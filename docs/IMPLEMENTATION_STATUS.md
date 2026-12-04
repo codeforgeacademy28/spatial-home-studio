@@ -1425,3 +1425,10 @@ The PR #294 application CI run reduced the source-level failing assertions from 
 - Complements the verified partial-span varying-load fixture by covering a full-span profile and exact zero-intensity endpoint. No production solver or dependency changed.
 - New test and docs are committed on a branch stacked on PR #302; execution on the new head is pending. Prior 36/36 worker pass does not verify this increment. Application build and full suite remain separate gates.
 - PyNite remains pinned to immutable MIT source revision 88787712a4b0ff2269d266dbef75612e7f8802a9. This is benchmark evidence only; qualified engineering review remains mandatory.
+
+
+## 2026-12-04 — Full-span triangular-load benchmark blocked by axis/result discrepancy
+
+- Re-read final-head Actions logs. The pinned worker environment installed and source identity checks passed, but Fixture H failed: measured tip Y displacement was -0.009777777777777785 m versus independent Euler–Bernoulli reference -0.014666666666666666 m. The worker statics table also showed unexpected non-zero components beyond the intended global-FY load. Cause is not isolated; investigate PyNite member-local axes, distributed-load direction semantics, adapter transformation and result component mapping before changing the oracle or accepting results.
+- Worker suite: 36 passed, 1 failed (37 total). Application CI: install/audit/typecheck passed; Vitest 501 passed / 4 failed plus nine Node .mjs empty-suite discoveries; production build skipped. Exact runs are linked in docs/STRUCTURAL_REFERENCE_BENCHMARKS.md.
+- Fixture H remains a failing regression intentionally. Do not weaken its tolerance, rewrite expected values from solver output, or describe it as verified. No runtime solver code changed in this audit increment.
