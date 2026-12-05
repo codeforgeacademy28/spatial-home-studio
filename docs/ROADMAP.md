@@ -919,3 +919,12 @@ This increment adds regression coverage only; it does not change collision seman
 - [x] Add eight deterministic depth-two nested-room cases varying ring start vertices, target region order, room order and coordinate translation to 1e9.
 - [ ] Add an independent geometry-oracle comparison for nested regions.
 - [ ] Complete interactive room-boundary repair and semantic reassignment.
+
+
+### Independent nested-room area oracle — 2026-12-05
+
+- [x] Add test-only ring-local shoelace calculations independent of the polygon-boolean implementation.
+- [x] Compare nested outer-minus-hole material areas and total assigned/target coverage against analytic values.
+- [x] Verify area-oracle stability after a 1e9 coordinate translation.
+- [ ] Add an independent polygon intersection/containment oracle for non-rectangular adversarial rings.
+- [ ] Implement interactive boundary merge/split, repair preview and semantic reassignment.
