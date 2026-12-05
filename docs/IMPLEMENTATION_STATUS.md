@@ -1095,3 +1095,11 @@ Non-blocking warnings remain: npm 11 reported esbuild@0.28.2's postinstall scrip
 - Each case reverses target-region order and room assignment order while preserving stable room IDs.
 - Asserted 308 m² target/assigned union area and zero uncovered, outside and overlap area.
 - Test is committed for CI; execution and full-suite verification are pending.
+
+
+## Independent nested-room area oracle — 2026-12-05
+
+- Added a test-only ring-local shoelace oracle independent of the production polygon boolean and area helpers.
+- Independently derives 256 m² outer material, 48 m² middle material and 4 m² inner material (308 m² total), then compares coverage diagnostics.
+- Added a translated-courtyard oracle check at 1e9 coordinates.
+- No production geometry, schema, tolerance or dependency changes. Final-head CI is required before marking the regressions verified.
