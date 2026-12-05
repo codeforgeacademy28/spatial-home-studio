@@ -1171,3 +1171,11 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Add eight deterministic cases for nested courtyard/island coverage under ring-start rotations, reversed target-region and room order, and 1e9 coordinate translation.
 - Assert invariant 308 m² coverage and zero uncovered, outside and overlap area.
 - No production geometry or dependency changes; final-head CI remains pending.
+
+
+## Unreleased — independent nested-room analytic area oracle (2026-12-05)
+
+- Add a test-only local-frame shoelace oracle independent of the production polygon boolean and area functions.
+- Verify the depth-two nested fixture's material areas (256 m², 48 m², 4 m²) and 308 m² total against room coverage diagnostics.
+- Add a large-coordinate translated courtyard area check.
+- No production geometry or dependency changes; final-head CI pending.

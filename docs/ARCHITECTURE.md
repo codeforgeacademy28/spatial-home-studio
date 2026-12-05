@@ -645,3 +645,8 @@ Room coverage represents a courtyard or void as a hole on its containing region.
 ## Nested room permutation invariants
 
 Room coverage regressions vary cyclic ring start vertices, target region ordering, room ordering and a shared 1e9 coordinate translation. These transformations must not alter the planar material set or its area accounting. The tests retain explicit room IDs and compare coverage diagnostics; they do not infer room semantics or replace an independent geometry oracle.
+
+
+## Independent room-area oracle
+
+Nested-region coverage tests include a ring-local shoelace area calculation in the test suite. It independently derives outer-minus-hole material areas and their sum without calling the production polygon-boolean kernel. The oracle checks analytic fixture values and a large translated courtyard; it validates area accounting, not general polygon intersection or containment correctness.
