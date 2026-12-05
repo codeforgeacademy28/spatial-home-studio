@@ -315,3 +315,89 @@ describe("nested room coverage permutation invariance", () => {
     }
   });
 });
+
+
+describe("nested room coverage analytic area oracle", () => {
+  // Independent shoelace calculation in a ring-local frame. This deliberately
+  // does not call the production polygon boolean or area helpers.
+  const oracleSignedArea = (ring: readonly { x: number; y: number }[]): number => {
+    const origin = ring[0];
+    let twiceArea = 0;
+    for (let index = 0; index < ring.length; index += 1) {
+      const current = ring[index];
+      const next = ring[(index + 1) % ring.length];
+      const ax = current.x - origin.x;
+      const ay = current.y - origin.y;
+      const bx = next.x - origin.x;
+      const by = next.y - origin.y;
+      twiceArea += ax * by - bx * ay;
+    }
+    return twiceArea / 2;
+  };
+
+  const oracleMaterialArea = (region: RoomCoverageRegion): number =>
+    oracleSignedArea(region.outer) +
+    region.holes.reduce((sum, hole) => sum + oracleSignedArea(hole), 0);
+
+  it("matches independently derived material areas for depth-two nested regions", () => {
+    const outer: RoomCoverageRegion = {
+      outer: rect(0, 0, 20, 20).outer,
+      holes: [[
+        { x: 4, y: 4 }, { x: 4, y: 16 }, { x: 16, y: 16 }, { x: 16, y: 4 },
+      ]],
+    };
+    const middle: RoomCoverageRegion = {
+      outer: rect(6, 6, 14, 14).outer,
+      holes: [[
+        { x: 8, y: 8 }, { x: 8, y: 12 }, { x: 12, y: 12 }, { x: 12, y: 8 },
+      ]],
+    };
+    const inner = rect(9, 9, 11, 11);
+
+    expect(oracleMaterialArea(outer)).toBe(256);
+    expect(oracleMaterialArea(middle)).toBe(48);
+    expect(oracleMaterialArea(inner)).toBe(4);
+    const independentlyDerivedTotal =
+      oracleMaterialArea(outer) + oracleMaterialArea(middle) + oracleMaterialArea(inner);
+    expect(independentlyDerivedTotal).toBe(308);
+
+    const result = validateRoomBoundaryCoverage(
+      { regions: [outer, middle, inner] },
+      [
+        { id: "outer-ring", regions: [outer] },
+        { id: "middle-ring", regions: [middle] },
+        { id: "inner-island", regions: [inner] },
+      ],
+      tolerance,
+    );
+
+    expect(result.valid).toBe(true);
+    expect(result.targetArea).toBeCloseTo(independentlyDerivedTotal, 10);
+    expect(result.assignedUnionArea).toBeCloseTo(independentlyDerivedTotal, 10);
+    expect(result.uncoveredArea).toBeCloseTo(0, 10);
+    expect(result.outsideArea).toBeCloseTo(0, 10);
+    expect(result.overlapArea).toBeCloseTo(0, 10);
+  });
+
+  it("keeps the analytic material-area oracle stable after large translation", () => {
+    const offset = 1_000_000_000;
+    const region: RoomCoverageRegion = {
+      outer: rect(offset, -offset, offset + 20, -offset + 20).outer,
+      holes: [[
+        { x: offset + 4, y: -offset + 4 },
+        { x: offset + 4, y: -offset + 16 },
+        { x: offset + 16, y: -offset + 16 },
+        { x: offset + 16, y: -offset + 4 },
+      ]],
+    };
+    expect(oracleMaterialArea(region)).toBe(256);
+    const result = validateRoomBoundaryCoverage(
+      { regions: [region] },
+      [{ id: "translated-courtyard", regions: [region] }],
+      tolerance,
+    );
+    expect(result.valid).toBe(true);
+    expect(result.targetArea).toBeCloseTo(256, 8);
+    expect(result.assignedUnionArea).toBeCloseTo(256, 8);
+  });
+});
