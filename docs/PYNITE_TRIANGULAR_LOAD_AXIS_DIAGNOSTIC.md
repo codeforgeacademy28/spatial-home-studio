@@ -24,7 +24,7 @@ PyNite documentation distinguishes uppercase global directions from lowercase me
 
 ## Verification status
 
-The diagnostic regression is committed but has not yet executed on this branch. The previous actual worker result remains 36 passed / 1 failed, with Fixture H reporting -0.009777777777777785 m versus the independent -0.014666666666666666 m reference. No new benchmark pass is claimed until this branch's GitHub Actions run completes.
+The first execution on PR #308 exposed a test-harness defect before the differential comparison ran: `json` was used to deep-copy the plan but was not imported. The worker therefore reported a `NameError` for the diagnostic, independently of Fixture H's existing closed-form failure. This follow-up adds the missing standard-library import only; it does not change solver input mapping, benchmark equations, expected values, or tolerances. The prior run executed 38 tests: 36 passed, Fixture H failed its displacement oracle, and the new diagnostic errored before comparing results. The corrected differential test must execute in the next CI run before its axis-equivalence conclusion can be reported.
 
 ## Limits
 
