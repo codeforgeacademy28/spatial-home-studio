@@ -1179,3 +1179,10 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Verify the depth-two nested fixture's material areas (256 m², 48 m², 4 m²) and 308 m² total against room coverage diagnostics.
 - Add a large-coordinate translated courtyard area check.
 - No production geometry or dependency changes; final-head CI pending.
+
+
+## Unreleased — independent concave room-area oracle (2026-12-06)
+
+- Add a test-only local-frame shoelace reference for a concave L-shaped target partitioned into two rectangular room regions (5 m² = 3 m² + 2 m²).
+- Compare target/assigned coverage diagnostics with independently calculated areas and zero uncovered/outside/overlap expectations.
+- No production geometry or dependency changes; final-head CI pending.
