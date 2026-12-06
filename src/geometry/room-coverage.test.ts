@@ -401,3 +401,51 @@ describe("nested room coverage analytic area oracle", () => {
     expect(result.assignedUnionArea).toBeCloseTo(256, 8);
   });
 });
+
+
+describe("independent non-rectangular room area oracle", () => {
+  const signedShoelaceArea = (ring: readonly { x: number; y: number }[]) => {
+    const origin = ring[0];
+    let twiceArea = 0;
+    for (let index = 0; index < ring.length; index += 1) {
+      const current = ring[index];
+      const next = ring[(index + 1) % ring.length];
+      twiceArea +=
+        (current.x - origin.x) * (next.y - origin.y) -
+        (next.x - origin.x) * (current.y - origin.y);
+    }
+    return twiceArea / 2;
+  };
+
+  it("matches an analytic L-shaped target partition without production area helpers", () => {
+    const lShape: RoomCoverageRegion = {
+      outer: [
+        { x: 0, y: 0 }, { x: 3, y: 0 }, { x: 3, y: 1 },
+        { x: 1, y: 1 }, { x: 1, y: 3 }, { x: 0, y: 3 },
+      ],
+      holes: [],
+    };
+    const lower = rect(0, 0, 3, 1);
+    const upperLeft = rect(0, 1, 1, 3);
+    const analyticTargetArea = signedShoelaceArea(lShape.outer);
+    const analyticAssignedArea =
+      signedShoelaceArea(lower.outer) + signedShoelaceArea(upperLeft.outer);
+
+    expect(analyticTargetArea).toBe(5);
+    expect(analyticAssignedArea).toBe(5);
+    const result = validateRoomBoundaryCoverage(
+      { regions: [lShape] },
+      [
+        { id: "lower", regions: [lower] },
+        { id: "upper-left", regions: [upperLeft] },
+      ],
+      tolerance,
+    );
+    expect(result.valid).toBe(true);
+    expect(result.targetArea).toBeCloseTo(analyticTargetArea, 10);
+    expect(result.assignedUnionArea).toBeCloseTo(analyticAssignedArea, 10);
+    expect(result.uncoveredArea).toBeCloseTo(0, 10);
+    expect(result.outsideArea).toBeCloseTo(0, 10);
+    expect(result.overlapArea).toBeCloseTo(0, 10);
+  });
+});
