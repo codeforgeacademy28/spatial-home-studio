@@ -650,3 +650,8 @@ Room coverage regressions vary cyclic ring start vertices, target region orderin
 ## Independent room-area oracle
 
 Nested-region coverage tests include a ring-local shoelace area calculation in the test suite. It independently derives outer-minus-hole material areas and their sum without calling the production polygon-boolean kernel. The oracle checks analytic fixture values and a large translated courtyard; it validates area accounting, not general polygon intersection or containment correctness.
+
+
+## Independent room-area references
+
+Room coverage regressions include a test-only local-frame shoelace oracle for a concave L-shaped floor domain partitioned into two rectangles. The oracle is separate from production polygon boolean/area helpers; it verifies analytic area accounting, not general polygon intersection correctness.

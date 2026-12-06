@@ -1103,3 +1103,5 @@ Non-blocking warnings remain: npm 11 reported esbuild@0.28.2's postinstall scrip
 - Independently derives 256 m² outer material, 48 m² middle material and 4 m² inner material (308 m² total), then compares coverage diagnostics.
 - Added a translated-courtyard oracle check at 1e9 coordinates.
 - No production geometry, schema, tolerance or dependency changes. Final-head CI is required before marking the regressions verified.
+
+- Added an independent analytic L-shaped room coverage regression: a concave 5 m² target is partitioned into 3 m² and 2 m² rooms. A test-only local-frame shoelace calculation provides expected areas without calling production geometry helpers. This is fixture-level area verification; arbitrary polygon intersection/containment oracle coverage remains outstanding.

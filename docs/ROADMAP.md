@@ -928,3 +928,5 @@ This increment adds regression coverage only; it does not change collision seman
 - [x] Verify area-oracle stability after a 1e9 coordinate translation.
 - [ ] Add an independent polygon intersection/containment oracle for non-rectangular adversarial rings.
 - [ ] Implement interactive boundary merge/split, repair preview and semantic reassignment.
+
+- [ ] Extend independent room-coverage references to concave clipping, holes, boundary-touch cases and seeded polygon-set comparisons.
