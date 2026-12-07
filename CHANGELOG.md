@@ -1186,3 +1186,10 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Add a test-only local-frame shoelace reference for a concave L-shaped target partitioned into two rectangular room regions (5 m² = 3 m² + 2 m²).
 - Compare target/assigned coverage diagnostics with independently calculated areas and zero uncovered/outside/overlap expectations.
 - No production geometry or dependency changes; final-head CI pending.
+
+
+## Unreleased — concave room outside-area oracle (2026-12-07)
+
+- Add a test-only local-frame shoelace reference for a concave L-shaped target with an erroneously assigned region in its missing notch.
+- Independently derive 5 m² target and 7 m² assigned area; assert 2 m² outside, zero uncovered and zero overlap area.
+- No production geometry, schema, tolerance or dependency changed. Final-head CI and browser acceptance remain pending.
