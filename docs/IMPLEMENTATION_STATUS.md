@@ -1105,3 +1105,11 @@ Non-blocking warnings remain: npm 11 reported esbuild@0.28.2's postinstall scrip
 - No production geometry, schema, tolerance or dependency changes. Final-head CI is required before marking the regressions verified.
 
 - Added an independent analytic L-shaped room coverage regression: a concave 5 m² target is partitioned into 3 m² and 2 m² rooms. A test-only local-frame shoelace calculation provides expected areas without calling production geometry helpers. This is fixture-level area verification; arbitrary polygon intersection/containment oracle coverage remains outstanding.
+
+
+## Room topology — concave outside-area regression
+
+- Added an independent analytic fixture for a concave L-shaped target whose missing upper-right notch receives an erroneous room assignment.
+- The oracle derives 5 m² target area and 7 m² assigned area, then checks 2 m² outside area, zero uncovered area and zero overlap.
+- This is a focused area-accounting regression; arbitrary polygon intersection/containment still needs an independent oracle.
+- New-head CI, browser acceptance and qualified engineering review remain separate verification requirements.
