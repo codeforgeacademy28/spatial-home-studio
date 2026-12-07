@@ -1161,34 +1161,18 @@ class FrameValidationTests(unittest.TestCase):
                                0.0, delta=1e-4)
 
 
-    def test_global_and_local_y_triangular_loads_are_equivalent_for_global_x_member(self):
+    def test_worker_rejects_member_local_direction_outside_global_load_contract(self):
         self._require_pynite()
-        global_plan = plan_fixture()
-        global_plan["loads"] = [{
-            "kind": "member-distributed-load", "sourceLoadId": "axis-equivalence",
-            "sourceLoadCaseId": "LC1", "memberName": "beam", "direction": "FY",
+        plan = plan_fixture()
+        plan["loads"] = [{
+            "kind": "member-distributed-load", "sourceLoadId": "local-direction-out-of-contract",
+            "sourceLoadCaseId": "LC1", "memberName": "beam", "direction": "Fy",
             "startIntensityNPerM": 0.0, "endIntensityNPerM": -1000.0 / 1.5,
             "startDistanceM": 0.0, "endDistanceM": 4.0, "caseName": "LC1",
         }]
-        local_plan = json.loads(json.dumps(global_plan))
-        local_plan["loads"][0]["direction"] = "Fy"
-
-        global_result = execute_plan(global_plan)
-        local_result = execute_plan(local_plan)
-
-        self.assertEqual(global_result["status"], "completed")
-        self.assertEqual(local_result["status"], "completed")
-        self.assertEqual(len(global_result["nodes"]), len(local_result["nodes"]))
-        for global_node, local_node in zip(global_result["nodes"], local_result["nodes"]):
-            self.assertEqual(global_node["nodeId"], local_node["nodeId"])
-            for actual, expected in zip(global_node["displacementsMAndRad"], local_node["displacementsMAndRad"]):
-                self.assertAlmostEqual(actual, expected, delta=max(1e-12, abs(expected) * 1e-9))
-            for actual, expected in zip(global_node["reactionsNAndNm"], local_node["reactionsNAndNm"]):
-                self.assertAlmostEqual(actual, expected, delta=max(1e-9, abs(expected) * 1e-9))
-        for global_member, local_member in zip(global_result["members"], local_result["members"]):
-            for key in ("localEndActionsNAndNm", "globalEndActionsNAndNm"):
-                for actual, expected in zip(global_member[key], local_member[key]):
-                    self.assertAlmostEqual(actual, expected, delta=max(1e-8, abs(expected) * 1e-9))
+        with self.assertRaises(WorkerError) as raised:
+            validate_plan(plan)
+        self.assertEqual(raised.exception.code, "INVALID_MEMBER_DIST_LOAD")
 
 if __name__ == "__main__":
     unittest.main()
