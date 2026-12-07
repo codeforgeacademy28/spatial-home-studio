@@ -930,3 +930,10 @@ This increment adds regression coverage only; it does not change collision seman
 - [ ] Implement interactive boundary merge/split, repair preview and semantic reassignment.
 
 - [ ] Extend independent room-coverage references to concave clipping, holes, boundary-touch cases and seeded polygon-set comparisons.
+
+
+## Next room-topology verification increment
+
+- Extend independent analytic coverage tests to concave-notch outside assignments and boundary-touch cases.
+- Build an independent polygon-set oracle for non-rectangular intersections and containment before relying on production boolean results.
+- Follow with deterministic seeded fixtures, then interactive room merge/split and repair preview with explicit rollback.
