@@ -655,3 +655,10 @@ Nested-region coverage tests include a ring-local shoelace area calculation in t
 ## Independent room-area references
 
 Room coverage regressions include a test-only local-frame shoelace oracle for a concave L-shaped floor domain partitioned into two rectangles. The oracle is separate from production polygon boolean/area helpers; it verifies analytic area accounting, not general polygon intersection correctness.
+
+
+## Room coverage verification boundary
+
+- Test-only local-frame shoelace references independently establish analytical area for concave L-shaped fixtures.
+- A concave-notch regression distinguishes material assigned outside the target from uncovered target area and inter-room overlap.
+- These analytical fixtures verify area accounting only; they are not a general independent polygon clipping, intersection, or containment implementation.
