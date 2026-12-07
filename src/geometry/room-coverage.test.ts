@@ -449,3 +449,60 @@ describe("independent non-rectangular room area oracle", () => {
     expect(result.overlapArea).toBeCloseTo(0, 10);
   });
 });
+
+
+describe("independent concave room outside-area oracle", () => {
+  const signedArea = (ring: readonly { x: number; y: number }[]): number => {
+    const origin = ring[0];
+    let twiceArea = 0;
+    for (let index = 0; index < ring.length; index += 1) {
+      const current = ring[index];
+      const next = ring[(index + 1) % ring.length];
+      twiceArea +=
+        (current.x - origin.x) * (next.y - origin.y) -
+        (next.x - origin.x) * (current.y - origin.y);
+    }
+    return twiceArea / 2;
+  };
+
+  it("distinguishes a concave-notch room assignment from uncovered and overlapping area", () => {
+    const lShape: RoomCoverageRegion = {
+      outer: [
+        { x: 0, y: 0 }, { x: 3, y: 0 }, { x: 3, y: 1 },
+        { x: 1, y: 1 }, { x: 1, y: 3 }, { x: 0, y: 3 },
+      ],
+      holes: [],
+    };
+    const lower = rect(0, 0, 3, 1);
+    const upperLeft = rect(0, 1, 1, 3);
+    // This region occupies the missing upper-right notch of the L-shaped target.
+    const notch = rect(1, 1, 3, 2);
+
+    const targetArea = signedArea(lShape.outer);
+    const assignedArea =
+      signedArea(lower.outer) +
+      signedArea(upperLeft.outer) +
+      signedArea(notch.outer);
+
+    expect(targetArea).toBe(5);
+    expect(assignedArea).toBe(7);
+
+    const result = validateRoomBoundaryCoverage(
+      { regions: [lShape] },
+      [
+        { id: "lower", regions: [lower] },
+        { id: "upper-left", regions: [upperLeft] },
+        { id: "outside-notch", regions: [notch] },
+      ],
+      tolerance,
+    );
+
+    expect(result.valid).toBe(false);
+    expect(result.targetArea).toBeCloseTo(targetArea, 10);
+    expect(result.assignedUnionArea).toBeCloseTo(assignedArea, 10);
+    expect(result.uncoveredArea).toBeCloseTo(0, 10);
+    expect(result.outsideArea).toBeCloseTo(2, 10);
+    expect(result.overlapArea).toBeCloseTo(0, 10);
+    expect(result.issues.map(issue => issue.code)).toContain("OUTSIDE_TARGET");
+  });
+});
