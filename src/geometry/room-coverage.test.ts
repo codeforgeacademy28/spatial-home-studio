@@ -506,3 +506,55 @@ describe("independent concave room outside-area oracle", () => {
     expect(result.issues.map(issue => issue.code)).toContain("OUTSIDE_TARGET");
   });
 });
+
+
+describe("independent room boundary-contact oracle", () => {
+  type Point = { x: number; y: number };
+  const orient = (a: Point, b: Point, c: Point): number =>
+    (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+  const onSegment = (a: Point, b: Point, p: Point): boolean =>
+    orient(a,b,p) === 0 &&
+    p.x >= Math.min(a.x,b.x) && p.x <= Math.max(a.x,b.x) &&
+    p.y >= Math.min(a.y,b.y) && p.y <= Math.max(a.y,b.y);
+  const properCrossing = (a: Point,b: Point,c: Point,d: Point): boolean => {
+    const abC=orient(a,b,c), abD=orient(a,b,d);
+    const cdA=orient(c,d,a), cdB=orient(c,d,b);
+    return ((abC>0 && abD<0)||(abC<0 && abD>0)) &&
+      ((cdA>0 && cdB<0)||(cdA<0 && cdB>0));
+  };
+
+  it("distinguishes a shared positive-length partition edge from a crossing", () => {
+    const lower = rect(0,0,3,1);
+    const upperLeft = rect(0,1,1,3);
+    const sharedA={x:0,y:1}, sharedB={x:1,y:1};
+    expect(onSegment(sharedA,sharedB,{x:0.5,y:1})).toBe(true);
+    expect(properCrossing(
+      {x:0,y:1},{x:1,y:1},{x:0.5,y:0},{x:0.5,y:2},
+    )).toBe(false);
+
+    const result=validateRoomBoundaryCoverage(
+      {regions:[{
+        outer:[{x:0,y:0},{x:3,y:0},{x:3,y:1},{x:1,y:1},{x:1,y:3},{x:0,y:3}],
+        holes:[],
+      }]},
+      [
+        {id:"lower",regions:[lower]},
+        {id:"upper-left",regions:[upperLeft]},
+      ],
+      tolerance,
+    );
+    expect(result.valid).toBe(true);
+    expect(result.overlapArea).toBeCloseTo(0,10);
+    expect(result.uncoveredArea).toBeCloseTo(0,10);
+    expect(result.outsideArea).toBeCloseTo(0,10);
+  });
+
+  it("classifies a true transverse edge crossing independently", () => {
+    expect(properCrossing(
+      {x:0,y:0},{x:2,y:2},{x:0,y:2},{x:2,y:0},
+    )).toBe(true);
+    expect(onSegment(
+      {x:0,y:0},{x:2,y:0},{x:1,y:0},
+    )).toBe(true);
+  });
+});

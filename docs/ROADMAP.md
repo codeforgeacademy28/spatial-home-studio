@@ -937,3 +937,11 @@ This increment adds regression coverage only; it does not change collision seman
 - Extend independent analytic coverage tests to concave-notch outside assignments and boundary-touch cases.
 - Build an independent polygon-set oracle for non-rectangular intersections and containment before relying on production boolean results.
 - Follow with deterministic seeded fixtures, then interactive room merge/split and repair preview with explicit rollback.
+
+### Independent room boundary-contact oracle — 2026-12-08
+
+- [x] Add test-only orientation and segment predicates independent of production polygon helpers.
+- [x] Verify an L-shaped room partition sharing a positive-length edge without positive-area overlap.
+- [x] Include a proper-crossing control fixture.
+- [ ] Extend independent comparisons to arbitrary concave intersections, collinear partial overlaps, holes and tolerance-sensitive boundary contacts.
+- [ ] Implement room merge/split preview with validation and rollback.

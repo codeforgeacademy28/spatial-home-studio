@@ -1193,3 +1193,9 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Add a test-only local-frame shoelace reference for a concave L-shaped target with an erroneously assigned region in its missing notch.
 - Independently derive 5 m² target and 7 m² assigned area; assert 2 m² outside, zero uncovered and zero overlap area.
 - No production geometry, schema, tolerance or dependency changed. Final-head CI and browser acceptance remain pending.
+
+## Unreleased — independent room boundary-contact regression (2026-12-08)
+
+- Add test-only segment orientation, on-segment and proper-crossing predicates for exact integer-coordinate fixtures.
+- Verify a concave L-shaped partition with a shared positive-length boundary remains fully covered without overlap, and include a transverse-crossing control.
+- No production geometry, runtime dependency, schema or tolerance policy changed. Final-head CI and browser acceptance remain pending.
