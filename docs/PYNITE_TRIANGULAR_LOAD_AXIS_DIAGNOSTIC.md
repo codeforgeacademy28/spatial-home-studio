@@ -30,3 +30,12 @@ That experiment must be kept separate from the worker contract test. If direct P
 The worker remains pinned to PyNiteFEA 3.2.1 at immutable revision `88787712a4b0ff2269d266dbef75612e7f8802a9`, MIT. The application model-plan contract uses SI units and global load directions only. No runtime dependency, production solver mapping, expected analytical value or tolerance is changed.
 
 This diagnostic is not proof of arbitrary 3D load transformation, structural stability, member adequacy, code compliance or safety. Qualified structural-engineer review remains mandatory.
+
+
+## Direct-engine comparison added (2026-12-08)
+
+A separate regression constructs two otherwise identical models directly through the pinned PyNiteFEA 3.2.1 FEModel3D API, bypassing only the Spatial Home Studio worker's intentional global-only request validation. One model receives a full-span linearly varying global FY load and the other receives the corresponding member-local Fy load. It compares all six free-node displacement/rotation components plus all twelve local and all twelve global member-end action components.
+
+The test uses a 4 m global-X member, the same SI material/section values as Fixture H, a fixed i-end, and an explicit zero-to-1,500 N/m triangular load. It does not modify the production adapter, its global-only direction contract, Fixture H's closed-form oracle or tolerance. The comparison has been authored but has not yet executed on CI; no equivalence result is claimed. If it passes, investigate the pinned fixed-end action formulation, section-axis inertia mapping and result extraction. If it fails, preserve component-level differences for source tracing.
+
+The test is pinned to immutable source revision 88787712a4b0ff2269d266dbef75612e7f8802a9 (MIT). It is a diagnostic only and does not establish structural adequacy or safety.
