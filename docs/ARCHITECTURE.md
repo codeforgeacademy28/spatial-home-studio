@@ -662,3 +662,7 @@ Room coverage regressions include a test-only local-frame shoelace oracle for a 
 - Test-only local-frame shoelace references independently establish analytical area for concave L-shaped fixtures.
 - A concave-notch regression distinguishes material assigned outside the target from uncovered target area and inter-room overlap.
 - These analytical fixtures verify area accounting only; they are not a general independent polygon clipping, intersection, or containment implementation.
+
+## Independent boundary-contact test oracle
+
+Room coverage tests include a small test-only orientation/segment classifier to distinguish positive-length shared partition boundaries from proper transverse edge crossings. It is deliberately limited to exact integer-coordinate fixtures; it is not a replacement polygon clipping kernel and does not establish arbitrary floating-point robustness. Production coverage remains responsible for area, containment and tolerance policy.
