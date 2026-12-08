@@ -1113,3 +1113,10 @@ Non-blocking warnings remain: npm 11 reported esbuild@0.28.2's postinstall scrip
 - The oracle derives 5 m² target area and 7 m² assigned area, then checks 2 m² outside area, zero uncovered area and zero overlap.
 - This is a focused area-accounting regression; arbitrary polygon intersection/containment still needs an independent oracle.
 - New-head CI, browser acceptance and qualified engineering review remain separate verification requirements.
+
+## Room boundary-contact oracle — 2026-12-08
+
+- Added test-only orientation and on-segment predicates plus a proper segment-crossing predicate, independent of production polygon helpers.
+- Added a concave L-shaped partition regression: two assigned regions share a positive-length boundary, while no proper edge crossing occurs; production coverage must report zero overlap, uncovered and outside area.
+- Added a transverse-crossing control fixture for the independent classifier.
+- This validates exact integer-coordinate boundary classification only; arbitrary polygon clipping/containment, tolerance-sensitive contacts and browser repair remain outstanding. Final-head CI is required; no pass is claimed before execution.
