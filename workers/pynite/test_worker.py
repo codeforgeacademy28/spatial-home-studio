@@ -1176,3 +1176,39 @@ class FrameValidationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DirectPyNiteLoadAxisTests(unittest.TestCase):
+    def _solve(self, direction):
+        try:
+            from Pynite import FEModel3D
+        except ImportError:
+            self.skipTest("Pinned PyNite source/runtime is not installed in this test environment")
+        model = FEModel3D()
+        model.add_node("i", 0.0, 0.0, 0.0)
+        model.add_node("j", 4.0, 0.0, 0.0)
+        model.add_material("steel", 200e9, 76.92307692307692e9, 0.3, 76982.2025, 250e6)
+        model.add_section("section", 0.01, 8e-6, 1.2e-5, 2e-5)
+        model.add_member("beam", "i", "j", "steel", "section", rotation=0.0)
+        model.def_support("i", True, True, True, True, True, True)
+        model.add_member_dist_load("beam", direction, 0.0, -1500.0, 0.0, 4.0, "LC1")
+        model.add_load_combo("ULS", {"LC1": 1.0})
+        model.analyze_linear(log=False, check_stability=True, check_statics=True, sparse=True)
+        node = model.nodes["j"]
+        member = model.members["beam"]
+        return {
+            "displacements": [float(getattr(node, name)["ULS"]) for name in ("DX", "DY", "DZ", "RX", "RY", "RZ")],
+            "local_actions": [float(value) for value in member.f("ULS")],
+            "global_actions": [float(value) for value in member.F("ULS")],
+        }
+
+    def test_direct_pynite_global_and_local_y_triangular_loads_are_component_equivalent(self):
+        # Bypass only SHS protocol validation; both models use the pinned FEModel3D API.
+        global_result = self._solve("FY")
+        local_result = self._solve("Fy")
+        for key in ("displacements", "local_actions", "global_actions"):
+            self.assertEqual(len(global_result[key]), len(local_result[key]))
+            for global_value, local_value in zip(global_result[key], local_result[key]):
+                self.assertAlmostEqual(global_value, local_value,
+                                       delta=max(1e-10, abs(global_value) * 1e-8),
+                                       msg=f"{key} differs for global FY and local Fy")
