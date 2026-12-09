@@ -1198,8 +1198,8 @@ class DirectPyNiteLoadAxisTests(unittest.TestCase):
         member = model.members["beam"]
         return {
             "displacements": [float(getattr(node, name)["ULS"]) for name in ("DX", "DY", "DZ", "RX", "RY", "RZ")],
-            "local_actions": [float(value) for value in member.f("ULS")],
-            "global_actions": [float(value) for value in member.F("ULS")],
+            "local_actions": [float(value) for value in __import__("numpy").asarray(member.f("ULS"), dtype=float).reshape(-1)],
+            "global_actions": [float(value) for value in __import__("numpy").asarray(member.F("ULS"), dtype=float).reshape(-1)],
         }
 
     def test_direct_pynite_global_and_local_y_triangular_loads_are_component_equivalent(self):
