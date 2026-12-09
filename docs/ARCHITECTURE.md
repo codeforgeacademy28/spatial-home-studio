@@ -666,3 +666,8 @@ Room coverage regressions include a test-only local-frame shoelace oracle for a 
 ## Independent boundary-contact test oracle
 
 Room coverage tests include a small test-only orientation/segment classifier to distinguish positive-length shared partition boundaries from proper transverse edge crossings. It is deliberately limited to exact integer-coordinate fixtures; it is not a replacement polygon clipping kernel and does not establish arbitrary floating-point robustness. Production coverage remains responsible for area, containment and tolerance policy.
+
+
+## Boundary-contact oracle correction — 2026-12-09
+
+The shared-partition fixture uses two collinear segments with positive-length overlap. A perpendicular segment crossing the interior is correctly classified as a proper crossing and must not be used as the shared-boundary negative case. The test-only predicate remains limited to exact-coordinate segment classification.
