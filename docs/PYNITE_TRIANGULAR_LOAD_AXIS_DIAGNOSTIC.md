@@ -39,3 +39,8 @@ A separate regression constructs two otherwise identical models directly through
 The test uses a 4 m global-X member, the same SI material/section values as Fixture H, a fixed i-end, and an explicit zero-to-1,500 N/m triangular load. It does not modify the production adapter, its global-only direction contract, Fixture H's closed-form oracle or tolerance. The comparison has been authored but has not yet executed on CI; no equivalence result is claimed. If it passes, investigate the pinned fixed-end action formulation, section-axis inertia mapping and result extraction. If it fails, preserve component-level differences for source tracing.
 
 The test is pinned to immutable source revision 88787712a4b0ff2269d266dbef75612e7f8802a9 (MIT). It is a diagnostic only and does not establish structural adequacy or safety.
+
+
+## Direct-engine test execution correction (2026-12-09)
+
+The first direct-engine CI attempt reached PyNite and completed both analyses, but the diagnostic errored while serializing member action values: the pinned API returns NumPy-backed scalar arrays that cannot be passed individually to `float()`. The test now normalizes each complete result vector with `numpy.asarray(..., dtype=float).reshape(-1)` before converting its entries. This changes test-side extraction only; no solver input, model contract, production adapter, analytical oracle, or tolerance changes. The same CI attempt still independently failed Fixture H at -0.0097777778 m versus -0.0146666667 m. The direct global/local comparison therefore remains unverified until this corrected test executes.
