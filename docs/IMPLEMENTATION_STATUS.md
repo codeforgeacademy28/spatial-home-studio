@@ -1120,3 +1120,10 @@ Non-blocking warnings remain: npm 11 reported esbuild@0.28.2's postinstall scrip
 - Added a concave L-shaped partition regression: two assigned regions share a positive-length boundary, while no proper edge crossing occurs; production coverage must report zero overlap, uncovered and outside area.
 - Added a transverse-crossing control fixture for the independent classifier.
 - This validates exact integer-coordinate boundary classification only; arbitrary polygon clipping/containment, tolerance-sensitive contacts and browser repair remain outstanding. Final-head CI is required; no pass is claimed before execution.
+
+
+## Boundary-contact regression correction — 2026-12-09
+
+- CI for PR #313 exposed an incorrect negative fixture: the supposed shared-edge example actually used a perpendicular segment crossing the edge interior, so the oracle correctly returned `true`.
+- Replaced that segment with a collinear positive-length overlap; retained the separate transverse-crossing positive control.
+- Prior run: install, audit and typecheck passed; Vitest failed one assertion (550 passed / 1 failed); production build was skipped. Follow-up branch requires full final-head CI.

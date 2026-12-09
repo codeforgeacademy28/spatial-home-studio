@@ -528,8 +528,9 @@ describe("independent room boundary-contact oracle", () => {
     const upperLeft = rect(0,1,1,3);
     const sharedA={x:0,y:1}, sharedB={x:1,y:1};
     expect(onSegment(sharedA,sharedB,{x:0.5,y:1})).toBe(true);
+    // Collinear partial overlap is boundary contact, not a proper crossing.
     expect(properCrossing(
-      {x:0,y:1},{x:1,y:1},{x:0.5,y:0},{x:0.5,y:2},
+      {x:0,y:1},{x:1,y:1},{x:0.5,y:1},{x:1.5,y:1},
     )).toBe(false);
 
     const result=validateRoomBoundaryCoverage(

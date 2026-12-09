@@ -1199,3 +1199,9 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Add test-only segment orientation, on-segment and proper-crossing predicates for exact integer-coordinate fixtures.
 - Verify a concave L-shaped partition with a shared positive-length boundary remains fully covered without overlap, and include a transverse-crossing control.
 - No production geometry, runtime dependency, schema or tolerance policy changed. Final-head CI and browser acceptance remain pending.
+
+
+## Unreleased — correct shared-boundary oracle fixture (2026-12-09)
+
+- Correct the boundary-contact regression: the prior negative fixture was a genuine perpendicular transverse crossing, not shared-edge contact. Replace it with collinear positive-length segment overlap and preserve the transverse-crossing positive control.
+- No production geometry or tolerance policy changed. Full final-head CI is required; the preceding PR #313 run had 550 passing tests and one failing assertion, so its production build was skipped.
