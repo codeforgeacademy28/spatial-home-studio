@@ -2,6 +2,8 @@ import json
 import math
 import unittest
 
+import numpy as np
+
 from worker import (
     ANALYSIS_COMBINATION,
     SOURCE_REVISION,
@@ -1174,8 +1176,6 @@ class FrameValidationTests(unittest.TestCase):
             validate_plan(plan)
         self.assertEqual(raised.exception.code, "INVALID_MEMBER_DIST_LOAD")
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class DirectPyNiteLoadAxisTests(unittest.TestCase):
@@ -1198,8 +1198,8 @@ class DirectPyNiteLoadAxisTests(unittest.TestCase):
         member = model.members["beam"]
         return {
             "displacements": [float(getattr(node, name)["ULS"]) for name in ("DX", "DY", "DZ", "RX", "RY", "RZ")],
-            "local_actions": [float(value) for value in member.f("ULS")],
-            "global_actions": [float(value) for value in member.F("ULS")],
+            "local_actions": [float(value) for value in np.asarray(member.f("ULS"), dtype=float).reshape(-1)],
+            "global_actions": [float(value) for value in np.asarray(member.F("ULS"), dtype=float).reshape(-1)],
         }
 
     def test_direct_pynite_global_and_local_y_triangular_loads_are_component_equivalent(self):
@@ -1212,3 +1212,6 @@ class DirectPyNiteLoadAxisTests(unittest.TestCase):
                 self.assertAlmostEqual(global_value, local_value,
                                        delta=max(1e-10, abs(global_value) * 1e-8),
                                        msg=f"{key} differs for global FY and local Fy")
+
+if __name__ == "__main__":
+    unittest.main()
