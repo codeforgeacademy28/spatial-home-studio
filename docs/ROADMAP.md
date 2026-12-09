@@ -945,3 +945,11 @@ This increment adds regression coverage only; it does not change collision seman
 - [x] Include a proper-crossing control fixture.
 - [ ] Extend independent comparisons to arbitrary concave intersections, collinear partial overlaps, holes and tolerance-sensitive boundary contacts.
 - [ ] Implement room merge/split preview with validation and rollback.
+
+
+### Boundary-contact oracle fixture correction — 2026-12-09
+
+- [x] Model shared positive-length boundary contact with collinear overlapping segments rather than a perpendicular segment that truly crosses the edge.
+- [x] Retain a separate transverse-crossing positive control.
+- [ ] Re-run full final-head CI, including typecheck, Vitest and production build.
+- [ ] Extend to tolerance-aware collinear partial overlaps and general polygon-set comparisons.
