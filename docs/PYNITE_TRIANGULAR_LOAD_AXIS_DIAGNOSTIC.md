@@ -44,3 +44,15 @@ The test is pinned to immutable source revision 88787712a4b0ff2269d266dbef75612e
 ## Direct-engine test execution correction (2026-12-09)
 
 The first direct-engine CI attempt reached PyNite and completed both analyses, but the diagnostic errored while serializing member action values: the pinned API returns NumPy-backed scalar arrays that cannot be passed individually to `float()`. The test now normalizes each complete result vector with `numpy.asarray(..., dtype=float).reshape(-1)` before converting its entries. This changes test-side extraction only; no solver input, model contract, production adapter, analytical oracle, or tolerance changes. The same CI attempt still independently failed Fixture H at -0.0097777778 m versus -0.0146666667 m. The direct global/local comparison therefore remains unverified until this corrected test executes.
+
+## Root cause isolated (2026-12-10)
+
+The corrected direct-engine comparison executed successfully in pinned worker run #48320275617: global FY and member-local Fy produced component-equivalent free-node displacement/rotation vectors and local/global member-end action vectors for the horizontal member. This rules out a global-versus-local direction mismatch for this specific axis-aligned diagnostic case; it does not establish equivalence for arbitrary orientations or authored roll.
+
+The remaining Fixture H discrepancy was traced to an arithmetic error in the benchmark input, not to PyNite's load transformation. The fixture supplied an LC1 endpoint intensity of -1000/1.5 N/m while also applying an LC1 combination factor of 1.5. The combined endpoint intensity is therefore -1000 N/m, not -1500 N/m. The independent closed-form oracle correctly used -1500 N/m, so the old 2/3 displacement ratio was exactly the unintended load scaling ratio.
+
+The fixture now supplies -1000 N/m to LC1 and retains the 1.5 combination factor, yielding the intended combined endpoint intensity of -1500 N/m. The analytical displacement, rotation, reaction and root-moment equations and their tolerances are unchanged. This is a correction to benchmark input arithmetic; the corrected test must still pass pinned CI before the benchmark is marked verified.
+
+Run #48320275617 executed 39 worker tests: 38 passed and Fixture H failed before this correction. The direct global/local diagnostic passed. No post-correction worker result is available yet. Application CI run #48320275482 passed dependency installation, audit and TypeScript typecheck, then failed its unit suite (501 passed, 4 failed); production build was skipped. Those unrelated application failures remain open.
+
+The worker remains pinned to PyNiteFEA 3.2.1, immutable source revision 88787712a4b0ff2269d266dbef75612e7f8802a9, MIT. No runtime dependency or production adapter behavior changed. Engineering review remains mandatory; no safety, adequacy, code-compliance or certification claim follows from this benchmark.
