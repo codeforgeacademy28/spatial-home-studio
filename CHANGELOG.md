@@ -1205,3 +1205,10 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 
 - Correct the boundary-contact regression: the prior negative fixture was a genuine perpendicular transverse crossing, not shared-edge contact. Replace it with collinear positive-length segment overlap and preserve the transverse-crossing positive control.
 - No production geometry or tolerance policy changed. Full final-head CI is required; the preceding PR #313 run had 550 passing tests and one failing assertion, so its production build was skipped.
+
+
+## Unreleased — segment relation permutation invariance (2026-12-10)
+
+- Added a dedicated test suite requiring the shared segment classifier to preserve `none`, `touch`, `cross` and `overlap` outcomes when segment arguments are swapped or either endpoint order is reversed.
+- Covered endpoint-only contact, proper transverse crossing, partial and contained collinear overlap, and parallel near misses inside/outside the physical tolerance band.
+- Test-only change; no production geometry, dependency or canonical schema changed. Final-head CI, dependency audit, typecheck, full tests and production build remain to be inspected.

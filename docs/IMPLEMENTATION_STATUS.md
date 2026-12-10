@@ -1127,3 +1127,10 @@ Non-blocking warnings remain: npm 11 reported esbuild@0.28.2's postinstall scrip
 - CI for PR #313 exposed an incorrect negative fixture: the supposed shared-edge example actually used a perpendicular segment crossing the edge interior, so the oracle correctly returned `true`.
 - Replaced that segment with a collinear positive-length overlap; retained the separate transverse-crossing positive control.
 - Prior run: install, audit and typecheck passed; Vitest failed one assertion (550 passed / 1 failed); production build was skipped. Follow-up branch requires full final-head CI.
+
+
+### Segment relation permutation coverage (2026-12-10)
+
+- Added a dedicated regression suite for argument-order and endpoint-direction invariance of the shared segment relation classifier.
+- Cases cover proper crossings, endpoint-only touches, partial/contained collinear overlaps and parallel near misses beyond the declared tolerance; a within-tolerance contact control is included.
+- Test-only increment; production geometry and dependencies are unchanged. Final-head CI is required before considering these invariants verified.
