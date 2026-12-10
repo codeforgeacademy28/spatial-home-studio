@@ -671,3 +671,8 @@ Room coverage tests include a small test-only orientation/segment classifier to 
 ## Boundary-contact oracle correction — 2026-12-09
 
 The shared-partition fixture uses two collinear segments with positive-length overlap. A perpendicular segment crossing the interior is correctly classified as a proper crossing and must not be used as the shared-boundary negative case. The test-only predicate remains limited to exact-coordinate segment classification.
+
+
+## Segment relation invariants
+
+The shared `classifySegmentIntersection` primitive distinguishes `none`, endpoint/tolerance `touch`, proper `cross`, and positive-length collinear `overlap`. The relation is required to be invariant under swapping the two segments and reversing either segment's endpoints. The test-only permutation suite covers these transformations for exact crossings, endpoint contacts, collinear containment/partial overlap and near misses. This is a predicate contract, not a polygon clipping or wall-solid certification.
