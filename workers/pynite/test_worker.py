@@ -1130,12 +1130,13 @@ class FrameValidationTests(unittest.TestCase):
     def test_real_pynite_full_span_triangular_load_matches_closed_form_cantilever(self):
         self._require_pynite()
         data = plan_fixture()
-        # The 1.5 combination factor produces q(x) = -1500*x/4 N/m
-        # over the full 4 m member: zero at fixed i-end, -1500 N/m at j-end.
+        # The 1.5 combination factor scales the LC1 endpoint intensity:
+        # -1000 N/m * 1.5 = -1500 N/m at the free j-end.
+        # The load is zero at the fixed i-end and varies linearly over 4 m.
         data["loads"] = [{
             "kind": "member-distributed-load", "sourceLoadId": "full-span-triangular-load",
             "sourceLoadCaseId": "LC1", "memberName": "beam", "direction": "FY",
-            "startIntensityNPerM": 0.0, "endIntensityNPerM": -1000.0 / 1.5,
+            "startIntensityNPerM": 0.0, "endIntensityNPerM": -1000.0,
             "startDistanceM": 0.0, "endDistanceM": 4.0, "caseName": "LC1",
         }]
         result = execute_plan(data)
