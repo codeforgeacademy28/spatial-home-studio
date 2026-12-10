@@ -953,3 +953,10 @@ This increment adds regression coverage only; it does not change collision seman
 - [x] Retain a separate transverse-crossing positive control.
 - [ ] Re-run full final-head CI, including typecheck, Vitest and production build.
 - [ ] Extend to tolerance-aware collinear partial overlaps and general polygon-set comparisons.
+
+
+### Segment predicate verification
+- [x] Add metamorphic regressions for segment argument order and endpoint direction.
+- [ ] Execute the new suite on the final dependent head.
+- [ ] Extend differential fixtures to acute-angle near contacts and large translated coordinates.
+- [ ] Compare the segment relation classifier against an independently implemented exact/integer-coordinate oracle before changing production tolerance behavior.
