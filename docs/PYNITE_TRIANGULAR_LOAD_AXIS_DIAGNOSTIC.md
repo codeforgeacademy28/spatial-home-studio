@@ -56,3 +56,12 @@ The fixture now supplies -1000 N/m to LC1 and retains the 1.5 combination factor
 Run #48320275617 executed 39 worker tests: 38 passed and Fixture H failed before this correction. The direct global/local diagnostic passed. No post-correction worker result is available yet. Application CI run #48320275482 passed dependency installation, audit and TypeScript typecheck, then failed its unit suite (501 passed, 4 failed); production build was skipped. Those unrelated application failures remain open.
 
 The worker remains pinned to PyNiteFEA 3.2.1, immutable source revision 88787712a4b0ff2269d266dbef75612e7f8802a9, MIT. No runtime dependency or production adapter behavior changed. Engineering review remains mandatory; no safety, adequacy, code-compliance or certification claim follows from this benchmark.
+
+
+## Load-combination scaling boundary regression (2026-12-11)
+
+The corrected Fixture H worker run #48566666882 completed successfully: the pinned-source verification, pinned runtime installation, and complete real-PyNite worker/analytical benchmark step all passed. This verifies the corrected triangular-load benchmark on that commit, including its unchanged closed-form oracle and tolerances.
+
+A separate adapter-boundary regression now asserts that characteristic member-distributed-load intensities are forwarded unchanged to `add_member_dist_load`, while the authored load-combination factor is supplied exactly once through `add_load_combo`. This guards against repeating the Fixture H arithmetic defect in future adapter changes: the adapter must neither pre-scale load-case values nor omit the solver combination factor. The fake-model test verifies conversion/forwarding semantics only; the pinned real-engine benchmark remains the evidence for numerical response.
+
+Application CI run #48566666812 completed dependency installation, audit/vulnerability gates and TypeScript typecheck successfully, then failed the unit-test step; the production build was skipped. No application-wide green CI is claimed. The current worker run does not establish numerical conditioning, internal mechanism detection, buckling, second-order response or design-code compliance. Human engineering review remains mandatory.
