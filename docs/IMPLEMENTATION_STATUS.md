@@ -1134,3 +1134,12 @@ Non-blocking warnings remain: npm 11 reported esbuild@0.28.2's postinstall scrip
 - Added a dedicated regression suite for argument-order and endpoint-direction invariance of the shared segment relation classifier.
 - Cases cover proper crossings, endpoint-only touches, partial/contained collinear overlaps and parallel near misses beyond the declared tolerance; a within-tolerance contact control is included.
 - Test-only increment; production geometry and dependencies are unchanged. Final-head CI is required before considering these invariants verified.
+
+
+### Independent convex polygon overlap oracle — 2026-12-11
+
+- Added a test-only Sutherland–Hodgman convex clipping implementation independent of polyclip-ts and production geometry helpers.
+- Compared the production room-overlap diagnostic for two intersecting right triangles against the independently calculated 4.5 square-unit intersection.
+- Repeated the comparison with room input order reversed.
+- Test-only addition; no production geometry, tolerance, schema or dependency changed. Final-head CI is pending.
+- Concave clipping, holes, arbitrary containment and tolerance-sensitive polygon-set differential tests remain outstanding.
