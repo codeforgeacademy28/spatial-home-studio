@@ -1212,3 +1212,10 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Added a dedicated test suite requiring the shared segment classifier to preserve `none`, `touch`, `cross` and `overlap` outcomes when segment arguments are swapped or either endpoint order is reversed.
 - Covered endpoint-only contact, proper transverse crossing, partial and contained collinear overlap, and parallel near misses inside/outside the physical tolerance band.
 - Test-only change; no production geometry, dependency or canonical schema changed. Final-head CI, dependency audit, typecheck, full tests and production build remain to be inspected.
+
+
+## Unreleased — independent convex polygon overlap oracle (2026-12-11)
+
+- Added src/geometry/convex-polygon-overlap-oracle.test.ts with a test-only Sutherland–Hodgman convex clipper independent of production polygon booleans.
+- Compared production room-overlap area against an analytical 4.5 square-unit triangular intersection and repeated with room order reversed.
+- No production geometry, tolerance, schema or dependency changed. Final-head CI is pending; the oracle is limited to convex polygons.

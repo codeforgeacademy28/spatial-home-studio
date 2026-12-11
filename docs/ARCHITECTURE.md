@@ -676,3 +676,8 @@ The shared-partition fixture uses two collinear segments with positive-length ov
 ## Segment relation invariants
 
 The shared `classifySegmentIntersection` primitive distinguishes `none`, endpoint/tolerance `touch`, proper `cross`, and positive-length collinear `overlap`. The relation is required to be invariant under swapping the two segments and reversing either segment's endpoints. The test-only permutation suite covers these transformations for exact crossings, endpoint contacts, collinear containment/partial overlap and near misses. This is a predicate contract, not a polygon clipping or wall-solid certification.
+
+
+## Independent convex polygon overlap oracle — 2026-12-11
+
+A test-only Sutherland–Hodgman clipper compares production room-coverage overlap area against an independently derived intersection for two convex, counter-clockwise triangles. The fixture's intersection is the right triangle with vertices (1,0), (4,0), (1,3), giving 4.5 square units. This oracle is intentionally restricted to convex clipping; it does not validate concave clipping, holes, arbitrary polygon sets or tolerance policy. No runtime geometry dependency is introduced.
