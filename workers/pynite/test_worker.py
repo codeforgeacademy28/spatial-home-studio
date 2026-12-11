@@ -1214,5 +1214,30 @@ class DirectPyNiteLoadAxisTests(unittest.TestCase):
                                        delta=max(1e-10, abs(global_value) * 1e-8),
                                        msg=f"{key} differs for global FY and local Fy")
 
+
+    def test_member_distributed_load_is_authored_once_and_combination_factor_is_applied_by_solver(self):
+        data = plan_fixture()
+        data["loads"] = [{
+            "kind": "member-distributed-load",
+            "sourceLoadId": "combination-scaling-contract",
+            "sourceLoadCaseId": "LC1",
+            "memberName": "beam",
+            "direction": "FY",
+            "startIntensityNPerM": -1000.0,
+            "endIntensityNPerM": -1500.0,
+            "startDistanceM": 0.0,
+            "endDistanceM": 4.0,
+            "caseName": "LC1",
+        }]
+        model = FakeModel()
+        execute_plan(data, lambda: model)
+
+        distributed = next(call for call in model.calls if call[0] == "add_member_dist_load")
+        combination = next(call for call in model.calls if call[0] == "add_load_combo")
+        self.assertEqual(distributed[1], ("beam", "FY", -1000.0, -1500.0, 0.0, 4.0, "LC1"))
+        self.assertEqual(combination[1], (ANALYSIS_COMBINATION, {"LC1": 1.5}))
+        # The adapter forwards characteristic load-case intensities unchanged;
+        # it must not pre-scale them and then apply the same combination factor again.
+
 if __name__ == "__main__":
     unittest.main()
