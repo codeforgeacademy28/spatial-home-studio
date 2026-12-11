@@ -960,3 +960,13 @@ This increment adds regression coverage only; it does not change collision seman
 - [ ] Execute the new suite on the final dependent head.
 - [ ] Extend differential fixtures to acute-angle near contacts and large translated coordinates.
 - [ ] Compare the segment relation classifier against an independently implemented exact/integer-coordinate oracle before changing production tolerance behavior.
+
+
+### Independent convex polygon overlap oracle — 2026-12-11
+
+- [x] Add a test-only convex polygon clipping oracle independent of the production boolean library.
+- [x] Compare a known triangular room overlap area (4.5 square units) with production coverage diagnostics.
+- [x] Verify the overlap result is invariant under room ordering.
+- [ ] Extend differential comparison to concave polygons, holes, containment without crossings and boundary-touch cases.
+- [ ] Add deterministic seeded polygon-set fixtures and retain explicit failure minimization.
+- [ ] Implement interactive room merge/split preview, validation and rollback.
