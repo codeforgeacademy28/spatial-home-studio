@@ -970,3 +970,9 @@ This increment adds regression coverage only; it does not change collision seman
 - [ ] Extend differential comparison to concave polygons, holes, containment without crossings and boundary-touch cases.
 - [ ] Add deterministic seeded polygon-set fixtures and retain explicit failure minimization.
 - [ ] Implement interactive room merge/split preview, validation and rollback.
+
+
+### Polygon-set validation follow-up
+- [x] Add convex oracle coverage for containment without edge crossings and zero-area edge adjacency.
+- [ ] Extend independent differential fixtures to concave intersections, holes, nested islands and tolerance-sensitive contacts.
+- [ ] Add deterministic seeded polygon-set metamorphic tests before enabling interactive room-boundary repair.
