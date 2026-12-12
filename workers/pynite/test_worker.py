@@ -97,6 +97,14 @@ class FailingModel(FakeModel):
 
 
 class WorkerTests(unittest.TestCase):
+    def test_rejects_non_finite_solver_displacement_without_returning_partial_results(self):
+        model = FakeModel()
+        model.nodes["n1"].DY["__SHS_SELECTED_ANALYSIS__"] = float("nan")
+        response = handle_request({"protocolVersion": 1, "plan": plan_fixture()}, lambda: model)
+        self.assertEqual(response["protocolVersion"], 1)
+        self.assertEqual(response["error"]["code"], "INVALID_NUMBER")
+        self.assertNotIn("result", response)
+
     def test_builds_model_and_returns_finite_results(self):
         model = FakeModel()
         result = execute_plan(plan_fixture(), lambda: model)
