@@ -7,6 +7,8 @@ import { demoBuilding, wallPrism, type BuildingModel, type CeilingOpening, type 
 import { deriveDoorLeafPlanPose } from "./domain/door-leaf";
 import { deriveWindowAssemblyParts } from "./domain/window-assembly";
 import type { StructuralBeam, StructuralColumn, StructuralFoundation, StructuralModel } from "./domain/structural-model";
+import type { MepComponent, RoofAssembly } from "./domain/building-systems";
+import { MEP_DISCIPLINE_COLORS, buildMepPrimitives, buildSystemRoofTriangles } from "./geometry/system-assembly-geometry";
 import { calculateStructuralQuantitySchedule } from "./domain/structural-model";
 import { structuralQuantityScheduleToCsv } from "./domain/structural-quantities-csv";
 import { diagnoseStructuralConnectivity } from "./domain/structural-connectivity";
@@ -16,6 +18,7 @@ import { linearFrameAnalysisResultToCsv } from "./domain/linear-frame-analysis-r
 import { BuildingEditHistory, type BuildingEditCommand } from "./domain/editor-commands";
 import { loadBuildingProject, saveBuildingProject } from "./domain/project-storage";
 import { PlanEditor } from "./editor/PlanEditor";
+import { BuildingSystemsPanel } from "./editor/BuildingSystemsPanel";
 import { buildDemoWallVolumeShells } from "./geometry/demo-wall-volume-shells";
 import { roofSurfacePoint } from "./geometry/roof-plane";
 import { buildFloorSlabCollisionModel } from "./geometry/floor-slab-collision";
@@ -281,6 +284,59 @@ function StructuralMesh({ building, visibleLevelIds }: { building: BuildingModel
   </group>;
 }
 
+function SystemRoofMesh({ roof, level }: { roof: RoofAssembly; level: Level }) {
+  const geometry = useMemo(() => {
+    try {
+      const result = new BufferGeometry();
+      result.setAttribute("position", new Float32BufferAttribute(buildSystemRoofTriangles(roof, level), 3));
+      result.computeVertexNormals();
+      return result;
+    } catch {
+      // A corrupt saved roof must not break the whole 3D view.
+      return null;
+    }
+  }, [roof, level]);
+  useEffect(() => () => { geometry?.dispose(); }, [geometry]);
+  if (!geometry) return null;
+  return <mesh geometry={geometry} castShadow receiveShadow>
+    <meshStandardMaterial color="#9c8570" side={DoubleSide} roughness={0.86} />
+  </mesh>;
+}
+
+function MepMesh({ component, building }: { component: MepComponent; building: BuildingModel }) {
+  const primitives = useMemo(() => buildMepPrimitives(component, building), [component, building]);
+  const color = MEP_DISCIPLINE_COLORS[component.discipline];
+  return <group>
+    {primitives.map((primitive, index) => {
+      if (primitive.shape === "box") return <mesh key={index} position={primitive.center} castShadow receiveShadow>
+        <boxGeometry args={primitive.size} />
+        <meshStandardMaterial color={color} metalness={0.2} roughness={0.55} />
+      </mesh>;
+      const [sx, sy, sz] = primitive.start, [ex, ey, ez] = primitive.end;
+      const dx = ex - sx, dy = ey - sy, dz = ez - sz;
+      const rotation: [number, number, number] = [Math.atan2(dz, dy), 0, -Math.atan2(dx, Math.hypot(dy, dz))];
+      return <mesh key={index} position={[(sx + ex) / 2, (sy + ey) / 2, (sz + ez) / 2]} rotation={rotation} castShadow>
+        <cylinderGeometry args={[primitive.radius, primitive.radius, Math.hypot(dx, dy, dz), 10]} />
+        <meshStandardMaterial color={color} metalness={0.3} roughness={0.45} />
+      </mesh>;
+    })}
+  </group>;
+}
+
+function SystemAssembliesMesh({ building, visibleLevelIds }: { building: BuildingModel; visibleLevelIds: readonly LevelId[] }) {
+  const visible = new Set(visibleLevelIds);
+  const roofs = (building.systems?.roofs ?? []).filter(roof => visible.has(roof.levelId));
+  const mep = (building.systems?.mepComponents ?? []).filter(component => visible.has(component.levelId));
+  if (!roofs.length && !mep.length) return null;
+  return <group>
+    {roofs.map(roof => {
+      const level = building.levels.find(item => item.id === roof.levelId);
+      return level ? <SystemRoofMesh key={roof.id} roof={roof} level={level} /> : null;
+    })}
+    {mep.map(component => <MepMesh key={component.id} component={component} building={building} />)}
+  </group>;
+}
+
 function WallBoundaryMesh({ face }: { face: WallBoundaryFace }) {
   const geometry = useMemo(() => {
     const result = new BufferGeometry();
@@ -360,6 +416,7 @@ function HouseScene({
       </group>
       <StairMesh building={building} />
       <StructuralMesh building={building} visibleLevelIds={levels.map(level => level.id)} />
+      <SystemAssembliesMesh building={building} visibleLevelIds={levels.map(level => level.id)} />
       <Grid position={[5, -0.12, 4]} args={[30, 30]} cellSize={1} cellThickness={0.5} cellColor="#c5c9c0" sectionSize={5} sectionThickness={1} sectionColor="#aeb8ac" fadeDistance={30} infiniteGrid />
       <Environment preset="city" />
       {walkthrough ? <WalkthroughControls building={building} levelId={activeLevel} onLevelChange={onLevelChange} onRoomChange={onRoomChange} /> : <OrbitControls makeDefault target={[5, 1.7, 4]} minDistance={5} maxDistance={28} maxPolarAngle={Math.PI / 2.05} />}
@@ -447,6 +504,14 @@ export default function App() {
       setEditError(cause instanceof Error ? cause.message : "The edit was rejected.");
       return false;
     }
+  };
+  const replaceBuilding = (next: BuildingModel) => applyEdit({ type: "building.replace", building: next });
+  // An imported model can drop the active storey and the selected elements.
+  const importBuilding = (next: BuildingModel) => {
+    if (!replaceBuilding(next)) return false;
+    setActiveLevel(next.levels[0].id);
+    setSelectedWallId(null);
+    setSelectedOpeningId(null);
   };
   const commitActiveLevelField = (
     patch: Partial<Pick<Level, "name" | "elevation" | "floorToFloor" | "slabThickness">>,
@@ -918,6 +983,14 @@ export default function App() {
             <button className="export-button" onClick={exportStructuralSchedule} style={{ width: "100%", justifyContent: "center" }}>Export structural quantities CSV</button>
             <div className="property-label">TOTAL · {structuralModel.columns.length} COLUMNS · {structuralModel.beams.length} BEAMS · {structuralModel.foundations.length} FOUNDATIONS</div>
           </div>
+          <div className="panel-divider"/>
+          <div className="properties-head"><div><span className="eyebrow">SYSTEMS · QUANTITIES · IFC</span><h2>Systems and takeoff</h2></div><span className="selection-icon"><Layers3 size={15}/></span></div>
+          <BuildingSystemsPanel
+            building={building}
+            activeLevelId={active.id}
+            onUpdate={replaceBuilding}
+            onImport={importBuilding}
+          />
           <div className="panel-divider"/>
           <div className="properties-head"><div><span className="eyebrow">SELECTION</span><h2>{selectedWallId ? "Wall" : selected}</h2></div><span className="selection-icon"><Box size={15}/></span></div>
           <div className="property-card"><div className="property-label">ELEMENT TYPE</div><div className="property-value">{selectedWallId ? "Wall" : "Architectural element"} <ChevronDown size={14}/></div><div className="property-grid"><div><span>LEVEL</span><strong>{active.name}</strong></div><div><span>STATUS</span><strong className="verified"><Check size={12}/> Concept</strong></div></div><div className="property-note"><Sparkles size={14}/> {selectedWallId ? `Selected wall: ${selectedWallId}` : "Use the 2D Plan tab to create and edit wall geometry."}</div></div>

@@ -877,3 +877,34 @@ describe("parametric window assembly edit history", () => {
     })).toThrow(/window frame\/glazing assembly/i);
   });
 });
+
+describe("whole-model replacement command", () => {
+  it("replaces the whole building, keeps systems, and round-trips through undo and redo", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    const systems = {
+      roofs: [{ id: "systems-roof-1", levelId: "ground", kind: "gable" as const, bounds: [0, 0, 10, 8] as const, riseM: 2, overhangM: 0.3, ridgeDirection: "x" as const }],
+      mepComponents: [{ id: "systems-mep-1", discipline: "electrical" as const, kind: "light" as const, levelId: "ground", name: "Lighting point", quantity: 1, unit: "each" as const }],
+    };
+    const replacement = { ...demoBuilding, name: "Replacement House", systems };
+    history.execute({ type: "building.replace", building: replacement });
+    expect(history.snapshot.name).toBe("Replacement House");
+    expect(history.snapshot.systems).toEqual(systems);
+    expect(history.snapshot.systems).not.toBe(systems);
+    expect(history.undo().name).toBe(demoBuilding.name);
+    expect(history.undo().systems).toBeUndefined();
+    expect(history.redo().systems).toEqual(systems);
+  });
+
+  it("rejects a replacement with colliding element IDs or invalid storey geometry", () => {
+    const history = new BuildingEditHistory(demoBuilding);
+    expect(() => history.execute({
+      type: "building.replace",
+      building: { ...demoBuilding, rooms: [...demoBuilding.rooms, { ...demoBuilding.rooms[0], id: "g-ext-1" }] },
+    })).toThrow(/Duplicate building element ID/);
+    expect(() => history.execute({
+      type: "building.replace",
+      building: { ...demoBuilding, levels: demoBuilding.levels.map(level => ({ ...level, elevation: 0 })) },
+    })).toThrow(/elevation must be distinct/);
+    expect(history.snapshot).toBe(demoBuilding);
+  });
+});

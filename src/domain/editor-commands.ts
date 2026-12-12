@@ -12,6 +12,7 @@ export type BuildingEditCommand =
   | { type: "wall.remove"; wallId: string }
   | { type: "structural.set"; model: StructuralModel }
   | { type: "structural.clear" }
+  | { type: "building.replace"; building: BuildingModel }
   | { type: "wallConstraint.add"; constraint: WallConstraint; index?: number }
   | { type: "wallConstraint.update"; constraintId: string; patch: Partial<Omit<WallConstraint, "id">> }
   | { type: "wallConstraint.remove"; constraintId: string }
@@ -178,6 +179,8 @@ function insertAt<T>(items: readonly T[], item: T, index?: number): T[] {
 
 function cloneCommand(command: BuildingEditCommand): BuildingEditCommand {
   switch (command.type) {
+    case "building.replace":
+      return { ...command, building: structuredClone(command.building) };
     case "structural.set":
       return { ...command, model: cloneStructuralModel(command.model) };
     case "structural.clear":
@@ -304,8 +307,9 @@ function validateRoof(roof: RoofSurface, building: BuildingModel): void {
   if (coverage.overlapArea > coverage.areaTolerance) throw new Error("Roof " + roof.id + " footprint regions must not overlap; represent voids as holes and nested islands as separate regions");
 }
 
-function assertRoofIdAvailable(building: BuildingModel, id: string, exceptRoofId?: string, exceptCeilingId?: string): void {
-  const ids = [
+/** Every canonical element ID, in one place for whole-model and single-element checks. */
+function collectBuildingElementIds(building: BuildingModel, exceptRoofId?: string, exceptCeilingId?: string): string[] {
+  return [
     ...building.levels.map(item => item.id), ...building.walls.map(item => item.id),
     ...building.rooms.map(item => item.id), ...building.openings.map(item => item.id),
     ...building.stairs.map(item => item.id), ...(building.wallConstraints ?? []).map(item => item.id),
@@ -318,7 +322,12 @@ function assertRoofIdAvailable(building: BuildingModel, id: string, exceptRoofId
       ...(building.structural.materials ?? []), ...(building.structural.sections ?? []), ...(building.structural.loadCases ?? []),
       ...(building.structural.loadCombinations ?? []), ...(building.structural.loadCases ?? []).flatMap(item => item.loads)].map(item => item.id) : []),
   ];
-  if (ids.includes(id)) throw new Error("Duplicate building element ID: " + id);
+}
+
+function assertRoofIdAvailable(building: BuildingModel, id: string, exceptRoofId?: string, exceptCeilingId?: string): void {
+  if (collectBuildingElementIds(building, exceptRoofId, exceptCeilingId).includes(id)) {
+    throw new Error("Duplicate building element ID: " + id);
+  }
 }
 
 function validateCeiling(ceiling: CeilingSurface, building: BuildingModel): void {
@@ -516,12 +525,53 @@ function validateOpening(opening: HostedOpening, building: BuildingModel): void 
   }
 }
 
+/**
+ * A whole-model replacement (MEP/BOQ authoring, IFC import) is accepted only
+ * when every element it carries passes the same per-element rules as a
+ * targeted edit. Element IDs must stay unique across the whole building.
+ */
+function validateReplacedBuilding(next: BuildingModel): void {
+  if (!next.id.trim() || !next.name.trim()) throw new Error("Replacement building requires a stable ID and non-empty name");
+  if (next.levels.length === 0) throw new Error("Replacement building requires at least one storey");
+  if (![...next.siteBounds].every(Number.isFinite)) throw new Error("Replacement building requires finite site bounds");
+  for (const level of next.levels) {
+    validateLevel(level);
+    validateLevelElevation(level, next.levels);
+  }
+  const seenIds = new Set<string>();
+  for (const id of collectBuildingElementIds(next)) {
+    if (!id.trim()) throw new Error("Replacement building contains an element with an empty ID");
+    if (seenIds.has(id)) throw new Error("Duplicate building element ID in replacement model: " + id);
+    seenIds.add(id);
+  }
+  for (const wall of next.walls) validateWall(wall, next);
+  for (const constraint of next.wallConstraints ?? []) {
+    if (!next.walls.some(wall => wall.id === constraint.wallId)) {
+      throw new Error("Wall constraint " + constraint.id + " references a missing wall " + constraint.wallId);
+    }
+  }
+  for (const opening of next.openings) validateOpening(opening, next);
+  for (const roof of next.roofs ?? []) validateRoof(roof, next);
+  for (const ceiling of next.ceilings ?? []) validateCeiling(ceiling, next);
+  for (const room of next.rooms) validateRoom(room, next);
+  for (const stair of next.stairs) validateStair(stair, next);
+  if (next.structural) {
+    const issues = validateStructuralModel(next.structural, next.levels);
+    if (issues.length) throw new Error(issues.map(issue => `${issue.code}: ${issue.message}`).join("; "));
+  }
+}
+
 /** Apply one validated immutable edit and return its inverse for undo. */
 export function applyBuildingEdit(
   building: BuildingModel,
   command: BuildingEditCommand,
 ): BuildingEditResult {
   switch (command.type) {
+    case "building.replace": {
+      const next = structuredClone(command.building);
+      validateReplacedBuilding(next);
+      return { building: next, inverse: { type: "building.replace", building: structuredClone(building) } };
+    }
     case "structural.set": {
       const model = cloneStructuralModel(command.model);
       validateStructural(model, building);
@@ -736,16 +786,7 @@ export function applyBuildingEdit(
         ...ceilings.flatMap(item => (item.openings ?? []).map(opening => opening.id)),
       ];
       if (new Set(allIds).size !== allIds.length) throw new Error("Storey duplication generated colliding element IDs");
-      const existingIds = new Set([
-        ...building.levels.map(item => item.id), ...building.walls.map(item => item.id), ...building.rooms.map(item => item.id),
-        ...building.openings.map(item => item.id), ...building.stairs.map(item => item.id),
-        ...(building.wallConstraints ?? []).map(item => item.id), ...(building.roofs ?? []).map(item => item.id),
-        ...(building.ceilings ?? []).flatMap(item => [item.id, ...(item.openings ?? []).map(opening => opening.id)]),
-        ...(building.structural ? [...building.structural.columns, ...building.structural.beams, ...building.structural.foundations,
-          ...(building.structural.nodes ?? []), ...(building.structural.connections ?? []), ...(building.structural.supports ?? []),
-          ...(building.structural.materials ?? []), ...(building.structural.sections ?? []), ...(building.structural.loadCases ?? []),
-          ...(building.structural.loadCombinations ?? []), ...(building.structural.loadCases ?? []).flatMap(item => item.loads)].map(item => item.id) : []),
-      ]);
+      const existingIds = new Set(collectBuildingElementIds(building));
       if (existingIds.has(duplicateLevel.id)) {
         throw new Error("Storey duplication generated an ID collision with an existing building entity");
       }
