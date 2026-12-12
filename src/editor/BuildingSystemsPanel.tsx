@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import type { BuildingModel } from "../domain/building";
-import { buildBoq, calculateBuildingQuantities, type MepComponentKind, type MepDiscipline, type RoofKind, type FinishSurface, type ConstructionTakeoff } from "../domain/building-systems";
+import { buildBoq, calculateBuildingQuantities, type BoqRate, type MepComponentKind, type MepDiscipline, type RoofKind, type FinishSurface, type ConstructionTakeoff } from "../domain/building-systems";
 import { buildingBoqToCsv } from "../domain/building-boq-csv";
 import { exportBuildingToIfc4 } from "../domain/ifc4";
 import { importGenericIfc4 } from "../domain/ifc4-generic-import";
@@ -50,10 +50,21 @@ export function BuildingSystemsPanel({ building, activeLevelId, onUpdate, onImpo
   const [takeoffSource, setTakeoffSource] = useState("BBS / measurement sheet reference");
   const [takeoffElementId, setTakeoffElementId] = useState(building.structural?.foundations[0]?.id ?? building.walls[0]?.id ?? "");
   const [message, setMessage] = useState("");
+  const [boqRates, setBoqRates] = useState<BoqRate[]>([]);
+  const [rateItemId, setRateItemId] = useState("");
+  const [ratePerUnit, setRatePerUnit] = useState("1000");
+  const [rateSourceName, setRateSourceName] = useState("");
+  const [rateSourceReference, setRateSourceReference] = useState("");
+  const [rateObservedOn, setRateObservedOn] = useState(new Date().toISOString().slice(0, 10));
   const quantities = useMemo(() => {
     try { return calculateBuildingQuantities(building, systems); }
     catch (error) { return { error: error instanceof Error ? error.message : "Quantity calculation failed." }; }
   }, [building, systems]);
+  const pricedBoq = useMemo(() => {
+    if ("error" in quantities) return null;
+    try { return buildBoq(quantities, boqRates); }
+    catch { return null; }
+  }, [quantities, boqRates]);
 
   function update(patch: Partial<NonNullable<BuildingModel["systems"]>>) {
     const accepted = onUpdate({ ...building, systems: { ...systems, ...patch } });
@@ -122,6 +133,35 @@ export function BuildingSystemsPanel({ building, activeLevelId, onUpdate, onImpo
         : { quantity: 1, unit: "each" as const }),
     }] });
   }
+  function removeRoof(id: string) { update({ roofs: (systems.roofs ?? []).filter(item => item.id !== id) }); }
+  function removeCeiling(id: string) { update({ ceilings: (systems.ceilings ?? []).filter(item => item.id !== id) }); }
+  function removeMep(id: string) { update({ mepComponents: (systems.mepComponents ?? []).filter(item => item.id !== id) }); }
+  function removeTakeoff(id: string) { update({ constructionTakeoffs: (systems.constructionTakeoffs ?? []).filter(item => item.id !== id) }); }
+  function removeFinish(id: string) {
+    const finish = (systems.finishes ?? []).find(item => item.id === id);
+    if (!finish) return;
+    const finishes = (systems.finishes ?? []).filter(item => item.id !== id);
+    const materialStillUsed = finishes.some(item => item.materialId === finish.materialId);
+    update({
+      finishes,
+      finishMaterials: materialStillUsed ? systems.finishMaterials : (systems.finishMaterials ?? []).filter(item => item.id !== finish.materialId),
+    });
+  }
+  function addRate() {
+    if ("error" in quantities) { setMessage(quantities.error); return; }
+    const row = quantities.find(item => item.id === rateItemId);
+    const rate = Number(ratePerUnit);
+    if (!row) { setMessage("Choose a quantity row before adding a rate."); return; }
+    if (!Number.isFinite(rate) || rate < 0) { setMessage("Enter a non-negative rate per unit."); return; }
+    if (!rateSourceName.trim() || !rateSourceReference.trim()) { setMessage("Enter the rate source name and reference."); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(rateObservedOn) || Number.isNaN(Date.parse(rateObservedOn))) { setMessage("Enter the rate observation date as YYYY-MM-DD."); return; }
+    const next: BoqRate[] = [...boqRates, { itemId: row.id, currency: "INR", ratePerUnit: rate, sourceName: rateSourceName.trim(), sourceReference: rateSourceReference.trim(), observedOn: rateObservedOn }];
+    try { buildBoq(quantities, next); }
+    catch (error) { setMessage(error instanceof Error ? error.message : "Rate rejected."); return; }
+    setBoqRates(next);
+    setMessage(`Rate added for ${row.item}. Priced lines keep the entered source only.`);
+  }
+  function removeRate(itemId: string) { setBoqRates(boqRates.filter(item => item.itemId !== itemId)); }
   function downloadText(filename: string, text: string, type: string) {
     const url = URL.createObjectURL(new Blob([text], { type }));
     const anchor = document.createElement("a");
@@ -132,9 +172,15 @@ export function BuildingSystemsPanel({ building, activeLevelId, onUpdate, onImpo
   }
   function exportQuantities() {
     if ("error" in quantities) { setMessage(quantities.error); return; }
-    const boq = buildBoq(quantities, []);
-    downloadText("spatial-home-studio-preliminary-boq.csv", buildingBoqToCsv(boq), "text/csv;charset=utf-8");
-    setMessage("Preliminary BOQ CSV exported with measurement basis and source IDs.");
+    try {
+      const boq = buildBoq(quantities, boqRates);
+      downloadText("spatial-home-studio-preliminary-boq.csv", buildingBoqToCsv(boq), "text/csv;charset=utf-8");
+      setMessage(boqRates.length
+        ? `Preliminary BOQ CSV exported with ${boq.lines.length - boq.unpricedLineCount} of ${boq.lines.length} lines priced and ${boq.unpricedLineCount} left blank.`
+        : "Preliminary BOQ CSV exported with measurement basis and source IDs. No rates are entered, so every line is unpriced.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "BOQ export failed.");
+    }
   }
   function importIfcFile(file: File | undefined) {
     if (!file) return;
@@ -162,6 +208,13 @@ export function BuildingSystemsPanel({ building, activeLevelId, onUpdate, onImpo
     }
   }
   const count = (systems.roofs?.length ?? 0) + (systems.ceilings?.length ?? 0) + (systems.finishes?.length ?? 0) + (systems.mepComponents?.length ?? 0);
+  const authoredRows: Array<{ id: string; label: string; remove: () => void }> = [
+    ...(systems.roofs ?? []).map(roof => ({ id: roof.id, label: `Roof · ${roof.kind} · rise ${roof.riseM} m`, remove: () => removeRoof(roof.id) })),
+    ...(systems.ceilings ?? []).map(ceiling => ({ id: ceiling.id, label: `Ceiling · ${ceiling.regions.length} region(s) · ${ceiling.elevationM.toFixed(2)} m`, remove: () => removeCeiling(ceiling.id) })),
+    ...(systems.finishes ?? []).map(finish => ({ id: finish.id, label: `Finish · ${finish.surface} · ${systems.finishMaterials?.find(material => material.id === finish.materialId)?.name ?? finish.materialId}`, remove: () => removeFinish(finish.id) })),
+    ...(systems.mepComponents ?? []).map(component => ({ id: component.id, label: `MEP · ${component.discipline} · ${component.name}`, remove: () => removeMep(component.id) })),
+    ...(systems.constructionTakeoffs ?? []).map(takeoff => ({ id: takeoff.id, label: `Takeoff · ${takeoff.item} · ${takeoff.quantity} ${takeoff.unit}`, remove: () => removeTakeoff(takeoff.id) })),
+  ];
   return <section style={styles.card} aria-label="Architectural systems, MEP and quantity takeoff">
     <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".06em", color: "#536258" }}>ARCHITECTURAL SYSTEMS & MEP</div>
     <div style={{ fontSize: 11, color: "#69756b", marginTop: 4 }}>{count} authored system elements · level: {building.levels.find(level => level.id === activeLevelId)?.name ?? activeLevelId}</div>
@@ -212,10 +265,36 @@ export function BuildingSystemsPanel({ building, activeLevelId, onUpdate, onImpo
       </div>}
       <button type="button" style={styles.button} onClick={addMep}>Add MEP component</button>
     </div>
+    <div style={{ borderTop: "1px solid #edf0eb", marginTop: 10, paddingTop: 9, display: "grid", gap: 6 }}>
+      <div style={{ fontSize: 11, fontWeight: 650, color: "#536258" }}>AUTHORED SYSTEM ELEMENTS</div>
+      <div style={{ fontSize: 10, color: "#69756b" }}>Remove elements from this storey or building. Removal goes through the same validated edit and undo history.</div>
+      {authoredRows.length === 0 && <div style={{ fontSize: 10, color: "#8a958c" }}>No authored roofs, ceilings, finishes, MEP components or takeoffs.</div>}
+      {authoredRows.map(row => <div key={row.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, fontSize: 10, color: "#29382f" }}>
+        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.label}</span>
+        <button type="button" onClick={row.remove} aria-label={`Remove ${row.label}`} style={{ ...styles.button, width: "auto", padding: "3px 7px" }}>Remove</button>
+      </div>)}
+    </div>
     <div style={{ borderTop: "1px solid #edf0eb", marginTop: 10, paddingTop: 9 }}>
       <div style={{ fontSize: 11, fontWeight: 650, color: "#536258" }}>PRELIMINARY QUANTITY SCHEDULE</div>
       {"error" in quantities ? <div role="alert" style={{ color: "#9a3d32", fontSize: 11, marginTop: 5 }}>{quantities.error}</div> : <>
-        <div style={{ fontSize: 11, color: "#69756b", margin: "5px 0" }}>{quantities.length} measurable rows · unsourced rates are blank</div>
+        <div style={{ fontSize: 11, color: "#69756b", margin: "5px 0" }}>{quantities.length} measurable rows · {boqRates.length} sourced rate(s) · unpriced lines stay blank</div>
+        <div style={{ display: "grid", gap: 7, padding: 8, border: "1px solid #e6ece3", borderRadius: 6, background: "#fbfcfa" }}>
+          <div style={{ fontSize: 10, fontWeight: 650, color: "#536258" }}>SOURCED RATES (OPTIONAL · THIS SESSION ONLY)</div>
+          <label style={styles.label}>Quantity row<select style={styles.input} value={rateItemId} onChange={event => setRateItemId(event.target.value)}><option value="">Choose a measured row</option>{quantities.map(row => <option key={row.id} value={row.id}>{row.item} · {row.quantity.toFixed(3)} {row.unit}</option>)}</select></label>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+            <label style={styles.label}>Rate per unit (INR)<input style={styles.input} type="number" min="0" step="0.01" value={ratePerUnit} onChange={event => setRatePerUnit(event.target.value)} /></label>
+            <label style={styles.label}>Observed on<input style={styles.input} type="date" value={rateObservedOn} onChange={event => setRateObservedOn(event.target.value)} /></label>
+          </div>
+          <label style={styles.label}>Rate source name<input style={styles.input} value={rateSourceName} onChange={event => setRateSourceName(event.target.value)} placeholder="e.g. Regional schedule of rates" /></label>
+          <label style={styles.label}>Source reference<input style={styles.input} value={rateSourceReference} onChange={event => setRateSourceReference(event.target.value)} placeholder="e.g. Item 4.12, 2025 edition" /></label>
+          <button type="button" style={styles.button} onClick={addRate}>Add source-referenced rate</button>
+          {boqRates.length > 0 && <div style={{ fontSize: 10, color: "#536258" }}>Priced subtotal: <strong>{pricedBoq ? pricedBoq.pricedSubtotal.toFixed(2) : "unavailable"} INR</strong> · {pricedBoq ? pricedBoq.unpricedLineCount : "?"} line(s) unpriced</div>}
+          {boqRates.map(rate => <div key={rate.itemId} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, fontSize: 10, color: "#29382f" }}>
+            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{rate.ratePerUnit} INR · {rate.sourceName} ({rate.observedOn})</span>
+            <button type="button" onClick={() => removeRate(rate.itemId)} aria-label={`Remove rate for ${rate.itemId}`} style={{ ...styles.button, width: "auto", padding: "3px 7px" }}>Remove</button>
+          </div>)}
+          <div style={{ fontSize: 10, color: "#9a6427" }}>Rates are typed by you for this session and are not saved with the project. A priced line is not a certified estimate, quotation or code-compliant rate.</div>
+        </div>
         <button type="button" style={styles.button} onClick={exportQuantities}>Export quantity / BOQ CSV</button>
         <button type="button" style={styles.button} onClick={exportIfc}>Export IFC4 semantic preview</button>
         <button type="button" style={styles.button} onClick={() => importInput.current?.click()}>Import generic IFC4 (storeys + walls)</button>

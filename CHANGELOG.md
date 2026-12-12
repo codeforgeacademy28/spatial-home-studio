@@ -1,3 +1,14 @@
+## Unreleased — master content and systems truth pass (2026-12-12)
+
+- Added a required-content guard (`npm run check:content`) that fails the build when a critical module is missing or empty, and CI now also runs the `server/` Node test suite. Both guard the failure that once dropped files from `master`.
+- Whole-model edits now validate the architectural systems model before they commit: an invalid roof, MEP, finish or slab collection is rejected and the reasons are shown in the editor error line.
+- The systems panel can remove authored roofs, ceilings, finishes, MEP components and measured takeoffs; finish removal also drops a finish material that no other finish uses. Removal uses the same validated edit and undo history.
+- Added session-only, source-referenced BOQ rates for any measured row. The exported BOQ CSV now marks priced and unpriced lines and reports the priced subtotal; unpriced lines stay blank.
+- Replaced the non-functional Share button with a project-file download (`<building>-project.json`) that uses the same versioned envelope as local autosave.
+- Removed toolbar, explorer, zoom and rail controls that had no behaviour.
+- Split the renderer (`three`, React Three Fiber, drei) and React runtime into separate build chunks.
+- Added a generic IFC4 re-import regression test for storey count, wall count and total wall length. Browser acceptance is still manual.
+
 ## Unreleased — structural analysis inspector integration
 
 - Connected authored load-case and load-combination selection to the experimental deterministic 3D linear-static frame solver.

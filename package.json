@@ -7,7 +7,9 @@
     "dev": "vite --host 0.0.0.0",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit --pretty",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:server": "node --test server/*.test.mjs",
+    "check:content": "node scripts/check-required-content.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.6",

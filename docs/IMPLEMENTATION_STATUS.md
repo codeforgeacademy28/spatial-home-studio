@@ -1,6 +1,17 @@
 # Implementation status
 
-Last updated: 2026-11-10
+Last updated: 2026-12-12
+
+## Current state (2026-12-12)
+
+- `master` now contains the architectural systems, MEP, BOQ and IFC code, not only merge ancestry. The systems panel is mounted in the studio shell, `building.replace` edits the whole model with undo/redo, and system roofs and MEP runs are drawn in the 3D view.
+- A systems edit is validated before it commits. An invalid roof, MEP, finish or slab collection is rejected and the message appears in the editor error line.
+- The systems panel can remove authored roofs, ceilings, finishes, MEP components and measured takeoffs.
+- The preliminary BOQ export accepts session-only, source-referenced rates; priced and unpriced lines are labelled and unpriced lines stay blank. Rates are not saved with the project.
+- The project can be downloaded as a versioned JSON file. The previous Share button did nothing and was removed; there is no sharing service.
+- CI runs the required-content guard, the browser unit tests, the `server/` Node tests, the production build and the dependency audit.
+- Verification for this state is local: `npx tsc --noEmit`, `npx vitest run`, `node --test server`, `npm run check:content` and `npx vite build`. GitHub Actions has not run on this commit yet. Browser checks were manual.
+- Still outstanding: unknown IFC round trips against third-party applications, the remote PyNite panel (needs sign-in, a project ID and a database), device/browser acceptance on real hardware, and qualified engineering review.
 
 ## Implemented
 

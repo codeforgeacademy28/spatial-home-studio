@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { BufferGeometry, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, Path, Shape, ShapeUtils, Vector2 } from "three";
 import { Canvas } from "@react-three/fiber";
 import { Environment, Grid, OrbitControls, Text } from "@react-three/drei";
-import { ArrowDownToLine, Box, Check, ChevronDown, CircleHelp, Eye, FileText, Layers3, Lightbulb, Maximize2, MousePointer2, Plus, Ruler, Settings2, Share2, Sofa, Sparkles, Sun, Undo2, Redo2, PanelsTopLeft, ZoomIn } from "lucide-react";
+import { ArrowDownToLine, Box, Check, ChevronDown, Layers3, Lightbulb, MousePointer2, Plus, Ruler, Sofa, Sparkles, Sun, Undo2, Redo2, PanelsTopLeft } from "lucide-react";
 import { demoBuilding, wallPrism, type BuildingModel, type CeilingOpening, type CeilingSurface, type Level, type LevelId, type RoofSurface, type Wall } from "./domain/building";
 import { deriveDoorLeafPlanPose } from "./domain/door-leaf";
 import { deriveWindowAssemblyParts } from "./domain/window-assembly";
@@ -16,7 +16,8 @@ import { solveLinearStaticFrame, type LinearFrameAnalysisResult } from "./domain
 import { decodeLinearFrameAnalysisSelection, encodeLinearFrameAnalysisSelection } from "./domain/linear-frame-analysis-selection";
 import { linearFrameAnalysisResultToCsv } from "./domain/linear-frame-analysis-result-csv";
 import { BuildingEditHistory, type BuildingEditCommand } from "./domain/editor-commands";
-import { loadBuildingProject, saveBuildingProject } from "./domain/project-storage";
+import { encodeBuildingProject, loadBuildingProject, saveBuildingProject } from "./domain/project-storage";
+import { validateBuildingSystems } from "./domain/building-systems";
 import { PlanEditor } from "./editor/PlanEditor";
 import { BuildingSystemsPanel } from "./editor/BuildingSystemsPanel";
 import { buildDemoWallVolumeShells } from "./geometry/demo-wall-volume-shells";
@@ -505,7 +506,14 @@ export default function App() {
       return false;
     }
   };
-  const replaceBuilding = (next: BuildingModel) => applyEdit({ type: "building.replace", building: next });
+  const replaceBuilding = (next: BuildingModel) => {
+    const issues = validateBuildingSystems(next, next.systems ?? {});
+    if (issues.length) {
+      setEditError(`Systems edit rejected: ${issues.map(issue => issue.message).join(" ")}`);
+      return false;
+    }
+    return applyEdit({ type: "building.replace", building: next });
+  };
   // An imported model can drop the active storey and the selected elements.
   const importBuilding = (next: BuildingModel) => {
     if (!replaceBuilding(next)) return false;
@@ -774,6 +782,17 @@ export default function App() {
     anchor.remove();
     URL.revokeObjectURL(url);
   };
+  const exportProjectFile = () => {
+    const blob = new Blob([encodeBuildingProject(building)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `${building.name.trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "building"}-project.json`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  };
   const exportRoomSchedule = () => {
     const csv = roomAreaScheduleToCsv(roomAreaSchedule);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
@@ -792,24 +811,19 @@ export default function App() {
       <header className="topbar">
         <div className="brand"><div className="brand-mark"><Box size={19} /></div><span>spatial<span className="brand-light">studio</span></span><span className="beta">EARLY ACCESS</span></div>
         <div className="project-title"><span className="crumb">Projects</span><span className="slash">/</span><strong>Courtyard House</strong><ChevronDown size={14} /></div>
-        <div className="top-actions"><span className="save-state"><span className="save-dot" /> {hasUnsavedChanges ? "Saving locally…" : saveStatus}</span><button className="icon-button" title="Undo" disabled={!history.canUndo} onClick={undoEdit}><Undo2 size={17}/></button><button className="icon-button" title="Redo" disabled={!history.canRedo} onClick={redoEdit}><Redo2 size={17}/></button><button className="share-button"><Share2 size={15}/> Share</button><button className="export-button" onClick={exportRoomSchedule} title="Export geometric room area schedule as CSV"><ArrowDownToLine size={15}/> Room schedule CSV</button><button className="export-button" onClick={exportOpeningSchedule} title="Export hosted door and window schedule as CSV"><ArrowDownToLine size={15}/> Opening schedule CSV</button><button className="export-button" onClick={exportPlanDxf} title="Export metric 2D plan geometry as DXF"><ArrowDownToLine size={15}/> Plan DXF</button><div className="avatar">M</div></div>
+        <div className="top-actions"><span className="save-state"><span className="save-dot" /> {hasUnsavedChanges ? "Saving locally…" : saveStatus}</span><button className="icon-button" title="Undo" disabled={!history.canUndo} onClick={undoEdit}><Undo2 size={17}/></button><button className="icon-button" title="Redo" disabled={!history.canRedo} onClick={redoEdit}><Redo2 size={17}/></button><button className="export-button" onClick={exportProjectFile} title="Download the full project model as a JSON file"><ArrowDownToLine size={15}/> Project file</button><button className="export-button" onClick={exportRoomSchedule} title="Export geometric room area schedule as CSV"><ArrowDownToLine size={15}/> Room schedule CSV</button><button className="export-button" onClick={exportOpeningSchedule} title="Export hosted door and window schedule as CSV"><ArrowDownToLine size={15}/> Opening schedule CSV</button><button className="export-button" onClick={exportPlanDxf} title="Export metric 2D plan geometry as DXF"><ArrowDownToLine size={15}/> Plan DXF</button><div className="avatar">M</div></div>
       </header>
 
       <section className="workspace">
         <aside className="left-rail">
           <div className="rail-heading">DESIGN</div>
           {tools.map(({ icon: Icon, label, active: isActive }) => <button key={label} className={`tool-item ${isActive ? "tool-active" : ""}`} onClick={() => setSelected(label)}><Icon size={18}/><span>{label}</span></button>)}
-          <div className="rail-divider" />
-          <div className="rail-heading">PROJECT</div>
-          <button className="tool-item"><FileText size={18}/><span>Drawings</span></button>
-          <button className="tool-item"><Settings2 size={18}/><span>Settings</span></button>
-          <div className="rail-bottom"><button className="tool-item"><CircleHelp size={18}/><span>Help centre</span></button></div>
         </aside>
 
         <section className="viewport-column">
           <div className="canvas-toolbar">
             <div className="view-tabs"><button className={`view-tab ${viewMode === "plan" ? "active-tab" : ""}`} onClick={() => setViewMode("plan")}>2D Plan</button><button className={`view-tab ${viewMode === "model" ? "active-tab" : ""}`} onClick={() => setViewMode("model")}><Box size={14}/> 3D Model</button><button className={`view-tab ${viewMode === "walkthrough" ? "active-tab" : ""}`} onClick={() => { setViewMode("walkthrough"); setShowBoth(false); }}>Walkthrough</button></div>
-            <div className="canvas-actions"><button className={`soft-button preview-toggle ${showGeometryPreview ? "preview-active" : ""}`} onClick={() => setShowGeometryPreview(value => !value)}><Layers3 size={14}/> {showGeometryPreview ? "Standard model" : "Solid preview"}</button><button className="soft-button"><Eye size={15}/> View options <ChevronDown size={13}/></button><button className="square-button"><Maximize2 size={15}/></button></div>
+            <div className="canvas-actions"><button className={`soft-button preview-toggle ${showGeometryPreview ? "preview-active" : ""}`} onClick={() => setShowGeometryPreview(value => !value)}><Layers3 size={14}/> {showGeometryPreview ? "Standard model" : "Solid preview"}</button></div>
           </div>
           <div className="viewport">
             <div className="viewport-caption"><span className="live-dot"/> {viewMode === "plan" ? "2D PLAN EDITOR" : "LIVE MODEL"} <span className="caption-separator">/</span> {showBoth && viewMode === "model" ? "ALL LEVELS" : active.name.toUpperCase()}</div>
@@ -821,14 +835,13 @@ export default function App() {
             {showGeometryPreview && <div className="geometry-warning">EXPERIMENTAL CLOSED WALL SHELL · NOT CONSTRUCTION CERTIFIED</div>}
             {viewMode === "walkthrough" && <div className="walkthrough-hud"><strong>WALKTHROUGH PREVIEW · {activeRoomName.toUpperCase()}</strong><span>Click the model to look around · WASD / arrows or touch pad to move · drag the right pad to look · Esc releases mouse</span><small>All storeys and real door openings shown · walls block movement · use the switchback stair to change floors · mobile touch controls enabled</small></div>}
             <div className="view-compass"><span>N</span><div className="compass-ring"><div className="compass-needle"/></div></div>
-            <div className="canvas-zoom"><button><Plus size={15}/></button><button><ZoomIn size={15}/></button></div>
             <div className="model-status"><span className="status-check"><Check size={12}/></span> Concept model <span className="status-divider"/> Dimensions in metres</div>
           </div>
-          <div className="bottom-strip"><div><span className="strip-label">MODEL</span><strong>{building.name}</strong></div><div className="strip-metrics"><span><b>{building.levels.length}</b> levels</span><span><b>{building.walls.length}</b> walls</span><span><b>{building.rooms.length}</b> rooms</span><span><b>{building.stairs.length}</b> stairs</span><span><b>{(building.roofs ?? []).length}</b> roofs</span><span><b>{structuralModel.columns.length + structuralModel.beams.length + structuralModel.foundations.length}</b> structural</span></div><button className="strip-expand"><Maximize2 size={14}/></button></div>
+          <div className="bottom-strip"><div><span className="strip-label">MODEL</span><strong>{building.name}</strong></div><div className="strip-metrics"><span><b>{building.levels.length}</b> levels</span><span><b>{building.walls.length}</b> walls</span><span><b>{building.rooms.length}</b> rooms</span><span><b>{building.stairs.length}</b> stairs</span><span><b>{(building.roofs ?? []).length}</b> roofs</span><span><b>{structuralModel.columns.length + structuralModel.beams.length + structuralModel.foundations.length}</b> structural</span></div></div>
         </section>
 
         <aside className="right-panel">
-          <div className="panel-head"><div><span className="eyebrow">BUILDING MODEL</span><h2>Project explorer</h2></div><button className="icon-button"><Plus size={17}/></button></div>
+          <div className="panel-head"><div><span className="eyebrow">BUILDING MODEL</span><h2>Project explorer</h2></div></div>
           <div className="level-switch"><button className={showBoth ? "level-choice selected" : "level-choice"} onClick={() => setShowBoth(true)}>All levels</button>{building.levels.map(level => <button key={level.id} className={!showBoth && activeLevel === level.id ? "level-choice selected" : "level-choice"} onClick={() => {setShowBoth(false);setActiveLevel(level.id);}}>{level.name.replace(/ floor$/i, "")}</button>)}</div>
           <div className="tree-list">
             <div className="tree-row tree-root"><ChevronDown size={14}/><Layers3 size={16}/><strong>{building.name}</strong><span className="tree-count">{building.levels.length}</span></div>

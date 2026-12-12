@@ -24,6 +24,17 @@ describe("IFC4 exchange", () => {
     expect(exported.warnings.some(item => item.includes("Body representations"))).toBe(true);
     expect(exported.warnings.some(item => item.includes("Generic IFC4 import is now available"))).toBe(true);
   });
+  it("keeps storey, wall and total wall length through generic IFC4 re-import", () => {
+    const exported = exportBuildingToIfc4(demoBuilding);
+    const restored = importGenericIfc4(exported.text);
+    const totalLength = (walls: readonly { start: readonly [number, number]; end: readonly [number, number] }[]) =>
+      walls.reduce((sum, wall) => sum + Math.hypot(wall.end[0] - wall.start[0], wall.end[1] - wall.start[1]), 0);
+    expect(restored.imported.storeys).toBe(demoBuilding.levels.length);
+    expect(restored.imported.walls).toBe(demoBuilding.walls.length);
+    expect(restored.building.walls.length).toBe(demoBuilding.walls.length);
+    expect(totalLength(restored.building.walls)).toBeCloseTo(totalLength(demoBuilding.walls), 3);
+    expect(restored.warnings.some(warning => warning.includes("Generic IFC import supports"))).toBe(true);
+  });
   it("round-trips the canonical model without dropping supported SHS data", () => {
     const building = { ...demoBuilding, systems: { mepComponents: [{
       id:"mep-1", discipline:"electrical" as const, kind:"cable" as const, levelId:"ground", name:"Lighting cable",
