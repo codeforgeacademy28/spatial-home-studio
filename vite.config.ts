@@ -8,14 +8,12 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        // Split the large renderer and React runtime out of the app chunk so a
-        // model change does not re-download them and the initial parse is smaller.
+        // Split only the renderer out of the app chunk. three is a leaf package,
+        // so it can load on its own. Do not split react or a catch-all vendor
+        // chunk: that broke the import order and left the page blank.
         manualChunks(id) {
-          if (!id.includes("node_modules")) return undefined;
-          // Check the renderer first: @react-three/* also contains "react".
-          if (id.includes("three") || id.includes("@react-three")) return "three";
-          if (id.includes("react") || id.includes("scheduler")) return "react";
-          return "vendor";
+          if (id.includes("node_modules/three/")) return "three";
+          return undefined;
         },
       },
     },
