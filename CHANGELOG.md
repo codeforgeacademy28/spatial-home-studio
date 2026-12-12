@@ -1219,3 +1219,10 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Added src/geometry/convex-polygon-overlap-oracle.test.ts with a test-only Sutherland–Hodgman convex clipper independent of production polygon booleans.
 - Compared production room-overlap area against an analytical 4.5 square-unit triangular intersection and repeated with room order reversed.
 - No production geometry, tolerance, schema or dependency changed. Final-head CI is pending; the oracle is limited to convex polygons.
+
+
+## Unreleased — convex containment and shared-edge coverage regressions (2026-12-12)
+
+- Extend the independent test-only convex clipping oracle with a fully contained polygon whose boundaries do not cross; compare production overlap area against the independent area.
+- Add an adjacent-room fixture whose polygons share only a positive-length edge and assert zero positive-area overlap, zero uncovered area and zero outside area.
+- No production geometry, tolerance policy, runtime dependency or canonical model schema changed. Final-head CI remains pending.

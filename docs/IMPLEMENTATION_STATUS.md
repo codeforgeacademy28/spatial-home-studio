@@ -1143,3 +1143,6 @@ Non-blocking warnings remain: npm 11 reported esbuild@0.28.2's postinstall scrip
 - Repeated the comparison with room input order reversed.
 - Test-only addition; no production geometry, tolerance, schema or dependency changed. Final-head CI is pending.
 - Concave clipping, holes, arbitrary containment and tolerance-sensitive polygon-set differential tests remain outstanding.
+
+
+- Added independent convex coverage regressions for complete containment (no boundary crossings) and edge-only adjacency. The contained polygon must report positive overlap; adjacent rooms sharing an edge must retain zero overlap, zero uncovered area and zero outside area. These are authored tests on the PR #321 stack; final-head CI is pending and no pass is claimed.

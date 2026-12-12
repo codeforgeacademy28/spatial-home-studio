@@ -106,4 +106,57 @@ describe("independent convex polygon overlap oracle", () => {
     expect(reversed.overlapArea).toBeCloseTo(expected, 10);
     expect(reversed.overlapArea).toBeCloseTo(forward.overlapArea, 10);
   });
+
+  it("detects containment even when polygon boundaries do not cross", () => {
+    const container = [
+      { x: 0, y: 0 }, { x: 8, y: 0 },
+      { x: 8, y: 8 }, { x: 0, y: 8 },
+    ];
+    const contained = [
+      { x: 2, y: 2 }, { x: 4, y: 2 }, { x: 2, y: 4 },
+    ];
+    const independentArea = convexIntersectionArea(container, contained);
+    expect(independentArea).toBeCloseTo(2, 12);
+
+    const result = validateRoomBoundaryCoverage(
+      { regions: [region(container)] },
+      [
+        { id: "container-room", regions: [region(container)] },
+        { id: "contained-room", regions: [region(contained)] },
+      ],
+      tolerance,
+    );
+    expect(result.valid).toBe(false);
+    expect(result.overlapArea).toBeCloseTo(independentArea, 10);
+    expect(result.issues.map(issue => issue.code)).toContain("ROOM_OVERLAP");
+  });
+
+  it("reports zero positive-area overlap for polygons sharing only an edge", () => {
+    const left = [
+      { x: 0, y: 0 }, { x: 2, y: 0 },
+      { x: 2, y: 2 }, { x: 0, y: 2 },
+    ];
+    const right = [
+      { x: 2, y: 0 }, { x: 4, y: 0 },
+      { x: 4, y: 2 }, { x: 2, y: 2 },
+    ];
+    expect(convexIntersectionArea(left, right)).toBe(0);
+
+    const result = validateRoomBoundaryCoverage(
+      { regions: [region([
+        { x: 0, y: 0 }, { x: 4, y: 0 },
+        { x: 4, y: 2 }, { x: 0, y: 2 },
+      ])] },
+      [
+        { id: "left-room", regions: [region(left)] },
+        { id: "right-room", regions: [region(right)] },
+      ],
+      tolerance,
+    );
+    expect(result.valid).toBe(true);
+    expect(result.overlapArea).toBeCloseTo(0, 12);
+    expect(result.uncoveredArea).toBeCloseTo(0, 12);
+    expect(result.outsideArea).toBeCloseTo(0, 12);
+  });
+
 });

@@ -681,3 +681,8 @@ The shared `classifySegmentIntersection` primitive distinguishes `none`, endpoin
 ## Independent convex polygon overlap oracle — 2026-12-11
 
 A test-only Sutherland–Hodgman clipper compares production room-coverage overlap area against an independently derived intersection for two convex, counter-clockwise triangles. The fixture's intersection is the right triangle with vertices (1,0), (4,0), (1,3), giving 4.5 square units. This oracle is intentionally restricted to convex clipping; it does not validate concave clipping, holes, arbitrary polygon sets or tolerance policy. No runtime geometry dependency is introduced.
+
+
+## Independent convex coverage oracle extensions
+
+The test-only convex clipping oracle now also covers containment without boundary crossings and edge-only adjacency. These fixtures distinguish positive-area overlap from zero-area shared boundaries. The oracle remains limited to convex CCW polygons; concave clipping, holes and tolerance-aware polygon-set differential checks remain open.
