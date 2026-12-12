@@ -65,3 +65,14 @@ The corrected Fixture H worker run #48566666882 completed successfully: the pinn
 A separate adapter-boundary regression now asserts that characteristic member-distributed-load intensities are forwarded unchanged to `add_member_dist_load`, while the authored load-combination factor is supplied exactly once through `add_load_combo`. This guards against repeating the Fixture H arithmetic defect in future adapter changes: the adapter must neither pre-scale load-case values nor omit the solver combination factor. The fake-model test verifies conversion/forwarding semantics only; the pinned real-engine benchmark remains the evidence for numerical response.
 
 Application CI run #48566666812 completed dependency installation, audit/vulnerability gates and TypeScript typecheck successfully, then failed the unit-test step; the production build was skipped. No application-wide green CI is claimed. The current worker run does not establish numerical conditioning, internal mechanism detection, buckling, second-order response or design-code compliance. Human engineering review remains mandatory.
+
+
+## Non-finite result fail-closed regression (2026-12-12)
+
+A worker boundary regression now injects a NaN nodal displacement from a fake solver model and asserts that the JSON-line request handler returns the deterministic `INVALID_NUMBER` error without a partial `result` object. The production mapper already validates every displacement, reaction and member-action scalar before serialization; this test protects that boundary against future changes that might accidentally emit non-standard JSON or partial numerical output. This is a fake-model protocol test, not evidence of solver numerical stability.
+
+Latest PR #320 head CI on 2026-12-11:
+- Pinned PyNite workflow #48801496815: completed successfully. Immutable source verification, pinned runtime installation and the complete real-PyNite worker/analytical benchmark step all passed.
+- Application CI #48801496873: failed. Dependency installation, audit/vulnerability gate and TypeScript typecheck passed; Vitest reported 501 passed and 4 failed; production build was skipped. Failures include DXF coordinate serialization assertion, storey-duplication undo, MEP error precedence, and structural-analysis client handling of an invalid gateway response (HTTP 502).
+
+The application failures are outside this worker-only branch and are not represented as solver regressions. No application-wide build/test success is claimed. The worker's stability/statics flags and benchmark results do not establish matrix conditioning, internal-mechanism completeness, buckling, second-order response, design-code compliance or structural adequacy. Human engineering review remains required.
