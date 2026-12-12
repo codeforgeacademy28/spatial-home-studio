@@ -162,6 +162,16 @@
 - [PR #142 — primary feature stack into master](https://github.com/codeforgeacademy28/spatial-home-studio/pull/142): merged; merge commit `f2e254758ef8c01b3c560cc25d38bceca7f89ac2`.
 - [PR #143 — capsule/roof/ceiling stack into master](https://github.com/codeforgeacademy28/spatial-home-studio/pull/143): open draft; merge conflicts remain. Overlapping files: `CHANGELOG.md`, `docs/IMPLEMENTATION_STATUS.md`, `docs/ROADMAP.md`, `src/App.tsx`, `src/domain/building.ts`, `src/domain/editor-commands.test.ts`, `src/domain/editor-commands.ts`, `src/domain/project-storage.test.ts`, `src/domain/project-storage.ts`.
 
+## Content-completeness pass (1xx series, 2026-12-12)
+
+All fetched source branches are ancestors of `master`. To find content that ancestry merges may have dropped, each branch tree was compared with `master`: `git diff --name-status master <branch>` must not report files that exist only on the branch.
+
+- Restored `src/geometry/walls.ts` + test (`feat/deterministic-wall-offsets`).
+- Restored `src/domain/structural-solver-adapter.ts` + test and `docs/STRUCTURAL_SOLVER_ADAPTER.md` (`feature/awatif-linear-static-adapter-boundary`).
+- Restored `docs/ROOM_TOPOLOGY.md` (`feature/explicit-nested-room-assignment`, newest of the two copies).
+- Superseded, not restored: `src/analysis/**` and `third_party/awatif` (`feature/frame-analysis-prototype`). That prototype needs the `mathjs` runtime dependency that `docs/LINEAR_FRAME_SOLVER.md` rejected; the in-repository linear frame solver and the PyNite worker replace it.
+- All other fetched branches report no files that exist only on the branch, so their content is present in `master`.
+
 ## Excluded/closed-unmerged candidates to audit separately
 
 PRs #106, #87, #55, #54, #40, #34, #33, #31, #30, #28, #27, #26, #25, #24, #23, #22, #21, #20, #19, #18, #17, #16 and #15 were returned as closed but not merged in the initial repository inventory. Their work must be compared against the open stack and current `main`; integrate only changes not already superseded or represented elsewhere. Record the decision for each.
