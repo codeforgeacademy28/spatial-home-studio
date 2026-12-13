@@ -105,6 +105,38 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(response["error"]["code"], "INVALID_NUMBER")
         self.assertNotIn("result", response)
 
+    def test_rejects_non_finite_reactions_and_member_actions_without_partial_results(self):
+        class NonFiniteLocalMember(FakeMember):
+            def f(self, combo):
+                values = [0.0] * 12
+                values[3] = float("nan")
+                return values
+
+        class NonFiniteGlobalMember(FakeMember):
+            def F(self, combo):
+                values = [0.0] * 12
+                values[9] = float("inf")
+                return values
+
+        cases = []
+        reaction_model = FakeModel()
+        reaction_model.nodes["n0"].RxnFY["__SHS_SELECTED_ANALYSIS__"] = float("nan")
+        cases.append(("reaction", reaction_model, "INVALID_NUMBER"))
+
+        local_model = FakeModel()
+        local_model.members["beam"] = NonFiniteLocalMember()
+        cases.append(("local member action", local_model, "INVALID_SOLVER_RESULT"))
+
+        global_model = FakeModel()
+        global_model.members["beam"] = NonFiniteGlobalMember()
+        cases.append(("global member action", global_model, "INVALID_SOLVER_RESULT"))
+
+        for label, model, expected_code in cases:
+            with self.subTest(channel=label):
+                response = handle_request({"protocolVersion": 1, "plan": plan_fixture()}, lambda: model)
+                self.assertEqual(response["error"]["code"], expected_code)
+                self.assertNotIn("result", response)
+
     def test_builds_model_and_returns_finite_results(self):
         model = FakeModel()
         result = execute_plan(plan_fixture(), lambda: model)
