@@ -686,3 +686,8 @@ A test-only Sutherland–Hodgman clipper compares production room-coverage overl
 ## Independent convex coverage oracle extensions
 
 The test-only convex clipping oracle now also covers containment without boundary crossings and edge-only adjacency. These fixtures distinguish positive-area overlap from zero-area shared boundaries. The oracle remains limited to convex CCW polygons; concave clipping, holes and tolerance-aware polygon-set differential checks remain open.
+
+
+## Independent concave room-overlap oracle — 2026-12-13
+
+A test-only analytic reference decomposes an orthogonal concave L-shaped room into two non-overlapping rectangles and intersects each with a clipping rectangle using interval arithmetic. The expected intersection is 1.25 square units. This checks the production room-overlap diagnostic without calling the production boolean kernel. The fixture is deliberately limited to this orthogonal decomposition; it is not a general concave clipping oracle and does not cover holes.

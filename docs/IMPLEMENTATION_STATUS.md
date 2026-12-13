@@ -1146,3 +1146,11 @@ Non-blocking warnings remain: npm 11 reported esbuild@0.28.2's postinstall scrip
 
 
 - Added independent convex coverage regressions for complete containment (no boundary crossings) and edge-only adjacency. The contained polygon must report positive overlap; adjacent rooms sharing an edge must retain zero overlap, zero uncovered area and zero outside area. These are authored tests on the PR #321 stack; final-head CI is pending and no pass is claimed.
+
+
+## 2026-12-13 — concave overlap differential regression
+
+- Added `src/geometry/concave-polygon-overlap-oracle.test.ts` with an independent interval-arithmetic oracle for an L-shaped room intersecting a rectangle.
+- Expected intersection: 1.25 square units; added room-order and ring-start rotation invariance coverage.
+- Test-only change; no production geometry, schema, tolerance policy or dependency changed.
+- Final-head CI, typecheck, full tests, audit and production build remain pending.
