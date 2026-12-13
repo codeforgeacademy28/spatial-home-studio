@@ -76,3 +76,10 @@ Latest PR #320 head CI on 2026-12-11:
 - Application CI #48801496873: failed. Dependency installation, audit/vulnerability gate and TypeScript typecheck passed; Vitest reported 501 passed and 4 failed; production build was skipped. Failures include DXF coordinate serialization assertion, storey-duplication undo, MEP error precedence, and structural-analysis client handling of an invalid gateway response (HTTP 502).
 
 The application failures are outside this worker-only branch and are not represented as solver regressions. No application-wide build/test success is claimed. The worker's stability/statics flags and benchmark results do not establish matrix conditioning, internal-mechanism completeness, buckling, second-order response, design-code compliance or structural adequacy. Human engineering review remains required.
+
+
+## Complete non-finite result-channel regression (2026-12-13)
+
+The worker protocol tests now exercise non-finite values across every serialized result family: nodal displacement, support reaction, local member-end action, and global member-end action. NaN displacement and reaction values must return `INVALID_NUMBER`; non-finite local/global action vectors must return `INVALID_SOLVER_RESULT`. Every case asserts that the protocol response contains no partial `result` payload. The tests use injected fake solver objects and verify fail-closed mapping/serialization only; they do not simulate matrix conditioning or prove that the finite-element solution is physically valid.
+
+The production adapter was not changed. No solver dependency, unit convention, DOF mapping, release mapping, support mapping, load conversion, numerical tolerance, or public contract changed. The pinned PyNite analytical benchmark evidence remains the successful parent run #48984599519. The application workflow #48984599542 completed dependency installation, audit gates and TypeScript typecheck, then failed unit tests; production build was skipped. No application-wide green result is claimed.
