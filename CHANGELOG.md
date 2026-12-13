@@ -1226,3 +1226,10 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Extend the independent test-only convex clipping oracle with a fully contained polygon whose boundaries do not cross; compare production overlap area against the independent area.
 - Add an adjacent-room fixture whose polygons share only a positive-length edge and assert zero positive-area overlap, zero uncovered area and zero outside area.
 - No production geometry, tolerance policy, runtime dependency or canonical model schema changed. Final-head CI remains pending.
+
+
+## Unreleased — independent concave room-overlap oracle (2026-12-13)
+
+- Added a test-only analytic overlap reference for an orthogonal concave L-shaped room intersecting a rectangle. The L is decomposed into two non-overlapping rectangles and interval arithmetic yields an independent 1.25 square-unit reference.
+- Added room-order and ring-start rotation invariance checks.
+- No production geometry, canonical schema, tolerance policy or dependency changed. Final-head CI and all required verification stages remain pending.
