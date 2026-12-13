@@ -976,3 +976,10 @@ This increment adds regression coverage only; it does not change collision seman
 - [x] Add convex oracle coverage for containment without edge crossings and zero-area edge adjacency.
 - [ ] Extend independent differential fixtures to concave intersections, holes, nested islands and tolerance-sensitive contacts.
 - [ ] Add deterministic seeded polygon-set metamorphic tests before enabling interactive room-boundary repair.
+
+
+### Concave polygon-set verification
+- [x] Add an independently derived orthogonal L-shape/rectangle overlap fixture (1.25 square units).
+- [x] Check room ordering and ring-start rotation invariance for the concave fixture.
+- [ ] Generalize the independent oracle to arbitrary simple concave rings and polygon holes.
+- [ ] Add seeded deterministic polygon-set differential tests before interactive room merge/split editing.
