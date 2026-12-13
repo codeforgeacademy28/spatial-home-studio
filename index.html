@@ -2,13 +2,231 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#101311" />
-    <meta name="description" content="Spatial Home Studio — design beautiful homes with precise, editable building geometry." />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="Spatial Home Studio: a deterministic floor plan to 3D house viewer with a local MCP server for AI agents."
+    />
     <title>Spatial Home Studio</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23121a24'/%3E%3Cpath d='M4 12 12 5l8 7v7h-5v-5H9v5H4z' fill='%23f2b84b'/%3E%3C/svg%3E"
+    />
   </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+  <body data-view="exterior">
+    <header class="topbar">
+      <div class="brand">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg>
+        <div>
+          <h1>Spatial Home Studio</h1>
+          <p id="tagline">12.0 × 13.0 m house · Ground + first floor + roof</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="ui-btn" type="button" class="icon-btn" title="Hide the map and controls" aria-label="Hide the map and controls" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+        </button>
+        <button id="shot-btn" type="button" class="icon-btn" title="Save this view as a PNG" aria-label="Save this view as a PNG">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
+        </button>
+        <button id="bp-btn" type="button" class="ghost-btn" title="Trace a blueprint and build a new house" aria-label="Plan editor">Plan</button>
+        <button id="agent-btn" type="button" class="ghost-btn" title="Edit this house with an AI agent over MCP" aria-label="Agent and MCP">Agent</button>
+        <button id="help-btn" type="button" class="icon-btn" aria-label="Help">?</button>
+      </div>
+    </header>
+
+    <main id="stage" aria-label="3D view of the house"></main>
+    <div id="labels" class="labels" aria-hidden="true"></div>
+
+    <aside id="panel" aria-label="Viewer controls">
+      <button id="panel-toggle" class="sheet-handle" type="button" aria-expanded="false">
+        <span></span>Controls
+      </button>
+      <div class="seg" role="group" aria-label="View mode">
+        <button type="button" data-view="exterior" aria-pressed="true">Exterior</button>
+        <button type="button" data-view="dollhouse" aria-pressed="false">Dollhouse</button>
+        <button type="button" data-view="plan" aria-pressed="false">Plan</button>
+        <button type="button" data-view="walk" aria-pressed="false">Walk</button>
+      </div>
+
+      <div id="floors" class="floors" role="group" aria-label="Floor"></div>
+
+      <div class="cols">
+        <section class="rooms">
+          <h2>Rooms</h2>
+          <div id="room-list" class="room-list"></div>
+        </section>
+        <section class="map">
+          <h2>Plan</h2>
+          <div id="minimap" class="minimap"></div>
+        </section>
+      </div>
+
+      <details class="more">
+        <summary>More controls</summary>
+        <div class="angles" role="group" aria-label="Camera angle">
+          <span>Angle</span>
+          <button type="button" data-angle="front">Front</button>
+          <button type="button" data-angle="left">Left</button>
+          <button type="button" data-angle="back">Back</button>
+          <button type="button" data-angle="right">Right</button>
+          <button type="button" data-angle="top">Top</button>
+        </div>
+        <label class="ctl" for="cut">Wall cut <output id="cut-val">Full house</output>
+          <input id="cut" type="range" min="0" max="10" step="0.1" value="10" />
+        </label>
+        <label class="ctl" for="sun">Sun <output id="sun-val">3:00 PM</output>
+          <input id="sun" type="range" min="7" max="18.5" step="0.25" value="15" />
+        </label>
+        <div class="toggles">
+          <label class="tg"><input id="t-labels" type="checkbox" checked /><span>Labels</span></label>
+          <label class="tg"><input id="t-furniture" type="checkbox" checked /><span>Furniture</span></label>
+          <label class="tg"><input id="t-rotate" type="checkbox" /><span>Auto-rotate</span></label>
+        </div>
+        <button id="reset-btn" type="button" class="wide-btn">Reset view</button>
+      </details>
+    </aside>
+
+    <section id="info" class="info" hidden aria-live="polite">
+      <button id="info-close" type="button" class="icon-btn" aria-label="Close room info">✕</button>
+      <h3 id="info-name">Room</h3>
+      <dl>
+        <div><dt>Level</dt><dd id="info-level"></dd></div>
+        <div><dt>Size</dt><dd id="info-size"></dd></div>
+        <div><dt>Area</dt><dd id="info-area"></dd></div>
+        <div><dt>Finish</dt><dd id="info-finish"></dd></div>
+      </dl>
+      <p id="info-note"></p>
+      <button id="info-walk" type="button" class="primary-btn">Walk inside</button>
+    </section>
+
+    <div id="walk-hud" class="walk-hud" hidden>
+      <div class="walk-top">
+        <span id="walk-level" class="chip">Ground floor</span>
+        <span id="walk-room">Hall</span>
+        <button id="walk-exit" type="button">Exit walk</button>
+      </div>
+      <p class="walk-hint">Drag to look · W A S D or arrows to move · Shift to run · double-click the floor to go there · Esc to exit</p>
+      <div class="crosshair" aria-hidden="true"></div>
+      <div id="joystick" class="joystick" aria-label="Move joystick"><div class="joy-knob"></div></div>
+    </div>
+
+    <dialog id="help" class="sheet">
+      <form method="dialog"><button class="icon-btn close" aria-label="Close help">✕</button></form>
+      <h2>How to explore</h2>
+      <ul>
+        <li><b>Rotate</b> drag · <b>Zoom</b> wheel / pinch · <b>Pan</b> right-drag / two fingers</li>
+        <li><b>Dollhouse</b> cuts the walls above the chosen floor. <b>Plan</b> looks straight down.</li>
+        <li>Click a room, its label, or the plan map to fly into it.</li>
+        <li>Have your own blueprint? Open <b>Plan editor</b>, load the image, calibrate the scale, trace rooms, walls, doors, windows and furniture, then press <b>Build 3D house</b>.</li>
+        <li><b>Walk</b>: drag to look, WASD or arrows to move, Shift to run, double-click the floor to go there. One stair goes up to the first floor and a second one to the roof terrace.</li>
+        <li><b>Wall cut</b> slices the whole house at any height. <b>Sun</b> moves the shadows.</li>
+        <li>The corners button at the top hides the map and the controls for a full-screen view. Tap it again to bring them back.</li>
+        <li>Keys: <kbd>1</kbd>–<kbd>4</kbd> views · <kbd>PgUp</kbd>/<kbd>PgDn</kbd> floors · <kbd>L</kbd> labels · <kbd>F</kbd> furniture · <kbd>R</kbd> rotate · <kbd>Esc</kbd> back</li>
+      </ul>
+      <p class="fine">Geometry comes from <code>public/house.json</code> only. No model is invented at runtime. Every wall, opening, room and piece of furniture is a record you can edit by hand or through the MCP server.</p>
+    </dialog>
+
+    <dialog id="bp" class="bp">
+      <div class="bp-head">
+        <h2>Blueprint studio</h2>
+        <input id="bp-name" class="bp-name" type="text" aria-label="House name" value="My house" />
+        <span id="bp-status" class="bp-status">Ready</span>
+        <button id="bp-close" type="button" class="icon-btn" aria-label="Close the blueprint studio">✕</button>
+      </div>
+      <div class="bp-body">
+        <div id="bp-canvas-wrap" class="bp-canvas-wrap">
+          <canvas id="bp-canvas" aria-label="Blueprint drawing area"></canvas>
+          <p id="bp-hint" class="bp-hint">Drag a rectangle over one room.</p>
+          <div id="bp-levels" class="bp-levels" role="group" aria-label="Level"></div>
+          <button id="bp-fit" type="button" class="bp-fit">Fit</button>
+        </div>
+
+        <aside class="bp-side">
+          <section>
+            <h3>1 · Plan image</h3>
+            <label class="bp-file"><input id="bp-image" type="file" accept="image/png,image/jpeg,image/webp" />Load plan image</label>
+            <label class="tg"><input id="bp-show-image" type="checkbox" checked /><span>Show the image</span></label>
+            <p class="fine">Load the blueprint photo or scan for this level.</p>
+          </section>
+
+          <section>
+            <h3>2 · Scale</h3>
+            <div class="bp-row"><label for="bp-cal-len">Known length (m)</label><input id="bp-cal-len" type="number" min="0.5" step="0.1" value="5" /></div>
+            <button type="button" data-tool="calibrate" class="bp-tool">Calibrate</button>
+            <p class="fine">Pick Calibrate, drag along a length you know, then set it in metres.</p>
+          </section>
+
+          <section>
+            <h3>3 · Trace</h3>
+            <div class="bp-tools" role="group" aria-label="Drawing tool">
+              <button type="button" data-tool="room" class="bp-tool" aria-pressed="true">Room</button>
+              <button type="button" data-tool="wall" class="bp-tool" aria-pressed="false">Wall</button>
+              <button type="button" data-tool="stair" class="bp-tool" aria-pressed="false">Stair</button>
+              <button type="button" data-tool="door" class="bp-tool" aria-pressed="false">Door</button>
+              <button type="button" data-tool="window" class="bp-tool" aria-pressed="false">Window</button>
+              <button type="button" data-tool="arch" class="bp-tool" aria-pressed="false">Arch</button>
+              <button type="button" data-tool="furniture" class="bp-tool" aria-pressed="false">Furniture</button>
+              <button type="button" data-tool="erase" class="bp-tool" aria-pressed="false">Erase</button>
+              <button type="button" data-tool="pan" class="bp-tool" aria-pressed="false">Pan</button>
+            </div>
+            <div class="bp-row"><label for="bp-room-name">Room name</label><input id="bp-room-name" type="text" placeholder="Living room" /></div>
+            <div class="bp-row"><label for="bp-finish">Floor finish</label><select id="bp-finish"></select></div>
+            <div class="bp-row"><label for="bp-furn">Furniture type</label><select id="bp-furn"></select></div>
+            <label class="tg"><input id="bp-snap" type="checkbox" checked /><span>Snap to 0.25 m</span></label>
+          </section>
+
+          <section>
+            <h3>4 · Level</h3>
+            <div class="bp-row"><label for="bp-floor">Floor level (m)</label><input id="bp-floor" type="number" step="0.05" /></div>
+            <div class="bp-row"><label for="bp-ceiling">Ceiling (m)</label><input id="bp-ceiling" type="number" step="0.05" /></div>
+            <div class="bp-row2">
+              <button id="bp-add-level" type="button" class="bp-tool">+ Level</button>
+              <button id="bp-clear-level" type="button" class="bp-tool">Clear level</button>
+            </div>
+          </section>
+
+          <section class="bp-actions">
+            <button id="bp-build" type="button" class="primary-btn">Build 3D house</button>
+            <div class="bp-row2">
+              <button id="bp-export" type="button" class="bp-tool">Export house.json</button>
+              <button id="bp-undo" type="button" class="bp-tool">Undo</button>
+            </div>
+            <button id="bp-clear-all" type="button" class="bp-tool danger">Start over</button>
+            <button id="bp-sample" type="button" class="bp-tool">Load sample house</button>
+            <p class="fine">Doors go on walls. A stair climbs to the level above. Walls get a 0.15 m thickness.</p>
+          </section>
+        </aside>
+      </div>
+    </dialog>
+
+    <dialog id="agent" class="sheet">
+      <form method="dialog"><button class="icon-btn close" aria-label="Close agent info">✕</button></form>
+      <h2>Edit this house with AI</h2>
+      <p>The model lives in <code>public/house.json</code>. A local <b>MCP server</b> reads and writes the same file with validation.</p>
+      <pre><code>npm run mcp</code></pre>
+      <p>Add it to your agent as a stdio server:</p>
+      <pre><code>{
+  "mcpServers": {
+    "spatial-home-studio": {
+      "command": "npx",
+      "args": ["tsx", "mcp/server.ts"]
+    }
+  }
+}</code></pre>
+      <p>Tools: <code>get_house</code>, <code>replace_house</code>, <code>list_rooms</code>, <code>update_room</code>, <code>add_wall</code>, <code>add_opening</code>, <code>add_furniture</code>, <code>validate_house</code>, <code>export_house</code>.</p>
+      <p>An agent can build a whole house from a plan: read the drawing, then call <code>replace_house</code> with walls, rooms, openings, stairs and furniture.</p>
+      <p>Reload the page after an agent edit. The 3D, the plan, the labels and the room list all rebuild from the same data.</p>
+    </dialog>
+
+    <div id="loader" class="loader">
+      <div class="loader-card">
+        <div class="spinner" aria-hidden="true"></div>
+        <p class="loader-title">Spatial Home Studio</p>
+        <p id="loader-msg">Loading the house model…</p>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

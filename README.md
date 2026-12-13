@@ -1,69 +1,127 @@
 # Spatial Home Studio
 
-> Deterministic blueprint-to-building design, editing and walkthrough platform.
+A floor plan to interactive 3D house viewer, written in plain TypeScript with three.js.
+The house is data, not a model file. One JSON file feeds the exterior, the dollhouse
+cut-away, the plan view, the room list, the plan map and the walkthrough.
 
-Spatial Home Studio turns a calibrated 2D floor plan or an easy touch sketch into a complete, structured and editable multi-storey building. Users can inspect the building in 3D, change architectural components and finishes, compare design alternatives, and navigate the house in first person.
+A local MCP server exposes the same data to AI agents, with validation on every edit.
 
-This repository is the clean implementation of the home-design product. It is separate from the earlier [spatial-platform-monorepo](https://github.com/codeforgeacademy28/spatial-platform-monorepo), which remains a reference implementation for blueprint upload, calibration, wall tracing and a single-floor spatial prototype.
+## Run it
 
-## Product principles
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # static site in dist/
+npm test
+```
 
-- **Deterministic engineering, not AI-generated geometry.** The product's geometry, dimensions, topology and engineering checks are computed by explicit algorithms and validated inputs. No LLM or vision model is allowed to invent or calculate building geometry.
-- **One source of truth.** A canonical, parametric building model owns semantics and dimensions. Three-dimensional meshes are derived render products, never the authoritative building data.
-- **Touch-first simplicity, engineering-grade validation.** Drawing should feel effortless. The engine must still expose scale assumptions, constraints, uncertainty and unresolved ambiguity.
-- **Editable by design.** Walls, floors, roofs, stairs, doors, windows, kitchens, bathrooms, furniture, fixtures, lights, pipes and wiring are separate identifiable elements with host/connection relationships.
-- **Open interoperability.** CAD/BIM import and export must preserve element identity, geometry, units, properties and relationships to the extent supported by a documented exchange profile. Never promise universal or lossless compatibility without round-trip evidence.
-- **Evidence before claims.** A feature is not complete because it renders once. It needs tests, acceptance evidence and a truthful implementation-status update.
+## What you get
 
-## Primary user journey
+- **Exterior**: orbit, zoom, pan, camera angles.
+- **Dollhouse**: section cut above the chosen floor, with a solid dark cap on cut walls.
+- **Plan**: true top-down view of the chosen floor.
+- **Walk**: first person, WASD, drag to look, collisions, double-click to move, stairs to the first floor and the roof, phone joystick.
+- **Levels**: ground floor, first floor and roof terrace.
+- **Rooms**: list with area, labels in the scene, click to fly in, info card.
+- **Plan map**: clickable plan of the active floor.
+- **Sun** slider with live shadows, **wall cut** slider, labels and furniture toggles.
+- **PNG** export of the current view, entry steps at the front door, and a hide-UI button for a full-screen look.
+- No image files: every texture is drawn on a canvas in code.
 
-1. Start from a sketch, image or supported CAD/BIM source.
-2. Calibrate the drawing with a known real-world length or explicit dimensions.
-3. Draw with touch/stylus; the constraint engine helps straighten, snap, close and validate geometry.
-4. Review detected rooms, dimensions, openings and unresolved constraints.
-5. Generate the complete multi-storey building model.
-6. Select and edit architectural components, materials, furniture and design alternatives without damaging unrelated geometry.
-7. Explore the building using a stable first-person controller with correct floor transitions, openings and collision boundaries.
-8. Exchange the model with supported CAD/BIM tools and verify the result with representative fixtures.
+## Build from your own blueprint
 
-AR/VR are later presentation clients for the same canonical building model. They must not be prerequisites for the core blueprint-to-building engine.
+Press **Plan** in the top bar. The blueprint studio works on the plan image itself:
 
-## Technology direction
+1. **Load the image** of one level (PNG, JPEG or WebP). It drops in at 10 m wide.
+2. **Calibrate**: pick the tool, drag along a length you know, and type that length in
+   metres. The image is scaled so the drawing is true size.
+3. **Trace**: drag rooms, drag walls (they snap horizontal or vertical), click a wall for
+   a door, window or arch, drag a rectangle for a stair, and place furniture from the
+   list. Undo with the button or <kbd>Ctrl</kbd>+<kbd>Z</kbd>.
+4. Set the floor and ceiling height of the level, and add more levels with **+ Level**.
+   Each level keeps its own plan image and trace.
+5. **Build 3D house** checks the model, rebuilds the scene and saves it in this browser.
+   The plan map, room list, floors and walkthrough all follow the new model.
 
-Initial direction: **TypeScript + React + Three.js / React Three Fiber**, browser-first. Geometry and engineering packages remain framework- and renderer-independent. Advanced solid-kernel or native/WASM integrations will be introduced only after a measured proof of need and a license review.
+**Export house.json** downloads the same model for the MCP server. **Load sample house**
+brings back the shipped courtyard house.
 
-See:
-- [Architecture](docs/ARCHITECTURE.md)
-- [Engineering rules and geometry contract](docs/ENGINEERING_RULES.md)
-- [Roadmap](docs/ROADMAP.md)
-- [Implementation status](docs/IMPLEMENTATION_STATUS.md)
-- [Open-source references and license notes](docs/OPEN_SOURCE_REFERENCES.md)
-- [Change and verification policy](docs/CHANGE_POLICY.md)
-- [Architecture decision records](docs/adr/)
+The trace is saved in the browser as you work, so a reload keeps your plan.
 
-## Repository status
+## The model
 
-**Current state: early application prototype and deterministic geometry primitives.** The repository has a React/Three.js studio shell, a two-level demo fixture, tested coordinate transforms, and an initial planar geometry module. It is not yet a complete building design system.
+`public/house.json` is the only source of geometry. Units are metres.
 
-The previous monorepo contains useful reference code, but its single-floor schema and current geometry helpers are not treated as a complete multi-storey building engine. See the baseline assessment in [Implementation status](docs/IMPLEMENTATION_STATUS.md).
+| Record | Meaning |
+|---|---|
+| `levels` | elevation, finished floor height, ceiling |
+| `walls` | axis-aligned box, optional `height` and `material`, plus `openings` |
+| `openings` | `door`, `window` or `arch`, with `from`/`to` on the wall span, `sill`, `head` |
+| `rooms` | one or more rectangles, finish key, note |
+| `furniture` | box item at a centre point, linked to a room |
+| `stairs` | footprint and riser count, from one level to the next |
 
-## Non-negotiable correctness conditions
+A traced wall is a centre line. The builder gives it a 0.15 m thickness, so a room traced
+from the inside of the walls gains no extra size.
 
-- All canonical lengths are in metres; imports must declare and normalize source units.
-- Geometry calculations must not depend on pixel coordinates after calibration.
-- UI snapping tolerance, numerical predicate robustness, modelling tolerance and export tolerance are distinct concepts. No unexplained global tolerance.
-- Degenerate, self-intersecting, non-manifold or unresolved geometry must be rejected or surfaced; never silently repaired into a different design.
-- Every opening belongs to a host wall; every stair connects explicit levels and has validated geometry; every component has a stable identity.
-- All renderer, picking, navigation, export and collision transforms must use shared tested coordinate adapters.
-- Engineering diagnostics must distinguish topology/connectivity checks from physical simulation and code compliance.
-- IFC support is a tested, versioned exchange profile, not a claim that every CAD application's full feature set is supported.
+Walls are split at every opening. The pieces above and below stay solid, so windows
+and doors are real holes, not decals. Slabs come from the room rectangles, so a hole
+in a floor is simply a floor with no room over it.
 
-## Development
+## MCP server
 
-The first application scaffold is present. Dependency ranges are declared; a generated lockfile and full dependency licence inventory are still required. Do not claim a local build until the build has actually been run.
+```bash
+npm run mcp
+```
 
-Every code-change milestone must update [Implementation status](docs/IMPLEMENTATION_STATUS.md) and [CHANGELOG](CHANGELOG.md), and must include the verification evidence required by [Change policy](docs/CHANGE_POLICY.md).
+It speaks the Model Context Protocol over stdio and edits `public/house.json` in place.
 
-## Existing reference project
+```json
+{
+  "mcpServers": {
+    "spatial-home-studio": {
+      "command": "npx",
+      "args": ["tsx", "mcp/server.ts"]
+    }
+  }
+}
+```
 
-[spatial-platform-monorepo](https://github.com/codeforgeacademy28/spatial-platform-monorepo) is reference material only. Do not copy its current project schema wholesale: it models a project around walls/rooms and lacks the canonical building/storey/component relationships required for this product. Reuse individual algorithms only after reviewing assumptions, tests and limitations.
+Tools: `get_house`, `replace_house`, `list_rooms`, `get_room`, `update_room`, `update_level`,
+`add_wall`, `remove_wall`, `add_opening`, `remove_opening`, `add_furniture`, `remove_furniture`,
+`validate_house`, `room_areas`, `export_house`.
+
+`replace_house` takes one full model. An agent that can read a plan image can send the
+whole house in one call, and the browser shows it after a reload.
+
+Resources: `house://model` and `house://guide`.
+
+Every write runs the whole model through `validateHouse` first. A bad edit is rejected
+and the file is left alone. Reload the page after an agent edit.
+
+## Files
+
+```
+index.html            shell: top bar, panel, dialogs
+public/house.json     the canonical house
+src/model.ts          types, level helpers, validation
+src/materials.ts      canvas textures and clipped materials
+src/build.ts          walls, slabs, stairs, furniture, site - geometry plus colliders
+src/viewer.ts         renderer, views, section cut, picking, labels
+src/walk.ts           first-person controller
+src/ui.ts             panel, room list, plan map, shortcuts
+src/blueprint.ts      blueprint document, tracing maths, trace to house conversion
+src/blueprint-ui.ts   blueprint studio: image, scale, drawing tools, build
+mcp/tools.ts          pure tool handlers, used by the server and the tests
+mcp/server.ts         stdio transport
+```
+
+## Limits
+
+This is a design viewer, not construction documentation. The model has no roof shape,
+no services, no structure and no code checks. An imported plan still needs measured
+dimensions; the app will not guess them.
+
+Traced walls must be horizontal or vertical, because every wall in the model is an
+aligned box. A diagonal wall in the image cannot be traced yet. Rooms are rectangles,
+so an L-shaped room is drawn as two rectangles.
