@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "name": "Courtyard House",
+  "units": "m",
+  "plot": { "x0": 0, "x1": 12, "z0": 0, "z1": 13 },
+  "levels": [
+    { "id": "ground", "name": "Ground floor", "elevation": 0, "floor": 0.45, "ceiling": 3.45 },
+    { "id": "first", "name": "First floor", "elevation": 3.45, "floor": 3.75, "ceiling": 6.75 },
+    { "id": "roof", "name": "Roof", "elevation": 6.75, "floor": 7.05, "ceiling": 8.15 }
+  ],
+  "walls": [
+    { "id": "g-front", "level": "ground", "x0": 0, "x1": 12, "z0": 0, "z1": 0.23, "material": "render", "openings": [
+      { "id": "main-door", "type": "door", "from": 5.15, "to": 6.35, "head": 2.25 },
+      { "id": "living-win", "type": "window", "from": 1.2, "to": 3.4 },
+      { "id": "kitchen-win", "type": "window", "from": 8.6, "to": 10.6 }
+    ] },
+    { "id": "g-back", "level": "ground", "x0": 0, "x1": 12, "z0": 12.77, "z1": 13, "material": "render", "openings": [
+      { "id": "bed1-win", "type": "window", "from": 1.2, "to": 3.2 },
+      { "id": "bed2-win", "type": "window", "from": 9, "to": 11 }
+    ] },
+    { "id": "g-left", "level": "ground", "x0": 0, "x1": 0.23, "z0": 0.23, "z1": 12.77, "material": "render", "openings": [
+      { "id": "living-win-l", "type": "window", "from": 1.4, "to": 3.4 },
+      { "id": "bed1-win-l", "type": "window", "from": 6, "to": 7.6 },
+      { "id": "bath-win-l", "type": "window", "from": 10, "to": 11.4, "sill": 1.4 }
+    ] },
+    { "id": "g-right", "level": "ground", "x0": 11.77, "x1": 12, "z0": 0.23, "z1": 12.77, "material": "render", "openings": [
+      { "id": "kitchen-win-r", "type": "window", "from": 1.4, "to": 3.2, "sill": 1 },
+      { "id": "stair-win-r", "type": "window", "from": 5, "to": 6.4 },
+      { "id": "bed2-win-r", "type": "window", "from": 9.6, "to": 11.2 }
+    ] },
+
+    { "id": "g-wall-left", "level": "ground", "x0": 4.4, "x1": 4.52, "z0": 0.23, "z1": 12.77, "openings": [
+      { "id": "living-door", "type": "door", "from": 1.6, "to": 2.5 },
+      { "id": "bed1-door", "type": "door", "from": 6.3, "to": 7.2 },
+      { "id": "bath-door", "type": "door", "from": 9.9, "to": 10.8 }
+    ] },
+    { "id": "g-part1", "level": "ground", "x0": 0.23, "x1": 4.4, "z0": 5.2, "z1": 5.32 },
+    { "id": "g-part2", "level": "ground", "x0": 0.23, "x1": 4.4, "z0": 9, "z1": 9.12 },
+    { "id": "g-wall-right", "level": "ground", "x0": 7.48, "x1": 7.6, "z0": 0.23, "z1": 12.77, "openings": [
+      { "id": "kitchen-arch", "type": "arch", "from": 1, "to": 3.4 },
+      { "id": "stair-arch", "type": "arch", "from": 4.6, "to": 8 },
+      { "id": "bed2-door", "type": "door", "from": 9.4, "to": 10.3 }
+    ] },
+    { "id": "g-part3", "level": "ground", "x0": 7.6, "x1": 11.77, "z0": 3.9, "z1": 4.02 },
+    { "id": "g-part4", "level": "ground", "x0": 7.6, "x1": 11.77, "z0": 8.4, "z1": 8.52 },
+
+    { "id": "f-front", "level": "first", "x0": 0, "x1": 12, "z0": 0, "z1": 0.23, "material": "render", "openings": [
+      { "id": "master-win", "type": "window", "from": 1.2, "to": 3.2 },
+      { "id": "bath1-win", "type": "window", "from": 8.8, "to": 10.2, "sill": 1.4 }
+    ] },
+    { "id": "f-back", "level": "first", "x0": 0, "x1": 12, "z0": 12.77, "z1": 13, "material": "render", "openings": [
+      { "id": "bedb-win", "type": "window", "from": 1.2, "to": 3.2 },
+      { "id": "bedc-win", "type": "window", "from": 9, "to": 11 }
+    ] },
+    { "id": "f-left", "level": "first", "x0": 0, "x1": 0.23, "z0": 0.23, "z1": 12.77, "material": "render", "openings": [
+      { "id": "master-win-l", "type": "window", "from": 1.4, "to": 3.4 },
+      { "id": "bedb-win-l", "type": "window", "from": 7, "to": 9 }
+    ] },
+    { "id": "f-right", "level": "first", "x0": 11.77, "x1": 12, "z0": 0.23, "z1": 12.77, "material": "render", "openings": [
+      { "id": "bath1-win-r", "type": "window", "from": 1, "to": 2.4, "sill": 1.4 },
+      { "id": "bedc-win-r", "type": "window", "from": 9.6, "to": 11.2 }
+    ] },
+
+    { "id": "f-wall-left", "level": "first", "x0": 4.4, "x1": 4.52, "z0": 0.23, "z1": 12.77, "openings": [
+      { "id": "master-door", "type": "door", "from": 2, "to": 2.9 },
+      { "id": "bedb-door", "type": "door", "from": 8, "to": 8.9 }
+    ] },
+    { "id": "f-part1", "level": "first", "x0": 0.23, "x1": 4.4, "z0": 6.2, "z1": 6.32 },
+    { "id": "f-wall-right", "level": "first", "x0": 7.48, "x1": 7.6, "z0": 0.23, "z1": 12.77, "openings": [
+      { "id": "bath1-door", "type": "door", "from": 1.6, "to": 2.5 },
+      { "id": "landing-arch", "type": "arch", "from": 4.2, "to": 5.4 },
+      { "id": "bedc-door", "type": "door", "from": 9.6, "to": 10.5 }
+    ] },
+    { "id": "f-part2", "level": "first", "x0": 7.6, "x1": 11.77, "z0": 3.9, "z1": 4.02 },
+    { "id": "f-part3", "level": "first", "x0": 7.6, "x1": 11.77, "z0": 8.4, "z1": 8.52 },
+    { "id": "f-rail", "level": "first", "x0": 8.78, "x1": 8.9, "z0": 4.6, "z1": 8.4, "height": 1.05, "material": "glass" },
+
+    { "id": "r-front", "level": "roof", "x0": 0, "x1": 12, "z0": 0, "z1": 0.23, "material": "concrete" },
+    { "id": "r-back", "level": "roof", "x0": 0, "x1": 12, "z0": 12.77, "z1": 13, "material": "concrete" },
+    { "id": "r-left", "level": "roof", "x0": 0, "x1": 0.23, "z0": 0.23, "z1": 12.77, "material": "concrete" },
+    { "id": "r-right", "level": "roof", "x0": 11.77, "x1": 12, "z0": 0.23, "z1": 12.77, "material": "concrete" },
+    { "id": "r-guard-a", "level": "roof", "x0": 6.2, "x1": 7.48, "z0": 8.78, "z1": 8.9, "height": 1, "material": "glass" },
+    { "id": "r-guard-b", "level": "roof", "x0": 7.48, "x1": 7.6, "z0": 8.9, "z1": 12.77, "height": 1, "material": "glass" }
+  ],
+  "rooms": [
+    { "id": "living", "level": "ground", "name": "Living Room", "rects": [[0.23, 4.4, 0.23, 5.2]], "finish": "oak", "note": "Sofa, armchair, coffee table and a TV wall. Window to the front and the side." },
+    { "id": "bed1", "level": "ground", "name": "Bedroom 1", "rects": [[0.23, 4.4, 5.32, 9]], "finish": "oak", "note": "Double bed, wardrobe and a side table. Window to the side." },
+    { "id": "bath1", "level": "ground", "name": "Bathroom", "rects": [[0.23, 4.4, 9.12, 12.77]], "finish": "bath", "note": "WC, basin and shower with a high window." },
+    { "id": "hall", "level": "ground", "name": "Hall & Dining", "rects": [[4.52, 7.48, 0.23, 12.77]], "finish": "marble", "note": "Main door at the front. Runs to the back of the house and links every room." },
+    { "id": "kitchen", "level": "ground", "name": "Kitchen", "rects": [[7.6, 11.77, 0.23, 3.9]], "finish": "kitchen", "note": "Open to the hall through a wide arch. L-shaped counter and a fridge." },
+    { "id": "stairhall", "level": "ground", "name": "Stair Hall", "rects": [[7.6, 11.77, 3.9, 8.4]], "finish": "warm", "note": "The stair rises to the first floor. Window on the side wall." },
+    { "id": "bed2", "level": "ground", "name": "Bedroom 2", "rects": [[7.6, 11.77, 8.52, 12.77]], "finish": "warm", "note": "Double bed, wardrobe and a desk. Window to the back and the side." },
+
+    { "id": "master", "level": "first", "name": "Master Bedroom", "rects": [[0.23, 4.4, 0.23, 6.2]], "finish": "oak", "note": "Largest bedroom with a double bed, two side tables and a wardrobe." },
+    { "id": "bedb", "level": "first", "name": "Bedroom 3", "rects": [[0.23, 4.4, 6.32, 12.77]], "finish": "oak", "note": "Double bed and wardrobe. Windows to the side and the back." },
+    { "id": "landing", "level": "first", "name": "Landing", "rects": [[4.52, 7.48, 0.23, 12.77]], "finish": "marble", "note": "Open landing over the hall. Link to every first-floor room." },
+    { "id": "bath2", "level": "first", "name": "Bathroom", "rects": [[7.6, 11.77, 0.23, 3.9]], "finish": "bath", "note": "WC, basin and shower." },
+    { "id": "stairwell", "level": "first", "name": "Stair & Gallery", "rects": [[7.6, 8.9, 3.9, 8.52]], "finish": "warm", "note": "Top of the stair, behind a glass balustrade." },
+    { "id": "bedc", "level": "first", "name": "Bedroom 4", "rects": [[7.6, 11.77, 8.52, 12.77]], "finish": "oak", "note": "Double bed and wardrobe. Window to the back and the side." },
+
+    { "id": "roof", "level": "roof", "name": "Roof Terrace", "rects": [[0.23, 11.77, 0.23, 8.9], [0.23, 6.2, 8.9, 12.77], [7.48, 11.77, 8.9, 12.77]], "finish": "terrace", "note": "Walkable terrace behind a 1.1 m parapet, reached by the roof stair. Water tank, planters and a small table." }
+  ],
+  "furniture": [
+    { "id": "sofa", "level": "ground", "room": "living", "type": "sofa", "x": 2.3, "z": 1, "w": 2, "d": 0.85, "h": 0.8 },
+    { "id": "armchair", "level": "ground", "room": "living", "type": "chair", "x": 0.95, "z": 2.5, "w": 0.75, "d": 0.75, "h": 0.8 },
+    { "id": "coffee", "level": "ground", "room": "living", "type": "table", "x": 2.3, "z": 2.3, "w": 1.1, "d": 0.6, "h": 0.4 },
+    { "id": "tv", "level": "ground", "room": "living", "type": "media", "x": 2.3, "z": 4.9, "w": 1.8, "d": 0.35, "h": 0.5 },
+    { "id": "bed1-bed", "level": "ground", "room": "bed1", "type": "bed", "x": 2.3, "z": 7.4, "w": 1.6, "d": 2, "h": 0.55 },
+    { "id": "bed1-wardrobe", "level": "ground", "room": "bed1", "type": "wardrobe", "x": 0.56, "z": 7.5, "w": 0.55, "d": 1.8, "h": 2.1 },
+    { "id": "bed1-side", "level": "ground", "room": "bed1", "type": "table", "x": 3.5, "z": 6.2, "w": 0.45, "d": 0.45, "h": 0.5 },
+    { "id": "bath1-wc", "level": "ground", "room": "bath1", "type": "wc", "x": 0.8, "z": 9.7, "w": 0.4, "d": 0.65, "h": 0.42 },
+    { "id": "bath1-basin", "level": "ground", "room": "bath1", "type": "basin", "x": 1.8, "z": 9.6, "w": 0.6, "d": 0.45, "h": 0.82 },
+    { "id": "bath1-shower", "level": "ground", "room": "bath1", "type": "shower", "x": 3.6, "z": 11.8, "w": 0.9, "d": 0.9, "h": 0.06 },
+    { "id": "dining", "level": "ground", "room": "hall", "type": "table", "x": 6, "z": 9, "w": 1.5, "d": 0.9, "h": 0.75 },
+    { "id": "chair-a", "level": "ground", "room": "hall", "type": "chair", "x": 6, "z": 8.1, "w": 0.45, "d": 0.45, "h": 0.85 },
+    { "id": "chair-b", "level": "ground", "room": "hall", "type": "chair", "x": 6, "z": 9.9, "w": 0.45, "d": 0.45, "h": 0.85 },
+    { "id": "console", "level": "ground", "room": "hall", "type": "table", "x": 6, "z": 12.35, "w": 1.4, "d": 0.4, "h": 0.8 },
+    { "id": "counter-a", "level": "ground", "room": "kitchen", "type": "counter", "x": 9.7, "z": 0.62, "w": 3.8, "d": 0.6, "h": 0.9 },
+    { "id": "counter-b", "level": "ground", "room": "kitchen", "type": "counter", "x": 11.35, "z": 2.2, "w": 0.6, "d": 2.6, "h": 0.9 },
+    { "id": "fridge", "level": "ground", "room": "kitchen", "type": "fridge", "x": 8.2, "z": 3.4, "w": 0.7, "d": 0.7, "h": 1.9 },
+    { "id": "bed2-bed", "level": "ground", "room": "bed2", "type": "bed", "x": 9.7, "z": 11, "w": 1.6, "d": 2, "h": 0.55 },
+    { "id": "bed2-wardrobe", "level": "ground", "room": "bed2", "type": "wardrobe", "x": 11.3, "z": 10.6, "w": 0.5, "d": 1.8, "h": 2.1 },
+    { "id": "bed2-desk", "level": "ground", "room": "bed2", "type": "table", "x": 8.2, "z": 9.2, "w": 1.2, "d": 0.55, "h": 0.75 },
+
+    { "id": "master-bed", "level": "first", "room": "master", "type": "bed", "x": 2.3, "z": 3.4, "w": 1.8, "d": 2.1, "h": 0.55 },
+    { "id": "master-wardrobe", "level": "first", "room": "master", "type": "wardrobe", "x": 0.56, "z": 2.6, "w": 0.55, "d": 2, "h": 2.1 },
+    { "id": "master-side-a", "level": "first", "room": "master", "type": "table", "x": 3.6, "z": 2.3, "w": 0.45, "d": 0.45, "h": 0.5 },
+    { "id": "master-side-b", "level": "first", "room": "master", "type": "table", "x": 3.6, "z": 4.5, "w": 0.45, "d": 0.45, "h": 0.5 },
+    { "id": "bedb-bed", "level": "first", "room": "bedb", "type": "bed", "x": 2.3, "z": 9.7, "w": 1.6, "d": 2, "h": 0.55 },
+    { "id": "bedb-wardrobe", "level": "first", "room": "bedb", "type": "wardrobe", "x": 0.56, "z": 8.2, "w": 0.55, "d": 1.8, "h": 2.1 },
+    { "id": "bath2-wc", "level": "first", "room": "bath2", "type": "wc", "x": 11.2, "z": 0.85, "w": 0.4, "d": 0.65, "h": 0.42 },
+    { "id": "bath2-basin", "level": "first", "room": "bath2", "type": "basin", "x": 10, "z": 0.6, "w": 0.6, "d": 0.45, "h": 0.82 },
+    { "id": "bath2-shower", "level": "first", "room": "bath2", "type": "shower", "x": 8.3, "z": 2.8, "w": 0.9, "d": 0.9, "h": 0.06 },
+    { "id": "bedc-bed", "level": "first", "room": "bedc", "type": "bed", "x": 9.7, "z": 11, "w": 1.6, "d": 2, "h": 0.55 },
+    { "id": "bedc-wardrobe", "level": "first", "room": "bedc", "type": "wardrobe", "x": 11.3, "z": 9.7, "w": 0.5, "d": 1.6, "h": 2.1 },
+
+    { "id": "roof-tank", "level": "roof", "room": "roof", "type": "tank", "x": 10.4, "z": 11.6, "w": 1.2, "d": 1.2, "h": 1.1 },
+    { "id": "roof-table", "level": "roof", "room": "roof", "type": "table", "x": 3, "z": 3, "w": 1.2, "d": 0.8, "h": 0.75 },
+    { "id": "roof-chair-a", "level": "roof", "room": "roof", "type": "chair", "x": 1.9, "z": 3, "w": 0.45, "d": 0.45, "h": 0.85 },
+    { "id": "roof-chair-b", "level": "roof", "room": "roof", "type": "chair", "x": 4.1, "z": 3, "w": 0.45, "d": 0.45, "h": 0.85 },
+    { "id": "roof-planter-a", "level": "roof", "room": "roof", "type": "planter", "x": 0.9, "z": 0.9, "w": 0.8, "d": 0.8, "h": 0.5 },
+    { "id": "roof-planter-b", "level": "roof", "room": "roof", "type": "planter", "x": 0.9, "z": 11.8, "w": 0.8, "d": 0.8, "h": 0.5 }
+  ],
+  "stairs": [
+    { "id": "main-stair", "from": "ground", "to": "first", "x0": 8.9, "x1": 11.77, "z0": 4.02, "z1": 7.9, "risers": 18 },
+    { "id": "roof-stair", "from": "first", "to": "roof", "x0": 6.2, "x1": 7.48, "z0": 8.9, "z1": 12.77, "risers": 14, "flip": true }
+  ]
+}
