@@ -983,3 +983,12 @@ This increment adds regression coverage only; it does not change collision seman
 - [x] Check room ordering and ring-start rotation invariance for the concave fixture.
 - [ ] Generalize the independent oracle to arbitrary simple concave rings and polygon holes.
 - [ ] Add seeded deterministic polygon-set differential tests before interactive room merge/split editing.
+
+
+### Independent courtyard-hole oracle — 2026-12-14
+
+- [x] Add an analytically decomposed rectangular-annulus overlap fixture independent of production polygon booleans.
+- [x] Verify that a room crossing the courtyard boundary overlaps only the annular material (2 square units).
+- [x] Verify that an explicit island wholly inside the courtyard hole is accepted without positive-area overlap.
+- [ ] Generalize independent differential coverage to non-rectangular holes, concave rings with holes and nested islands.
+- [ ] Add deterministic seeded polygon-set comparisons before enabling interactive room-boundary repair.

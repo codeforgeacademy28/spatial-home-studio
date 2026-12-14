@@ -1154,3 +1154,11 @@ Non-blocking warnings remain: npm 11 reported esbuild@0.28.2's postinstall scrip
 - Expected intersection: 1.25 square units; added room-order and ring-start rotation invariance coverage.
 - Test-only change; no production geometry, schema, tolerance policy or dependency changed.
 - Final-head CI, typecheck, full tests, audit and production build remain pending.
+
+
+## Courtyard-hole overlap differential regressions — 2026-12-14
+
+- Added an independent interval-arithmetic oracle for a rectangular courtyard ring intersected by a second room; the material intersection is 2 square units.
+- Added a companion case proving a room wholly inside the courtyard void is not reported as overlapping the ring, with exact target coverage preserved by the explicit island region.
+- Test-only change; production geometry, tolerance policy, schemas and dependencies are unchanged.
+- Final-head CI, audit, typecheck, full Vitest and production build remain pending. General arbitrary-hole clipping and seeded polygon-set comparisons remain outstanding.
