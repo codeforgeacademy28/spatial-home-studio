@@ -137,6 +137,24 @@ class WorkerTests(unittest.TestCase):
                 self.assertEqual(response["error"]["code"], expected_code)
                 self.assertNotIn("result", response)
 
+    def test_rejects_boolean_and_string_member_action_components_without_partial_results(self):
+        class CoercibleNonNumericMember(FakeMember):
+            def __init__(self, component):
+                self.component = component
+
+            def f(self, combo):
+                values = [0.0] * 12
+                values[4] = self.component
+                return values
+
+        for label, component in (("boolean", True), ("numeric string", "1.25")):
+            with self.subTest(component=label):
+                model = FakeModel()
+                model.members["beam"] = CoercibleNonNumericMember(component)
+                response = handle_request({"protocolVersion": 1, "plan": plan_fixture()}, lambda: model)
+                self.assertEqual(response["error"]["code"], "INVALID_SOLVER_RESULT")
+                self.assertNotIn("result", response)
+
     def test_builds_model_and_returns_finite_results(self):
         model = FakeModel()
         result = execute_plan(plan_fixture(), lambda: model)
