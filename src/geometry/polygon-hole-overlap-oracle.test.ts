@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { validateRoomBoundaryCoverage, type RoomCoverageRegion } from "./room-coverage";
-import type { Point2 } from "./primitives";
 
 const tolerance = { linear: 1e-8, area: 1e-10 };
 const rect = (left: number, bottom: number, right: number, top: number): RoomCoverageRegion => ({
