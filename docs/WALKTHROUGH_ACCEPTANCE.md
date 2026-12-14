@@ -471,3 +471,11 @@ CI verification record for PR #288 final code head `f2f006e840d40a1bc3a41610c1c0
 - [x] Production build.
 - [ ] Browser/device walkthrough and visual parity acceptance.
 - [ ] Independent mesh-oracle comparison and qualified engineering review.
+
+
+## Courtyard-hole overlap regression acceptance
+
+- [ ] Automated: a room crossing a courtyard boundary reports overlap only against annular material, not the void.
+- [ ] Automated: an explicit island wholly inside a courtyard hole is accepted without positive-area overlap.
+- [ ] Browser: courtyard and nested-island boundaries remain visually distinct during room selection, editing and walkthrough.
+- [ ] Browser: room-boundary merge/split preview refuses an operation that fills or crosses a courtyard void unless the user explicitly changes the target geometry.
