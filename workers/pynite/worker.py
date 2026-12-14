@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import math
+import numbers
 import sys
 from typing import Any, Callable
 
@@ -313,8 +314,13 @@ def validate_plan(plan: Any) -> dict[str, Any]:
 def _vector(value: Any, label: str, expected: int) -> list[float]:
     try:
         flattened = value.reshape(-1).tolist() if hasattr(value, "reshape") else list(value)
+        if any(isinstance(component, bool) or not isinstance(component, numbers.Real)
+               for component in flattened):
+            raise WorkerError("INVALID_SOLVER_RESULT", label + " contains a non-real numeric component")
         values = [float(component) for component in flattened]
-    except (TypeError, ValueError):
+    except WorkerError:
+        raise
+    except (TypeError, ValueError, OverflowError):
         raise WorkerError("INVALID_SOLVER_RESULT", label + " is not a numeric vector")
     if len(values) != expected or not all(math.isfinite(item) for item in values):
         raise WorkerError("INVALID_SOLVER_RESULT", label + " has invalid dimensions or non-finite values")
