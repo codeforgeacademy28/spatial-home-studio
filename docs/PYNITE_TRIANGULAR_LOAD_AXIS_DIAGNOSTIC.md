@@ -83,3 +83,12 @@ The application failures are outside this worker-only branch and are not represe
 The worker protocol tests now exercise non-finite values across every serialized result family: nodal displacement, support reaction, local member-end action, and global member-end action. NaN displacement and reaction values must return `INVALID_NUMBER`; non-finite local/global action vectors must return `INVALID_SOLVER_RESULT`. Every case asserts that the protocol response contains no partial `result` payload. The tests use injected fake solver objects and verify fail-closed mapping/serialization only; they do not simulate matrix conditioning or prove that the finite-element solution is physically valid.
 
 The production adapter was not changed. No solver dependency, unit convention, DOF mapping, release mapping, support mapping, load conversion, numerical tolerance, or public contract changed. The pinned PyNite analytical benchmark evidence remains the successful parent run #48984599519. The application workflow #48984599542 completed dependency installation, audit gates and TypeScript typecheck, then failed unit tests; production build was skipped. No application-wide green result is claimed.
+
+
+## Strict numeric member-action vector typing (2026-12-14)
+
+The member-action vector mapper now rejects booleans and string values even when Python could coerce them to floating-point numbers (for example, `True` or `"1.25"`). Only real numeric components are accepted before finite-value and exact-length checks. This prevents malformed solver objects or adapter regressions from silently turning non-numeric values into plausible force/moment values.
+
+Focused fake-model regressions cover both a boolean and a numeric string in a 12-component local member-action vector. Both must return `INVALID_SOLVER_RESULT` and omit the entire `result` payload. Existing NumPy-backed PyNite vectors are flattened to Python scalar values before this strict check, preserving the supported pinned API path.
+
+This is protocol/type-integrity validation only. It does not add equilibrium verification, matrix conditioning, internal-mechanism detection or structural safety assessment. PyNiteFEA remains pinned to revision `88787712a4b0ff2269d266dbef75612e7f8802a9` (MIT); no runtime dependency or numerical tolerance changes.
