@@ -1,0 +1,81 @@
+import { describe, expect, it } from "vitest";
+import { validateRoomBoundaryCoverage, type RoomCoverageRegion } from "./room-coverage";
+import type { Point2 } from "./primitives";
+
+const tolerance = { linear: 1e-8, area: 1e-10 };
+const rect = (left: number, bottom: number, right: number, top: number): RoomCoverageRegion => ({
+  outer: [
+    { x: left, y: bottom }, { x: right, y: bottom },
+    { x: right, y: top }, { x: left, y: top },
+  ],
+  holes: [],
+});
+
+// Independent exact-coordinate reference: decompose the rectangular annulus
+// into four disjoint rectangles, then intersect each with the second room.
+const intersectionArea = (
+  a: { left: number; bottom: number; right: number; top: number },
+  b: { left: number; bottom: number; right: number; top: number },
+): number => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left))
+  * Math.max(0, Math.min(a.top, b.top) - Math.max(a.bottom, b.bottom));
+
+describe("independent polygon-hole overlap oracle", () => {
+  it("detects only the material portion of a room crossing a courtyard boundary", () => {
+    const courtyard: RoomCoverageRegion = {
+      outer: rect(0, 0, 10, 10).outer,
+      holes: [[
+        { x: 3, y: 3 }, { x: 3, y: 7 },
+        { x: 7, y: 7 }, { x: 7, y: 3 },
+      ]],
+    };
+    const crossingRoom = rect(2, 4, 4, 6);
+    const clip = { left: 2, bottom: 4, right: 4, top: 6 };
+    const annulusParts = [
+      { left: 0, bottom: 0, right: 10, top: 3 },
+      { left: 0, bottom: 7, right: 10, top: 10 },
+      { left: 0, bottom: 3, right: 3, top: 7 },
+      { left: 7, bottom: 3, right: 10, top: 7 },
+    ];
+    const expected = annulusParts.reduce((sum, part) => sum + intersectionArea(part, clip), 0);
+    expect(expected).toBe(2);
+
+    const result = validateRoomBoundaryCoverage(
+      { regions: [rect(0, 0, 10, 10)] },
+      [
+        { id: "courtyard-ring", regions: [courtyard] },
+        { id: "crossing-room", regions: [crossingRoom] },
+      ],
+      tolerance,
+    );
+
+    expect(result.valid).toBe(false);
+    expect(result.overlapArea).toBeCloseTo(expected, 10);
+    expect(result.issues.map(issue => issue.code)).toContain("ROOM_OVERLAP");
+  });
+
+  it("does not count material wholly inside a courtyard hole as overlap", () => {
+    const courtyard: RoomCoverageRegion = {
+      outer: rect(0, 0, 10, 10).outer,
+      holes: [[
+        { x: 3, y: 3 }, { x: 3, y: 7 },
+        { x: 7, y: 7 }, { x: 7, y: 3 },
+      ]],
+    };
+    const island = rect(4, 4, 6, 6);
+    const result = validateRoomBoundaryCoverage(
+      { regions: [courtyard, island] },
+      [
+        { id: "courtyard-ring", regions: [courtyard] },
+        { id: "courtyard-island", regions: [island] },
+      ],
+      tolerance,
+    );
+
+    expect(result.valid).toBe(true);
+    expect(result.targetArea).toBeCloseTo(88, 10);
+    expect(result.assignedUnionArea).toBeCloseTo(88, 10);
+    expect(result.overlapArea).toBeCloseTo(0, 10);
+    expect(result.uncoveredArea).toBeCloseTo(0, 10);
+    expect(result.outsideArea).toBeCloseTo(0, 10);
+  });
+});
