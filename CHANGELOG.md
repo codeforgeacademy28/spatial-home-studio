@@ -1233,3 +1233,10 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Added a test-only analytic overlap reference for an orthogonal concave L-shaped room intersecting a rectangle. The L is decomposed into two non-overlapping rectangles and interval arithmetic yields an independent 1.25 square-unit reference.
 - Added room-order and ring-start rotation invariance checks.
 - No production geometry, canonical schema, tolerance policy or dependency changed. Final-head CI and all required verification stages remain pending.
+
+
+## Unreleased — independent courtyard-hole overlap regressions (2026-12-14)
+
+- Added `src/geometry/polygon-hole-overlap-oracle.test.ts` with a test-only interval-arithmetic reference for a rectangular annulus intersecting a second room (2 square units of material overlap).
+- Added a companion explicit-island case wholly within the courtyard void; it must remain non-overlapping while preserving exact target coverage.
+- No production geometry, tolerance policy, canonical schema or runtime dependency changed. Final-head dependency audit, typecheck, full tests and production build remain pending.
