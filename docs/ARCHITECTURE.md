@@ -691,3 +691,8 @@ The test-only convex clipping oracle now also covers containment without boundar
 ## Independent concave room-overlap oracle — 2026-12-13
 
 A test-only analytic reference decomposes an orthogonal concave L-shaped room into two non-overlapping rectangles and intersects each with a clipping rectangle using interval arithmetic. The expected intersection is 1.25 square units. This checks the production room-overlap diagnostic without calling the production boolean kernel. The fixture is deliberately limited to this orthogonal decomposition; it is not a general concave clipping oracle and does not cover holes.
+
+
+## Independent courtyard-hole overlap oracle — 2026-12-14
+
+A test-only analytic reference decomposes a rectangular annulus into four disjoint rectangles and intersects each with a second rectangle using interval arithmetic. The fixture checks that only the portion inside annular material contributes to inter-room overlap (2 square units), while a separate island wholly inside the courtyard hole remains non-overlapping. This is a focused rectangular-hole reference, not a general polygon-with-holes clipping implementation. No runtime dependency or production geometry code is added.
