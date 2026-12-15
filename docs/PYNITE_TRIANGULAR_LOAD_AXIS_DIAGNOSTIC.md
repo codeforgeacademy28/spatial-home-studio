@@ -92,3 +92,12 @@ The member-action vector mapper now rejects booleans and string values even when
 Focused fake-model regressions cover both a boolean and a numeric string in a 12-component local member-action vector. Both must return `INVALID_SOLVER_RESULT` and omit the entire `result` payload. Existing NumPy-backed PyNite vectors are flattened to Python scalar values before this strict check, preserving the supported pinned API path.
 
 This is protocol/type-integrity validation only. It does not add equilibrium verification, matrix conditioning, internal-mechanism detection or structural safety assessment. PyNiteFEA remains pinned to revision `88787712a4b0ff2269d266dbef75612e7f8802a9` (MIT); no runtime dependency or numerical tolerance changes.
+
+
+## Non-real NumPy scalar boundary regression (2026-12-15)
+
+The strict 12-component member-action vector boundary now has additional focused regressions for `numpy.bool_`, Python complex, and `numpy.complex128` values. These cases are distinct from ordinary Python booleans and numeric strings: NumPy scalar wrappers can otherwise be overlooked when hardening a Python/NumPy adapter boundary. Each injected component must produce `INVALID_SOLVER_RESULT` and the JSON-line response must omit the complete `result` payload.
+
+This is a protocol type-integrity test only. It does not change PyNite numerical inputs, the SI model-plan contract, DOF/release/support/load mapping, solver dependencies, benchmark references, or tolerances. It does not add global equilibrium or matrix-conditioning logic.
+
+Verification for this increment is pending its own GitHub Actions run. The latest recorded parent PR #326 run remains pinned PyNite workflow #49299675859 (completed successfully) and application workflow #49299675969 (failed during unit tests after typecheck passed; production build was skipped). These parent results are not evidence that this new regression has executed. PyNite remains pinned to immutable revision `88787712a4b0ff2269d266dbef75612e7f8802a9`, MIT. Human engineering review remains mandatory; no adequacy, safety, code-compliance or certification claim is made.
