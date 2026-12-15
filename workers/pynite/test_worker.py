@@ -156,6 +156,15 @@ class WorkerTests(unittest.TestCase):
                 self.assertNotIn("result", response)
 
     def test_rejects_numpy_boolean_and_complex_member_action_components(self):
+        class NonRealMember(FakeMember):
+            def __init__(self, component):
+                self.component = component
+
+            def f(self, combo):
+                values = [0.0] * 12
+                values[4] = self.component
+                return values
+
         # NumPy scalar types must not bypass the strict Python numeric boundary.
         # numpy.bool_ is not a Python bool, and complex values are not real forces.
         cases = [
@@ -166,7 +175,7 @@ class WorkerTests(unittest.TestCase):
         for label, component in cases:
             with self.subTest(component=label):
                 model = FakeModel()
-                model.members["beam"] = CoercibleNonNumericMember(component)
+                model.members["beam"] = NonRealMember(component)
                 response = handle_request(
                     {"protocolVersion": 1, "plan": plan_fixture()},
                     lambda: model,
