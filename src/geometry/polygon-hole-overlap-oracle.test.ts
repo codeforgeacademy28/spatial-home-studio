@@ -77,4 +77,51 @@ describe("independent polygon-hole overlap oracle", () => {
     expect(result.uncoveredArea).toBeCloseTo(0, 10);
     expect(result.outsideArea).toBeCloseTo(0, 10);
   });
+  it("preserves a triangular courtyard void and a separately assigned island under ring reversal", () => {
+    const triangularHole = [
+      { x: 2, y: 2 }, { x: 2, y: 8 }, { x: 8, y: 2 },
+    ];
+    const courtyard: RoomCoverageRegion = {
+      outer: rect(0, 0, 10, 10).outer,
+      holes: [triangularHole],
+    };
+    const island: RoomCoverageRegion = {
+      outer: [
+        { x: 3, y: 3 }, { x: 3, y: 4 }, { x: 4, y: 3 },
+      ],
+      holes: [],
+    };
+    const reversedCourtyard: RoomCoverageRegion = {
+      outer: [...courtyard.outer].reverse(),
+      holes: [[...triangularHole].reverse()],
+    };
+    const reversedIsland: RoomCoverageRegion = {
+      outer: [...island.outer].reverse(),
+      holes: [],
+    };
+
+    // Triangle hole area = 18; the nested triangular island area = 0.5.
+    // The explicit target therefore contains 100 - 18 + 0.5 = 82.5.
+    for (const [targetCourtyard, targetIsland, roomCourtyard, roomIsland] of [
+      [courtyard, island, courtyard, island],
+      [reversedCourtyard, reversedIsland, reversedCourtyard, reversedIsland],
+    ]) {
+      const result = validateRoomBoundaryCoverage(
+        { regions: [targetCourtyard, targetIsland] },
+        [
+          { id: "triangular-courtyard", regions: [roomCourtyard] },
+          { id: "triangular-island", regions: [roomIsland] },
+        ],
+        tolerance,
+      );
+
+      expect(result.valid).toBe(true);
+      expect(result.targetArea).toBeCloseTo(82.5, 10);
+      expect(result.assignedUnionArea).toBeCloseTo(82.5, 10);
+      expect(result.overlapArea).toBeCloseTo(0, 10);
+      expect(result.uncoveredArea).toBeCloseTo(0, 10);
+      expect(result.outsideArea).toBeCloseTo(0, 10);
+    }
+  });
+
 });
