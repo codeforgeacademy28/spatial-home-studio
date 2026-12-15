@@ -1162,3 +1162,6 @@ Non-blocking warnings remain: npm 11 reported esbuild@0.28.2's postinstall scrip
 - Added a companion case proving a room wholly inside the courtyard void is not reported as overlapping the ring, with exact target coverage preserved by the explicit island region.
 - Test-only change; production geometry, tolerance policy, schemas and dependencies are unchanged.
 - Final-head CI, audit, typecheck, full Vitest and production build remain pending. General arbitrary-hole clipping and seeded polygon-set comparisons remain outstanding.
+
+
+- Added a deterministic triangular-courtyard regression with a nested triangular island. The independent reference uses exact shoelace areas (82.5 square units) and checks reversed ring winding. New head CI is pending; no pass is claimed until dependency audit, typecheck, full Vitest and production build complete. General non-rectangular polygon-with-hole clipping and seeded arbitrary polygon sets remain outstanding.
