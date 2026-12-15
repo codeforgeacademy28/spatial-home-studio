@@ -992,3 +992,7 @@ This increment adds regression coverage only; it does not change collision seman
 - [x] Verify that an explicit island wholly inside the courtyard hole is accepted without positive-area overlap.
 - [ ] Generalize independent differential coverage to non-rectangular holes, concave rings with holes and nested islands.
 - [ ] Add deterministic seeded polygon-set comparisons before enabling interactive room-boundary repair.
+
+
+- [x] Add an exact triangular courtyard-hole and nested-island coverage fixture with reversed-winding invariance.
+- [ ] Extend independent differential coverage to arbitrary concave polygon-with-hole intersections, boundary contacts and seeded deterministic polygon sets.

@@ -696,3 +696,8 @@ A test-only analytic reference decomposes an orthogonal concave L-shaped room in
 ## Independent courtyard-hole overlap oracle — 2026-12-14
 
 A test-only analytic reference decomposes a rectangular annulus into four disjoint rectangles and intersects each with a second rectangle using interval arithmetic. The fixture checks that only the portion inside annular material contributes to inter-room overlap (2 square units), while a separate island wholly inside the courtyard hole remains non-overlapping. This is a focused rectangular-hole reference, not a general polygon-with-holes clipping implementation. No runtime dependency or production geometry code is added.
+
+
+## Non-rectangular courtyard oracle coverage
+
+The room-coverage regression suite now includes an exact triangular courtyard hole with a separately assigned triangular island. The fixture derives its target area from the shoelace formula (100 − 18 + 0.5 = 82.5 square units) and repeats validation with reversed outer, hole and island winding. This is a test-only analytic fixture; it does not extend the production boolean algorithm or establish arbitrary polygon-with-hole clipping.

@@ -1240,3 +1240,10 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Added `src/geometry/polygon-hole-overlap-oracle.test.ts` with a test-only interval-arithmetic reference for a rectangular annulus intersecting a second room (2 square units of material overlap).
 - Added a companion explicit-island case wholly within the courtyard void; it must remain non-overlapping while preserving exact target coverage.
 - No production geometry, tolerance policy, canonical schema or runtime dependency changed. Final-head dependency audit, typecheck, full tests and production build remain pending.
+
+
+## Unreleased — triangular courtyard and nested-island oracle fixture (2026-12-15)
+
+- Add a deterministic exact-area regression for a triangular courtyard void and a separately assigned triangular island (100 − 18 + 0.5 = 82.5 square units).
+- Repeat coverage validation with reversed outer, hole and island winding to check normalization invariance.
+- Update architecture, implementation status, roadmap and consolidated walkthrough acceptance. No runtime dependency or production geometry implementation changed. Final-head CI is pending; no verification pass is claimed.

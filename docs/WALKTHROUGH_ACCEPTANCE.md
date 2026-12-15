@@ -479,3 +479,6 @@ CI verification record for PR #288 final code head `f2f006e840d40a1bc3a41610c1c0
 - [ ] Automated: an explicit island wholly inside a courtyard hole is accepted without positive-area overlap.
 - [ ] Browser: courtyard and nested-island boundaries remain visually distinct during room selection, editing and walkthrough.
 - [ ] Browser: room-boundary merge/split preview refuses an operation that fills or crosses a courtyard void unless the user explicitly changes the target geometry.
+
+
+- [ ] Confirm the triangular courtyard and nested-island fixture remains covered after the stacked geometry PRs are integrated; verify both original and reversed ring winding produce identical coverage diagnostics.
