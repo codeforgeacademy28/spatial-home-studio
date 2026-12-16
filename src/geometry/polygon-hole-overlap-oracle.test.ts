@@ -125,3 +125,40 @@ describe("independent polygon-hole overlap oracle", () => {
   });
 
 });
+
+
+describe("multi-region room coverage with courtyard islands", () => {
+  it("counts disjoint regions once while preserving a separately assigned courtyard island", () => {
+    const courtyard: RoomCoverageRegion = {
+      outer: rect(0, 0, 10, 10).outer,
+      holes: [[
+        { x: 3, y: 3 }, { x: 3, y: 7 },
+        { x: 7, y: 7 }, { x: 7, y: 3 },
+      ]],
+    };
+    const island = rect(4, 4, 6, 6);
+    const annex = rect(12, 0, 15, 2);
+    const target = { regions: [courtyard, island, annex] };
+    const rooms = [
+      { id: "living", regions: [courtyard, annex] },
+      { id: "courtyard-island", regions: [island] },
+    ];
+
+    for (const [orderedTarget, orderedRooms] of [
+      [target, rooms],
+      [{ regions: [annex, island, courtyard] }, [
+        { id: "courtyard-island", regions: [island] },
+        { id: "living", regions: [annex, courtyard] },
+      ]],
+    ] as const) {
+      const result = validateRoomBoundaryCoverage(orderedTarget, orderedRooms, tolerance);
+      // 100 outer - 16 courtyard + 4 island + 6 disjoint annex = 94.
+      expect(result.valid).toBe(true);
+      expect(result.targetArea).toBeCloseTo(94, 10);
+      expect(result.assignedUnionArea).toBeCloseTo(94, 10);
+      expect(result.overlapArea).toBeCloseTo(0, 10);
+      expect(result.uncoveredArea).toBeCloseTo(0, 10);
+      expect(result.outsideArea).toBeCloseTo(0, 10);
+    }
+  });
+});
