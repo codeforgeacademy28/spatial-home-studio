@@ -482,3 +482,11 @@ CI verification record for PR #288 final code head `f2f006e840d40a1bc3a41610c1c0
 
 
 - [ ] Confirm the triangular courtyard and nested-island fixture remains covered after the stacked geometry PRs are integrated; verify both original and reversed ring winding produce identical coverage diagnostics.
+
+
+## Multi-region semantic room coverage — 2026-12-16
+
+- [ ] Confirm one semantic room can own a courtyard-bearing region and a disjoint annex without double-counting area.
+- [ ] Confirm a nested island inside the courtyard void remains separately assignable and does not overlap the surrounding room.
+- [ ] Repeat coverage with target-region order, room order and per-room region order permutations; require identical target/union area and zero uncovered, outside and overlap diagnostics.
+- [ ] Complete full CI and browser acceptance on the final integrated stack; this test does not validate wall-thickness offsets or semantic room inference.
