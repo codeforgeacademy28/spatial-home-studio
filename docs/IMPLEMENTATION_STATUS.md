@@ -1168,3 +1168,6 @@ Non-blocking warnings remain: npm 11 reported esbuild@0.28.2's postinstall scrip
 
 
 - Added a deterministic multi-region room coverage regression combining a courtyard-with-hole, a separately assigned nested island, and a disjoint annex assigned to the same semantic room. The exact usable target and assigned union are both 94 square units under target/room ordering permutations. This exercises the existing polygon-set representation; no production algorithm or dependency changed. Final-head CI is pending.
+
+
+CI audit on 2026-12-16 found that the preceding triangular-courtyard regression reversed both outer and hole winding, violating the explicit input contract (`outer` counter-clockwise, `holes` clockwise). The stacked follow-up corrects the metamorphic case to rotate cyclic start vertices while preserving winding. The production validator is unchanged. The earlier PR #327 run passed install, audit and typecheck but failed Vitest (565 passed, 1 failed); production build was skipped. Re-run the complete workflow on the corrected descendant head.
