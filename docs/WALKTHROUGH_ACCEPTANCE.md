@@ -490,3 +490,6 @@ CI verification record for PR #288 final code head `f2f006e840d40a1bc3a41610c1c0
 - [ ] Confirm a nested island inside the courtyard void remains separately assignable and does not overlap the surrounding room.
 - [ ] Repeat coverage with target-region order, room order and per-room region order permutations; require identical target/union area and zero uncovered, outside and overlap diagnostics.
 - [ ] Complete full CI and browser acceptance on the final integrated stack; this test does not validate wall-thickness offsets or semantic room inference.
+
+
+- [ ] Confirm cyclic ring-start rotation preserves coverage while outer/hole winding remains in the documented canonical direction; separately confirm invalid winding is rejected rather than silently normalized.
