@@ -706,3 +706,6 @@ The room-coverage regression suite now includes an exact triangular courtyard ho
 ## Multi-region room coverage contract
 
 A semantic room may own multiple disjoint polygon regions. Coverage validation must union those regions once, preserve holes as voids, and keep separately assigned islands as distinct room material. Regression fixtures cover a courtyard, an island in its void, and a disjoint annex assigned to the same semantic room. Input ordering must not change area diagnostics. This remains planar coverage validation, not semantic inference or wall-thickness compensation.
+
+
+The room-coverage input contract requires counter-clockwise outer rings and clockwise holes. Equivalent-geometry invariance fixtures therefore rotate cyclic start vertices while preserving required winding; reversing winding is intentionally invalid input and must not be treated as accepted normalization.
