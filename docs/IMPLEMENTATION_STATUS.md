@@ -1165,3 +1165,6 @@ Non-blocking warnings remain: npm 11 reported esbuild@0.28.2's postinstall scrip
 
 
 - Added a deterministic triangular-courtyard regression with a nested triangular island. The independent reference uses exact shoelace areas (82.5 square units) and checks reversed ring winding. New head CI is pending; no pass is claimed until dependency audit, typecheck, full Vitest and production build complete. General non-rectangular polygon-with-hole clipping and seeded arbitrary polygon sets remain outstanding.
+
+
+- Added a deterministic multi-region room coverage regression combining a courtyard-with-hole, a separately assigned nested island, and a disjoint annex assigned to the same semantic room. The exact usable target and assigned union are both 94 square units under target/room ordering permutations. This exercises the existing polygon-set representation; no production algorithm or dependency changed. Final-head CI is pending.
