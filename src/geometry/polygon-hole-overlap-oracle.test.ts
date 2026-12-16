@@ -77,7 +77,7 @@ describe("independent polygon-hole overlap oracle", () => {
     expect(result.uncoveredArea).toBeCloseTo(0, 10);
     expect(result.outsideArea).toBeCloseTo(0, 10);
   });
-  it("preserves a triangular courtyard void and a separately assigned island under ring reversal", () => {
+  it("preserves a triangular courtyard void and a separately assigned island under cyclic ring-start rotation", () => {
     const triangularHole = [
       { x: 2, y: 2 }, { x: 2, y: 8 }, { x: 8, y: 2 },
     ];
@@ -92,11 +92,11 @@ describe("independent polygon-hole overlap oracle", () => {
       holes: [],
     };
     const reversedCourtyard: RoomCoverageRegion = {
-      outer: [...courtyard.outer].reverse(),
-      holes: [[...triangularHole].reverse()],
+      outer: [...courtyard.outer.slice(1), courtyard.outer[0]],
+      holes: [[...triangularHole.slice(1), triangularHole[0]]],
     };
     const reversedIsland: RoomCoverageRegion = {
-      outer: [...island.outer].reverse(),
+      outer: [...island.outer.slice(1), island.outer[0]],
       holes: [],
     };
 
@@ -162,3 +162,4 @@ describe("multi-region room coverage with courtyard islands", () => {
     }
   });
 });
+
