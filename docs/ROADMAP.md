@@ -996,3 +996,10 @@ This increment adds regression coverage only; it does not change collision seman
 
 - [x] Add an exact triangular courtyard-hole and nested-island coverage fixture with reversed-winding invariance.
 - [ ] Extend independent differential coverage to arbitrary concave polygon-with-hole intersections, boundary contacts and seeded deterministic polygon sets.
+
+
+- [x] Add an exact multi-region room fixture: one semantic room owns a courtyard region plus a disjoint annex, while an island inside the courtyard void is assigned separately; verify target and assigned union are 94 square units under region/room ordering permutations.
+- [ ] Extend differential fixtures to non-orthogonal concave holes, translated coordinates and tolerance-sensitive contacts.
+
+
+- [x] Keep ring-winding validation aligned with the documented input contract: outer rings counter-clockwise, holes clockwise. Test cyclic start-vertex invariance without presenting reversed winding as valid input.

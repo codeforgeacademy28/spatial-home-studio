@@ -1247,3 +1247,17 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Add a deterministic exact-area regression for a triangular courtyard void and a separately assigned triangular island (100 − 18 + 0.5 = 82.5 square units).
 - Repeat coverage validation with reversed outer, hole and island winding to check normalization invariance.
 - Update architecture, implementation status, roadmap and consolidated walkthrough acceptance. No runtime dependency or production geometry implementation changed. Final-head CI is pending; no verification pass is claimed.
+
+
+## Unreleased — multi-region room coverage regression (2026-12-16)
+
+- Add an exact regression for one semantic room composed of a courtyard-with-hole and a disjoint annex, with a separately assigned island inside the courtyard void.
+- Verify the target and assigned union both equal 94 square units, with zero uncovered, outside and inter-room overlap area, under target-region, room and per-room region ordering permutations.
+- Test-only change; no production geometry, tolerance policy or dependency changed. Final-head dependency installation, audit, typecheck, Vitest and production build remain pending.
+
+
+## Unreleased — correct courtyard ring-order metamorphic fixture (2026-12-16)
+
+- Correct the triangular courtyard regression: `validateRoomBoundaryCoverage` intentionally requires CCW outer rings and CW holes, so reversing both is invalid input rather than a valid invariance transformation.
+- Preserve the intended canonical-input permutation check by rotating cyclic start vertices without changing winding. Production geometry and tolerance behavior are unchanged.
+- PR #327 CI run #49460192629 passed dependency installation, audit/vulnerability gates and TypeScript, then failed Vitest with 565 passed and one failed assertion in the reversed-winding fixture; production build was skipped. The corrected descendant must pass full CI before this issue is considered closed.
