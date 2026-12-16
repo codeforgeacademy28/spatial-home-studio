@@ -701,3 +701,8 @@ A test-only analytic reference decomposes a rectangular annulus into four disjoi
 ## Non-rectangular courtyard oracle coverage
 
 The room-coverage regression suite now includes an exact triangular courtyard hole with a separately assigned triangular island. The fixture derives its target area from the shoelace formula (100 − 18 + 0.5 = 82.5 square units) and repeats validation with reversed outer, hole and island winding. This is a test-only analytic fixture; it does not extend the production boolean algorithm or establish arbitrary polygon-with-hole clipping.
+
+
+## Multi-region room coverage contract
+
+A semantic room may own multiple disjoint polygon regions. Coverage validation must union those regions once, preserve holes as voids, and keep separately assigned islands as distinct room material. Regression fixtures cover a courtyard, an island in its void, and a disjoint annex assigned to the same semantic room. Input ordering must not change area diagnostics. This remains planar coverage validation, not semantic inference or wall-thickness compensation.
