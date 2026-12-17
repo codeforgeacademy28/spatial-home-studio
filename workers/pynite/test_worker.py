@@ -183,6 +183,21 @@ class WorkerTests(unittest.TestCase):
                 self.assertEqual(response["error"]["code"], "INVALID_SOLVER_RESULT")
                 self.assertNotIn("result", response)
 
+    def test_accepts_finite_real_numpy_member_action_scalars(self):
+        class RealNumpyMember(FakeMember):
+            def f(self, combo):
+                values = [0.0] * 12
+                values[3] = np.float64(1.25)
+                values[4] = np.float32(-2.5)
+                values[5] = np.int64(3)
+                return values
+
+        model = FakeModel()
+        model.members["beam"] = RealNumpyMember()
+        result = execute_plan(plan_fixture(), lambda: model)
+        actions = result["members"][0]["localEndActionsNAndNm"]
+        self.assertEqual(actions[3:6], [1.25, -2.5, 3.0])
+
     def test_builds_model_and_returns_finite_results(self):
         model = FakeModel()
         result = execute_plan(plan_fixture(), lambda: model)
