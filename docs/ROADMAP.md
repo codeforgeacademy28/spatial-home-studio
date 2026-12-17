@@ -1003,3 +1003,12 @@ This increment adds regression coverage only; it does not change collision seman
 
 
 - [x] Keep ring-winding validation aligned with the documented input contract: outer rings counter-clockwise, holes clockwise. Test cyclic start-vertex invariance without presenting reversed winding as valid input.
+
+
+### Triangular courtyard follow-up — 2026-12-17
+
+- [x] Correct the nested triangular island to counter-clockwise winding.
+- [x] Assert outer/island CCW and courtyard-hole CW signed-area contracts in the regression.
+- [x] Add a 1e9 translated courtyard/island coverage case with unchanged 82.5-unit area.
+- [ ] Run full final-head CI: install, audit, typecheck, Vitest and production build.
+- [ ] Extend independent differential coverage to non-orthogonal concave holes and tolerance-sensitive contacts.
