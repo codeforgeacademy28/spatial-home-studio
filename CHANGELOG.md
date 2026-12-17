@@ -1261,3 +1261,12 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Correct the triangular courtyard regression: `validateRoomBoundaryCoverage` intentionally requires CCW outer rings and CW holes, so reversing both is invalid input rather than a valid invariance transformation.
 - Preserve the intended canonical-input permutation check by rotating cyclic start vertices without changing winding. Production geometry and tolerance behavior are unchanged.
 - PR #327 CI run #49460192629 passed dependency installation, audit/vulnerability gates and TypeScript, then failed Vitest with 565 passed and one failed assertion in the reversed-winding fixture; production build was skipped. The corrected descendant must pass full CI before this issue is considered closed.
+
+
+## Unreleased — triangular courtyard island winding and translation correction (2026-12-17)
+
+- Correct the separately assigned triangular island to the required counter-clockwise material-ring winding; keep the courtyard hole clockwise.
+- Add explicit signed-area assertions and retain cyclic start-vertex rotation without reversing winding.
+- Add a 1e9 translated courtyard/island coverage regression; expected target and assigned union remain 82.5 square units with zero overlap, uncovered and outside area.
+- Based on PR #329 Actions run #49713997002: install, audit/vulnerability gate and TypeScript passed; Vitest failed 566/567 and production build was skipped. New final-head CI is required.
+- No production geometry or dependency changes.
