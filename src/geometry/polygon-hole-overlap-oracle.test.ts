@@ -2,6 +2,15 @@ import { describe, expect, it } from "vitest";
 import { validateRoomBoundaryCoverage, type RoomCoverageRegion } from "./room-coverage";
 
 const tolerance = { linear: 1e-8, area: 1e-10 };
+const signedArea = (ring: Array<{ x: number; y: number }>): number =>
+  ring.reduce((sum, point, index) => {
+    const next = ring[(index + 1) % ring.length];
+    return sum + point.x * next.y - next.x * point.y;
+  }, 0) / 2;
+const translateRegion = (region: RoomCoverageRegion, offset: number): RoomCoverageRegion => ({
+  outer: region.outer.map(point => ({ x: point.x + offset, y: point.y + offset })),
+  holes: region.holes.map(ring => ring.map(point => ({ x: point.x + offset, y: point.y + offset }))),
+});
 const rect = (left: number, bottom: number, right: number, top: number): RoomCoverageRegion => ({
   outer: [
     { x: left, y: bottom }, { x: right, y: bottom },
@@ -86,25 +95,29 @@ describe("independent polygon-hole overlap oracle", () => {
       holes: [triangularHole],
     };
     const island: RoomCoverageRegion = {
+      // Counter-clockwise material island, matching the validator input contract.
       outer: [
-        { x: 3, y: 3 }, { x: 3, y: 4 }, { x: 4, y: 3 },
+        { x: 3, y: 3 }, { x: 4, y: 3 }, { x: 3, y: 4 },
       ],
       holes: [],
     };
-    const reversedCourtyard: RoomCoverageRegion = {
+    const rotatedCourtyard: RoomCoverageRegion = {
       outer: [...courtyard.outer.slice(1), courtyard.outer[0]],
       holes: [[...triangularHole.slice(1), triangularHole[0]]],
     };
-    const reversedIsland: RoomCoverageRegion = {
+    const rotatedIsland: RoomCoverageRegion = {
       outer: [...island.outer.slice(1), island.outer[0]],
       holes: [],
     };
+    expect(signedArea(courtyard.outer)).toBeGreaterThan(0);
+    expect(signedArea(triangularHole)).toBeLessThan(0);
+    expect(signedArea(island.outer)).toBeGreaterThan(0);
 
     // Triangle hole area = 18; the nested triangular island area = 0.5.
     // The explicit target therefore contains 100 - 18 + 0.5 = 82.5.
     for (const [targetCourtyard, targetIsland, roomCourtyard, roomIsland] of [
       [courtyard, island, courtyard, island],
-      [reversedCourtyard, reversedIsland, reversedCourtyard, reversedIsland],
+      [rotatedCourtyard, rotatedIsland, rotatedCourtyard, rotatedIsland],
     ]) {
       const result = validateRoomBoundaryCoverage(
         { regions: [targetCourtyard, targetIsland] },
@@ -122,6 +135,25 @@ describe("independent polygon-hole overlap oracle", () => {
       expect(result.uncoveredArea).toBeCloseTo(0, 10);
       expect(result.outsideArea).toBeCloseTo(0, 10);
     }
+
+    // Translation must not change the 82.5-unit material set at large world coordinates.
+    const offset = 1e9;
+    const translatedCourtyard = translateRegion(courtyard, offset);
+    const translatedIsland = translateRegion(island, offset);
+    const translatedResult = validateRoomBoundaryCoverage(
+      { regions: [translatedCourtyard, translatedIsland] },
+      [
+        { id: "triangular-courtyard", regions: [translatedCourtyard] },
+        { id: "triangular-island", regions: [translatedIsland] },
+      ],
+      tolerance,
+    );
+    expect(translatedResult.valid).toBe(true);
+    expect(translatedResult.targetArea).toBeCloseTo(82.5, 8);
+    expect(translatedResult.assignedUnionArea).toBeCloseTo(82.5, 8);
+    expect(translatedResult.overlapArea).toBeCloseTo(0, 8);
+    expect(translatedResult.uncoveredArea).toBeCloseTo(0, 8);
+    expect(translatedResult.outsideArea).toBeCloseTo(0, 8);
   });
 
 });
