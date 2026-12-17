@@ -101,3 +101,12 @@ The strict 12-component member-action vector boundary now has additional focused
 This is a protocol type-integrity test only. It does not change PyNite numerical inputs, the SI model-plan contract, DOF/release/support/load mapping, solver dependencies, benchmark references, or tolerances. It does not add global equilibrium or matrix-conditioning logic.
 
 Verification for this increment is pending its own GitHub Actions run. The latest recorded parent PR #326 run remains pinned PyNite workflow #49299675859 (completed successfully) and application workflow #49299675969 (failed during unit tests after typecheck passed; production build was skipped). These parent results are not evidence that this new regression has executed. PyNite remains pinned to immutable revision `88787712a4b0ff2269d266dbef75612e7f8802a9`, MIT. Human engineering review remains mandatory; no adequacy, safety, code-compliance or certification claim is made.
+
+
+## Finite real NumPy scalar acceptance regression (2026-12-17)
+
+The strict member-action vector boundary now has a positive compatibility regression alongside its rejection cases. Finite `numpy.float64`, `numpy.float32`, and `numpy.int64` values are accepted and normalized to ordinary Python floats in the 12-component local action result. This prevents hardening against booleans/complex values from accidentally rejecting legitimate NumPy real scalars used by numerical libraries.
+
+The test injects these scalar types through a fake member result and checks the exact mapped component values. It does not execute or validate a PyNite structural solution and does not alter SI units, DOF mapping, load conversion, numerical tolerances or solver provenance. The pinned engine remains PyNiteFEA 3.2.1 at immutable revision `88787712a4b0ff2269d266dbef75612e7f8802a9` (MIT).
+
+Verification for this increment is pending its own GitHub Actions runs. The preceding PR #328 head `e777bc994ed9301076b1a4e70fe2846631839a5d` had pinned PyNite workflow #49562947314 **success**, application CI #49562947331 **failure** (dependency/security gates and typecheck passed; unit tests failed; production build skipped), and Vercel status **success**. Those results do not verify this new test. Human engineering review remains mandatory; no adequacy, safety, code-compliance or certification claim is made.
