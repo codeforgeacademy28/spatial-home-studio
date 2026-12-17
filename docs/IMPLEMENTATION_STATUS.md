@@ -1171,3 +1171,12 @@ Non-blocking warnings remain: npm 11 reported esbuild@0.28.2's postinstall scrip
 
 
 CI audit on 2026-12-16 found that the preceding triangular-courtyard regression reversed both outer and hole winding, violating the explicit input contract (`outer` counter-clockwise, `holes` clockwise). The stacked follow-up corrects the metamorphic case to rotate cyclic start vertices while preserving winding. The production validator is unchanged. The earlier PR #327 run passed install, audit and typecheck but failed Vitest (565 passed, 1 failed); production build was skipped. Re-run the complete workflow on the corrected descendant head.
+
+
+## Triangular courtyard island winding and large-coordinate correction — 2026-12-17
+
+- Inspected PR #329 final-head CI run #49713997002 and its job log: install, dependency audit/vulnerability gate and TypeScript passed; Vitest failed one assertion (566 passed / 1 failed), so production build was skipped.
+- The failing ring was the separately assigned triangular island: its points were clockwise despite the validator contract requiring every material outer ring CCW and every hole CW. The earlier diagnosis that focused on courtyard ring reversal was incomplete.
+- Corrected the island to CCW, added explicit signed-area contract assertions, and retained cyclic start-vertex rotation (not winding reversal) as the metamorphic transform.
+- Added a 1e9 translated triangular courtyard/island coverage regression. Expected target and assigned union remain 82.5 square units with zero overlap, uncovered and outside area.
+- Production geometry, tolerance policy and dependencies are unchanged. Final-head CI must run on this correction before acceptance.
