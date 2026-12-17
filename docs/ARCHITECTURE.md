@@ -709,3 +709,8 @@ A semantic room may own multiple disjoint polygon regions. Coverage validation m
 
 
 The room-coverage input contract requires counter-clockwise outer rings and clockwise holes. Equivalent-geometry invariance fixtures therefore rotate cyclic start vertices while preserving required winding; reversing winding is intentionally invalid input and must not be treated as accepted normalization.
+
+
+## Triangular courtyard canonical winding and translation
+
+The triangular courtyard fixture enforces the validator's canonical ring contract: material outer rings (including separately assigned islands) are counter-clockwise, while hole rings are clockwise. Metamorphic rotation changes only the cyclic start vertex and must not reverse winding. A 1e9 coordinate translation checks that the same 82.5-square-unit material set and coverage diagnostics are preserved. This is a regression contract for the existing planar representation, not a general arbitrary-polygon robustness proof.
