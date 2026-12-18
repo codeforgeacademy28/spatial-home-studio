@@ -714,3 +714,8 @@ The room-coverage input contract requires counter-clockwise outer rings and cloc
 ## Triangular courtyard canonical winding and translation
 
 The triangular courtyard fixture enforces the validator's canonical ring contract: material outer rings (including separately assigned islands) are counter-clockwise, while hole rings are clockwise. Metamorphic rotation changes only the cyclic start vertex and must not reverse winding. A 1e9 coordinate translation checks that the same 82.5-square-unit material set and coverage diagnostics are preserved. This is a regression contract for the existing planar representation, not a general arbitrary-polygon robustness proof.
+
+
+## Geometry verification follow-up — 2026-12-18
+
+The PR #330 CI run `49971377208` passed dependency installation and the dependency audit (zero reported vulnerabilities), then failed strict TypeScript before unit tests/build. The failure was limited to the test-only `signedArea` helper accepting mutable arrays while canonical `RoomCoverageRegion` rings are readonly. The helper now accepts a readonly array of readonly points; production geometry and canonical winding rules are unchanged. Full Vitest and production build must run on this child PR's final head.
