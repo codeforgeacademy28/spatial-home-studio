@@ -1270,3 +1270,8 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Add a 1e9 translated courtyard/island coverage regression; expected target and assigned union remain 82.5 square units with zero overlap, uncovered and outside area.
 - Based on PR #329 Actions run #49713997002: install, audit/vulnerability gate and TypeScript passed; Vitest failed 566/567 and production build was skipped. New final-head CI is required.
 - No production geometry or dependency changes.
+
+
+## Next verification gate — 2026-12-18
+
+Before extending polygon-set coverage, resolve the readonly-ring helper type error on a child branch of PR #330 and run install, audit, typecheck, full tests and production build on its final head. Do not mark triangular courtyard or translated-coordinate coverage complete until those gates pass.

@@ -1180,3 +1180,8 @@ CI audit on 2026-12-16 found that the preceding triangular-courtyard regression 
 - Corrected the island to CCW, added explicit signed-area contract assertions, and retained cyclic start-vertex rotation (not winding reversal) as the metamorphic transform.
 - Added a 1e9 translated triangular courtyard/island coverage regression. Expected target and assigned union remain 82.5 square units with zero overlap, uncovered and outside area.
 - Production geometry, tolerance policy and dependencies are unchanged. Final-head CI must run on this correction before acceptance.
+
+
+## Verification follow-up — readonly ring test helper
+
+The independent winding oracle consumes immutable canonical room rings. Its signed-area helper now accepts readonly point arrays, matching `RoomCoverageRegion` without copying or mutating geometry. This is a test typing correction only; no runtime geometry behavior changed. PR #330's typecheck failure and the skipped downstream gates are recorded in the acceptance log.

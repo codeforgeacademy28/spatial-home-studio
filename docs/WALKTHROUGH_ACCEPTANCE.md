@@ -501,3 +501,8 @@ CI verification record for PR #288 final code head `f2f006e840d40a1bc3a41610c1c0
 - [ ] Confirm cyclic ring-start rotation preserves the 82.5-square-unit coverage result without reversing winding.
 - [ ] Confirm translating the courtyard and island by 1e9 preserves target/assigned area and zero overlap, uncovered and outside diagnostics.
 - [ ] Complete final-head dependency installation, audit, typecheck, full Vitest and production build.
+
+
+## Geometry test typing correction — 2026-12-18
+
+Corrected the independent polygon-hole oracle's signed-area helper to accept readonly canonical rings. This addresses the strict TypeScript failure observed on PR #330 without changing production geometry, winding validation or tolerance behavior. Full CI on the dependent correction branch remains required.
