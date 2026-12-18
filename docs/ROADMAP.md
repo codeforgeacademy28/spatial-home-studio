@@ -1012,3 +1012,8 @@ This increment adds regression coverage only; it does not change collision seman
 - [x] Add a 1e9 translated courtyard/island coverage case with unchanged 82.5-unit area.
 - [ ] Run full final-head CI: install, audit, typecheck, Vitest and production build.
 - [ ] Extend independent differential coverage to non-orthogonal concave holes and tolerance-sensitive contacts.
+
+
+## Verification status — 2026-12-18
+
+PR #330 final-head CI failed at TypeScript because the test-only signed-area helper required mutable arrays. A dependent correction updates the helper to accept readonly canonical rings. Dependency installation and audit passed on #330; typecheck failed, so unit tests and production build were skipped. Re-run all gates on the correction PR before considering this topology increment verified.
