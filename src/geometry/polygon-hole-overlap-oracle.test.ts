@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { validateRoomBoundaryCoverage, type RoomCoverageRegion } from "./room-coverage";
 
 const tolerance = { linear: 1e-8, area: 1e-10 };
-const signedArea = (ring: Array<{ x: number; y: number }>): number =>
+const signedArea = (ring: ReadonlyArray<Readonly<{ x: number; y: number }>>): number =>
   ring.reduce((sum, point, index) => {
     const next = ring[(index + 1) % ring.length];
     return sum + point.x * next.y - next.x * point.y;
