@@ -207,8 +207,8 @@ describe("multi-region room coverage with courtyard islands", () => {
     // Independent analytic reference: the room/hole intersection is the
     // triangle under y = 10 - x for 6 <= x <= 8:
     // integral(6..8, 10 - x - 2) dx = 2 square units.
-    const holeOverlap = ((8 - 6) * (8 - 2)) / 2;
-    expect(holeOverlap).toBe(6);
+    const holeOverlap = ((8 - 6) * (8 - 6)) / 2;
+    expect(holeOverlap).toBe(2);
     const expectedOutside = 2;
 
     const result = validateRoomBoundaryCoverage(
