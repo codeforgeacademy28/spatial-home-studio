@@ -1275,3 +1275,10 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 ## Next verification gate — 2026-12-18
 
 Before extending polygon-set coverage, resolve the readonly-ring helper type error on a child branch of PR #330 and run install, audit, typecheck, full tests and production build on its final head. Do not mark triangular courtyard or translated-coordinate coverage complete until those gates pass.
+
+
+## Unreleased — non-orthogonal courtyard clipping regression (2026-12-19)
+
+- Add a deterministic test for a room crossing a diagonal triangular courtyard boundary; independently calculate the 2-square-unit void intersection.
+- Require outside-target area (not inter-room overlap) to report 2 square units; assert target area 82 and room area 9.
+- No production geometry, runtime dependency or tolerance policy changed. Final-head CI is pending.
