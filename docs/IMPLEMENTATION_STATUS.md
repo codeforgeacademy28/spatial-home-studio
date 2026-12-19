@@ -1185,3 +1185,11 @@ CI audit on 2026-12-16 found that the preceding triangular-courtyard regression 
 ## Verification follow-up — readonly ring test helper
 
 The independent winding oracle consumes immutable canonical room rings. Its signed-area helper now accepts readonly point arrays, matching `RoomCoverageRegion` without copying or mutating geometry. This is a test typing correction only; no runtime geometry behavior changed. PR #330's typecheck failure and the skipped downstream gates are recorded in the acceptance log.
+
+
+## Non-orthogonal courtyard clipping regression — 2026-12-19
+
+- Added a triangular courtyard-hole case intersected by a rectangular room, with an independent analytic 2-square-unit intersection reference.
+- Asserted the void portion is reported as outside-target area (2), with zero room-overlap area; target area is 82 and assigned room area is 9.
+- PR #332 final-head Actions run #50220763622 completed successfully: dependency installation, audit/vulnerability gate, TypeScript, Vitest and production build all passed. The new child PR still requires its own final-head CI.
+- Test-only change; no runtime dependency or production geometry change.
