@@ -719,3 +719,8 @@ The triangular courtyard fixture enforces the validator's canonical ring contrac
 ## Geometry verification follow-up — 2026-12-18
 
 The PR #330 CI run `49971377208` passed dependency installation and the dependency audit (zero reported vulnerabilities), then failed strict TypeScript before unit tests/build. The failure was limited to the test-only `signedArea` helper accepting mutable arrays while canonical `RoomCoverageRegion` rings are readonly. The helper now accepts a readonly array of readonly points; production geometry and canonical winding rules are unchanged. Full Vitest and production build must run on this child PR's final head.
+
+
+## Non-orthogonal courtyard clipping regression — 2026-12-19
+
+Added a deterministic triangular-hole fixture where a rectangular room crosses the diagonal courtyard boundary. An independent right-triangle area calculation establishes 2 square units of room material inside the void; the coverage validator must report this as outside-target area, not overlap. The fixture also checks target area 82 and room area 9. This is a focused differential case, not a general polygon-clipping proof. No production geometry or dependency changed.

@@ -506,3 +506,10 @@ CI verification record for PR #288 final code head `f2f006e840d40a1bc3a41610c1c0
 ## Geometry test typing correction — 2026-12-18
 
 Corrected the independent polygon-hole oracle's signed-area helper to accept readonly canonical rings. This addresses the strict TypeScript failure observed on PR #330 without changing production geometry, winding validation or tolerance behavior. Full CI on the dependent correction branch remains required.
+
+
+## Non-orthogonal courtyard-hole clipping — 2026-12-19
+
+- [ ] Confirm the diagonal triangular-hole/rectangular-room fixture reports exactly 2 square units outside the usable floor domain and zero inter-room overlap.
+- [ ] Confirm target material area is 82 square units and assigned room area is 9 square units.
+- [ ] Run dependency install/audit, TypeScript, full Vitest and production build on the final child-PR head.

@@ -1017,3 +1017,10 @@ This increment adds regression coverage only; it does not change collision seman
 ## Verification status — 2026-12-18
 
 PR #330 final-head CI failed at TypeScript because the test-only signed-area helper required mutable arrays. A dependent correction updates the helper to accept readonly canonical rings. Dependency installation and audit passed on #330; typecheck failed, so unit tests and production build were skipped. Re-run all gates on the correction PR before considering this topology increment verified.
+
+
+### Non-orthogonal courtyard clipping — 2026-12-19
+
+- [x] Add an analytic triangular-hole/rectangular-room intersection regression (2 square units inside the void).
+- [ ] Extend independent fixtures to oblique concave holes with multiple clipped components and tolerance-boundary contacts.
+- [ ] Verify final-head CI before treating this differential case as accepted.

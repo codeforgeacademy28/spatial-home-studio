@@ -193,5 +193,37 @@ describe("multi-region room coverage with courtyard islands", () => {
       expect(result.outsideArea).toBeCloseTo(0, 10);
     }
   });
-});
 
+  it("measures a room portion inside a non-orthogonal triangular courtyard void", () => {
+    const triangularCourtyard: RoomCoverageRegion = {
+      outer: rect(0, 0, 10, 10).outer,
+      // Clockwise right triangle: x >= 2, y >= 2, x + y <= 10.
+      holes: [[
+        { x: 2, y: 2 }, { x: 2, y: 8 }, { x: 8, y: 2 },
+      ]],
+    };
+    const crossingRoom = rect(6, 1, 9, 4);
+
+    // Independent analytic reference: the room/hole intersection is the
+    // triangle under y = 10 - x for 6 <= x <= 8:
+    // integral(6..8, 10 - x - 2) dx = 2 square units.
+    const holeOverlap = ((8 - 6) * (8 - 6)) / 2;
+    expect(holeOverlap).toBe(2);
+    const expectedOutside = 2;
+
+    const result = validateRoomBoundaryCoverage(
+      { regions: [triangularCourtyard] },
+      [{ id: "crossing-room", regions: [crossingRoom] }],
+      tolerance,
+    );
+
+    // The triangular hole intersects the room in a 2-unit right triangle;
+    // that portion is outside the usable floor material, not room overlap.
+    expect(result.valid).toBe(false);
+    expect(result.outsideArea).toBeCloseTo(expectedOutside, 10);
+    expect(result.overlapArea).toBeCloseTo(0, 10);
+    expect(result.targetArea).toBeCloseTo(82, 10);
+    expect(result.assignedUnionArea).toBeCloseTo(9, 10);
+  });
+
+});
