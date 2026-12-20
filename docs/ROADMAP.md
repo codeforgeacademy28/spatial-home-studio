@@ -1024,3 +1024,11 @@ PR #330 final-head CI failed at TypeScript because the test-only signed-area hel
 - [x] Add an analytic triangular-hole/rectangular-room intersection regression (2 square units inside the void).
 - [ ] Extend independent fixtures to oblique concave holes with multiple clipped components and tolerance-boundary contacts.
 - [ ] Verify final-head CI before treating this differential case as accepted.
+
+
+### Seeded partition coverage — 2026-12-20
+
+- [x] Add twelve deterministic 3×3 room-order permutations with exact coverage assertions.
+- [x] Repeat coverage at a 1e9 coordinate translation.
+- [ ] Extend seeded differential tests to concave polygons, holes, nested islands and near-tolerance contacts.
+- [ ] Verify this child branch's full CI before promoting the test increment.

@@ -513,3 +513,11 @@ Corrected the independent polygon-hole oracle's signed-area helper to accept rea
 - [ ] Confirm the diagonal triangular-hole/rectangular-room fixture reports exactly 2 square units outside the usable floor domain and zero inter-room overlap.
 - [ ] Confirm target material area is 82 square units and assigned room area is 9 square units.
 - [ ] Run dependency install/audit, TypeScript, full Vitest and production build on the final child-PR head.
+
+
+## Seeded room coverage partitions — 2026-12-20
+
+- [ ] Confirm twelve deterministic 3×3 room-order permutations preserve 9-unit target/assigned union area and zero uncovered, outside and overlap diagnostics.
+- [ ] Confirm translating the same partition by 1e9 preserves the coverage report within the declared area tolerance.
+- [ ] Extend the deterministic comparison to concave polygons, courtyard holes, nested islands and tolerance-sensitive contacts.
+- [ ] Run install, dependency audit, TypeScript, full Vitest and production build on the final child-PR head.

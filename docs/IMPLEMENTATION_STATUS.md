@@ -1193,3 +1193,11 @@ The independent winding oracle consumes immutable canonical room rings. Its sign
 - Asserted the void portion is reported as outside-target area (2), with zero room-overlap area; target area is 82 and assigned room area is 9.
 - PR #332 final-head Actions run #50220763622 completed successfully: dependency installation, audit/vulnerability gate, TypeScript, Vitest and production build all passed. The new child PR still requires its own final-head CI.
 - Test-only change; no runtime dependency or production geometry change.
+
+
+## Seeded room-coverage partitions — 2026-12-20
+
+- Added twelve deterministic permutations of a 3×3 rectangular room partition using an integer mixer rather than nondeterministic randomness.
+- Added a 1e9 translated partition regression; expected target and assigned union areas are 9 with zero uncovered, outside and overlap diagnostics.
+- PR #334 final-head workflow run #50438765780 completed successfully: install, dependency audit/high-critical gate, TypeScript, unit tests and production build passed.
+- New child branch requires its own final-head CI. These fixtures do not establish arbitrary-polygon robustness or replace joined-wall collision verification.
