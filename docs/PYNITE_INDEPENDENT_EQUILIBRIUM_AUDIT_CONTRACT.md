@@ -124,3 +124,37 @@ Tests should use independent hand/closed-form fixtures and a pinned real-engine 
 The worker's pinned PyNite source revision and MIT license are recorded in the model plan and worker constants. Any future numerical dependency or API change requires a separate immutable source, license, maintenance, runtime and formulation review.
 
 An equilibrium pass only means the reported external actions balance within the stated numerical tolerance for the supported load/result scope. It does not establish stiffness correctness, absence of mechanisms, conditioning, buckling resistance, member capacity, connection capacity, code compliance or structural adequacy. Qualified structural-engineer review remains mandatory.
+
+
+## Implemented numerical kernel: distributed-load integration
+
+A pure Python kernel now exists at `workers/pynite/distributed_load_resultants.py`.
+It integrates a linearly varying global XYZ force-intensity vector over an
+explicit partial member interval. Inputs are SI: member length and distances
+in m; endpoint intensities in N/m. Outputs are force resultant in N and the
+first-moment vector about the member i-end in N·m.
+
+For interval endpoints a and b (metres), span d=b-a, and endpoint vectors
+q0 and q1 (N/m), each component is integrated as:
+
+`Q = d (q0 + q1) / 2`
+
+`S_i = d ((2a+b) q0 + (a+2b) q1) / 6`
+
+This direct first-moment calculation does not divide by the resultant and
+therefore remains defined for sign-changing loads whose net resultant is zero.
+Each global component is integrated independently. The helper rejects
+booleans, complex/non-real values, non-finite inputs, malformed vectors and
+invalid intervals; it uses only the Python standard library.
+
+Focused tests are in `workers/pynite/test_distributed_load_resultants.py`
+for partial uniform, partial triangular, sign-changing zero-resultant and
+multi-axis global vectors, plus invalid inputs.
+
+**Integration status:** this is an isolated, tested-kernel increment only.
+It is not yet called by `execute_plan`, does not transform PyNite local-axis
+load directions, and does not produce a global equilibrium status. No
+PyNite result or equilibrium pass is claimed until pinned-source axis mapping,
+member point-load integration, reactions and the full worker audit are wired
+and tested together. The test suite must be executed in the pinned worker
+environment before this increment is considered verified.
