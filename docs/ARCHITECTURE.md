@@ -724,3 +724,8 @@ The PR #330 CI run `49971377208` passed dependency installation and the dependen
 ## Non-orthogonal courtyard clipping regression — 2026-12-19
 
 Added a deterministic triangular-hole fixture where a rectangular room crosses the diagonal courtyard boundary. An independent right-triangle area calculation establishes 2 square units of room material inside the void; the coverage validator must report this as outside-target area, not overlap. The fixture also checks target area 82 and room area 9. This is a focused differential case, not a general polygon-clipping proof. No production geometry or dependency changed.
+
+
+## Seeded room-coverage partition regressions — 2026-12-20
+
+Added deterministic test-only coverage fixtures for twelve stable permutations of a 3×3 rectangular room partition and a translated copy at 1e9 coordinates. Each case asserts exact target/union area and zero uncovered, outside and overlap diagnostics. The ordering mixer is integer-based and does not use Math.random. This checks ordering/translation invariance for rectangular partitions only; it is not arbitrary-polygon fuzzing and does not change production geometry or dependencies.
