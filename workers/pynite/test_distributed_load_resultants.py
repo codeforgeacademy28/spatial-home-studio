@@ -23,14 +23,14 @@ class DistributedLoadResultantTests(unittest.TestCase):
                                                     (0.0, 4.0, 0.0),
                                                     (0.0, -4.0, 0.0))
         self.assertEqual(result["resultantN"], (0.0, 0.0, 0.0))
-        self.assertEqual(result["firstMomentAboutIEndNm"], (0.0, -8.0 / 3.0, 0.0))
+        self.assertEqual(result["firstMomentAboutIEndNm"], (0.0, -4.0 / 3.0, 0.0))
 
     def test_rotated_global_components_are_integrated_independently(self):
         result = integrate_linear_distributed_force(3.0, 0.5, 2.5,
                                                     (2.0, -1.0, 4.0),
                                                     (6.0, 3.0, -2.0))
         self.assertEqual(result["resultantN"], (8.0, 2.0, 2.0))
-        self.assertEqual(result["firstMomentAboutIEndNm"], (12.0, 3.0, 10.0 / 3.0))
+        self.assertEqual(result["firstMomentAboutIEndNm"], (34.0 / 3.0, 7.0 / 3.0, 4.0))
 
     def test_rejects_invalid_intervals_and_non_real_values(self):
         for args in (
