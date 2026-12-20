@@ -1282,3 +1282,10 @@ Before extending polygon-set coverage, resolve the readonly-ring helper type err
 - Add a deterministic test for a room crossing a diagonal triangular courtyard boundary; independently calculate the 2-square-unit void intersection.
 - Require outside-target area (not inter-room overlap) to report 2 square units; assert target area 82 and room area 9.
 - No production geometry, runtime dependency or tolerance policy changed. Final-head CI is pending.
+
+
+## Unreleased — seeded room coverage partitions (2026-12-20)
+
+- Add twelve deterministic room-order permutations for a 3×3 rectangular partition and a large-coordinate translated coverage case.
+- Assert target/union area 9 and zero uncovered, outside and overlap area.
+- Test-only; no production geometry, tolerance policy or dependency changes. Child-branch CI pending.
