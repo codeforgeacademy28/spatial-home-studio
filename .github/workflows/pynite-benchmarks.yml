@@ -50,4 +50,4 @@ jobs:
       - name: Run real PyNite worker and analytical benchmarks
         env:
           PYTHONPATH: ${{ github.workspace }}/pynite-source
-        run: python -m unittest discover -s workers/pynite -p "test_worker.py" -v
+        run: python -m unittest discover -s workers/pynite -p "test_*.py" -v

@@ -158,3 +158,22 @@ PyNite result or equilibrium pass is claimed until pinned-source axis mapping,
 member point-load integration, reactions and the full worker audit are wired
 and tested together. The test suite must be executed in the pinned worker
 environment before this increment is considered verified.
+
+
+
+## Multi-axis first-moment fixture verification
+
+The multi-axis partial-load fixture's original expected first-moment vector
+is confirmed by direct integration. For interval [0.5, 2.5] m with endpoint
+intensities (2, -1, 4) and (6, 3, -2) N/m, integrating s*q(s) component-wise
+gives (40/3, 13/3, 1) N·m about the member i-end. The test retains these
+values and compares with a tight floating-point tolerance. The fixture is
+independent of PyNite solver output.
+
+The pinned worker workflow now discovers all `test_*.py` modules rather
+than only `test_worker.py`, ensuring this isolated kernel test module runs
+in CI. The existing PR #336 run 50636716699 had typecheck pass and unit tests
+fail (501 passed, 4 failed) in unrelated frontend DXF, storey undo, MEP
+validation and gateway tests; production build was skipped. Its pinned
+PyNite benchmark workflow 50636716518 passed but did not previously discover
+this helper's test module.
