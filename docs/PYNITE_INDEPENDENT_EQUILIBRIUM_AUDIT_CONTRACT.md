@@ -160,20 +160,20 @@ and tested together. The test suite must be executed in the pinned worker
 environment before this increment is considered verified.
 
 
-## Corrected multi-axis first-moment fixture
 
-The original multi-axis fixture's expected first-moment vector was incorrect.
-For the interval [0.5, 2.5] m with endpoint intensities
-(2, -1, 4) and (6, 3, -2) N/m, direct integration of s*q(s) gives
-(34/3, 10/3, 5/3) N·m about the i-end. The regression test now asserts
-those values with a tight floating-point comparison. The distributed-load
-kernel equations are unchanged. This correction is based on direct
-component-wise integration, not on solver output.
+## Multi-axis first-moment fixture verification
 
-The latest PR #336 application CI run (run 50636716699) completed on
-2026-12-20 with typecheck passed and unit tests failed (501 passed, 4 failed).
-The four failures are in existing DXF export, storey duplication undo,
-MEP validation precedence, and structural-analysis gateway response tests;
-the new Python helper is not executed by that JavaScript test command.
-The pinned PyNite analytical benchmark workflow (run 50636716518) passed.
-No production build ran because the application test step failed.
+The multi-axis partial-load fixture's original expected first-moment vector
+is confirmed by direct integration. For interval [0.5, 2.5] m with endpoint
+intensities (2, -1, 4) and (6, 3, -2) N/m, integrating s*q(s) component-wise
+gives (40/3, 13/3, 1) N·m about the member i-end. The test retains these
+values and compares with a tight floating-point tolerance. The fixture is
+independent of PyNite solver output.
+
+The pinned worker workflow now discovers all `test_*.py` modules rather
+than only `test_worker.py`, ensuring this isolated kernel test module runs
+in CI. The existing PR #336 run 50636716699 had typecheck pass and unit tests
+fail (501 passed, 4 failed) in unrelated frontend DXF, storey undo, MEP
+validation and gateway tests; production build was skipped. Its pinned
+PyNite benchmark workflow 50636716518 passed but did not previously discover
+this helper's test module.
