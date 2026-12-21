@@ -158,3 +158,22 @@ PyNite result or equilibrium pass is claimed until pinned-source axis mapping,
 member point-load integration, reactions and the full worker audit are wired
 and tested together. The test suite must be executed in the pinned worker
 environment before this increment is considered verified.
+
+
+## Corrected multi-axis first-moment fixture
+
+The original multi-axis fixture's expected first-moment vector was incorrect.
+For the interval [0.5, 2.5] m with endpoint intensities
+(2, -1, 4) and (6, 3, -2) N/m, direct integration of s*q(s) gives
+(34/3, 10/3, 5/3) N·m about the i-end. The regression test now asserts
+those values with a tight floating-point comparison. The distributed-load
+kernel equations are unchanged. This correction is based on direct
+component-wise integration, not on solver output.
+
+The latest PR #336 application CI run (run 50636716699) completed on
+2026-12-20 with typecheck passed and unit tests failed (501 passed, 4 failed).
+The four failures are in existing DXF export, storey duplication undo,
+MEP validation precedence, and structural-analysis gateway response tests;
+the new Python helper is not executed by that JavaScript test command.
+The pinned PyNite analytical benchmark workflow (run 50636716518) passed.
+No production build ran because the application test step failed.
