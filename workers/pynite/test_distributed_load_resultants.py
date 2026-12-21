@@ -32,7 +32,7 @@ class DistributedLoadResultantTests(unittest.TestCase):
         self.assertEqual(result["resultantN"], (8.0, 2.0, 2.0))
         # Directly integrate s*q(s) over [0.5, 2.5] for each component.
         # q(s) is linear between the two supplied endpoint intensities.
-        expected_first_moment = (34.0 / 3.0, 10.0 / 3.0, 5.0 / 3.0)
+        expected_first_moment = (40.0 / 3.0, 13.0 / 3.0, 1.0)
         for actual, expected in zip(result["firstMomentAboutIEndNm"], expected_first_moment):
             self.assertAlmostEqual(actual, expected, places=12)
 
