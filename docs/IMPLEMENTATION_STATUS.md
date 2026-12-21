@@ -1201,3 +1201,11 @@ The independent winding oracle consumes immutable canonical room rings. Its sign
 - Added a 1e9 translated partition regression; expected target and assigned union areas are 9 with zero uncovered, outside and overlap diagnostics.
 - PR #334 final-head workflow run #50438765780 completed successfully: install, dependency audit/high-critical gate, TypeScript, unit tests and production build passed.
 - New child branch requires its own final-head CI. These fixtures do not establish arbitrary-polygon robustness or replace joined-wall collision verification.
+
+
+## 2026-12-21 — Concave room coverage boundary oracle
+
+- Added independent exact-area regressions for an L-shaped target partitioned by two edge-adjacent rooms.
+- Added a concave-notch control requiring 1 square unit of outside-target area and zero inter-room overlap.
+- Added room-order and cyclic ring-start invariance coverage.
+- Production geometry and dependencies unchanged. Final-head CI and browser acceptance pending.
