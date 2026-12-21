@@ -1032,3 +1032,10 @@ PR #330 final-head CI failed at TypeScript because the test-only signed-area hel
 - [x] Repeat coverage at a 1e9 coordinate translation.
 - [ ] Extend seeded differential tests to concave polygons, holes, nested islands and near-tolerance contacts.
 - [ ] Verify this child branch's full CI before promoting the test increment.
+
+
+## Room coverage follow-up — 2026-12-21
+
+- [ ] Verify the concave L-shaped exact partition, notch-outside control and permutation regression on the final child-PR head.
+- [ ] Extend independent coverage comparisons to concave regions with holes, depth-two islands and tolerance-sensitive contacts.
+- [ ] Then continue joined-wall junction/collision validation and wall-shell non-local intersection checks.
