@@ -1289,3 +1289,10 @@ Before extending polygon-set coverage, resolve the readonly-ring helper type err
 - Add twelve deterministic room-order permutations for a 3×3 rectangular partition and a large-coordinate translated coverage case.
 - Assert target/union area 9 and zero uncovered, outside and overlap area.
 - Test-only; no production geometry, tolerance policy or dependency changes. Child-branch CI pending.
+
+
+## Unreleased — concave room-coverage boundary oracle (2026-12-21)
+
+- Added test-only exact-area checks for a concave L-shaped floor partitioned by edge-adjacent rooms.
+- Added a concave-notch outside-target control and room-order/cyclic-start invariance regression.
+- No production geometry, schema, tolerance policy or dependency changed. Final-head CI remains pending.

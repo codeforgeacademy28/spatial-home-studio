@@ -729,3 +729,8 @@ Added a deterministic triangular-hole fixture where a rectangular room crosses t
 ## Seeded room-coverage partition regressions — 2026-12-20
 
 Added deterministic test-only coverage fixtures for twelve stable permutations of a 3×3 rectangular room partition and a translated copy at 1e9 coordinates. Each case asserts exact target/union area and zero uncovered, outside and overlap diagnostics. The ordering mixer is integer-based and does not use Math.random. This checks ordering/translation invariance for rectangular partitions only; it is not arbitrary-polygon fuzzing and does not change production geometry or dependencies.
+
+
+## Concave room-coverage oracle — 2026-12-21
+
+A test-only independent fixture decomposes an L-shaped usable floor into two edge-adjacent rectangular room regions. The exact 7-unit partition verifies that a positive-length shared boundary does not create overlap. A control room in the concave notch must be reported as outside-target area, not inter-room overlap. These regressions validate the existing polygon-set adapter; they do not change production geometry or infer floor boundaries.

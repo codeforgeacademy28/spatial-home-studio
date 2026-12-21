@@ -521,3 +521,11 @@ Corrected the independent polygon-hole oracle's signed-area helper to accept rea
 - [ ] Confirm translating the same partition by 1e9 preserves the coverage report within the declared area tolerance.
 - [ ] Extend the deterministic comparison to concave polygons, courtyard holes, nested islands and tolerance-sensitive contacts.
 - [ ] Run install, dependency audit, TypeScript, full Vitest and production build on the final child-PR head.
+
+
+## Concave room-coverage boundary oracle — 2026-12-21
+
+- [ ] Confirm two edge-adjacent rooms exactly cover the 7-square-unit concave L-shaped target without uncovered, outside or overlap area.
+- [ ] Confirm a room in the concave notch reports 1 square unit outside target and zero inter-room overlap.
+- [ ] Repeat after room-order reversal and cyclic outer-ring start rotation.
+- [ ] Run dependency install/audit, TypeScript, full Vitest and production build on the final child-PR head.
