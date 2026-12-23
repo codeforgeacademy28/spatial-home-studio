@@ -444,3 +444,13 @@ CI verification record for PR #288 final code head `f2f006e840d40a1bc3a41610c1c0
 - [ ] Repeat with the host baseline reversed and branch baseline reversed independently.
 - [ ] Confirm joined-region union and collision results are invariant under wall order and endpoint direction.
 - [ ] Re-run the near T-junction within-tolerance projection regression and the beyond-tolerance non-weld regression.
+
+
+## Wall-shell shared-vertex false-negative acceptance — 2026-12-23
+
+- [ ] Two triangles sharing one exact vertex but crossing again elsewhere must be rejected.
+- [ ] Two triangles sharing only their expected vertex and otherwise separated must be accepted.
+- [ ] Triangles sharing only a legitimate shell edge must be accepted when no additional intersection exists.
+- [ ] Coplanar triangles sharing a vertex but overlapping over positive area must be rejected.
+- [ ] Repeat the cases after large-coordinate translation and face/triangle input-order permutation; diagnostic face IDs must remain deterministic.
+- [ ] Compare with an independent mesh oracle before claiming complete shell self-intersection validation.
