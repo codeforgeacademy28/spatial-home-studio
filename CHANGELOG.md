@@ -1135,3 +1135,10 @@ This run verifies the code at commit `8e6270009c7566c78e67b68270988203732e737c`;
 - Derive the T branch's left/right join corners from its outward ray normal and store them consistently for start and end endpoints; baseline assembly performs the orientation reversal once.
 - Add four exact T-junction regressions covering both host directions and both branch endpoint directions, asserting each offset panel remains a simple ring.
 - PR #299 CI: typecheck passed, 536/542 Vitest tests passed, 6 failed; production build skipped. Re-run the final head before claiming the exact T-junction fix.
+
+
+## Unreleased — wall-shell shared-vertex false-negative contract (2026-12-23)
+
+- Documented the exact limitation in `assertNoWallShellFaceSelfIntersections`: any exact shared vertex currently skips the entire triangle pair, potentially hiding a separate non-local intersection between those triangles.
+- Specified contact-local classification and regression requirements for vertex-only contact, shared-edge contact, secondary transverse crossing, coplanar overlap and translated coordinates.
+- Documentation-only follow-up; no production geometry, tolerance, dependency or collision behavior changed. Automated checks do not validate a code change in this increment.

@@ -876,3 +876,11 @@ This increment adds regression coverage only; it does not change collision seman
 - [x] Apply start/end orientation mapping exactly once during panel assembly.
 - [x] Add four orientation permutations and validate every generated panel as a simple ring.
 - [ ] Re-run joined-wall metamorphic, offset-panel union and collision coverage tests on the final head.
+
+
+### Wall-shell shared-vertex intersection completeness
+
+- [x] Identify that the current exact-vertex shortcut skips a whole triangle pair rather than only its expected local contact.
+- [ ] Implement a contact-local classifier that preserves point/edge adjacency but detects additional intersections between the same triangle pair.
+- [ ] Add regressions for vertex-only touch, shared-edge-only touch, a second transverse crossing after a shared vertex, coplanar overlap beyond the shared vertex, and large-coordinate translation.
+- [ ] Compare results with an independent mesh oracle and verify deterministic diagnostics under face/triangle ordering.
