@@ -622,3 +622,8 @@ When a wall endpoint is classified as touching the interior of another finite ba
 ## T-junction branch panel side orientation
 
 At a three-ray T node, the branch cap corners are now derived from the branch ray's own left normal. The join record is always stored relative to the ray pointing outward from the node; panel assembly performs the start/end reversal once when mapping that record to the baseline's local left/right sides. This keeps the branch panel winding simple for both edge endpoint directions and either host-baseline orientation. The host-face selection and unequal-thickness policy are unchanged.
+
+
+## Non-local shared-vertex wall-shell intersections
+
+The current triangle self-intersection pass excludes a triangle pair whenever the pair shares any exact vertex. This correctly avoids reporting expected point contact, but the exclusion is broader than the geometric condition: two triangles can share one legitimate boundary vertex and still intersect again elsewhere. The current shortcut can therefore hide a non-local crossing. The next implementation must classify the intersection set, not treat vertex sharing as proof that the pair is locally adjacent. Preserve expected exact point/edge contact while detecting any additional intersection component or positive-area overlap. Use pair-local coordinates, deterministic face/triangle ordering and scale-relative floating-point bounds; do not change the model tolerance or weld authored vertices. Independent mesh-oracle comparison is required before describing this as complete self-intersection validation.
