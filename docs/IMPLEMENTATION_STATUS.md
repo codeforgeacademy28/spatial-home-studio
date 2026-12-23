@@ -1050,3 +1050,11 @@ Final-head CI record for PR #276 code head `7ce2e0e2000dada124889d57980f9cd2f059
 - PR #300 derives branch left/right from the branch ray's own left normal and stores the join consistently relative to the outward ray. Panel assembly performs the start/end swap once. Four regressions cover both host orientations and both branch endpoint directions.
 - **Verification:** code and tests committed; PR #300 final-head CI pending.
 - **Other remaining failures:** door-leaf rotated-host expectation, ceiling edit/remove undo expectation, nested room coverage expectation, window floating-point equality and ceiling-solid exact-touch expectation. These are separately reviewed as test expectation issues in the next acceptance cleanup; no pass is claimed yet.
+
+
+## Current wall-shell shared-vertex limitation — 2026-12-23
+
+- Inspection of `src/geometry/wall-shell-intersections.ts` on the T-junction stack confirms that `shareVertex(candidate, current)` currently skips the entire triangle pair when any exact vertex is shared.
+- This correctly avoids some expected local contacts but can miss a second, non-local intersection between the same pair of triangles. It is an explicit false-negative risk, not a complete self-intersection test.
+- T-junction endpoint projection and branch-panel winding are implemented on the current wall stack. PR #300 CI still has five unrelated application test failures; typecheck and dependency/security gates passed, while production build was skipped.
+- The next code increment must replace whole-pair shared-vertex exclusion with a contact-local classifier and add crossing-past-shared-vertex, vertex-only-touch, shared-edge-only, coplanar-overlap and large-translation regressions. No production algorithm is changed by this documentation update.
