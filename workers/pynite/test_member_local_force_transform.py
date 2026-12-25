@@ -2,6 +2,7 @@ import math
 import unittest
 
 from member_local_force_transform import (
+    member_local_distributed_force_to_global,
     member_local_force_to_global,
     pynite_member_local_basis,
 )
@@ -63,6 +64,35 @@ class PyNiteLocalForceTransformTests(unittest.TestCase):
         ):
             with self.subTest(args=args), self.assertRaises(ValueError):
                 member_local_force_to_global(*args)
+
+    def test_transforms_both_endpoints_for_rolled_horizontal_member(self):
+        result = member_local_distributed_force_to_global(
+            (0, 0, 0), (4, 0, 0),
+            (0, -2, 3), (0, -4, 5),
+            rotation_degrees=90,
+        )
+        self.assertVectorAlmostEqual(result["startIntensityGlobalNPerM"], (0, -3, -2))
+        self.assertVectorAlmostEqual(result["endIntensityGlobalNPerM"], (0, -5, -4))
+
+    def test_transforms_inclined_member_endpoint_vectors_without_changing_end_order(self):
+        result = member_local_distributed_force_to_global(
+            (0, 0, 0), (0, 3, 0),
+            (2, 0, 0), (4, 0, 0),
+        )
+        self.assertVectorAlmostEqual(result["startIntensityGlobalNPerM"], (0, 2, 0))
+        self.assertVectorAlmostEqual(result["endIntensityGlobalNPerM"], (0, 4, 0))
+
+    def test_rejects_invalid_distributed_intensity_components(self):
+        for start, end in (
+            ((1, 2), (1, 2, 3)),
+            ((1, True, 3), (1, 2, 3)),
+            ((1, 2, math.inf), (1, 2, 3)),
+            ((1, 2, 3), (1, 2, 1 + 0j)),
+        ):
+            with self.subTest(start=start, end=end), self.assertRaises(ValueError):
+                member_local_distributed_force_to_global(
+                    (0, 0, 0), (1, 0, 0), start, end
+                )
 
 
 if __name__ == "__main__":
