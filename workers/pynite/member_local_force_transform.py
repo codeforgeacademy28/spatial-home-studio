@@ -1,8 +1,8 @@
 """Pinned PyNite 3.2.1 member-local force direction transformation.
 
 Mirrors Member3D.T() at the immutable source revision recorded by worker.py.
-Only force directions Fx/Fy/Fz are handled; moments and member-end action
-vectors require their own verified mapping contract.
+Only force directions are handled; moments and member-end action vectors
+require their own verified mapping contract.
 """
 from __future__ import annotations
 
@@ -50,11 +50,9 @@ def pynite_member_local_basis(
     j_node_xyz_m: Any,
     rotation_degrees: Any = 0.0,
 ) -> tuple[Vector3, Vector3, Vector3]:
-    """Return PyNite's local x/y/z unit axes expressed in global XYZ.
+    """Return PyNite local x/y/z unit axes expressed in global XYZ.
 
-    This reproduces the pinned Member3D.T() vertical/horizontal/inclined
-    reference-axis branches and Rodrigues roll rotation. Basis vectors are
-    returned as rows (local axes expressed globally).
+    Basis vectors are returned as rows (local axes expressed globally).
     """
     start = _vector3(i_node_xyz_m, "i_node_xyz_m")
     end = _vector3(j_node_xyz_m, "j_node_xyz_m")
@@ -95,7 +93,6 @@ def pynite_member_local_basis(
         y = rodrigues(y)
         z = rodrigues(z)
 
-    # Fail closed if the copied source convention ever yields a malformed basis.
     error = max(
         abs(_dot(x, y)), abs(_dot(x, z)), abs(_dot(y, z)),
         abs(math.hypot(*x) - 1.0), abs(math.hypot(*y) - 1.0),
@@ -105,6 +102,16 @@ def pynite_member_local_basis(
     if error > 1e-8:
         raise ValueError("PyNite member-local basis is not orthonormal")
     return (x, y, z)
+
+
+def _local_vector_to_global(
+    basis: tuple[Vector3, Vector3, Vector3],
+    local_vector: Vector3,
+) -> Vector3:
+    return tuple(
+        sum(local_vector[axis] * basis[axis][component] for axis in range(3))
+        for component in range(3)
+    )
 
 
 def member_local_force_to_global(
@@ -121,3 +128,30 @@ def member_local_force_to_global(
     magnitude = _finite_real(magnitude_n, "magnitude_n")
     basis = pynite_member_local_basis(i_node_xyz_m, j_node_xyz_m, rotation_degrees)
     return tuple(magnitude * component for component in basis[axes[direction]])
+
+
+def member_local_distributed_force_to_global(
+    i_node_xyz_m: Any,
+    j_node_xyz_m: Any,
+    start_intensity_n_per_m: Any,
+    end_intensity_n_per_m: Any,
+    rotation_degrees: Any = 0.0,
+) -> dict[str, Vector3]:
+    """Transform linearly varying local Fx/Fy/Fz endpoint intensities to global XYZ.
+
+    Both endpoint vectors are expressed in the same member-local basis and
+    have units N/m. The return values retain endpoint correspondence and are
+    suitable for a global-coordinate resultant integrator. No load interval
+    integration, fixed-end action calculation, or solver call occurs here.
+    """
+    start = _vector3(start_intensity_n_per_m, "start_intensity_n_per_m")
+    end = _vector3(end_intensity_n_per_m, "end_intensity_n_per_m")
+    basis = pynite_member_local_basis(i_node_xyz_m, j_node_xyz_m, rotation_degrees)
+    start_global = _local_vector_to_global(basis, start)
+    end_global = _local_vector_to_global(basis, end)
+    if not all(math.isfinite(value) for value in (*start_global, *end_global)):
+        raise ValueError("transformed distributed-load intensity is non-finite")
+    return {
+        "startIntensityGlobalNPerM": start_global,
+        "endIntensityGlobalNPerM": end_global,
+    }
