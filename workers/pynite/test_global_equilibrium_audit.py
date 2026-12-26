@@ -23,7 +23,7 @@ class GlobalEquilibriumAuditTests(unittest.TestCase):
             [{"name":"i","xM":0,"yM":0,"zM":0},{"name":"j","xM":4,"yM":0,"zM":0}],
             [{"name":"m","iNode":"i","jNode":"j","lengthM":4}],
             [{"kind":"member-distributed-load","memberName":"m","caseName":"LC","direction":"FZ","startIntensityNPerM":-2,"endIntensityNPerM":-4,"startDistanceM":1,"endDistanceM":3}],
-            {"LC":1}, [{"nodeName":"i","reactionsNAndNm":[0,0,6,0,12.666666666666666,0]}])
+            {"LC":1}, [{"nodeName":"i","reactionsNAndNm":[0,0,6,0,-12.666666666666666,0]}])
         self.assertAlmostEqual(result["applied"]["forceN"][2], -6, places=12)
         self.assertAlmostEqual(result["applied"]["momentAboutOriginNm"][1], 12.666666666666666, places=12)
         self.assertAlmostEqual(result["residual"]["forceN"][2], 0, places=12)
