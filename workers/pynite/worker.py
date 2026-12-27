@@ -12,6 +12,8 @@ import numbers
 import sys
 from typing import Any, Callable
 
+from global_equilibrium_audit import EquilibriumAuditInputError, audit_global_equilibrium
+
 SOLVER_VERSION = "3.2.1"
 SOURCE_REVISION = "88787712a4b0ff2269d266dbef75612e7f8802a9"
 SOURCE_URL = "https://github.com/JWock82/Pynite/tree/88787712a4b0ff2269d266dbef75612e7f8802a9"
@@ -382,6 +384,20 @@ def execute_plan(plan: Any, model_factory: Callable[[], Any] | None = None) -> d
         global_end = _vector(result_member.F(combo), "global member end actions", 12)
         member_results.append({"memberId": member["name"], "localEndActionsNAndNm": local_end, "globalEndActionsNAndNm": global_end})
 
+    node_results_by_id = {item["nodeId"]: item for item in node_results}
+    support_node_names = sorted({support["nodeName"] for support in plan["supports"]})
+    support_reactions = [
+        {"nodeName": name, "reactionsNAndNm": node_results_by_id[name]["reactionsNAndNm"]}
+        for name in support_node_names
+    ]
+    try:
+        equilibrium_audit = audit_global_equilibrium(
+            plan["nodes"], plan["members"], plan["loads"],
+            plan["loadCombination"]["factors"], support_reactions,
+        )
+    except EquilibriumAuditInputError as error:
+        raise WorkerError("EQUILIBRIUM_AUDIT_INPUT_INVALID", str(error)) from error
+
     return {
         "status": "completed",
         "solver": {"id": "PyNiteFEA", "version": SOLVER_VERSION, "sourceRevision": SOURCE_REVISION,
@@ -396,6 +412,7 @@ def execute_plan(plan: Any, model_factory: Callable[[], Any] | None = None) -> d
         "verification": {
             "solverStabilityCheckRequested": True,
             "solverStaticsCheckRequested": True,
+            "globalEquilibriumAudit": equilibrium_audit,
             "independentBenchmarkVerified": False,
             "designCodeCheckPerformed": False,
         },
