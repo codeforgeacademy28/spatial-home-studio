@@ -97,6 +97,16 @@ class FailingModel(FakeModel):
 
 
 class WorkerTests(unittest.TestCase):
+    def test_worker_embeds_independent_global_equilibrium_audit_without_safety_verdict(self):
+        result = execute_plan(plan_fixture(), lambda: FakeModel())
+        audit = result["verification"]["globalEquilibriumAudit"]
+        self.assertEqual(audit["status"], "computed-not-a-design-check")
+        self.assertEqual(audit["reactionNodeCount"], 1)
+        self.assertEqual(len(audit["residual"]["forceN"]), 3)
+        self.assertEqual(len(audit["residual"]["momentAboutOriginNm"]), 3)
+        self.assertFalse(result["verification"]["independentBenchmarkVerified"])
+        self.assertFalse(result["verification"]["designCodeCheckPerformed"])
+        self.assertNotIn("safe", audit)
     def test_rejects_non_finite_solver_displacement_without_returning_partial_results(self):
         model = FakeModel()
         model.nodes["n1"].DY["__SHS_SELECTED_ANALYSIS__"] = float("nan")
