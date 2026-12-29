@@ -3,6 +3,7 @@ import unittest
 
 from test_worker import plan_fixture
 from worker import execute_plan
+from member_local_force_transform import member_local_end_actions_to_global
 
 
 class WorkerGlobalEquilibriumIntegrationTests(unittest.TestCase):
@@ -11,6 +12,25 @@ class WorkerGlobalEquilibriumIntegrationTests(unittest.TestCase):
             from Pynite import FEModel3D  # noqa: F401
         except ImportError:
             self.skipTest("Pinned PyNiteFEA runtime is not installed")
+
+    def test_actual_member_global_end_actions_equal_transformed_local_actions(self):
+        self._require_pynite()
+        plan = plan_fixture()
+        result = execute_plan(plan)
+        member = plan["members"][0]
+        nodes = {node["name"]: node for node in plan["nodes"]}
+        output = result["members"][0]
+        expected = member_local_end_actions_to_global(
+            (nodes[member["iNode"]]["xM"], nodes[member["iNode"]]["yM"], nodes[member["iNode"]]["zM"]),
+            (nodes[member["jNode"]]["xM"], nodes[member["jNode"]]["yM"], nodes[member["jNode"]]["zM"]),
+            output["localEndActionsNAndNm"],
+            member["rotationDegrees"],
+        )
+        actual = output["globalEndActionsNAndNm"]
+        self.assertEqual(len(actual), 12)
+        for index, (observed, transformed) in enumerate(zip(actual, expected)):
+            with self.subTest(component=index):
+                self.assertAlmostEqual(observed, transformed, delta=1e-7)
 
     def test_actual_solver_reactions_balance_nodal_and_partial_distributed_loads(self):
         self._require_pynite()
