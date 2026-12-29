@@ -155,3 +155,33 @@ def member_local_distributed_force_to_global(
         "startIntensityGlobalNPerM": start_global,
         "endIntensityGlobalNPerM": end_global,
     }
+
+
+def member_local_end_actions_to_global(
+    i_node_xyz_m: Any,
+    j_node_xyz_m: Any,
+    local_end_actions_n_and_nm: Any,
+    rotation_degrees: Any = 0.0,
+) -> tuple[float, ...]:
+    """Transform PyNite's 12 local member-end actions to global coordinates.
+
+    Input/output order is [Fx_i,Fy_i,Fz_i,Mx_i,My_i,Mz_i,
+    Fx_j,Fy_j,Fz_j,Mx_j,My_j,Mz_j]. Force components are N and moment
+    components are N*m. This implements T.T @ f for the pinned PyNite
+    12x12 block-diagonal direction-cosine matrix; it does not apply
+    equilibrium sign changes or release recovery.
+    """
+    if not isinstance(local_end_actions_n_and_nm, (tuple, list)) or len(local_end_actions_n_and_nm) != 12:
+        raise ValueError("local_end_actions_n_and_nm must contain exactly 12 components")
+    values = tuple(
+        _finite_real(value, f"local_end_actions_n_and_nm[{index}]")
+        for index, value in enumerate(local_end_actions_n_and_nm)
+    )
+    basis = pynite_member_local_basis(i_node_xyz_m, j_node_xyz_m, rotation_degrees)
+    result: list[float] = []
+    for offset in (0, 3, 6, 9):
+        local = values[offset:offset + 3]
+        result.extend(_local_vector_to_global(basis, local))
+    if not all(math.isfinite(value) for value in result):
+        raise ValueError("transformed member-end action is non-finite")
+    return tuple(result)

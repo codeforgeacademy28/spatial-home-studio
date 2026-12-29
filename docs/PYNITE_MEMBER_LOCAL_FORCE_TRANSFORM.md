@@ -39,3 +39,16 @@ OpenSeesPy is not adopted: its upstream README requires separate licensing for c
 This module handles force vectors only. It does not transform local moments, distributed-load fixed-end actions, or the twelve-component member-end action vector. It is not connected to the worker. The worker's existing roll-mapping routine is a separate adapter path and must be reconciled before these primitives are wired into model submission. Global support reaction equilibrium, member free-body verification, singularity/conditioning and internal mechanism diagnostics remain outstanding.
 
 No structural adequacy, stability, design-code compliance or certification claim is made. Qualified human engineering review remains mandatory.
+
+
+## Twelve-component member-end action mapping (29 December 2026)
+
+The adapter now also provides `member_local_end_actions_to_global`. It accepts exactly twelve finite real values in the worker's documented order: i-end force XYZ (N), i-end moment XYZ (N*m), j-end force XYZ (N), j-end moment XYZ (N*m). It transforms each three-component block using the same proper orthonormal member basis.
+
+This follows the pinned upstream source directly: `Member3D.F()` returns `self.T().T @ self.f(combo_name)`; `Member3D.T()` constructs a 12x12 block-diagonal matrix with the 3x3 direction-cosine matrix repeated for each translational and rotational block. Source: [pinned Member3D.py, T and F implementations](https://github.com/JWock82/Pynite/blob/88787712a4b0ff2269d266dbef75612e7f8802a9/Pynite/Member3D.py) (lines 944-1079 and 1085 onward in that immutable revision).
+
+A new real-engine integration test runs the existing plan fixture through the pinned worker, then compares all twelve returned global member-end actions against the independently transformed local vector. It uses an absolute fixture comparison tolerance of 1e-7 in the corresponding component units. This is a coordinate-mapping regression check, not a member equilibrium or design check.
+
+The test is expected to run in the pinned PyNite workflow. The existing worker global-equilibrium integration fixture passed in workflow run 52307015925 (28 December 2026). The application CI for the same parent commit failed in unit tests: 501 tests passed and 4 failed; production build was skipped. The current PR adds one more solver-backed assertion; its CI result must be checked before treating it as verified.
+
+This transform does not infer support conditions, change end-action signs, recover released DOFs, or establish member free-body equilibrium. In particular, an equilibrium audit must account for member loads and end-action sign convention at a common reference point before reporting a member-level residual.
